@@ -213,7 +213,7 @@ test('editorial features and undated production reviews never invent an Event',(
     const entities=[];
     jsons(doc).forEach(value=>walk(value,node=>{
       if(node['@type']==='Review'||node['@type']==='Article')entities.push(node);
-      if(node['@type']==='Event')assert.ok(Number.isFinite(Date.parse(node.startDate)),item.slug+': Event requires a supplied date');
+      if(['Event','DanceEvent'].includes(node['@type']))assert.ok(Number.isFinite(Date.parse(node.startDate)),item.slug+': Event requires a supplied date');
     }));
     assert.equal(entities.length,1,item.slug);
     const entity=entities[0],type=item.contentType||'review';
@@ -229,7 +229,18 @@ test('editorial features and undated production reviews never invent an Event',(
     } else {
       const subject=type==='preview'?entity.about:entity.itemReviewed;
       assert.equal(entity['@type'],type==='preview'?'Article':'Review');
-      assert.equal(subject['@type'],suppliedDate?'Event':'CreativeWork');
+      const expectedSubjectType = suppliedDate
+        ? (item.eventSchema?.type === 'DanceEvent' ? 'DanceEvent' : 'Event')
+        : 'CreativeWork';
+      assert.equal(subject['@type'],expectedSubjectType,item.slug);
+      if (expectedSubjectType === 'DanceEvent') {
+        assert.equal(subject.location['@type'],'Place');
+        assert.equal(subject.location.name,item.eventSchema.location.name);
+        assert.equal(subject.location.address['@type'],'PostalAddress');
+        assert.equal(subject.location.address.addressCountry,item.eventSchema.location.addressCountry);
+        assert.equal(subject.performer['@type'],'PerformingGroup');
+        assert.equal(subject.performer.name,item.eventSchema.performer.name);
+      }
       assert.equal(subject.name,type==='preview'?item.showTitle||item.productionTitle:item.productionTitle||item.showTitle);
       assert.equal(subject.startDate,suppliedDate||undefined);
     }

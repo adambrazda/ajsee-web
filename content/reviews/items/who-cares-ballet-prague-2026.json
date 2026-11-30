@@ -1,8 +1,8 @@
 {
   "slug": "who-cares-ballet-prague-2026",
   "contentType": "review",
-  "status": "draft",
-  "published": false,
+  "status": "published",
+  "published": true,
   "featured": false,
   "category": "theatre",
   "showTitle": "Who Cares?",
@@ -13,7 +13,7 @@
   "performanceDate": "2026-11-05T19:00:00+01:00",
   "eventDate": "",
   "reviewDate": "",
-  "publishedAt": "",
+  "publishedAt": "2026-11-30T06:14:00Z",
   "author": "Oya Canli",
   "rating": null,
   "ticketUrl": "https://ajsee.cz/events",
@@ -166,7 +166,7 @@
       ]
     }
   },
-  "internalNotes": "All six editorial translations approved; never publish until explicit release approval. Draft with no publishedAt. Localized generic catalogue CTA; ColosseumTicket lists the show but only past dates were confirmed on 26 Nov 2026, current AJSEE feed not verified. EventSchema metadata contains official venue address and company sameAs, shared by all languages. No numeric rating. Related reading: Chicago via shared relatedSlugs. Photo plan updated after editor confirmed permission for official ND photography: official archive 5041 cover, 5031 and 5039 inline, both Oya images retained in gallery. All five images optimized to WebP; original official photo bytes were read from supplied ZIP, resized without generative edits. Curtain-call photos #4 and #5 excluded pending permission; #1 programme is internal only. Localized gallery alt texts and paths integrated; documented in docs/who-cares-prepublication-qa.md. Article remains unpublished.",
+  "internalNotes": "All six editorial translations approved; explicit release approved on 2026-11-30. Localized generic catalogue CTA; ColosseumTicket lists the show but only past dates were confirmed on 26 Nov 2026, current AJSEE feed not verified. EventSchema metadata contains official venue address and company sameAs, shared by all languages. No numeric rating. Related reading: Chicago via shared relatedSlugs. Photo plan updated after editor confirmed permission for official ND photography: official archive 5041 cover, 5031 and 5039 inline, both Oya images retained in gallery. All five images optimized to WebP; original official photo bytes were read from supplied ZIP, resized without generative edits. Curtain-call photos #4 and #5 excluded pending permission; #1 programme is internal only. Localized gallery alt texts and paths integrated; documented in docs/who-cares-prepublication-qa.md. Publication approved 2026-11-30; production deployment verification follows merge.",
   "relatedSlugs": [
     "chicago-the-musical-uk-tour-2027"
   ],

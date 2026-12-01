@@ -13,7 +13,7 @@
       "title": "Privacy Policy",
       "lead": "On this page, you can find information about what personal data AJSEE may process, why we process it, how long we keep it, and what rights you have.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "1 May 2026"
+      "updatedDate": "1 December 2026"
     },
     "toc": {
       "title": "Contents",
@@ -54,6 +54,14 @@
         "6": "limited data related to partner click-through or attribution measurement when you move from AJSEE to a third-party website."
       },
       "p2": "At present, we do not offer user account registration on the website and we do not intentionally collect special categories of personal data through standard forms, such as health data, religious beliefs or political opinions."
+    },
+    "features": {
+      "aiTitle": "Searching with AJSEE AI",
+      "ai": "When you submit a query, we process its text, language and relevant context. If we use a language model to interpret the query, we send that information to OpenAI to help turn it into search parameters.",
+      "learning": "With your analytics consent, we record structured information about searches, such as selected filters, result counts and feedback. We use it to improve search. These analytics records contain no query text or IP address and are deleted after 90 days.",
+      "commentsTitle": "Article comments",
+      "comments": "When you submit a comment, we keep your name, email address, comment and submission time for moderation and discussion management. After approval, your name, comment and submission time appear publicly. We use email addresses and technical anti-spam data internally.",
+      "processors": "We use Netlify to operate the site and store records. OpenAI helps us process queries submitted through AJSEE AI."
     },
     "purposes": {
       "title": "4. How and why we use data",

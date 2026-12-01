@@ -1,4 +1,4 @@
-import { trackPartnerOutboundLink } from './partner-outbound.js';
+import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
 // /src/main.js
 // ---------------------------------------------------------
 // AJSEE – Events UI, i18n & filters (sjednocení s homepage)
@@ -3827,7 +3827,7 @@ async function renderEvents(locale = 'cs', filters = currentFilters) {
               >
                 ${detailLabel}
               </button>
-              <a href="${ticketsHref}" class="btn-event ticket js-partner-click" target="_blank" rel="noopener noreferrer" data-partner="${esc(provider)}" data-event-id="${esc(modalId)}" data-event-title="${eventTitleAttr}" data-event-city="${eventCityAttr}" data-outbound-url="${ticketsHref}">
+              <a href="${ticketsHref}" class="btn-event ticket js-partner-click" target="_blank" rel="${partnerTicketLinkRel(ticketsHref, provider)}" data-partner="${esc(provider)}" data-event-id="${esc(modalId)}" data-event-title="${eventTitleAttr}" data-event-city="${eventCityAttr}" data-outbound-url="${ticketsHref}">
                 ${ticketLabel}
               </a>
             </div>

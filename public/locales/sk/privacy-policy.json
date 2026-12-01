@@ -13,7 +13,7 @@
       "title": "Zásady ochrany osobných údajov",
       "lead": "Na tejto stránke nájdeš informácie o tom, aké osobné údaje môže AJSEE spracúvať, prečo ich spracúva, ako dlho ich uchováva a aké máš práva.",
       "updatedLabel": "Naposledy aktualizované:",
-      "updatedDate": "1. mája 2026"
+      "updatedDate": "1. decembra 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -54,6 +54,14 @@
         "6": "obmedzené údaje súvisiace s partnerským preklikom alebo atribučným meraním, ak prechádzaš z AJSEE na web tretej strany."
       },
       "p2": "V súčasnosti na webe neponúkame registráciu používateľských účtov a štandardnými formulármi zámerne nezhromažďujeme osobitné kategórie osobných údajov, napríklad údaje o zdraví, náboženskom presvedčení alebo politických názoroch."
+    },
+    "features": {
+      "aiTitle": "Vyhľadávanie s AJSEE AI",
+      "ai": "Keď odošleš dopyt, spracujeme jeho text, jazyk a súvisiaci kontext. Ak na vyhodnotenie použijeme jazykový model, tieto informácie pošleme službe OpenAI, ktorá pomáha premeniť dopyt na parametre vyhľadávania.",
+      "learning": "So súhlasom s analytikou zaznamenávame štruktúrované informácie o vyhľadávaní, napríklad zvolené filtre, počet výsledkov a spätnú väzbu. Používame ich na zlepšovanie vyhľadávania. Tieto záznamy neobsahujú text dopytu ani IP adresu a mažeme ich po 90 dňoch.",
+      "commentsTitle": "Komentáre k článkom",
+      "comments": "Keď odošleš komentár, na moderovanie a správu diskusie uchovávame meno, e-mail, text a čas odoslania. Po schválení zverejníme meno, text a čas odoslania. E-mail a technické údaje na ochranu pred spamom používame interne.",
+      "processors": "Na prevádzku webu a ukladanie záznamov používame Netlify. OpenAI nám pomáha spracúvať dopyty z funkcie AJSEE AI."
     },
     "purposes": {
       "title": "4. Ako a prečo údaje používame",

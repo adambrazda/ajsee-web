@@ -41,3 +41,16 @@ export function fetchProviderJson(url) {
     return read(url);
   });
 }
+
+export async function fetchUpcomingProviderFeed(provider) {
+  try {
+    return await withRequestDeadline(async signal => {
+      const response = await fetch(`/data/${provider}-events.upcoming.json`, { signal });
+      if (!response.ok) return null;
+      const payload = unpackEventFeed(await response.json());
+      return Number.isFinite(payload.listingThrough) && payload.listingThrough > Date.now() ? payload : null;
+    }, 2200);
+  } catch {
+    return null;
+  }
+}

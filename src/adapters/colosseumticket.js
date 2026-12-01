@@ -17,7 +17,7 @@ import {
 } from '../search/keyword-match.js';
 import { isLocalEventDateAvailable, matchesEventDateRange } from '../event-calendar.js';
 import { withProviderDateRange } from '../provider-event-dates.js';
-import { fetchProviderJson } from '../provider-request.js';
+import { fetchProviderJson, fetchUpcomingProviderFeed } from '../provider-request.js';
 import { withColosseumGeography } from '../../shared/geo/colosseum-geography.js';
 import { eventCoordinates, distanceKm } from '../../shared/geo/coordinates.js';
 import { withEventPageInfo } from '../event-pagination.js';
@@ -623,10 +623,8 @@ export async function fetchEvents({
     return [];
   }
 
-  const sourceEvents =
-    await loadData(
-      filters
-    );
+  const upcoming = filters.preferUpcomingLocal ? await fetchUpcomingProviderFeed('colosseumticket') : null;
+  const sourceEvents = upcoming?.events ?? await loadData(filters);
 
   const geo = hasNearMe(filters);
   const country = geo ? '' : text(filters.cityCountryCode || filters.cityCc || filters.countryCode || filters.country || '').toUpperCase();
@@ -759,7 +757,8 @@ export async function fetchEvents({
     );
 
   const result = filters.allLocalEvents === true ? sorted : pageSlice(sorted, filters);
-  return geo ? withEventPageInfo(result, { geographyCoverage: { colosseumticket: coverage } }) : result;
+  if (geo) return withEventPageInfo(result, { geographyCoverage: { colosseumticket: coverage } });
+  return upcoming ? withEventPageInfo(result, { localListingThrough: upcoming.listingThrough }) : result;
 }
 
 

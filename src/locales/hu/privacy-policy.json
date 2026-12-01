@@ -13,7 +13,7 @@
       "title": "Adatvédelmi tájékoztató",
       "lead": "Ezen az oldalon információt találsz arról, hogy az AJSEE milyen személyes adatokat kezelhet, miért kezeli azokat, mennyi ideig őrzi meg őket, és milyen jogaid vannak.",
       "updatedLabel": "Utolsó frissítés:",
-      "updatedDate": "2026. november 9."
+      "updatedDate": "2026. december 1."
     },
     "toc": {
       "title": "Tartalom",
@@ -54,6 +54,14 @@
         "6": "korlátozott adatok, amelyek partneroldalra történő átkattintáshoz vagy attribúciós méréshez kapcsolódnak, amikor az AJSEE-ről egy harmadik fél weboldalára lépsz át."
       },
       "p2": "Jelenleg nem kínálunk felhasználói fiókregisztrációt a weboldalon, és a szokásos űrlapokon keresztül szándékosan nem gyűjtünk különleges kategóriájú személyes adatokat, például egészségügyi adatokat, vallási meggyőződést vagy politikai véleményt."
+    },
+    "features": {
+      "aiTitle": "Keresés az AJSEE AI-val",
+      "ai": "Amikor elküldesz egy keresést, feldolgozzuk a szövegét, a nyelvét és a szükséges kontextust. Ha nyelvi modellt használunk a keresés értelmezéséhez, ezeket az adatokat továbbítjuk az OpenAI-nak, hogy a keresésből szűrési feltételeket állítson elő.",
+      "learning": "Analitikai hozzájárulás esetén strukturált keresési adatokat rögzítünk, például a kiválasztott szűrőket, a találatok számát és a visszajelzéseket. Ezek a kereső fejlesztését szolgálják. Ezek a rekordok nem tartalmazzák a keresés szövegét vagy az IP-címet, és 90 nap után töröljük őket.",
+      "commentsTitle": "Hozzászólások a cikkekhez",
+      "comments": "Hozzászólás küldésekor a moderáláshoz és a beszélgetés kezeléséhez tároljuk a nevet, az e-mail-címet, a szöveget és a beküldés idejét. Jóváhagyás után a nevet, a szöveget és az időpontot tesszük közzé. Az e-mail-címet és a levélszemét elleni védelemhez szükséges technikai adatokat belső célra használjuk.",
+      "processors": "A webhely üzemeltetéséhez és az adatok tárolásához a Netlify szolgáltatását használjuk. Az OpenAI az AJSEE AI-n keresztül elküldött keresések feldolgozásában segít."
     },
     "purposes": {
       "title": "4. Hogyan és miért használjuk az adatokat",

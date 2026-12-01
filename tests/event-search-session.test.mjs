@@ -12,6 +12,29 @@ const batch = (events, hasMore = false, frontier = null, next = 1) => withEventP
   hasMore, frontier, ticketmasterCursor: { streams: { test: { nextPage: next, hasMore, frontier } } }
 });
 
+test('short local listing publishes a safe first page and expands without swapping existing events', async () => {
+  const first = event('early', 1, 100, 'smsticket');
+  const second = event('next', 3, 100, 'colosseumticket');
+  const remote = event('remote', 4);
+  const requests = [];
+  const session = createEventSearchSession({ preferUpcomingLocal: true, fetchBatch: async ({ filters }) => {
+    requests.push(filters);
+    return filters.preferUpcomingLocal
+      ? withEventPageInfo([first, remote], { hasMore: false, localListingThrough: Date.parse(event('boundary', 2).datetime) })
+      : batch([first, second]);
+  } });
+  const firstPage = await session.load(1);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(firstPage.events, [first]);
+  assert.equal(firstPage.hasMore, true);
+  const nextPage = await session.load(3);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].includeSmsticket, true);
+  assert.equal(requests[1].includeColosseumticket, true);
+  assert.deepEqual(nextPage.events, [first, second, remote]);
+  assert.equal(nextPage.hasMore, false);
+});
+
 test('a sparse filtered page retains authoritative continuation', async () => {
   let calls = 0;
   const session = createEventSearchSession({ fetchBatch: async args => {

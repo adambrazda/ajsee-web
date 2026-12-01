@@ -13,7 +13,7 @@
       "title": "Polityka prywatności",
       "lead": "Na tej stronie znajdziesz informacje o tym, jakie dane osobowe AJSEE może przetwarzać, dlaczego je przetwarzamy, jak długo je przechowujemy oraz jakie masz prawa.",
       "updatedLabel": "Ostatnia aktualizacja:",
-      "updatedDate": "9 listopada 2026"
+      "updatedDate": "1 grudnia 2026 r."
     },
     "toc": {
       "title": "Spis treści",
@@ -54,6 +54,14 @@
         "6": "ograniczone dane związane z przejściem na stronę partnera lub pomiarem atrybucji, gdy przechodzisz z AJSEE na stronę podmiotu trzeciego."
       },
       "p2": "Obecnie nie oferujemy na stronie rejestracji kont użytkowników i świadomie nie zbieramy za pomocą standardowych formularzy szczególnych kategorii danych osobowych, takich jak dane dotyczące zdrowia, przekonań religijnych czy poglądów politycznych."
+    },
+    "features": {
+      "aiTitle": "Wyszukiwanie z AJSEE AI",
+      "ai": "Gdy wysyłasz zapytanie, przetwarzamy jego treść, język i kontekst potrzebny do wyszukania wydarzeń. Jeżeli korzystamy z modelu językowego, przekazujemy te informacje do OpenAI, aby pomóc przekształcić zapytanie w parametry wyszukiwania.",
+      "learning": "Za Twoją zgodą na analitykę zapisujemy uporządkowane informacje o wyszukiwaniu, takie jak wybrane filtry, liczba wyników i opinie. Używamy ich do ulepszania wyszukiwarki. Te dane analityczne nie obejmują treści zapytania ani adresu IP i są usuwane po 90 dniach.",
+      "commentsTitle": "Komentarze pod artykułami",
+      "comments": "Gdy wysyłasz komentarz, zapisujemy podaną nazwę, adres e-mail, tekst i czas wysłania na potrzeby moderacji i zarządzania dyskusją. Po zatwierdzeniu publikujemy podaną nazwę, tekst i czas wysłania. Adres e-mail i dane techniczne służące do ochrony przed spamem wykorzystujemy wewnętrznie.",
+      "processors": "Korzystamy z Netlify do obsługi strony i przechowywania danych. OpenAI pomaga nam przetwarzać zapytania przesyłane przez AJSEE AI."
     },
     "purposes": {
       "title": "4. Jak i dlaczego wykorzystujemy dane",

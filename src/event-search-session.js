@@ -20,7 +20,7 @@ function eventKey(event) {
 // A session owns both provider cursors and the pages already shown to the user.
 // No later fetch may move a published event into another page.
 export function createEventSearchSession({ locale = 'cs', filters = {}, fetchBatch,
-  getRates = async () => ({}), mixFirstPage, firstPageSize = 20, now = () => new Date() } = {}) {
+  getRates = async () => ({}), mixFirstPage, firstPageSize = 20, preferUpcomingLocal = false, now = () => new Date() } = {}) {
   const searchFilters = { ...filters };
   const candidates = new Map();
   let cursor = null;
@@ -29,6 +29,7 @@ export function createEventSearchSession({ locale = 'cs', filters = {}, fetchBat
   let incomplete = false;
   let geographyCoverage = {};
   let frontier = null;
+  let expandLocal = false;
   let published = [];
   let ratesPromise = null;
   let inflight = null;
@@ -89,14 +90,16 @@ export function createEventSearchSession({ locale = 'cs', filters = {}, fetchBat
       const providerDeadline = Date.now() + 6500;
       const ratesReady = rates();
       let batches = 0;
-      while (hasMore && (published.length + available().rest.length < target || !started || lastPageInfo?.discoveryPending) && batches < maxBatches) {
+      while (hasMore && (published.length + available().rest.length < target || !started ||
+          lastPageInfo?.discoveryPending || (incomplete && expandLocal)) && batches < maxBatches) {
         if (started && Date.now() >= providerDeadline) break;
         const [batch, nextRates] = await Promise.all([fetchBatch({ locale, filters: {
           ...searchFilters, paginationMode: 'cursor', allLocalEvents: true, size: 50,
           providerDeadline,
           ticketmasterCursor: cursor,
-          includeSmsticket: !started && searchFilters.includeSmsticket !== false,
-          includeColosseumticket: !started && searchFilters.includeColosseumticket !== false
+          preferUpcomingLocal: !started && preferUpcomingLocal,
+          includeSmsticket: (!started || expandLocal) && searchFilters.includeSmsticket !== false,
+          includeColosseumticket: (!started || expandLocal) && searchFilters.includeColosseumticket !== false
         } }), ratesReady]);
         if (nextRates !== currentRates) orderedCache = null;
         currentRates = nextRates;
@@ -110,8 +113,13 @@ export function createEventSearchSession({ locale = 'cs', filters = {}, fetchBat
         // A failed source cannot establish the order of unseen remote events.
         // Release available data as explicitly partial, then retry in a fresh
         // session rather than append earlier events behind published pages.
-        hasMore = lastPageInfo.hasMore === true && !incomplete;
+        const remoteHasMore = lastPageInfo.hasMore === true && !incomplete;
+        expandLocal = Number.isFinite(lastPageInfo.localListingThrough);
+        hasMore = remoteHasMore || expandLocal;
         frontier = lastPageInfo.frontier;
+        if (expandLocal && (!remoteHasMore || frontier != null)) {
+          frontier = remoteHasMore ? Math.min(frontier, lastPageInfo.localListingThrough) : lastPageInfo.localListingThrough;
+        }
         started = true;
         batches += 1;
       }

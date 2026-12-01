@@ -63,16 +63,21 @@ test('build produces complete compact siblings and retains the original files ve
   for (const provider of ['smsticket', 'colosseumticket']) {
     await writeFile(path.join(directory, `${provider}-events.json`), raw);
   }
-  const results = await buildEventFeeds(directory);
+  const now = new Date('2099-03-21T12:00:00Z');
+  const results = await buildEventFeeds(directory, { now });
   assert.equal(results.length, 2);
   for (const provider of ['smsticket', 'colosseumticket']) {
     assert.equal(await readFile(path.join(directory, `${provider}-events.json`), 'utf8'), raw);
     const decoded = unpackEventFeed(JSON.parse(await readFile(path.join(directory, `${provider}-events.compact.json`), 'utf8')));
     assert.deepEqual(decoded, fixture());
+    const early = unpackEventFeed(JSON.parse(await readFile(path.join(directory, `${provider}-events.upcoming.json`), 'utf8')));
+    assert.equal(early.listingThrough, Date.parse('2099-03-28T12:00:00Z'));
+    assert.deepEqual(early.events, [fixture().events[0]]);
   }
   await rm(path.join(directory, 'colosseumticket-events.json'));
   assert.equal((await buildEventFeeds(directory)).length, 1);
   await assert.rejects(access(path.join(directory, 'colosseumticket-events.compact.json')));
+  await assert.rejects(access(path.join(directory, 'colosseumticket-events.upcoming.json')));
   const previous = await readFile(path.join(directory, 'smsticket-events.compact.json'), 'utf8');
   await writeFile(path.join(directory, 'smsticket-events.json'), '{broken');
   await assert.rejects(buildEventFeeds(directory));

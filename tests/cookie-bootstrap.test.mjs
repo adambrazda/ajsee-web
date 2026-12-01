@@ -281,10 +281,10 @@ const earlyBundle = await build({
   define: { 'import.meta.env': '{}' },
 });
 
-for (const [lang, title] of Object.entries(titles)) {
-  test('independent catalogue consent: ' + lang, async () => {
-    const dom = new JSDOM('<!doctype html><html lang="' + lang + '"><body data-page="events"><a href="#" data-open-cookie-settings>Settings</a></body></html>', {
-      url: 'https://ajsee.cz/' + (lang === 'cs' ? '' : lang + '/') + 'events/',
+for (const page of ['home', 'events']) for (const [lang, title] of Object.entries(titles)) {
+  test('independent ' + page + ' consent: ' + lang, async () => {
+    const dom = new JSDOM('<!doctype html><html lang="' + lang + '"><body data-page="' + page + '"><a href="#" data-open-cookie-settings>Settings</a></body></html>', {
+      url: 'https://ajsee.cz/' + (lang === 'cs' ? '' : lang + '/') + (page === 'events' ? 'events/' : ''),
       runScripts: 'outside-only',
     });
     try {

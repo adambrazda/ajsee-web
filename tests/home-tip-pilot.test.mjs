@@ -138,3 +138,47 @@ test('preview ticket activations leave the pilot data in production unchanged', 
   assert.deepEqual(names, ['ajsee_partner_click']);
   window.close();
 });
+
+
+test('early home bootstrap tracks late parsed recommendation cards once, with consent', async () => {
+  const dom = homepage();
+  const { window } = dom;
+  const { document } = window;
+  try {
+    const list = document.getElementById('eventsList');
+    list.remove();
+    const commands = [];
+    const observed = new Set();
+    let intersection;
+    let instances = 0;
+    window.gtag = (...args) => commands.push(args);
+    window.IntersectionObserver = class {
+      constructor(callback) { intersection = callback; instances++; }
+      observe(card) { observed.add(card); }
+      disconnect() { observed.clear(); }
+    };
+    assert.equal(document.readyState, 'loading');
+    initPartnerOutboundTracking(document);
+    assert.equal(instances, 0);
+    window.Math.random = () => .25;
+    window.eval(homeTipVariantScript());
+    document.body.append(list);
+    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    assert.equal(instances, 1);
+    assert.equal(observed.size, 3);
+    initPartnerOutboundTracking(document);
+    assert.equal(instances, 1);
+    const [card] = observed;
+    const visible = [{ target: card, isIntersecting: true, intersectionRatio: .9 }];
+    intersection(visible);
+    assert.equal(commands.length, 0);
+    window.localStorage.setItem(CONSENT_KEY, JSON.stringify({ analytics: true }));
+    window.dispatchEvent(new window.Event('ajsee:analytics-ready'));
+    intersection(visible);
+    intersection(visible);
+    activate(window, card.querySelector('.js-partner-click'));
+    assert.deepEqual(commands.map(command => command[1]), [
+      'ajsee_home_tip_view_control', 'ajsee_partner_click', 'ajsee_home_tip_ticket_control'
+    ]);
+  } finally { window.close(); }
+});

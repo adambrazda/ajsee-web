@@ -3,6 +3,7 @@ import { AMAZING_PLACES_VOUCHER_URL } from '../shared/amazing-places.js';
 
 const trackedActivations = new WeakSet();
 const boundDocuments = new WeakSet();
+const observedHomeTipDocuments = new WeakSet();
 const recordedHomeTipMetrics = new WeakMap();
 const HOME_TIP_VARIANT_KEY = 'ajsee.home-tip-variant.v1';
 const HOME_TIP_CARD = 'body[data-page="home"] #eventsList > .event-card[data-home-tip-pilot]';
@@ -84,11 +85,13 @@ function recordHomeTipMetric(card, action) {
 }
 
 function observeHomeTipImpressions(doc) {
+  if (observedHomeTipDocuments.has(doc)) return;
   const win = doc.defaultView;
   const list = doc.getElementById('eventsList');
   if (win?.location.origin !== 'https://ajsee.cz' || !list || doc.body?.dataset.page !== 'home' ||
       !doc.documentElement.dataset.homeTipVariant || !win.IntersectionObserver) return;
 
+  observedHomeTipDocuments.add(doc);
   const observer = new win.IntersectionObserver(entries => {
     if (doc.visibilityState === 'hidden') return;
     for (const { target, isIntersecting, intersectionRatio } of entries) {
@@ -285,6 +288,11 @@ export function initPartnerOutboundTracking(doc = globalThis.document) {
   if (!doc || boundDocuments.has(doc)) return;
   boundDocuments.add(doc);
   observeHomeTipImpressions(doc);
+  // The early consent entry may run while the parser is still constructing the home cards.
+  // Retry only the impression observer at DOM readiness; keep delegated clicks active now.
+  if (doc.body?.dataset.page === 'home' && doc.readyState === 'loading' && !observedHomeTipDocuments.has(doc)) {
+    doc.addEventListener('DOMContentLoaded', () => observeHomeTipImpressions(doc), { once: true });
+  }
   const onActivation = activation => {
     const link = activation.target?.closest?.('a[href]');
     if (link) trackPartnerOutboundLink(link, { activation });

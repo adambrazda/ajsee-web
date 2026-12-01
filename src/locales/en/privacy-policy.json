@@ -57,11 +57,11 @@
     },
     "features": {
       "aiTitle": "Searching with AJSEE AI",
-      "ai": "When you submit a query, we process its text, language and relevant context. If we use a language model to interpret the query, we send that information to OpenAI to help turn it into search parameters.",
+      "ai": "When you submit a query, we process its text, language and relevant context. If we use a language model to interpret the query, we send that information to OpenAI to help turn it into search parameters. Please do not include sensitive or unnecessary personal data in queries. AJSEE requests that OpenAI process the query without saving the response for later retrieval (store: false). Depending on service settings, OpenAI may retain security logs including query content, normally for up to 30 days and exceptionally longer for legal or safety reasons.",
       "learning": "With your analytics consent, we record structured information about searches, such as selected filters, result counts and feedback. We use it to improve search. These analytics records contain no query text or IP address and are deleted after 90 days.",
       "commentsTitle": "Article comments",
       "comments": "When you submit a comment, we keep your name, email address, comment and submission time for moderation and discussion management. After approval, your name, comment and submission time appear publicly. We use email addresses and technical anti-spam data internally.",
-      "processors": "We use Netlify to operate the site and store records. OpenAI helps us process queries submitted through AJSEE AI."
+      "processors": "We use Netlify to operate the site and store records. OpenAI helps us process queries submitted through AJSEE AI. We use Zoho Mail for email communications and Cloudflare Turnstile to prevent automated abuse. Where a page loads fonts from Google Fonts, the browser contacts Google servers and transmits technical data including the IP address. Some providers, including OpenAI, may process data in the United States."
     },
     "purposes": {
       "title": "4. How and why we use data",

@@ -57,11 +57,11 @@
     },
     "features": {
       "aiTitle": "Hledání s AJSEE AI",
-      "ai": "Když odešleš dotaz, zpracujeme jeho text, jazyk a související kontext. Pokud k vyhodnocení dotazu použijeme jazykový model, předáme tyto informace službě OpenAI, která pomáhá převést dotaz na parametry vyhledávání.",
+      "ai": "Když odešleš dotaz, zpracujeme jeho text, jazyk a související kontext. Pokud k vyhodnocení dotazu použijeme jazykový model, předáme tyto informace službě OpenAI, která pomáhá převést dotaz na parametry vyhledávání. Do dotazů prosím nevkládej citlivé ani jiné zbytečné osobní údaje. AJSEE žádá OpenAI o zpracování bez uložení odpovědi pro pozdější načtení (store: false). OpenAI může podle nastavení služby uchovávat bezpečnostní záznamy včetně obsahu dotazu, standardně až 30 dní, výjimečně déle z právních nebo bezpečnostních důvodů.",
       "learning": "Se souhlasem s analytikou ukládáme strukturované údaje o hledání, například zvolené filtry, počet výsledků a zpětnou vazbu. Slouží ke zlepšování vyhledávání. Tato analytika neukládá text dotazu ani IP adresu a její záznamy mažeme po 90 dnech.",
       "commentsTitle": "Komentáře u článků",
       "comments": "Když odešleš komentář, evidujeme jméno, e-mail, text a čas odeslání pro moderaci a správu diskuse. Po schválení zveřejníme jméno, text a čas odeslání. E-mail a technické údaje pro ochranu před spamem používáme interně.",
-      "processors": "Pro provoz webu a ukládání záznamů používáme Netlify. OpenAI nám pomáhá zpracovat dotazy z funkce AJSEE AI."
+      "processors": "Pro provoz webu a ukládání záznamů používáme Netlify. OpenAI nám pomáhá zpracovat dotazy z funkce AJSEE AI. E-mailovou komunikaci zajišťuje Zoho Mail. Pro ochranu před automatizovaným zneužitím používáme Cloudflare Turnstile. Pokud stránka načítá písma ze služby Google Fonts, prohlížeč kontaktuje servery Google a předává jim technické údaje včetně IP adresy. Někteří poskytovatelé, včetně OpenAI, mohou údaje zpracovávat i v USA."
     },
     "purposes": {
       "title": "4. Jak a proč údaje používáme",

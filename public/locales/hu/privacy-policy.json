@@ -57,11 +57,11 @@
     },
     "features": {
       "aiTitle": "Keresés az AJSEE AI-val",
-      "ai": "Amikor elküldesz egy keresést, feldolgozzuk a szövegét, a nyelvét és a szükséges kontextust. Ha nyelvi modellt használunk a keresés értelmezéséhez, ezeket az adatokat továbbítjuk az OpenAI-nak, hogy a keresésből szűrési feltételeket állítson elő.",
+      "ai": "Amikor elküldesz egy keresést, feldolgozzuk a szövegét, a nyelvét és a szükséges kontextust. Ha nyelvi modellt használunk a keresés értelmezéséhez, ezeket az adatokat továbbítjuk az OpenAI-nak, hogy a keresésből szűrési feltételeket állítson elő. Kérjük, ne adj meg érzékeny vagy egyéb szükségtelen személyes adatokat a keresésekben. Az AJSEE arra kéri az OpenAI-t, hogy a válasz későbbi lekérés céljából történő mentése nélkül dolgozza fel a keresést (store: false). A szolgáltatás beállításaitól függően az OpenAI biztonsági naplókat őrizhet meg, a keresés tartalmával együtt, alapértelmezés szerint legfeljebb 30 napig, jogi vagy biztonsági okból kivételesen hosszabb ideig.",
       "learning": "Analitikai hozzájárulás esetén strukturált keresési adatokat rögzítünk, például a kiválasztott szűrőket, a találatok számát és a visszajelzéseket. Ezek a kereső fejlesztését szolgálják. Ezek a rekordok nem tartalmazzák a keresés szövegét vagy az IP-címet, és 90 nap után töröljük őket.",
       "commentsTitle": "Hozzászólások a cikkekhez",
       "comments": "Hozzászólás küldésekor a moderáláshoz és a beszélgetés kezeléséhez tároljuk a nevet, az e-mail-címet, a szöveget és a beküldés idejét. Jóváhagyás után a nevet, a szöveget és az időpontot tesszük közzé. Az e-mail-címet és a levélszemét elleni védelemhez szükséges technikai adatokat belső célra használjuk.",
-      "processors": "A webhely üzemeltetéséhez és az adatok tárolásához a Netlify szolgáltatását használjuk. Az OpenAI az AJSEE AI-n keresztül elküldött keresések feldolgozásában segít."
+      "processors": "A webhely üzemeltetéséhez és az adatok tárolásához a Netlify szolgáltatását használjuk. Az OpenAI az AJSEE AI-n keresztül elküldött keresések feldolgozásában segít. Az e-mailes kommunikációhoz a Zoho Mailt, az automatizált visszaélések elleni védelemhez a Cloudflare Turnstile-t használjuk. Ha egy oldal a Google Fonts szolgáltatásból tölt be betűtípusokat, a böngésző kapcsolatba lép a Google szervereivel, és technikai adatokat, köztük az IP-címet továbbítja. Egyes szolgáltatók, köztük az OpenAI, az Egyesült Államokban is kezelhetnek adatokat."
     },
     "purposes": {
       "title": "4. Hogyan és miért használjuk az adatokat",

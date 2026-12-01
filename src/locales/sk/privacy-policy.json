@@ -57,11 +57,11 @@
     },
     "features": {
       "aiTitle": "Vyhľadávanie s AJSEE AI",
-      "ai": "Keď odošleš dopyt, spracujeme jeho text, jazyk a súvisiaci kontext. Ak na vyhodnotenie použijeme jazykový model, tieto informácie pošleme službe OpenAI, ktorá pomáha premeniť dopyt na parametre vyhľadávania.",
+      "ai": "Keď odošleš dopyt, spracujeme jeho text, jazyk a súvisiaci kontext. Ak na vyhodnotenie použijeme jazykový model, tieto informácie pošleme službe OpenAI, ktorá pomáha premeniť dopyt na parametre vyhľadávania. Do dopytov prosím nevkladaj citlivé ani iné nepotrebné osobné údaje. AJSEE žiada OpenAI o spracovanie bez uloženia odpovede na neskoršie načítanie (store: false). OpenAI môže podľa nastavení služby uchovávať bezpečnostné záznamy vrátane obsahu dopytu, štandardne až 30 dní, výnimočne dlhšie z právnych alebo bezpečnostných dôvodov.",
       "learning": "So súhlasom s analytikou zaznamenávame štruktúrované informácie o vyhľadávaní, napríklad zvolené filtre, počet výsledkov a spätnú väzbu. Používame ich na zlepšovanie vyhľadávania. Tieto záznamy neobsahujú text dopytu ani IP adresu a mažeme ich po 90 dňoch.",
       "commentsTitle": "Komentáre k článkom",
       "comments": "Keď odošleš komentár, na moderovanie a správu diskusie uchovávame meno, e-mail, text a čas odoslania. Po schválení zverejníme meno, text a čas odoslania. E-mail a technické údaje na ochranu pred spamom používame interne.",
-      "processors": "Na prevádzku webu a ukladanie záznamov používame Netlify. OpenAI nám pomáha spracúvať dopyty z funkcie AJSEE AI."
+      "processors": "Na prevádzku webu a ukladanie záznamov používame Netlify. OpenAI nám pomáha spracúvať dopyty z funkcie AJSEE AI. E-mailovú komunikáciu zabezpečuje Zoho Mail. Na ochranu pred automatizovaným zneužitím používame Cloudflare Turnstile. Ak stránka načítava písma zo služby Google Fonts, prehliadač kontaktuje servery Google a odovzdáva im technické údaje vrátane IP adresy. Niektorí poskytovatelia vrátane OpenAI môžu údaje spracúvať aj v USA."
     },
     "purposes": {
       "title": "4. Ako a prečo údaje používame",

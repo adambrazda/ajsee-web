@@ -92,6 +92,12 @@ async function bootMicroguidesEntry() {
   updateHeaderOffset();
 
   try {
+    initCookieBanner({ lang: currentLang, source: 'microguides-entry' });
+  } catch {
+    // noop
+  }
+
+  try {
     await applyTranslations(currentLang);
   } catch {
     // Microguide obsah se renderuje z vlastního JSONu, takže i18n nesmí blokovat stránku.
@@ -104,7 +110,6 @@ async function bootMicroguidesEntry() {
   }
 
   try {
-    initCookieBanner({ lang: currentLang, source: 'microguides-entry' });
     syncCookieBannerLanguage(currentLang);
   } catch {
     // noop

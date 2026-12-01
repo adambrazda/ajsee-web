@@ -234,6 +234,12 @@ async function bootBlogDetailEntry() {
   }
 
   try {
+    initCookieBanner({ lang: currentLang, source: 'blog-detail-entry' });
+  } catch {
+    // noop
+  }
+
+  try {
     await applyTranslations(currentLang);
   } catch {
     // Blog detail se renderuje přes blog-detail.js, takže i18n nesmí blokovat článek.
@@ -246,7 +252,6 @@ async function bootBlogDetailEntry() {
   }
 
   try {
-    initCookieBanner({ lang: currentLang, source: 'blog-detail-entry' });
     syncCookieBannerLanguage(currentLang);
   } catch {
     // noop

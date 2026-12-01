@@ -60,6 +60,11 @@ async function initBlogPage() {
   const lang = currentLang();
   document.documentElement.setAttribute('lang', lang);
 
+  initCookieBanner({
+    lang,
+    source: 'blog-entry',
+  });
+
   try {
     await applyTranslations(lang);
   } catch {
@@ -68,11 +73,6 @@ async function initBlogPage() {
 
   initNav({ lang });
   initLangDropdown();
-
-  initCookieBanner({
-    lang,
-    source: 'blog-entry',
-  });
 
   syncCookieBannerLanguage(lang);
 

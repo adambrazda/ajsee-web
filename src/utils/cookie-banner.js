@@ -48,7 +48,7 @@ const COOKIE_BANNER_FALLBACKS = {
   },
   de: {
     title: 'Wir verwenden Cookies',
-    desc: 'Wir verwenden notwendige Cookies und mit Ihrer Einwilligung Analyse- und Marketing-Cookies, um Traffic und Kampagnen zu messen und AJSEE.cz zu verbessern.',
+    desc: 'Wir verwenden notwendige Cookies und mit deiner Einwilligung Analyse- und Marketing-Cookies, um Traffic und Kampagnen zu messen und AJSEE.cz zu verbessern.',
     privacy: 'Datenschutzerklärung',
     cookies: 'Cookie-Richtlinie',
     reject: 'Ablehnen',

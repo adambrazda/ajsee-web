@@ -10,10 +10,11 @@ initPartnerOutboundTracking();
 
 // Standalone entries (London, accommodation, policies) share the same consent UI.
 // Bind it here so a direct arrival can make or change a consent decision too.
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => initCookieBanner(), { once: true });
-} else {
+// Deferred modules normally execute with a parsed body, even before DOMContentLoaded.
+if (document.body) {
   initCookieBanner();
+} else {
+  document.addEventListener('DOMContentLoaded', () => initCookieBanner(), { once: true });
 }
 window.addEventListener('ajsee:lang-changed', (event) => {
   syncCookieBannerLanguage(event.detail?.lang);

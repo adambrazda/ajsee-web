@@ -79,6 +79,12 @@ async function bootPartnersEntry() {
   }
 
   try {
+    initCookieBanner({ lang: currentLang, source: 'partners-entry' });
+  } catch {
+    // noop
+  }
+
+  try {
     await applyTranslations(currentLang);
   } catch {
     // Partners texty má jako fallback i src/faq.js, takže i18n nesmí stránku blokovat.
@@ -97,7 +103,6 @@ async function bootPartnersEntry() {
   }
 
   try {
-    initCookieBanner({ lang: currentLang, source: 'partners-entry' });
     syncCookieBannerLanguage(currentLang);
   } catch {
     // noop

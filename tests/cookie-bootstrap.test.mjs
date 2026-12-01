@@ -192,3 +192,69 @@ test('late translated copy updates in place without losing an unsaved preference
     assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
   } finally { dom.window.close(); }
 });
+
+
+test('parsed body can show consent before DOMContentLoaded or locale downloads', () => {
+  for (const [lang, title] of Object.entries(titles)) {
+    const dom = new JSDOM('<!doctype html><html lang="' + lang + '"><body></body></html>', {
+      url: 'https://ajsee.cz/' + (lang === 'cs' ? '' : lang + '/'),
+      runScripts: 'outside-only',
+    });
+    try {
+      const win = dom.window;
+      const doc = win.document;
+      assert.equal(doc.readyState, 'loading');
+      assert.equal(win.translations, undefined);
+      win.eval(script);
+      assert.equal(doc.readyState, 'loading');
+      assert.equal(doc.querySelector('#cookie-banner-title')?.textContent, title);
+      const locale = JSON.parse(fs.readFileSync(new URL('../src/locales/' + lang + '.json', import.meta.url), 'utf8'));
+      const banner = doc.querySelector('#cookie-banner');
+      const modal = doc.querySelector('#cookie-preferences');
+      for (const node of doc.querySelectorAll('[data-cookie-text]')) {
+        assert.equal(node.textContent, locale['cookie-banner'][node.dataset.cookieText], lang);
+      }
+      assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+      win.translations = locale;
+      const observer = new win.MutationObserver(() => {});
+      observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+      win.testInitCookieBanner({ lang });
+      assert.equal(doc.querySelector('#cookie-banner'), banner);
+      assert.equal(doc.querySelector('#cookie-preferences'), modal);
+      assert.equal(observer.takeRecords().length, 0, 'dictionary must not visibly rewrite identical copy');
+      observer.disconnect();
+      banner.querySelector('[data-action="reject"]').click();
+      win.testInitCookieBanner({ lang });
+      assert.equal(doc.querySelector('#cookie-banner'), null);
+      assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+      assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).analytics, false);
+    } finally { dom.window.close(); }
+  }
+});
+
+test('returning visitors with a stored rejection do not mount a banner before DOMContentLoaded', () => {
+  const dom = new JSDOM('<!doctype html><html lang="cs"><body></body></html>', {
+    url: 'https://ajsee.cz/', runScripts: 'outside-only',
+  });
+  try {
+    const win = dom.window;
+    win.localStorage.setItem(CONSENT_KEY, JSON.stringify({ analytics: false, marketing: false }));
+    win.eval(script);
+    assert.equal(win.document.readyState, 'loading');
+    assert.equal(win.document.querySelector('#cookie-banner'), null);
+    assert.equal(win.document.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('page entries initialize the consent UI before waiting on translation dictionaries', () => {
+  for (const file of ['home-entry', 'events-entry', 'main', 'faq-entry', 'about-entry', 'partners-entry', 'blog-detail-entry', 'microguides-entry', 'blog-entry']) {
+    const source = fs.readFileSync(new URL('../src/' + file + '.js', import.meta.url), 'utf8');
+    const start = source.search(/async function (?:bootstrapMain|boot\w+Entry|initBlogPage)\(\)/);
+    assert.ok(start >= 0, file);
+    const boot = source.slice(start);
+    const init = boot.search(/\b(?:syncCookieBanner|initCookieBanner)\(/);
+    const translations = boot.search(/await (?:ensureTranslations|applyTranslations)\(/);
+    const sync = boot.search(/\bsyncCookieBannerLanguage\(/);
+    assert.ok(init >= 0 && translations > init && sync > translations, file);
+  }
+});

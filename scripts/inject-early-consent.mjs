@@ -7,7 +7,7 @@ const early = assets.filter(name => /^cookie-early-[\w-]+\.js$/.test(name));
 if (early.length !== 1) throw new Error('Expected exactly one early consent entry: ' + early.join(', '));
 const tag = '<script type="module" async crossorigin src="/assets/' + early[0] + '" data-ajsee-early-consent></script>';
 const entries = [
-  ['dist/index.html', /<script\b(?=[^>]*\btype=["']module["'])(?=[^>]*\bsrc=["']\/assets\/main-[\w-]+\.js["'])[^>]*><\/script>/gi],
+  ['dist/index.html', /<script\b(?=[^>]*\btype=["']module["'])(?=[^>]*\bsrc=["']\/assets\/(?:main|index)-[\w-]+\.js["'])[^>]*><\/script>/gi],
   ['dist/events.html', /<script\b(?=[^>]*\btype=["']module["'])(?=[^>]*\bsrc=["']\/assets\/events-[\w-]+\.js["'])[^>]*><\/script>/gi]
 ];
 for (const [file, main] of entries) {

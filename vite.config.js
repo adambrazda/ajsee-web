@@ -203,6 +203,37 @@ function siteNavigationPlugin() {
   };
 }
 
+// A separate Rollup input keeps the async entry out of Vite's combined HTML entry.
+function earlyConsentGraphGuard() {
+  return {
+    name: 'ajsee-early-consent-graph',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const entry = Object.values(bundle).find(item =>
+        item.type === 'chunk' && item.isEntry && item.name === 'cookie-early');
+      if (!entry) this.error('Missing independent consent entry');
+      const visited = new Set();
+      const allowed = /(?:\/src\/(?:cookie-early|partner-outbound|utils\/(?:cookie-banner|consent|analytics-config))\.js|\/shared\/amazing-places\.js)$/;
+      let bytes = 0;
+      const visit = name => {
+        if (visited.has(name)) return;
+        visited.add(name);
+        const chunk = bundle[name];
+        if (!chunk || chunk.type !== 'chunk') this.error('Invalid consent dependency: ' + name);
+        bytes += Buffer.byteLength(chunk.code);
+        for (const id of Object.keys(chunk.modules)) {
+          if (!allowed.test(id.replace(/\\/g, '/'))) this.error('Unexpected module in early consent graph: ' + id);
+        }
+        if (chunk.dynamicImports.length) this.error('Unexpected dynamic dependency in early consent graph: ' + name);
+        chunk.imports.forEach(visit);
+      };
+      visit(entry.fileName);
+      if (bytes > 45 * 1024) this.error('Early consent graph exceeds 45 KiB: ' + bytes);
+      console.log('[early-consent] ' + visited.size + ' JS files, ' + bytes + ' uncompressed bytes');
+    }
+  };
+}
+
 export default defineConfig({
   appType: 'mpa',
 
@@ -220,6 +251,7 @@ export default defineConfig({
           main: resolve(__dirname, 'index.html'),
           about: resolve(__dirname, 'about.html'),
           events: resolve(__dirname, 'events.html'),
+          'cookie-early': resolve(__dirname, 'src/cookie-early.js'),
           partners: resolve(__dirname, 'partners.html'),
           accommodation: resolve(__dirname, 'accommodation.html'),
           thankyou: resolve(__dirname, 'thank-you.html'),
@@ -273,6 +305,7 @@ export default defineConfig({
 
   plugins: [
     siteNavigationPlugin(),
+    earlyConsentGraphGuard(),
     devRedirectPlugin(),
     devLocalesAlias(),
     devHtmlRewriteAssetsPlugin(),

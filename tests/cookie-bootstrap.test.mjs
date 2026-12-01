@@ -270,3 +270,53 @@ test('page entries initialize the consent UI before waiting on translation dicti
     assert.ok(init >= 0 && translations > init && sync > translations, file);
   }
 });
+
+
+const earlyBundle = await build({
+  stdin: {
+    contents: "import './src/cookie-early.js'; window.testLateIdentity = () => import('./src/identity-init.js');",
+    resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+  },
+  bundle: true, format: 'iife', write: false,
+  define: { 'import.meta.env': '{}' },
+});
+
+for (const [lang, title] of Object.entries(titles)) {
+  test('independent catalogue consent: ' + lang, async () => {
+    const dom = new JSDOM('<!doctype html><html lang="' + lang + '"><body data-page="events"><a href="#" data-open-cookie-settings>Settings</a></body></html>', {
+      url: 'https://ajsee.cz/' + (lang === 'cs' ? '' : lang + '/') + 'events/',
+      runScripts: 'outside-only',
+    });
+    try {
+      const win = dom.window;
+      const doc = win.document;
+      win.eval(earlyBundle.outputFiles[0].text);
+      const banner = doc.querySelector('#cookie-banner');
+      assert.equal(banner.querySelector('h2').textContent, title);
+      assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+      assert.equal(win.__AJSEE_CONSENT_DEBUG__?.source === 'identity-init.js', false);
+      banner.querySelector('[data-action="settings"]').click();
+      const toggle = doc.querySelector('#cookie-analytics-toggle');
+      toggle.click();
+      toggle.focus();
+      await win.testLateIdentity();
+      assert.equal(doc.querySelector('#cookie-banner'), banner);
+      assert.equal(doc.querySelectorAll('#cookie-preferences').length, 1);
+      assert.equal(toggle.checked, true);
+      assert.equal(doc.activeElement, toggle);
+      doc.querySelector('#cookie-preferences [data-action="save"]').click();
+      assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).analytics, true);
+      assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).marketing, false);
+      assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 1);
+      for (const script of doc.querySelectorAll('script[src*="googletagmanager.com"]')) script.onload?.();
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+      const events = Array.from(win.dataLayer).filter(entry => entry?.[0] === 'event' && entry?.[1] === 'page_view');
+      assert.equal(events.length, 1);
+      assert.equal(Array.from(win.dataLayer).filter(entry => entry?.[0] === 'consent' && entry?.[1] === 'default').length, 1);
+      assert.equal(doc.querySelector('#cookie-banner'), null);
+    } finally {
+      await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+      dom.window.close();
+    }
+  });
+}

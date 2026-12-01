@@ -1,24 +1,5 @@
-import { initPartnerOutboundTracking } from './partner-outbound.js';
-import { initCookieBanner, syncCookieBannerLanguage } from './utils/cookie-banner.js';
-// src/identity-init.js
-import {
-  readConsent,
-  applyConsent,
-} from './utils/consent.js';
-
-initPartnerOutboundTracking();
-
-// Standalone entries (London, accommodation, policies) share the same consent UI.
-// Bind it here so a direct arrival can make or change a consent decision too.
-// Deferred modules normally execute with a parsed body, even before DOMContentLoaded.
-if (document.body) {
-  initCookieBanner();
-} else {
-  document.addEventListener('DOMContentLoaded', () => initCookieBanner(), { once: true });
-}
-window.addEventListener('ajsee:lang-changed', (event) => {
-  syncCookieBannerLanguage(event.detail?.lang);
-});
+import './cookie-early.js';
+import { readConsent, applyConsent } from './utils/consent.js';
 
 /* ---------------------------------------------------------
    AJSEE – Global consent / analytics bootstrap

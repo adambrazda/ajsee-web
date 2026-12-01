@@ -194,7 +194,7 @@ test('late translated copy updates in place without losing an unsaved preference
 });
 
 
-test('parsed body can show consent before DOMContentLoaded or locale downloads', () => {
+test('parsed body can show consent before DOMContentLoaded or locale downloads', async () => {
   for (const [lang, title] of Object.entries(titles)) {
     const dom = new JSDOM('<!doctype html><html lang="' + lang + '"><body></body></html>', {
       url: 'https://ajsee.cz/' + (lang === 'cs' ? '' : lang + '/'),
@@ -228,11 +228,17 @@ test('parsed body can show consent before DOMContentLoaded or locale downloads',
       assert.equal(doc.querySelector('#cookie-banner'), null);
       assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
       assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).analytics, false);
-    } finally { dom.window.close(); }
+     } finally {
+      // Let DOMContentLoaded and consent Promise.allSettled continuations finish
+      // while the document is still alive. Closing JSDOM synchronously here
+      // causes writeDebug() to access an already disposed window.document.
+      await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+      dom.window.close();
+    }
   }
 });
 
-test('returning visitors with a stored rejection do not mount a banner before DOMContentLoaded', () => {
+test('returning visitors with a stored rejection do not mount a banner before DOMContentLoaded', async () => {
   const dom = new JSDOM('<!doctype html><html lang="cs"><body></body></html>', {
     url: 'https://ajsee.cz/', runScripts: 'outside-only',
   });
@@ -243,7 +249,13 @@ test('returning visitors with a stored rejection do not mount a banner before DO
     assert.equal(win.document.readyState, 'loading');
     assert.equal(win.document.querySelector('#cookie-banner'), null);
     assert.equal(win.document.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
-  } finally { dom.window.close(); }
+   } finally {
+      // Let DOMContentLoaded and consent Promise.allSettled continuations finish
+      // while the document is still alive. Closing JSDOM synchronously here
+      // causes writeDebug() to access an already disposed window.document.
+      await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+      dom.window.close();
+    }
 });
 
 test('page entries initialize the consent UI before waiting on translation dictionaries', () => {

@@ -13,7 +13,7 @@
       "title": "Datenschutzerklärung",
       "lead": "Auf dieser Seite findest du Informationen dazu, welche personenbezogenen Daten AJSEE verarbeiten kann, warum wir sie verarbeiten, wie lange wir sie speichern und welche Rechte du hast.",
       "updatedLabel": "Zuletzt aktualisiert:",
-      "updatedDate": "1. Mai 2026"
+      "updatedDate": "1. Dezember 2026"
     },
     "toc": {
       "title": "Inhalt",
@@ -54,6 +54,14 @@
         "6": "begrenzte Daten im Zusammenhang mit Partner-Click-through oder Attribution, wenn du von AJSEE zu einer Website eines Dritten wechselst."
       },
       "p2": "Derzeit bieten wir auf der Website keine Registrierung von Nutzerkonten an und erfassen über Standardformulare bewusst keine besonderen Kategorien personenbezogener Daten, zum Beispiel Gesundheitsdaten, religiöse Überzeugungen oder politische Meinungen."
+    },
+    "features": {
+      "aiTitle": "Suche mit AJSEE AI",
+      "ai": "Wenn du eine Suchanfrage abschickst, verarbeiten wir ihren Text, die Sprache und den relevanten Kontext. Wenn wir ein Sprachmodell zur Auswertung einsetzen, übermitteln wir diese Angaben an OpenAI, um daraus Suchparameter abzuleiten. Bitte gib keine sensiblen oder unnötigen personenbezogenen Daten in Suchanfragen ein. AJSEE fordert OpenAI auf, die Anfrage zu verarbeiten, ohne die Antwort für einen späteren Abruf zu speichern (store: false). Je nach Diensteinstellungen kann OpenAI Sicherheitsprotokolle einschließlich des Anfrageinhalts aufbewahren, standardmäßig bis zu 30 Tage und aus rechtlichen oder sicherheitsbezogenen Gründen ausnahmsweise länger.",
+      "learning": "Mit deiner Einwilligung in die Analyse erfassen wir strukturierte Angaben zur Suche, etwa gewählte Filter, die Anzahl der Ergebnisse und Feedback. Damit verbessern wir die Suche. Diese Analysedaten enthalten weder den Text der Suchanfrage noch die IP-Adresse und werden nach 90 Tagen gelöscht.",
+      "commentsTitle": "Kommentare zu Artikeln",
+      "comments": "Wenn du einen Kommentar abschickst, speichern wir deinen Namen, deine E-Mail-Adresse, den Kommentar und den Zeitpunkt der Übermittlung zur Moderation und Verwaltung der Diskussion. Nach Freigabe veröffentlichen wir den Namen, den Kommentar und den Zeitpunkt. E-Mail-Adressen und technische Daten zur Spam-Abwehr verwenden wir intern.",
+      "processors": "Für den Betrieb der Website und die Speicherung von Daten nutzen wir Netlify. OpenAI unterstützt uns bei der Verarbeitung von Anfragen über AJSEE AI. Für die E-Mail-Kommunikation nutzen wir Zoho Mail und zum Schutz vor automatisiertem Missbrauch Cloudflare Turnstile. Wenn eine Seite Schriftarten von Google Fonts lädt, kontaktiert der Browser Google-Server und übermittelt technische Daten einschließlich der IP-Adresse. Einige Anbieter, darunter OpenAI, können Daten auch in den USA verarbeiten."
     },
     "purposes": {
       "title": "4. Wie und warum wir Daten verwenden",

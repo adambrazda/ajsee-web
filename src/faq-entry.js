@@ -81,6 +81,12 @@ async function bootFaqEntry() {
   }
 
   try {
+    initCookieBanner({ lang: currentLang, source: 'faq-entry' });
+  } catch {
+    // noop
+  }
+
+  try {
     await applyTranslations(currentLang);
   } catch {
     // All answers are present in the static HTML; i18n must not block the page.
@@ -99,7 +105,6 @@ async function bootFaqEntry() {
   }
 
   try {
-    initCookieBanner({ lang: currentLang, source: 'faq-entry' });
     syncCookieBannerLanguage(currentLang);
   } catch {
     // noop

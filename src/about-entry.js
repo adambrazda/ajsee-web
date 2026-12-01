@@ -79,6 +79,12 @@ async function bootAboutEntry() {
   }
 
   try {
+    initCookieBanner({ lang: currentLang, source: 'about-entry' });
+  } catch {
+    // noop
+  }
+
+  try {
     await applyTranslations(currentLang);
   } catch {
     // About texty má jako fallback i src/faq.js, takže i18n nesmí stránku blokovat.
@@ -97,7 +103,6 @@ async function bootAboutEntry() {
   }
 
   try {
-    initCookieBanner({ lang: currentLang, source: 'about-entry' });
     syncCookieBannerLanguage(currentLang);
   } catch {
     // noop

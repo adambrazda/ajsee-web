@@ -5790,9 +5790,11 @@ async function bootstrapMain() {
     });
     return;
   }
+  // Consent UI has its own localized copy; never wait for page dictionaries.
+  syncCookieBanner();
   await ensureTranslations(currentLang);
   prefetchTranslations();
-  syncCookieBanner();
+  syncCookieBannerLanguage(currentLang);
 
   renderHomeBlog();
   updateHomeCtasWithLang();

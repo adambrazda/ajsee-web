@@ -528,8 +528,7 @@ test(
     assert.ok(
       links.every(
         (link) =>
-          link.rel ===
-          'noopener noreferrer'
+          ['noopener', 'noreferrer', 'sponsored'].every(token => link.relList.contains(token))
       )
     );
   }

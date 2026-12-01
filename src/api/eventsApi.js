@@ -834,9 +834,12 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
     ENABLE_COLOSSEUMTICKET ? runProvider('colosseumticket', () => fetchColosseumTicketEvents({ locale: loc, filters: localProviderFilters })) : [],
     ENABLE_SEATPLAN ? runProvider('seatplan', () => fetchSeatPlanEvents({ locale: loc, filters: localProviderFilters })) : []
   ]);
+  const localListingBoundaries = [smsticket, colosseumticket]
+    .map(events => events.pageInfo?.localListingThrough).filter(Number.isFinite);
   if (ticketmaster.pageInfo) pageInfo = ticketmaster.pageInfo;
   pageInfo = { ...pageInfo, failedProviders: failures,
     interrupted: pageInfo.interrupted === true || failures.length > 0,
+    localListingThrough: localListingBoundaries.length ? Math.min(...localListingBoundaries) : null,
     geographyCoverage: colosseumticket.pageInfo?.geographyCoverage };
   all = all.concat(ticketmaster, smsticket, colosseumticket, seatplan);
 

@@ -1,4 +1,4 @@
-import { trackPartnerOutboundLink } from './partner-outbound.js';
+import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
 import { renderEventCommerce, ensureEventCommerceStyles, eventInventoryState, eventStockLabel } from './event-commerce.js';
 import { EVENT_TICKET_ARROW } from './event-ticket-ui.js';
 import { formatEventVenueLine } from './event-location.js';
@@ -580,7 +580,7 @@ export function renderSharedEventCard({
             ${soldOut ? 'aria-disabled="true" tabindex="-1"' : `href="${safeHref}"`}
             class="btn-event ticket js-partner-click"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="${partnerTicketLinkRel(ticketsHref, resolvedProvider)}"
             data-partner="${safeProvider}"
             data-event-id="${safeModalId}"
             data-result-position="${safeResultPosition}"

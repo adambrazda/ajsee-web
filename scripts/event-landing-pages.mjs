@@ -71,7 +71,9 @@ export function renderEventLanding(shell, page) {
     <section class="detail-editorial" aria-labelledby="planning-title"><h2 id="planning-title">Před nákupem</h2><p>${e(page.planning)}</p></section>
   </div></main>`;
   if (!shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Missing event page shell');
-  return shell.replace(HEAD_TOKEN, head).replace(BODY_TOKEN, body);
+  return shell.replace('data-page="event-detail"', 'data-page="event-landing"')
+    .replace(HEAD_TOKEN, head)
+    .replace(BODY_TOKEN, body);
 }
 
 async function buildEventLandings() {

@@ -48,7 +48,7 @@
 // The shared mobile menu sits outside the viewport while closed.
 // Clip its off-canvas box without creating another scrolling container.
 html { min-height: 100%; height: auto; overflow-x: hidden; overflow-x: clip; }
-body[data-page="event-detail"] {
+body:is([data-page="event-detail"], [data-page="event-landing"]) {
   @include detail-light;
   @media (prefers-color-scheme: dark) { @include detail-dark; }
   min-height: 100vh;
@@ -133,6 +133,7 @@ body[data-page="event-detail"] {
   }
   @media (max-width: 950px) {
     .main-nav:not(.open) { visibility: hidden; }
+    &[data-page="event-landing"] .main-nav:not(.open) { display: none; }
     .detail-languages { right: 80px; top: 18px; }
     .detail-language { display: none; }
     .detail-layout { column-gap: 24px; grid-template-columns: minmax(0,1.2fr) minmax(280px,1fr); }

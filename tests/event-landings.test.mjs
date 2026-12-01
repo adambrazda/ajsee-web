@@ -5,7 +5,7 @@ import { selectEventLandings, renderEventLanding } from '../scripts/event-landin
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 
 const now = new Date('2026-12-01T10:00:00Z');
-const shell = `<html lang="cs"><head>${HEAD_TOKEN}</head><body>${BODY_TOKEN}</body></html>`;
+const shell = `<html lang="cs"><head>${HEAD_TOKEN}</head><body data-page="event-detail">${BODY_TOKEN}</body></html>`;
 const occurrence = (id, city, category, extra = {}) => ({
   id, title: '<' + id + '>', partner: 'smsticket', category, date: '2026-12-10',
   taxonomy: { domains: [{ concert: 'music', theatre: 'stage', sport: 'sport' }[category]], eventTypes: [category] },
@@ -24,6 +24,7 @@ test('pilot pages expose city and category specific events, actual dates and aff
   assert.deepEqual(listings.map(page => page.results.map(event => event.id)), [['koncert'], ['hra'], ['sport']]);
   const { window } = new JSDOM(renderEventLanding(shell, listings[0]));
   const doc = window.document;
+  assert.equal(doc.body.dataset.page, 'event-landing');
   assert.equal(doc.querySelector('h1').textContent, 'Koncerty v Praze');
   assert.equal(doc.querySelector('link[rel="canonical"]').href, 'https://ajsee.cz/akce/koncerty-praha/');
   const ticket = doc.querySelector('[data-partner]');

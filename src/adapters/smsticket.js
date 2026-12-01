@@ -13,7 +13,8 @@ import { canonForInputCity } from '../city/canonical.js';
 import { matchesKeywordPrefix } from '../search/keyword-match.js';
 import { isLocalEventDateAvailable, matchesEventDateRange } from '../event-calendar.js';
 import { withProviderDateRange } from '../provider-event-dates.js';
-import { fetchProviderJson } from '../provider-request.js';
+import { fetchProviderJson, fetchUpcomingProviderFeed } from '../provider-request.js';
+import { withEventPageInfo } from '../event-pagination.js';
 import { distanceKm as haversineKm, eventCoordinates } from '../../shared/geo/coordinates.js';
 import { withSmsticketCountry } from '../../shared/geo/smsticket-country.js';
 import { createEventTaxonomyCache } from '../event-taxonomy-cache.js';
@@ -785,7 +786,8 @@ function pageSlice(events, filters = {}) {
 export async function fetchEvents({ filters = {} } = {}) {
   if (filters.includeSmsticket === false) return [];
 
-  const events = await loadSmsticketData(filters);
+  const upcoming = filters.preferUpcomingLocal ? await fetchUpcomingProviderFeed('smsticket') : null;
+  const events = upcoming?.events ?? await loadSmsticketData(filters);
 
   // AJSEE_SMSTICKET_SINGLE_PASS_FILTER_v1
   // Keep the adapter result equivalent, but avoid several full-array passes
@@ -884,7 +886,8 @@ export async function fetchEvents({ filters = {} } = {}) {
     filters.sort || 'nearest'
   );
 
-  return filters.allLocalEvents === true ? filtered : pageSlice(filtered, filters);
+  const result = filters.allLocalEvents === true ? filtered : pageSlice(filtered, filters);
+  return upcoming ? withEventPageInfo(result, { localListingThrough: upcoming.listingThrough }) : result;
 }
 
 export default fetchEvents;

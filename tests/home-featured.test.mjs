@@ -91,6 +91,7 @@ test('Ticketmaster cards retain the server outbound route and provider a_box lin
   assert.equal(new URL(tm.href).pathname, '/.netlify/functions/tmOutbound');
   assert.equal(new URL(tm.href).searchParams.get('to'), destination);
   assert.equal(sms.getAttribute('href'), 'https://www.smsticket.cz/vstupenky/sms?a_box=preserved');
+  for (const link of [tm, sms]) assert.ok(link.relList.contains('sponsored'));
   dom.window.close();
 });
 

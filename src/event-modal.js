@@ -1,4 +1,4 @@
-import { trackPartnerOutboundLink } from './partner-outbound.js';
+import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
 import { renderEventCommerce, ensureEventCommerceStyles, eventInventoryState } from './event-commerce.js';
 import { setEventTicketLabel } from './event-ticket-ui.js';
 import { ensurePremiumModalLayout } from './event-modal-layout.js';
@@ -845,7 +845,7 @@ function renderModalTicketOptions(
     link.className = 'modal-ticket-cta modal-ticket-option js-partner-click';
     link.href = href;
     link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    link.rel = partnerTicketLinkRel(href, option.provider || eventData?.partner);
 
     const label = modalTicketOptionLabel(
       options,
@@ -1552,6 +1552,7 @@ export async function openEventModal(eventData, locale = 'cs', opts = {}) {
 
   if (ticketEl) {
     setEventTicketLabel(ticketEl, i18n(lang, 'tickets'));
+    ticketEl.rel = partnerTicketLinkRel(ticketHref, eventData.partner);
     ticketEl.removeAttribute('aria-disabled');
     ticketEl.removeAttribute('tabindex');
 

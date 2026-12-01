@@ -1,5 +1,6 @@
 import { createEventSearchSession } from './event-search-session.js';
 import { hasActivePriceFilter } from './event-price.js';
+import { hasAiRelevance } from './search/event-relevance.js';
 
 export const EVENT_LISTING_PAGE_SIZE = 20;
 export const eventListingBatchLimit = filters => hasActivePriceFilter(filters) ? 5 : 3;
@@ -156,7 +157,15 @@ export function ajseeApplyProviderMixForFirstPage(events = [], options = {}) {
 
 // Homepage previews the same first page that Events publishes. Both must
 // inspect the same candidate window before committing its provider mix.
-export function createEventListingSession({ locale, filters, fetchBatch, getRates, pageSize = EVENT_LISTING_PAGE_SIZE }) {
+export function createEventListingSession({ locale, filters = {}, fetchBatch, getRates, pageSize = EVENT_LISTING_PAGE_SIZE }) {
+  const preferUpcomingLocal = (!filters.sort || filters.sort === 'nearest') &&
+    (!filters.category || filters.category === 'all') && !filters.audience &&
+    !filters.city && !filters.cityLabel && !filters.placeType && !filters.nearMeActive &&
+    filters.nearMeLat == null && filters.nearMeLon == null &&
+    !filters.dateFrom && !filters.dateTo && !filters.from && !filters.to &&
+    !filters.keyword && !filters.q && !filters.search &&
+    !hasActivePriceFilter(filters) && !hasAiRelevance(filters);
   return createEventSearchSession({ locale, filters, fetchBatch, getRates, firstPageSize: pageSize,
+    preferUpcomingLocal,
     mixFirstPage: events => ajseeApplyProviderMixForFirstPage(events, { filters, api: filters, pageSize }) });
 }

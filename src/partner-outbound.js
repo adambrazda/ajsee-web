@@ -8,6 +8,8 @@ const HOME_TIP_VARIANT_KEY = 'ajsee.home-tip-variant.v1';
 const HOME_TIP_CARD = 'body[data-page="home"] #eventsList > .event-card[data-home-tip-pilot]';
 const LANGUAGES = ['cs', 'en', 'de', 'sk', 'pl', 'hu'];
 const AMAZING_PLACES_VOUCHER_PATH = new URL(AMAZING_PLACES_VOUCHER_URL).pathname;
+const TICKETMASTER_OUTBOUND_PATH = /^\/(?:\.netlify\/functions\/tmOutbound|api\/tmOutbound)\/?$/;
+const COLOSSEUM_OUTBOUND_PATH = /^\/(?:\.netlify\/functions\/colosseumOutbound|api\/colosseumOutbound)\/?$/;
 const text = value => String(value || '').replace(/\s+/g, ' ').trim();
 
 function trackingConsent(win) {
@@ -139,6 +141,18 @@ function partnerName(value) {
   return '';
 }
 
+export function partnerTicketLinkRel(href, partner) {
+  const rel = 'noopener noreferrer';
+  const origin = 'https://ajsee.cz';
+  const url = parseUrl(href, origin);
+  if (!url) return rel;
+  if (url.origin === origin) {
+    const managedLink = TICKETMASTER_OUTBOUND_PATH.test(url.pathname) || COLOSSEUM_OUTBOUND_PATH.test(url.pathname);
+    return managedLink ? `${rel} sponsored` : rel;
+  }
+  return providerForUrl(url) || partnerName(partner) ? `${rel} sponsored` : rel;
+}
+
 // Analytics needs the product path, never free-text search, coordinates,
 // fragments or arbitrary query parameters. The real anchor is never changed.
 const analyticsUrl = url => url ? url.origin + url.pathname : '';
@@ -155,10 +169,8 @@ export function buildPartnerOutboundPayload(link, {
   const clicked = parseUrl(link.href || rawHref, win.location.origin);
   if (!clicked) return null;
 
-  const isTicketmasterRedirect = clicked.origin === win.location.origin &&
-    /^\/(?:\.netlify\/functions\/tmOutbound|api\/tmOutbound)\/?$/.test(clicked.pathname);
-  const isColosseumRedirect = clicked.origin === win.location.origin &&
-    /^\/(?:\.netlify\/functions\/colosseumOutbound|api\/colosseumOutbound)\/?$/.test(clicked.pathname);
+  const isTicketmasterRedirect = clicked.origin === win.location.origin && TICKETMASTER_OUTBOUND_PATH.test(clicked.pathname);
+  const isColosseumRedirect = clicked.origin === win.location.origin && COLOSSEUM_OUTBOUND_PATH.test(clicked.pathname);
   if (clicked.origin === win.location.origin && !isTicketmasterRedirect && !isColosseumRedirect) return null;
 
   const destination = isTicketmasterRedirect || isColosseumRedirect

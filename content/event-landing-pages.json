@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "koncerty-praha",
+    "city": "Praha",
+    "category": "concert",
+    "title": "Koncerty v Praze",
+    "description": "Vyberte si z nadcházejících koncertů v Praze. Porovnejte termíny a místa konání a najděte vstupenky u partnerských prodejců AJSEE.",
+    "intro": "Najděte pražský koncert podle termínu a místa konání. Ve výběru se potkávají klubové večery i velké koncerty v halách.",
+    "planning": "Před nákupem si u prodejce ověřte, kdy se otevírají dveře a kdy začíná hlavní program. U vstupenek na stání a sezení se může lišit vstup do sálu i čas, kdy má smysl dorazit."
+  },
+  {
+    "slug": "divadlo-brno",
+    "city": "Brno",
+    "category": "theatre",
+    "title": "Divadlo v Brně",
+    "description": "Vyberte si termín divadla v Brně. Projděte muzikály a další inscenace a pokračujte na vstupenky k partnerskému prodejci AJSEE.",
+    "intro": "Najděte si brněnské představení na konkrétní večer. V nabídce jsou podle dostupných termínů muzikály, činohra i další scénické inscenace.",
+    "planning": "Při rezervaci si zkontrolujte název sálu a adresu. Jedno divadlo může hrát na několika scénách. Pokud plánujete návrat vlakem, ověřte si u pořadatele i délku představení a přestávek."
+  },
+  {
+    "slug": "sport-praha",
+    "city": "Praha",
+    "category": "sport",
+    "title": "Sport v Praze",
+    "description": "Projděte nadcházející sportovní akce v Praze. Najděte zápasy a další utkání podle termínu a místa a kupte vstupenky u partnerů AJSEE.",
+    "intro": "Vyberte si pražský zápas nebo sportovní akci podle termínu a místa. U každé položky vidíte, kdo prodává vstupenky.",
+    "planning": "Při výběru míst si ověřte sektor a podmínky pro hostující fanoušky. U dvou zápasů stejného týmu může být jiná hala nebo začátek, než čekáte podle názvu akce."
+  }
+]

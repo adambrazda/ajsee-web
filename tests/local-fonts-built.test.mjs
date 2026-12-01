@@ -46,7 +46,7 @@ test('local CSS, unicode subsets and valid WOFF2 assets are published', () => {
   }
 });
 
-test('representative pages link the local fonts without JavaScript', () => {
+test('representative pages inline local font definitions and preload before rendering', () => {
   const cases = {
     'index.html': ['inter', 'plus-jakarta-sans'],
     'events.html': ['inter', 'plus-jakarta-sans'],
@@ -56,8 +56,27 @@ test('representative pages link the local fonts without JavaScript', () => {
   };
   for (const [file, slugs] of Object.entries(cases)) {
     const html = readFileSync(path.join(dist, file), 'utf8');
+    assert.ok(html.includes('data-ajsee-font-preload'), file + ': missing early font preload');
+    assert.ok(html.indexOf('data-ajsee-font-preload') < html.indexOf('</head>'), file + ': preload must be in head');
     for (const slug of slugs) {
-      assert.ok(html.includes('/fonts/' + slug + '.css'), file + ': missing ' + slug);
+      assert.ok(html.includes('data-ajsee-local-fonts="' + slug + '"'), file + ': missing inline ' + slug);
+      assert.ok(html.includes('/fonts/' + slug + '-latin-wght-normal.woff2'), file + ': missing Latin ' + slug);
+      assert.ok(!html.includes('/fonts/' + slug + '.css'), file + ': blocking font stylesheet remains');
     }
+  }
+});
+
+test('font preloads reference existing files and use anonymous CORS', () => {
+  for (const file of [...files(dist)].filter(file => /\.html$/i.test(file) ||
+    (path.dirname(file) === path.join(dist, 'event-detail-assets') && /^[a-z]{2}\.txt$/i.test(path.basename(file))))) {
+    const html = readFileSync(file, 'utf8');
+    const links = [...html.matchAll(/<link\b[^>]*\bdata-ajsee-font-preload[^>]*>/gi)].map(match => match[0]);
+    const hrefs = links.map(link => {
+      assert.match(link, /\bcrossorigin=["']anonymous["']/i, file);
+      const href = link.match(/\bhref=["']\/fonts\/([^"']+)["']/i)?.[1];
+      assert.ok(href && existsSync(path.join(fonts, href)), file + ': missing preloaded file ' + href);
+      return href;
+    });
+    assert.equal(new Set(hrefs).size, hrefs.length, file + ': duplicate font preload');
   }
 });

@@ -101,6 +101,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Local WOFF2 fonts (unversioned names: bounded cache, not immutable).
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
 # Locale JSON – cacheovat, ale s revalidací
 [[headers]]
   for = "/locales/*"

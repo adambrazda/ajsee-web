@@ -1,4 +1,4 @@
-// Shared single-instance bootstrap; /events can load it independently of the catalogue.
+// Shared single-instance bootstrap; homepage and /events can load it independently of the main page graph.
 import { initPartnerOutboundTracking } from './partner-outbound.js';
 import { initCookieBanner, syncCookieBannerLanguage } from './utils/cookie-banner.js';
 

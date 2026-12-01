@@ -7,6 +7,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
 import { loadBlogCards } from '../src/blog-content.js';
 import { checkStaticBlogCards } from './seo-static-blog.mjs';
 
@@ -119,6 +120,29 @@ function checkBaseSeo({ label, file, canonical }) {
     pass(label, 'has exactly one H1');
   } else {
     fail(label, `expected exactly one H1, found ${h1Count}`);
+  }
+}
+
+function checkLondonDescriptions() {
+  const routes = JSON.parse(readFileSync(path.join(root, 'shared/london-musicals-routes.json'), 'utf8'));
+  for (const [lang, route] of Object.entries(routes)) {
+    const file = route.replace(/^\//, '') + 'index.html';
+    const label = 'London musicals SEO: ' + lang;
+    const html = readDist(file);
+    if (!html) continue;
+    const dict = JSON.parse(readFileSync(path.join(root, 'src/locales', lang, 'london-musicals.json'), 'utf8'));
+    const expected = dict.londonMusicals.seo.description;
+    const dom = new JSDOM(html);
+    try {
+      const tags = dom.window.document.querySelectorAll('head meta[name="description"]');
+      if (typeof expected === 'string' && expected.trim() && tags.length === 1 && tags[0].content === expected) {
+        pass(label, 'has the localized meta description in static HTML');
+      } else {
+        fail(label, 'expected exactly one meta description matching the locale dictionary');
+      }
+    } finally {
+      dom.window.close();
+    }
   }
 }
 
@@ -294,6 +318,7 @@ if (!existsSync(distDir)) {
 }
 
 checkMainPages();
+checkLondonDescriptions();
 await checkStaticBlogLinks();
 checkFaqContent();
 checkBlogDetails();

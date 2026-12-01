@@ -22,7 +22,7 @@ test('all home and catalogue locales use the same independent async consent entr
       assert.match(src, /^\/assets\/cookie-early-[\w-]+\.js$/, file);
       assert.ok(existsSync('dist' + src), file);
       sources.add(src);
-      const main = doc.querySelector('script[type="module"][src^="/assets/' + name + '-"]');
+      const main = doc.querySelector('script[type="module"][src^="/assets/' + name + '-"]' + (name === 'main' ? ', script[type="module"][src^="/assets/index-"]' : ''));
       assert.ok(main && !main.hasAttribute('async'), file);
       assert.ok(early.compareDocumentPosition(main) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, file);
     } finally { dom.window.close(); }

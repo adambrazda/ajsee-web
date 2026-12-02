@@ -31,7 +31,7 @@ function isColosseumTicketDestination(rawUrl = '') {
   }
 }
 
-export function buildReviewCtaDestination(rawUrl = '', lang = 'cs') {
+export function buildReviewCtaDestination(rawUrl = '', lang = 'cs', linkType) {
   const value = String(rawUrl || '').trim();
   if (!value) return '';
 
@@ -58,7 +58,7 @@ export function buildReviewCtaDestination(rawUrl = '', lang = 'cs') {
   try {
     const url = new URL(value);
     if (!['https:', 'http:'].includes(url.protocol)) return '';
-    url.searchParams.set('utm_content', safeLanguage(lang));
+    if (linkType !== 'official') url.searchParams.set('utm_content', safeLanguage(lang));
     return url.toString();
   } catch {
     if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return '';

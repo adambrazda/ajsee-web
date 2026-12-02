@@ -6,7 +6,7 @@ function escape(value) {
 
 // Optional editorial photos inserted before numbered H2 headings, without
 // changing approved markdown, or affecting reviews with no inline images.
-export function insertReviewInlineImages(html, images, localizedAlts, lang) {
+export function insertReviewInlineImages(html, images, localizedAlts, lang, localizedCaptions = []) {
   if (!Array.isArray(images) || !images.length) return html;
   const groups = new Map();
   images.forEach((item, index) => {
@@ -16,11 +16,12 @@ export function insertReviewInlineImages(html, images, localizedAlts, lang) {
         !Number.isInteger(item.height) || item.height <= 0) return;
     const alt = String(localizedAlts?.[index] || item.alt || '').trim();
     if (!alt) return;
-    const credit = localizeCoverCredit(item.credit, lang);
+    const caption = [localizedCaptions[index], localizeCoverCredit(item.credit, lang)]
+      .filter(Boolean).join(' ');
     const figure = '<figure class="review-inline-photo"><img src="' + escape(item.image) +
       '" alt="' + escape(alt) + '" width="' + item.width + '" height="' + item.height +
       '" loading="lazy" decoding="async">' +
-      (credit ? '<figcaption class="review-cover-credit">' + escape(credit) + '</figcaption>' : '') +
+      (caption ? '<figcaption class="review-cover-credit">' + escape(caption) + '</figcaption>' : '') +
       '</figure>';
     const group = groups.get(item.beforeHeading) || [];
     group.push(figure);

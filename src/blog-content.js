@@ -21,7 +21,12 @@ export function reviewCards(payload, lang) {
     // previewOnly is emitted solely by the existing private preview build.
     return isPublished || item.previewOnly === true;
   }).map((item) => {
-    const resolved = [...new Set([lang, 'en', 'cs'])].find((code) => item.translations?.[code]?.title) || lang;
+    const available = item.availableLanguages || [];
+    // A localized listing must link to a real edition of the article.
+    const detailLang = available.length
+      ? [lang, 'en', 'cs'].find((code) => available.includes(code)) || available[0]
+      : lang;
+    const resolved = [detailLang, 'en', 'cs'].find((code) => item.translations?.[code]?.title) || detailLang;
     const data = item.translations?.[resolved] || {};
     const sourceType = item.contentType || item.type;
     const contentType = ['review', 'preview', 'article'].includes(sourceType) ? sourceType : 'review';
@@ -33,7 +38,7 @@ export function reviewCards(payload, lang) {
       image: item.cover || '/images/fallbacks/concert0.jpg',
       coverAlt: data.coverAlt || item.coverAlt || data.title || item.showTitle || '',
       author: item.author || '', date, ts: timestamp(date),
-      href: localizedBlogPath(`/reviews/${encodeURIComponent(item.slug)}/`, lang),
+      href: localizedBlogPath(`/reviews/${encodeURIComponent(item.slug)}/`, detailLang),
       badge: contentType === 'preview' ? previewBadge[lang] : '',
     };
   });

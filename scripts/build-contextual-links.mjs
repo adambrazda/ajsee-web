@@ -34,13 +34,9 @@ const guideTopics = {
   'stadium-entry': ['fees-refund','when-to-buy'],
   'set-times-merch': ['fees-refund','when-to-buy']
 };
-const eventTopics = {
-  [jcs]: ['seating-map','fees-refund'],
-  'korn-praha-2026-11-16': ['set-times-merch','fees-refund'],
-  'folk-country-cesky-krumlov-2027-04-24': ['set-times-merch','fees-refund'],
-  'tohle-je-box-brno-2026-11-21': ['stadium-entry','fees-refund']
-};
-const style = '[data-contextual-links]{box-sizing:border-box;width:min(1160px,calc(100% - 40px));margin:40px auto;padding:24px 0;border-top:1px solid var(--aj-event-border,rgba(100,130,140,.28));color:inherit}[data-contextual-links] h2{font-size:clamp(1.1rem,2vw,1.35rem);margin:0 0 8px}[data-contextual-links] p{margin:0 0 12px;line-height:1.55}[data-contextual-links] ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 24px}[data-contextual-links] li{min-width:0}[data-contextual-links] a{color:inherit;text-decoration:underline;text-underline-offset:3px;line-height:1.6;overflow-wrap:anywhere}[data-contextual-links] a:focus-visible{outline:2px solid currentColor;outline-offset:3px}';
+import { appendEventContextualLinks, contextualStyle as style } from '../shared/event-details/contextual.js';
+import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
+import { resolveEvent } from '../shared/event-details/state.js';
 const readJson = async file => JSON.parse(await fs.readFile(file,'utf8'));
 
 export async function buildContextualLinks(directory = 'dist') {
@@ -61,7 +57,7 @@ export async function buildContextualLinks(directory = 'dist') {
   const landingTitles=new Map(landings.map(x=>['/akce/'+x.slug+'/',x.title]));
   const sourceRoutes = [...allowed].filter(route=>{
     const b=baseRoute(route);
-    return b==='/'||b==='/events'||/^\/reviews\/[^/]+$/.test(b)||/^\/microguides\/[^/]+$/.test(b)||landingTitles.has(route)||Object.hasOwn(eventTopics,b.split('/').at(-1))&&b.startsWith('/udalosti/');
+    return b==='/'||b==='/events'||/^\/reviews\/[^/]+$/.test(b)||/^\/microguides\/[^/]+$/.test(b)||landingTitles.has(route);
   });
   const titleFor=(route,lang)=>{
     const c=COPY[lang];
@@ -99,7 +95,6 @@ export async function buildContextualLinks(directory = 'dist') {
       const landing=landings.find(x=>b==='/akce/'+x.slug);if(!landing)return [];
       return [g(landing.category==='sport'?'stadium-entry':landing.category==='concert'?'set-times-merch':'seating-map'),g('fees-refund'),g('when-to-buy'),...localLandings.filter(x=>baseRoute(x)!==b)];
     }
-    if(b.startsWith('/udalosti/'))return [...(eventTopics[slug]||[]).map(g),c,...(slug===jcs?[rr('jesus-christ-superstar-london-2026')]:[]),...(slug==='korn-praha-2026-11-16'?topicLandings('concert'):[])];
     return [];
   }
   let pages=0,links=0;
@@ -136,6 +131,43 @@ export async function buildContextualLinks(directory = 'dist') {
         await fs.writeFile(file,dom.serialize());pages++;links+=items.length;
       }finally{dom.window.close();}
     }
+  }
+
+  // Build once from the same canonical allow-list as the other contextual links.
+  // The function can reuse category-level links for rotated tips not in the sitemap.
+  const manifest = Object.fromEntries(LANGS.map(lang => [lang, {
+    heading: COPY[lang][0], lead: COPY[lang][1],
+    guides: Object.fromEntries(guides.flatMap(g => {
+      const href = guide(lang, g.slug), label = guideTitles.get(href);
+      return allowed.has(href) && label ? [[g.slug, { href, label }]] : [];
+    })),
+    landings: lang === 'cs' ? landings.flatMap(item => {
+      const href = '/akce/' + item.slug + '/';
+      return allowed.has(href) ? [{ href, label: item.title, category: item.category, city: item.city }] : [];
+    }) : []
+  }]));
+  const assetDir = path.join(directory, 'event-detail-assets');
+  await fs.writeFile(path.join(assetDir, 'contextual-links.json'), JSON.stringify(manifest));
+  const featured = await readJson(path.join(assetDir, 'featured.json'));
+  const snapshot = await readJson(path.join(assetDir, 'seed.json'));
+  const events = new Map([...pilot.events, ...featured].map(item => [item.slug, item]));
+  const now = new Date();
+  for (const route of allowed) {
+    const match = route.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/$/);
+    if (!match) continue;
+    const lang = match[1] || 'cs', eventSeed = events.get(match[2]);
+    if (!eventSeed) throw Error('Missing published event detail: ' + route);
+    const file = path.join(directory, route, 'index.html');
+    const before = await fs.readFile(file, 'utf8');
+    const after = appendEventContextualLinks(before, resolveEvent(eventSeed, snapshot, now), lang, manifest);
+    const dom = new JSDOM(after);
+    try {
+      const section = dom.window.document.querySelector('main [data-contextual-links]');
+      if (!section) throw Error('Missing contextual links on detail: ' + route);
+      links += section.querySelectorAll('a[data-contextual-link]').length;
+      pages++;
+    } finally { dom.window.close(); }
+    await fs.writeFile(file, after);
   }
   console.log('[contextual links] '+pages+' HTML files, '+links+' visible canonical links');
   return {pages,links};

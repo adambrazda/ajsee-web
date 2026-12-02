@@ -213,7 +213,13 @@ test('editorial features and undated production reviews never invent an Event',(
     const entities=[];
     jsons(doc).forEach(value=>walk(value,node=>{
       if(node['@type']==='Review'||node['@type']==='Article')entities.push(node);
-      if(['Event','DanceEvent'].includes(node['@type']))assert.ok(Number.isFinite(Date.parse(node.startDate)),item.slug+': Event requires a supplied date');
+      if(['Event','DanceEvent','TheaterEvent'].includes(node['@type'])) {
+        const supplied = node['@type']==='TheaterEvent'
+          ? item.performanceStarts || []
+          : [item.eventDate || item.performanceDate];
+        assert.ok(Number.isFinite(Date.parse(node.startDate)),item.slug+': Event requires a supplied date');
+        assert.ok(supplied.includes(node.startDate),item.slug+': Event date must match source');
+      }
     }));
     assert.equal(entities.length,1,item.slug);
     const entity=entities[0],type=item.contentType||'review';
@@ -223,7 +229,30 @@ test('editorial features and undated production reviews never invent an Event',(
     const suppliedDate=item.eventDate||item.performanceDate;
     if(type==='article'||(type==='review'&&!suppliedDate)) {
       assert.equal(entity['@type'],'Article');
-      assert.equal(entity.about['@type'],'CreativeWork');
+      // Editorial articles may explicitly describe verified upcoming performances.
+      // Keep the original CreativeWork contract for all undated editorial subjects.
+      if(type==='article' && Array.isArray(item.performanceStarts) && item.performanceStarts.length) {
+        assert.ok(Array.isArray(entity.about),item.slug+': explicit performances');
+        assert.equal(entity.about.length,item.performanceStarts.length,item.slug);
+        assert.equal(new Set(item.performanceStarts).size,item.performanceStarts.length,item.slug+': unique performance dates');
+        assert.deepEqual(entity.about.map(subject=>subject.startDate),item.performanceStarts,item.slug);
+        for(const subject of entity.about) {
+          assert.equal(subject['@type'],'TheaterEvent',item.slug);
+          assert.equal(subject.name,item.showTitle||item.productionTitle||entity.headline,item.slug);
+          assert.equal(subject.url,item.ticketUrl,item.slug);
+          assert.equal(subject.location['@type'],'PerformingArtsTheater',item.slug);
+          assert.equal(subject.location.name,item.translations[lang].venue||item.venue,item.slug);
+          assert.equal(subject.location.sameAs,item.venueUrl,item.slug);
+          assert.equal(subject.location.address['@type'],'PostalAddress',item.slug);
+          assert.equal(subject.location.address.streetAddress,item.venueStreet,item.slug);
+          assert.equal(subject.location.address.addressLocality,item.translations[lang].city||item.city,item.slug);
+          assert.equal(subject.location.address.addressCountry,item.venueCountryCode||item.translations[lang].country||item.country,item.slug);
+          assert.equal(subject.offers,undefined,item.slug+': do not invent an offer');
+        }
+      } else {
+        assert.equal(entity.about['@type'],'CreativeWork',item.slug);
+        assert.equal(entity.about.startDate,undefined,item.slug);
+      }
       assert.equal(entity.itemReviewed,undefined);
       assert.equal(entity.reviewRating,undefined);
     } else {

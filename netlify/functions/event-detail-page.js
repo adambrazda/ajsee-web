@@ -47,7 +47,10 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           snapshot = mergeEventSnapshots(seed, saved, pilot.events, current);
         } catch { /* The build snapshot still renders complete HTML. */ }
       }
-      const html = renderEventPage(shell, event, snapshot, { lang, now: current });
+      let contextualLinks = null;
+      try { contextualLinks = JSON.parse(await loadAsset('contextual-links.json')); }
+      catch { /* Optional navigation must not cause a 503 for a valid event. */ }
+      const html = renderEventPage(shell, event, snapshot, { lang, now: current, contextualLinks });
       const cacheSeconds = pageCacheSeconds(resolveEvent(event, snapshot, current), current);
       return new Response(request.method === 'HEAD' ? null : html, { headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Content-Language': lang,

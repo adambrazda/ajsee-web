@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
 
 const origin='https://ajsee.cz';
 const xml=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
@@ -66,4 +67,72 @@ test('in-place language changes update labels and valid target URLs without inve
     win.dispatchEvent(new win.CustomEvent('ajsee:lang-changed',{detail:{lang:'cs'}}));
     assert.equal(section.innerHTML,before);
   }finally{win.close();}
+});
+
+
+test('real event-detail function serves the same contextual links as static HTML for every published detail', async () => {
+  const handler = createEventDetailPage({
+    now: () => new Date(),
+    getStoreFn: () => ({ get: async () => { throw Error('offline'); } }),
+    loadAsset: name => fs.readFileSync('dist/event-detail-assets/' + name, 'utf8')
+  });
+  const detailUrls = urls.filter(url => /\/udalosti\/[^/]+\/$/.test(url));
+  assert.ok(detailUrls.length >= 24);
+  for (const url of detailUrls) {
+    const response = await handler(new Request(url));
+    assert.equal(response.status, 200, url);
+    const dom = new JSDOM(await response.text(), { url });
+    const staticDom = new JSDOM(read(new URL(url).pathname), { url });
+    try {
+      const doc = dom.window.document, section = doc.querySelector('main [data-contextual-links]');
+      assert.ok(section && !section.hidden, url);
+      assert.equal(doc.querySelectorAll('[data-contextual-links]').length, 1, url);
+      assert.equal(doc.querySelectorAll('#ajsee-contextual-style').length, 1, url);
+      assert.equal(doc.querySelectorAll('#ajsee-contextual-runtime').length, 0, url);
+      assert.equal(section.dataset.contextualLinks, doc.documentElement.lang, url);
+      const links = [...section.querySelectorAll('a[data-contextual-link]')];
+      assert.ok(links.length >= 1 && links.length <= 8, url);
+      const oldLinks = new Set([...doc.querySelectorAll('main a:not([data-contextual-link])')].map(a => a.href));
+      for (const a of links) {
+        assert.ok(allowed.has(a.href), a.href);
+        assert.ok(!oldLinks.has(a.href), 'duplicate: ' + a.href);
+        assert.ok(!a.rel.includes('sponsored'), a.href);
+        assert.equal(new URL(a.href).pathname.match(/^\/(en|de|sk|pl|hu)\//)?.[1] || 'cs', doc.documentElement.lang);
+      }
+      assert.equal(section.outerHTML, staticDom.window.document.querySelector('[data-contextual-links]').outerHTML, url);
+      assert.equal(doc.querySelector('link[rel=canonical]').href, url);
+      assert.equal(doc.querySelectorAll('link[hreflang]').length, 7);
+    } finally { dom.window.close(); staticDom.window.close(); }
+  }
+});
+
+test('rotated and past event details retain useful navigation without reviving ticket sales', async () => {
+  const tip = {
+    id: 'smsticket-test-contextual', slug: 'tip-1234567890abcdef1234', featured: true,
+    title: 'Archived concert', category: 'concert', startDate: '2026-10-01', status: 'scheduled',
+    venue: { name: 'Sál', city: 'Praha', country: 'CZ' }, partner: 'smsticket',
+    tickets: 'https://www.smsticket.cz/vstupenky/test?a_box=kept', descriptions: {},
+    image: { url: 'https://ajsee.cz/existing.webp', alt: 'Archived concert' },
+    lastVerifiedAt: '2026-10-01T10:00:00Z', price: null
+  };
+  const handler = createEventDetailPage({
+    now: () => new Date('2026-12-02T10:00:00Z'),
+    getStoreFn: () => ({ get: async () => tip }),
+    loadAsset: name => fs.readFileSync('dist/event-detail-assets/' + name, 'utf8')
+  });
+  for (const lang of ['cs','en','de','sk','pl','hu']) {
+    const url = origin + (lang === 'cs' ? '' : '/' + lang) + '/udalosti/' + tip.slug + '/';
+    const response = await handler(new Request(url));
+    assert.equal(response.status, 200);
+    const dom = new JSDOM(await response.text(), { url });
+    try {
+      const doc = dom.window.document;
+      assert.ok(doc.querySelector('.detail-status'));
+      assert.equal(doc.querySelector('.detail-cta'), null);
+      const section = doc.querySelector('[data-contextual-links]');
+      assert.ok(section.querySelector('a[href="' + (lang === 'cs' ? '' : '/' + lang) + '/microguides/set-times-merch/"]'));
+      assert.ok(doc.querySelector('main a[href="' + (lang === 'cs' ? '/events' : '/' + lang + '/events/') + '"]'));
+      assert.equal(Boolean(section.querySelector('a[href="/akce/koncerty-praha/"]')), lang === 'cs');
+    } finally { dom.window.close(); }
+  }
 });

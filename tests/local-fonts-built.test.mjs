@@ -20,11 +20,19 @@ function* files(dir) {
   }
 }
 
-test('published assets do not contact Google Fonts', () => {
+const languages = ['cs','en','de','sk','pl','hu'];
+const isEventShell = file => path.dirname(file) === path.join(dist, 'event-detail-assets') && /^[a-z]{2}\.txt$/i.test(path.basename(file));
+
+test('published assets and server-rendered event shells do not contact Google Fonts', () => {
   assert.ok(existsSync(dist), 'build dist before testing');
   const remote = /fonts\.(?:googleapis|gstatic)\.com/i;
+  for (const lang of languages) {
+    const shell = path.join(dist,'event-detail-assets',lang+'.txt');
+    assert.ok(existsSync(shell), 'missing server shell: '+lang);
+    assert.match(readFileSync(shell,'utf8'), /<html\b/i, shell);
+  }
   const offenders = [...files(dist)]
-    .filter(file => /\.(?:html|css|js|mjs)$/i.test(file))
+    .filter(file => /\.(?:html|css|js|mjs)$/i.test(file) || isEventShell(file))
     .filter(file => remote.test(readFileSync(file, 'utf8')));
   assert.deepEqual(offenders, [], 'external font references in built output');
 });
@@ -68,7 +76,7 @@ test('representative pages inline local font definitions and preload before rend
 
 test('font preloads reference existing files and use anonymous CORS', () => {
   for (const file of [...files(dist)].filter(file => /\.html$/i.test(file) ||
-    (path.dirname(file) === path.join(dist, 'event-detail-assets') && /^[a-z]{2}\.txt$/i.test(path.basename(file))))) {
+    isEventShell(file))) {
     const html = readFileSync(file, 'utf8');
     const links = [...html.matchAll(/<link\b[^>]*\bdata-ajsee-font-preload[^>]*>/gi)].map(match => match[0]);
     const hrefs = links.map(link => {
@@ -78,5 +86,23 @@ test('font preloads reference existing files and use anonymous CORS', () => {
       return href;
     });
     assert.equal(new Set(hrefs).size, hrefs.length, file + ': duplicate font preload');
+  }
+});
+
+test('built privacy policies and runtime dictionaries match current local-font disclosure in all six languages', () => {
+  for (const lang of languages) {
+    const locale = JSON.parse(readFileSync(path.resolve('src/locales',lang,'privacy-policy.json'),'utf8'));
+    const runtime = JSON.parse(readFileSync(path.join(dist,'locales',lang,'privacy-policy.json'),'utf8'));
+    assert.deepEqual(runtime.privacy.features,locale.privacy.features,lang);
+    assert.equal(runtime.privacy.hero.updatedDate,locale.privacy.hero.updatedDate,lang);
+    const routes = lang === 'cs' ? ['privacy-policy.html','privacy-policy/index.html'] : [lang+'/privacy-policy/index.html'];
+    for (const route of routes) {
+      const html = readFileSync(path.join(dist,route),'utf8');
+      assert.doesNotMatch(html,/Google Fonts/i,route);
+      const paragraph = html.match(/<p\b[^>]*data-i18n-key="privacy\.features\.processors"[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+      assert.equal(paragraph?.trim(),locale.privacy.features.processors,route);
+      const date = html.match(/<strong\b[^>]*data-i18n-key="privacy\.hero\.updatedDate"[^>]*>([\s\S]*?)<\/strong>/i)?.[1];
+      assert.equal(date?.trim(),locale.privacy.hero.updatedDate,route);
+    }
   }
 });

@@ -37,3 +37,52 @@ test('source policy pages render the new localized policy keys', () => {
   assert.match(privacy, /data-i18n-key="privacy\.purposes\.cards\.8\.title"/);
   assert.match(privacy, /data-i18n-key="privacy\.cookies\.items\.6"/);
 });
+
+const fontDisclosure = {
+  "cs": {
+    "sentence": "Písma používaná na webu AJSEE načítáme z vlastní domény, bez požadavků na externí službu poskytující písma.",
+    "date": "2. prosince 2026"
+  },
+  "en": {
+    "sentence": "The fonts used on the AJSEE website are served from our own domain, without requests to an external font service.",
+    "date": "2 December 2026"
+  },
+  "de": {
+    "sentence": "Die auf der AJSEE-Website verwendeten Schriftarten werden über unsere eigene Domain geladen, ohne Anfragen an einen externen Schriftartendienst.",
+    "date": "2. Dezember 2026"
+  },
+  "sk": {
+    "sentence": "Písma používané na webe AJSEE načítavame z vlastnej domény bez požiadaviek na externú službu poskytujúcu písma.",
+    "date": "2. decembra 2026"
+  },
+  "pl": {
+    "sentence": "Czcionki używane na stronie AJSEE są ładowane z naszej własnej domeny, bez wysyłania żądań do zewnętrznej usługi udostępniającej czcionki.",
+    "date": "2 grudnia 2026 r."
+  },
+  "hu": {
+    "sentence": "Az AJSEE webhelyén használt betűtípusok a saját domainünkről töltődnek be, külső betűtípus-szolgáltatás felé küldött kérések nélkül.",
+    "date": "2026. december 2."
+  }
+};
+
+test('privacy policies use local font disclosure and retain other processor information', () => {
+  for (const language of languages) {
+    const src = readJson('src/locales/'+language+'/privacy-policy.json');
+    const pub = readJson('public/locales/'+language+'/privacy-policy.json');
+    const expected = fontDisclosure[language];
+    for (const dictionary of [src,pub]) {
+      const {features,hero} = dictionary.privacy;
+      assert.doesNotMatch(JSON.stringify(dictionary),/Google Fonts/i,language);
+      assert.ok(features.processors.includes(expected.sentence),language);
+      assert.equal(hero.updatedDate,expected.date,language);
+      for (const name of ['Netlify','OpenAI','Zoho Mail','Cloudflare Turnstile']) {
+        assert.ok(features.processors.includes(name),language+': '+name);
+      }
+    }
+    assert.equal(src.privacy.features.processors,pub.privacy.features.processors,language);
+  }
+  const html = fs.readFileSync(new URL('privacy-policy.html',root),'utf8');
+  assert.doesNotMatch(html,/Google Fonts/i);
+  assert.ok(html.includes(fontDisclosure.cs.sentence));
+  assert.ok(html.includes(fontDisclosure.cs.date));
+});

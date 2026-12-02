@@ -9,14 +9,21 @@ const defaultConsent = {
   updatedAt: null,
 };
 
-let ga4ScriptLoaded = false;
-let ga4ScriptLoadingPromise = null;
-let ga4Configured = false;
-let ga4PageViewSentFor = '';
-let ga4ReadyNotified = false;
-let gtmLoaded = false;
-let gtmLoadingPromise = null;
-let lastGtmConsent = null;
+// Both the independent early entry and the main page graph may initialize
+// consent. Share in-memory state per document, never across page navigations.
+function runtime() {
+  return window.__AJSEE_CONSENT_RUNTIME_V1__ ||= {
+    ga4ScriptLoaded: false,
+    ga4ScriptLoadingPromise: null,
+    ga4Configured: false,
+    ga4PageViewSentFor: '',
+    ga4ReadyNotified: false,
+    gtmLoaded: false,
+    gtmLoadingPromise: null,
+    lastGtmConsent: null,
+    lastGoogleConsent: null,
+  };
+}
 
 function isProdHttps() {
   return (
@@ -124,7 +131,12 @@ function googleConsentSettings(consent = readConsent()) {
 function setGoogleConsent(consent = readConsent(), command = 'update') {
   const gtag = ensureDataLayerAndGtag();
   const consentSettings = googleConsentSettings(consent);
-  gtag('consent', command, consentSettings);
+  const signature = JSON.stringify(consentSettings);
+  const state = runtime();
+  if (state.lastGoogleConsent !== signature) {
+    gtag('consent', command, consentSettings);
+    state.lastGoogleConsent = signature;
+  }
 
   writeDebug({
     googleConsentUpdated: true,
@@ -147,7 +159,11 @@ function ensureGoogleConsentDefaults() {
   if (window.__AJSEE_GOOGLE_CONSENT_DEFAULTS__) return;
   window.__AJSEE_GOOGLE_CONSENT_DEFAULTS__ = true;
   setCurrentMarketingConsent(defaultConsent);
-  gtag('consent', 'default', googleConsentSettings(defaultConsent));
+  const settings = googleConsentSettings(defaultConsent);
+  gtag('consent', 'default', settings);
+  // A denied default already expresses the effective state. Do not send
+  // an identical update merely because a saved rejection was restored.
+  runtime().lastGoogleConsent = JSON.stringify(settings);
 }
 
 function initializeConsentMode() {
@@ -198,9 +214,9 @@ function sendGA4PageView() {
   const gtag = ensureDataLayerAndGtag();
 
   const pageKey = `${location.pathname}${location.search}`;
-  if (ga4PageViewSentFor === pageKey) return;
+  if (runtime().ga4PageViewSentFor === pageKey) return;
 
-  ga4PageViewSentFor = pageKey;
+  runtime().ga4PageViewSentFor = pageKey;
 
   gtag('event', 'page_view', {
     page_title: document.title,
@@ -234,7 +250,7 @@ function sendGA4ReadyEvent() {
 
 function ensureGA4Configured() {
   const gtag = ensureDataLayerAndGtag();
-  if (!ga4Configured) {
+  if (!runtime().ga4Configured) {
     gtag('js', new Date());
 
     // Page view posíláme ručně níže, aby bylo jasné, kdy a co odchází.
@@ -245,7 +261,7 @@ function ensureGA4Configured() {
       page_path: location.pathname + location.search,
     });
 
-    ga4Configured = true;
+    runtime().ga4Configured = true;
   }
 }
 
@@ -253,9 +269,9 @@ function configureGA4() {
   ensureGA4Configured();
   sendGA4PageView();
 
-  if (ga4ReadyNotified) return;
+  if (runtime().ga4ReadyNotified) return;
   sendGA4ReadyEvent();
-  ga4ReadyNotified = true;
+  runtime().ga4ReadyNotified = true;
 
   try {
     window.dispatchEvent(new CustomEvent('ajsee:analytics-ready', {
@@ -287,7 +303,7 @@ function loadGA4Direct() {
   // Queue config before any click can arrive while the remote script loads.
   ensureGA4Configured();
 
-  if (ga4ScriptLoaded) {
+  if (runtime().ga4ScriptLoaded) {
     configureGA4();
 
     writeDebug({
@@ -300,7 +316,7 @@ function loadGA4Direct() {
     return Promise.resolve(true);
   }
 
-  if (ga4ScriptLoadingPromise) return ga4ScriptLoadingPromise;
+  if (runtime().ga4ScriptLoadingPromise) return runtime().ga4ScriptLoadingPromise;
 
   const src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_MEASUREMENT_ID)}`;
 
@@ -311,13 +327,13 @@ function loadGA4Direct() {
     scriptSrc: src,
   });
 
-  ga4ScriptLoadingPromise = loadScript(
+  runtime().ga4ScriptLoadingPromise = loadScript(
     src,
     `ajsee-ga4-${GA4_MEASUREMENT_ID}`,
     `googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`
   )
     .then(() => {
-      ga4ScriptLoaded = true;
+      runtime().ga4ScriptLoaded = true;
       if (!hasAnalyticsConsent()) return false;
       configureGA4();
 
@@ -331,8 +347,8 @@ function loadGA4Direct() {
       return true;
     })
     .catch((error) => {
-      ga4ScriptLoaded = false;
-      ga4ScriptLoadingPromise = null;
+      runtime().ga4ScriptLoaded = false;
+      runtime().ga4ScriptLoadingPromise = null;
 
       writeDebug({
         analyticsRequested: true,
@@ -345,27 +361,27 @@ function loadGA4Direct() {
       return false;
     });
 
-  return ga4ScriptLoadingPromise;
+  return runtime().ga4ScriptLoadingPromise;
 }
 
 function queueGtmConsentUpdate() {
   const { analytics_storage, ad_storage } = googleConsentSettings();
-  if (lastGtmConsent?.analytics_consent === analytics_storage &&
-      lastGtmConsent?.marketing_consent === ad_storage) return;
+  if (runtime().lastGtmConsent?.analytics_consent === analytics_storage &&
+      runtime().lastGtmConsent?.marketing_consent === ad_storage) return;
 
-  lastGtmConsent = {
+  runtime().lastGtmConsent = {
     event: 'ajsee_consent_updated',
     analytics_consent: analytics_storage,
     marketing_consent: ad_storage,
   };
-  window.dataLayer.push(lastGtmConsent);
+  window.dataLayer.push(runtime().lastGtmConsent);
 }
 
 function loadGTM() {
   if (!GTM_ENABLED) return Promise.resolve(false);
 
   if (!hasMarketingConsent()) {
-    if (lastGtmConsent) queueGtmConsentUpdate();
+    if (runtime().lastGtmConsent) queueGtmConsentUpdate();
     return Promise.resolve(false);
   }
 
@@ -380,15 +396,15 @@ function loadGTM() {
     return Promise.resolve(false);
   }
 
-  if (gtmLoaded || gtmLoadingPromise) {
+  if (runtime().gtmLoaded || runtime().gtmLoadingPromise) {
     queueGtmConsentUpdate();
-    return gtmLoadingPromise || Promise.resolve(true);
+    return runtime().gtmLoadingPromise || Promise.resolve(true);
   }
 
   const existingScript = getExistingScriptByContains(`googletagmanager.com/gtm.js?id=${GTM_ID}`);
 
   if (existingScript) {
-    gtmLoaded = true;
+    runtime().gtmLoaded = true;
     queueGtmConsentUpdate();
 
     writeDebug({
@@ -401,7 +417,7 @@ function loadGTM() {
     return Promise.resolve(true);
   }
 
-  if (!lastGtmConsent) {
+  if (!runtime().lastGtmConsent) {
     window.dataLayer.push({ event: 'gtm.js', 'gtm.start': Date.now() });
   }
   // Queue the trigger before the next interaction, even while GTM downloads.
@@ -416,9 +432,9 @@ function loadGTM() {
     gtmId: GTM_ID,
   });
 
-  gtmLoadingPromise = loadScript(src, `ajsee-gtm-${GTM_ID}`, `googletagmanager.com/gtm.js?id=${GTM_ID}`)
+  runtime().gtmLoadingPromise = loadScript(src, `ajsee-gtm-${GTM_ID}`, `googletagmanager.com/gtm.js?id=${GTM_ID}`)
     .then(() => {
-      gtmLoaded = true;
+      runtime().gtmLoaded = true;
 
       writeDebug({
         gtmRequested: true,
@@ -431,7 +447,7 @@ function loadGTM() {
       return hasMarketingConsent();
     })
     .catch((error) => {
-      gtmLoaded = false;
+      runtime().gtmLoaded = false;
 
       writeDebug({
         gtmRequested: true,
@@ -445,10 +461,39 @@ function loadGTM() {
       return false;
     })
     .finally(() => {
-      gtmLoadingPromise = null;
+      runtime().gtmLoadingPromise = null;
     });
 
-  return gtmLoadingPromise;
+  return runtime().gtmLoadingPromise;
+}
+
+// Delete only GA analytics cookies; leave necessary and marketing choices
+// intact. GA uses root-path cookies; also cover visible legacy path variants.
+function clearAnalyticsCookies() {
+  try {
+    const names = new Set(document.cookie.split(';').map(part => part.trim().split('=')[0])
+      .filter(name => /^_ga(?:_[A-Za-z0-9]+)?$/.test(name)));
+    if (!names.size) return;
+    const host = location.hostname;
+    const domains = ['', '; Domain=' + host];
+    if (host === 'ajsee.cz' || host.endsWith('.ajsee.cz')) domains.push('; Domain=.ajsee.cz');
+    const paths = new Set(['/']);
+    const segments = location.pathname.split('/').filter(Boolean);
+    let prefix = '';
+    for (const segment of segments) {
+      prefix += '/' + segment;
+      paths.add(prefix);
+      paths.add(prefix + '/');
+    }
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    for (const name of names) {
+      for (const path of paths) {
+        for (const domain of domains) {
+          document.cookie = name + '=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=' + path + domain + secure;
+        }
+      }
+    }
+  } catch { /* cookies may be unavailable */ }
 }
 
 function applyConsent(consent) {
@@ -470,7 +515,6 @@ function applyConsent(consent) {
   });
 
   setCurrentMarketingConsent(consent);
-  setGoogleConsent(consent);
 
   if (!consent.analytics) {
     window[`ga-disable-${GA4_MEASUREMENT_ID}`] = true;
@@ -480,6 +524,11 @@ function applyConsent(consent) {
       sessionStorage.removeItem('ajsee:lastLondonMusicalsEvent');
     } catch { /* storage may be unavailable */ }
   }
+
+  setGoogleConsent(consent);
+  // Synchronous cleanup before the cookie UI reloads the document on withdrawal.
+  // Also removes residual cookies on a returning visitor's saved rejection.
+  if (!consent.analytics) clearAnalyticsCookies();
 
   const analyticsLoad = consent.analytics ? loadGA4Direct() : Promise.resolve(false);
   const gtmLoad = loadGTM();

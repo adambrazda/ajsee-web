@@ -313,6 +313,8 @@ for (const page of ['home', 'events']) for (const [lang, title] of Object.entrie
       const events = Array.from(win.dataLayer).filter(entry => entry?.[0] === 'event' && entry?.[1] === 'page_view');
       assert.equal(events.length, 1);
       assert.equal(Array.from(win.dataLayer).filter(entry => entry?.[0] === 'consent' && entry?.[1] === 'default').length, 1);
+      assert.equal(Array.from(win.dataLayer).filter(entry => entry?.[0] === 'consent' && entry?.[1] === 'update').length, 1);
+      assert.equal(Array.from(win.dataLayer).filter(entry => entry?.[0] === 'config').length, 1);
       assert.equal(doc.querySelector('#cookie-banner'), null);
     } finally {
       await new Promise(resolve => dom.window.setTimeout(resolve, 0));

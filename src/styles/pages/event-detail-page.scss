@@ -124,7 +124,7 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
   .detail-languages ul { position: absolute; right: 0; top: 100%; min-width: 150px; padding: 8px; list-style: none; border: 1px solid var(--detail-line); background: var(--detail-surface); border-radius: 12px; box-shadow: var(--detail-shadow); }
   .detail-languages a { display: block; padding: 10px 12px; color: var(--detail-ink); }
   .detail-languages a:hover, .detail-languages a[aria-current] { background: var(--detail-soft); border-radius: 6px; }
-  @media (min-width: 951px) and (max-width: 1120px) {
+  @media (min-width: 1101px) and (max-width: 1120px) {
     .header-inner { grid-template-columns: auto minmax(0,1fr) auto; column-gap: 16px; }
     .main-nav a { font-size: .875rem; padding-inline: 8px; }
     .main-nav ul { gap: 4px; }
@@ -135,10 +135,11 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
   @media (max-width: 1100px) {
     .main-nav { transform: none; transition: none; }
     .main-nav:not(.open) { display: none; }
-  }
-  @media (max-width: 950px) {
+    // Reserve room for the visible hamburger at every drawer viewport.
     .detail-languages { right: 80px; top: 18px; }
     .detail-language { display: none; }
+  }
+  @media (max-width: 950px) {
     .detail-layout { column-gap: 24px; grid-template-columns: minmax(0,1.2fr) minmax(280px,1fr); }
     .detail-panel { padding: 22px; }
     .detail-title { font-size: 2.65rem; }

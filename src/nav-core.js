@@ -94,8 +94,12 @@ function initMobileMenu() {
   const closeMenu = () => {
     if (!nav.classList.contains('open')) return;
 
-    // Capture focus before CSS can remove the closed drawer from rendering.
-    const restoreFocus = nav.contains(document.activeElement);
+    // A media-query change can hide the close button and reset focus to body
+    // before the resize handler runs. An open drawer still owns that focus.
+    const activeElement = document.activeElement;
+    const restoreFocus = nav.contains(activeElement)
+      || activeElement === document.body
+      || activeElement === document.documentElement;
     nav.classList.remove('open');
     overlay.classList.remove('active');
     document.body.classList.remove('nav-open');

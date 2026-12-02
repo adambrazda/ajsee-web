@@ -94,12 +94,19 @@ function initMobileMenu() {
   const closeMenu = () => {
     if (!nav.classList.contains('open')) return;
 
+    // Capture focus before CSS can remove the closed drawer from rendering.
+    const restoreFocus = nav.contains(document.activeElement);
     nav.classList.remove('open');
     overlay.classList.remove('active');
     document.body.classList.remove('nav-open');
     document.body.style.overflow = '';
     hamburger.setAttribute('aria-expanded', 'false');
-    if (nav.contains(document.activeElement)) hamburger.focus({ preventScroll: true });
+    if (window.getComputedStyle(hamburger).display !== 'none') {
+      hamburger.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      // The drawer became desktop navigation; the close button is now hidden.
+      (qs('a[aria-current="page"]', nav) || qs('a[href]', nav))?.focus({ preventScroll: true });
+    }
     updateHeaderOffset();
   };
 

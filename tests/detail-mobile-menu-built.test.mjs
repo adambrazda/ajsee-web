@@ -16,6 +16,10 @@ test('event detail and landing share the mobile closed-drawer rule at the header
     const compact=css.replace(/\s+/g,'');
     assert.match(compact,new RegExp('@media\\(max-width:1100px\\)\\{'+scope+'\\.main-nav\\{[^}]*transform:none[^}]*transition:none[^}]*\\}'+scope+'\\.main-nav:not\\(\\.open\\)\\{display:none;?\\}'));
     assert.match(compact,/@media\(max-width:1100px\)\{[\s\S]*?\.main-nav\.open\{[^}]*visibility:visible/);
+    const drawerRules = [...compact.matchAll(/@media\(max-width:1100px\)\{((?:[^{}]*\{[^{}]*\})+)\}/g)].map(match=>match[1]).join('');
+    assert.match(drawerRules,new RegExp(scope+'\\.detail-languages\\{[^}]*right:80px[^}]*top:18px'));
+    assert.match(drawerRules,new RegExp(scope+'\\.detail-language\\{display:none;?\\}'));
+    assert.match(compact,/@media\(min-width:1101px\)and\(max-width:1120px\)/);
     assert.ok(!/html\{[^}]*overflow-x:(?:clip|hidden)/.test(compact),'do not mask document overflow');
     assert.ok(!/body:is\(\[data-page=["']?event-detail["']?\],\[data-page=["']?event-landing["']?\]\)\{[^}]*overflow-x:(?:clip|hidden)/.test(compact));
   }finally{dom.window.close();}
@@ -62,9 +66,26 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
       assert.equal(d.body.style.overflow,'');
       assert.ok(!overlay.classList.contains('active'));
     }
-    button.click();await new Promise(resolve=>w.requestAnimationFrame(resolve));
+    // Normal resize and the actual Chromium ordering (blur before resize).
+    for (const browserBlur of [false,true]) {
+      button.style.display='flex';
+      button.focus();button.click();await new Promise(resolve=>w.requestAnimationFrame(resolve));
+      assert.equal(d.activeElement,close);
+      button.style.display='none';
+      if(browserBlur){close.blur();assert.equal(d.activeElement,d.body);}
+      w.dispatchEvent(new w.Event('resize'));
+      assert.ok(!nav.classList.contains('open'));
+      assert.equal(d.body.style.overflow,'');
+      assert.equal(button.getAttribute('aria-expanded'),'false');
+      assert.equal(d.activeElement,link);
+    }
+    // Do not steal focus from an independently focused control.
+    const other=d.createElement('button');d.body.appendChild(other);
+    button.style.display='flex';button.click();
+    await new Promise(resolve=>w.requestAnimationFrame(resolve));other.focus();
     button.style.display='none';w.dispatchEvent(new w.Event('resize'));
-    assert.ok(!nav.classList.contains('open'));assert.equal(d.body.style.overflow,'');assert.equal(d.activeElement,link);
+    assert.equal(d.activeElement,other);
+    assert.equal(d.body.style.overflow,'');
   }finally{
     dom.window.close();
     for(const [key,descriptor] of Object.entries(original))if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];

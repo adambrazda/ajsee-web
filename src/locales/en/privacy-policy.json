@@ -13,7 +13,7 @@
       "title": "Privacy Policy",
       "lead": "On this page, you can find information about what personal data AJSEE may process, why we process it, how long we keep it, and what rights you have.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "1 December 2026"
+      "updatedDate": "2 December 2026"
     },
     "toc": {
       "title": "Contents",
@@ -61,7 +61,7 @@
       "learning": "With your analytics consent, we record structured information about searches, such as selected filters, result counts and feedback. We use it to improve search. These analytics records contain no query text or IP address and are deleted after 90 days.",
       "commentsTitle": "Article comments",
       "comments": "When you submit a comment, we keep your name, email address, comment and submission time for moderation and discussion management. After approval, your name, comment and submission time appear publicly. We use email addresses and technical anti-spam data internally.",
-      "processors": "We use Netlify to operate the site and store records. OpenAI helps us process queries submitted through AJSEE AI. We use Zoho Mail for email communications and Cloudflare Turnstile to prevent automated abuse. Where a page loads fonts from Google Fonts, the browser contacts Google servers and transmits technical data including the IP address. Some providers, including OpenAI, may process data in the United States."
+      "processors": "We use Netlify to operate the site and store records. OpenAI helps us process queries submitted through AJSEE AI. We use Zoho Mail for email communications and Cloudflare Turnstile to prevent automated abuse. The fonts used on the AJSEE website are served from our own domain, without requests to an external font service. Some providers, including OpenAI, may process data in the United States."
     },
     "purposes": {
       "title": "4. How and why we use data",

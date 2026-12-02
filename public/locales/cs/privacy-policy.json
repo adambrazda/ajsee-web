@@ -13,7 +13,7 @@
       "title": "Zásady ochrany osobních údajů",
       "lead": "Na této stránce najdeš informace o tom, jaké osobní údaje může AJSEE zpracovávat, proč je zpracovává, jak dlouho je uchovává a jaká máš práva.",
       "updatedLabel": "Naposledy aktualizováno:",
-      "updatedDate": "1. prosince 2026"
+      "updatedDate": "2. prosince 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -61,7 +61,7 @@
       "learning": "Se souhlasem s analytikou ukládáme strukturované údaje o hledání, například zvolené filtry, počet výsledků a zpětnou vazbu. Slouží ke zlepšování vyhledávání. Tato analytika neukládá text dotazu ani IP adresu a její záznamy mažeme po 90 dnech.",
       "commentsTitle": "Komentáře u článků",
       "comments": "Když odešleš komentář, evidujeme jméno, e-mail, text a čas odeslání pro moderaci a správu diskuse. Po schválení zveřejníme jméno, text a čas odeslání. E-mail a technické údaje pro ochranu před spamem používáme interně.",
-      "processors": "Pro provoz webu a ukládání záznamů používáme Netlify. OpenAI nám pomáhá zpracovat dotazy z funkce AJSEE AI. E-mailovou komunikaci zajišťuje Zoho Mail. Pro ochranu před automatizovaným zneužitím používáme Cloudflare Turnstile. Pokud stránka načítá písma ze služby Google Fonts, prohlížeč kontaktuje servery Google a předává jim technické údaje včetně IP adresy. Někteří poskytovatelé, včetně OpenAI, mohou údaje zpracovávat i v USA."
+      "processors": "Pro provoz webu a ukládání záznamů používáme Netlify. OpenAI nám pomáhá zpracovat dotazy z funkce AJSEE AI. E-mailovou komunikaci zajišťuje Zoho Mail. Pro ochranu před automatizovaným zneužitím používáme Cloudflare Turnstile. Písma používaná na webu AJSEE načítáme z vlastní domény, bez požadavků na externí službu poskytující písma. Někteří poskytovatelé, včetně OpenAI, mohou údaje zpracovávat i v USA."
     },
     "purposes": {
       "title": "4. Jak a proč údaje používáme",

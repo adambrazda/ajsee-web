@@ -13,7 +13,7 @@
       "title": "Polityka prywatności",
       "lead": "Na tej stronie znajdziesz informacje o tym, jakie dane osobowe AJSEE może przetwarzać, dlaczego je przetwarzamy, jak długo je przechowujemy oraz jakie masz prawa.",
       "updatedLabel": "Ostatnia aktualizacja:",
-      "updatedDate": "1 grudnia 2026 r."
+      "updatedDate": "2 grudnia 2026 r."
     },
     "toc": {
       "title": "Spis treści",
@@ -61,7 +61,7 @@
       "learning": "Za Twoją zgodą na analitykę zapisujemy uporządkowane informacje o wyszukiwaniu, takie jak wybrane filtry, liczba wyników i opinie. Używamy ich do ulepszania wyszukiwarki. Te dane analityczne nie obejmują treści zapytania ani adresu IP i są usuwane po 90 dniach.",
       "commentsTitle": "Komentarze pod artykułami",
       "comments": "Gdy wysyłasz komentarz, zapisujemy podaną nazwę, adres e-mail, tekst i czas wysłania na potrzeby moderacji i zarządzania dyskusją. Po zatwierdzeniu publikujemy podaną nazwę, tekst i czas wysłania. Adres e-mail i dane techniczne służące do ochrony przed spamem wykorzystujemy wewnętrznie.",
-      "processors": "Korzystamy z Netlify do obsługi strony i przechowywania danych. OpenAI pomaga nam przetwarzać zapytania przesyłane przez AJSEE AI. Do komunikacji e-mailowej używamy Zoho Mail, a do ochrony przed automatycznymi nadużyciami — Cloudflare Turnstile. Gdy strona ładuje czcionki z Google Fonts, przeglądarka kontaktuje się z serwerami Google i przekazuje dane techniczne, w tym adres IP. Niektórzy dostawcy, w tym OpenAI, mogą przetwarzać dane także w USA."
+      "processors": "Korzystamy z Netlify do obsługi strony i przechowywania danych. OpenAI pomaga nam przetwarzać zapytania przesyłane przez AJSEE AI. Do komunikacji e-mailowej używamy Zoho Mail, a do ochrony przed automatycznymi nadużyciami — Cloudflare Turnstile. Czcionki używane na stronie AJSEE są ładowane z naszej własnej domeny, bez wysyłania żądań do zewnętrznej usługi udostępniającej czcionki. Niektórzy dostawcy, w tym OpenAI, mogą przetwarzać dane także w USA."
     },
     "purposes": {
       "title": "4. Jak i dlaczego wykorzystujemy dane",

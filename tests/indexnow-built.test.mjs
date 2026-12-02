@@ -6,6 +6,9 @@ import { KEY, MANIFEST, validatePages } from '../shared/indexnow.js';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
 
 test('IndexNow manifest exactly covers final sitemap, key is public and hashes match final HTML',()=>{
+  assert.ok(!MANIFEST.startsWith('dist/'),'manifest must be outside publish directory');
+  assert.ok(!fs.existsSync('dist/indexnow-assets/manifest.json'),'legacy public manifest must be absent');
+  assert.ok(fs.readFileSync('netlify.toml','utf8').includes('included_files = ["'+MANIFEST+'"]'),'private manifest must be bundled');
   const manifest=JSON.parse(fs.readFileSync(MANIFEST,'utf8'));
   assert.equal(manifest.version,1);validatePages(manifest.pages);
   assert.equal(fs.readFileSync('dist/'+KEY+'.txt','utf8'),KEY);

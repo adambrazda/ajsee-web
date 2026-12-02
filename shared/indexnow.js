@@ -2,7 +2,7 @@ export const ORIGIN = 'https://ajsee.cz';
 export const KEY = 'a4bc79e836d94211a6f0e2b59c753d84'; // IndexNow verification key is intentionally public.
 export const KEY_URL = ORIGIN + '/' + KEY + '.txt';
 export const ENDPOINT = 'https://api.indexnow.org/indexnow';
-export const MANIFEST = 'dist/indexnow-assets/manifest.json';
+export const MANIFEST = 'generated/indexnow/manifest.json';
 export const STORE = 'indexnow-v1';
 
 export function validatePages(pages) {

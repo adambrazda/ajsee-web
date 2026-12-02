@@ -4,7 +4,18 @@ import { ORIGIN, KEY, KEY_URL, ENDPOINT, MANIFEST, STORE, validatePages, changed
 
 const STATE = 'accepted';
 const LEASE_MS = 120000;
-const RETRY_MS = 3600000;
+const HOUR_MS = 3600000;
+const MAX_RETRY_HOURS = 24;
+const verificationStatus = http => http === 200 ? 'confirmed' : http === 202 ? 'pending' : 'unknown';
+// Older deployments stored retryAfter but no failure counter.
+const previousFailures = state => Number.isSafeInteger(state.failureCount) && state.failureCount >= 0
+  ? state.failureCount : state.retryAfter > 0 ? 1 : 0;
+const acceptance = state => ({
+  http: state.http ?? null,
+  acceptedAt: state.acceptedAt ?? null,
+  verification: verificationStatus(state.http),
+  acceptedCount: Object.keys(state.pages || {}).length
+});
 const result = (status, count = 0, http = null) => ({ status, count, http });
 
 export function createIndexNow({ getStoreFn = getStore, loadManifest = () => readFile(MANIFEST,'utf8'),
@@ -20,17 +31,28 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
       const entry = await store.getWithMetadata(STATE, { type: 'json' });
       const state = entry?.data || {};
       if (state.pages) validatePages(state.pages);
-      if ((state.leaseUntil || 0) > now() || (state.retryAfter || 0) > now()) return result('deferred');
+      const timestamp = now();
+      const reason = state.leaseUntil > timestamp ? 'lease' : state.retryAfter > timestamp ? 'retry' : null;
+      if (reason) {
+        log.info('[indexnow] deferred', {
+          reason, nextEligibleAt: new Date(reason === 'lease' ? state.leaseUntil : state.retryAfter).toISOString(),
+          failureCount: previousFailures(state), deploy:context.deploy.id, ...acceptance(state)
+        });
+        return result('deferred');
+      }
       const urls = changedUrls(state.pages,current);
       if (!urls.length) {
-        log.info('[indexnow] unchanged', { count:0, deploy:context.deploy.id });
+        log.info('[indexnow] unchanged', { count:0, deploy:context.deploy.id, ...acceptance(state) });
         return result('unchanged');
       }
       if (urls.length > 10000) throw Error('IndexNow delta exceeds batch limit');
       // Atomically reserve the submission; a manual run cannot race the scheduled run.
       const options = entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true };
       const lock = await store.setJSON(STATE,{...state,leaseUntil:now()+LEASE_MS},options);
-      if (!lock.modified || !lock.etag) return result('concurrent');
+      if (!lock.modified || !lock.etag) {
+        log.info('[indexnow] concurrent', { deploy:context.deploy.id });
+        return result('concurrent');
+      }
       let http = null, stage = 'key-verification', detail = '';
       try {
         // Check the actual public verification file, not just its build artifact.
@@ -58,14 +80,33 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
           try { detail = (await response.text()).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,600); } catch {}
           throw Error('IndexNow HTTP ' + http);
         }
-        const saved = await store.setJSON(STATE,{pages:current,acceptedAt:new Date(now()).toISOString(),http},{onlyIfMatch:lock.etag});
+        const acknowledged = {
+          pages:current, acceptedAt:new Date(now()).toISOString(), http,
+          verification:verificationStatus(http), failureCount:0, retryAfter:0, leaseUntil:0
+        };
+        const saved = await store.setJSON(STATE,acknowledged,{onlyIfMatch:lock.etag});
         if (!saved.modified) throw Error('IndexNow state write conflict');
-        log.info('[indexnow] accepted', { count:urls.length,http,deploy:context.deploy.id });
+        log.info('[indexnow] accepted', { count:urls.length, deploy:context.deploy.id, ...acceptance(acknowledged) });
+        if (http === 202) log.warn('[indexnow] key validation pending', {
+          http, acceptedAt:acknowledged.acceptedAt, action:'Check Bing Webmaster Tools; do not resend unchanged URLs'
+        });
         return result('accepted',urls.length,http);
       } catch (error) {
         // Never advance the accepted snapshot after failure; retry later.
-        await store.setJSON(STATE,{...state,leaseUntil:0,retryAfter:now()+RETRY_MS},{onlyIfMatch:lock.etag});
-        log.warn('[indexnow] retry deferred', { count:urls.length,http,stage,detail,message:error.message });
+        const failureCount = Math.min(Number.MAX_SAFE_INTEGER, previousFailures(state) + 1);
+        const retryHours = Math.min(MAX_RETRY_HOURS, 2 ** Math.min(failureCount - 1, 5));
+        const retryAfter = now() + retryHours * HOUR_MS;
+        const saved = await store.setJSON(STATE,{
+          ...state, leaseUntil:0, retryAfter, failureCount,
+          lastFailure:{http,stage,at:new Date(now()).toISOString()}
+        },{onlyIfMatch:lock.etag});
+        if (!saved.modified) throw Error('IndexNow retry state write conflict');
+        const diagnostic = {
+          count:urls.length,http,stage,detail,message:error.message,failureCount,retryHours,
+          retryAfter:new Date(retryAfter).toISOString(),deploy:context.deploy.id
+        };
+        if (failureCount >= 3) log.error('[indexnow] retry deferred', diagnostic);
+        else log.warn('[indexnow] retry deferred', diagnostic);
         return result('retry',urls.length,http);
       }
     } catch (error) {

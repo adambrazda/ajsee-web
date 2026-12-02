@@ -45,3 +45,6 @@ public/data/home-featured-events.json
 
 # Responsive homepage variants are generated from the tracked source photographs.
 public/images/home-cards/
+
+# Private build-time IndexNow manifest
+/generated/indexnow/

@@ -48,6 +48,8 @@ export async function buildIndexNow() {
     pages[url] = fingerprint(await fs.readFile(filename,'utf8'),url);
   }
   validatePages(pages);
+  // Remove a stale artifact even when the build directory was reused.
+  await fs.rm('dist/indexnow-assets/manifest.json',{force:true});
   await fs.mkdir(path.dirname(MANIFEST),{recursive:true});
   await fs.writeFile(MANIFEST, JSON.stringify({ version: 1, pages }));
   await fs.writeFile('dist/' + KEY + '.txt',KEY);

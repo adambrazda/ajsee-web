@@ -125,6 +125,7 @@ function parseUrl(value, origin) {
 
 function providerForUrl(url) {
   const host = url?.hostname.toLowerCase() || '';
+  if ((host === 'novascena.sk' || host === 'www.novascena.sk') && url.pathname.startsWith('/podujatia/')) return 'nova_scena';
   if (host === 'ajsee.tixculture.com') return 'todaytix';
   if (/(^|\.)trustedstays\.co\.uk$/.test(host)) return 'trustedstays';
   if (host === 'www.amazingplaces.cz' || host === 'amazingplaces.cz') return 'amazingplaces';

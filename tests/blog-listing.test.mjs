@@ -60,6 +60,13 @@ test('anniversary editorial articles remain distinct from performance reviews', 
   assert.equal(filterBlogCards(cards, 'all').length, 2);
 });
 
+test('a Czech-only article links to its Czech edition from other blog languages', () => {
+  const item = fixture('editorial', { contentType: 'article', availableLanguages: ['cs'] });
+  const [card] = reviewCards([item], 'de');
+  assert.equal(card.href, '/reviews/editorial/');
+  assert.equal(card.title, item.translations.cs.title);
+});
+
 test('topic filters include reviews and guides, not only legacy articles', () => {
   const cards = [
     { type: 'review', category: 'theatre' }, { type: 'preview', category: 'theatre' },

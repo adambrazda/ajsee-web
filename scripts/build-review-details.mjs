@@ -417,7 +417,8 @@ function buildJsonLd(review, translation, lang = DEFAULT_LANG) {
   };
 
   const author = {
-    '@type': 'Person',
+    '@type': review.authorType === 'Organization' ? 'Organization' : 'Person',
+    ...(review.authorType === 'Organization' && review.author === 'AJSEE' ? { '@id': SITE_ORIGIN + '/#organization' } : {}),
     name: review.author || 'AJSEE',
     ...(review.author === 'Oya Canli' ? { '@id': SITE_ORIGIN + '/authors/oya-canli/#person', url: SITE_ORIGIN + (lang === 'cs' ? '' : '/' + lang) + '/authors/oya-canli/' } : {})
   };
@@ -496,7 +497,13 @@ function buildJsonLd(review, translation, lang = DEFAULT_LANG) {
             undefined,
           author,
           publisher,
-          about: contentType === 'preview'
+          ...(review.genre ? { genre: review.genre } : {}),
+          about: contentType === 'article' && Array.isArray(review.performanceStarts) && review.performanceStarts.length
+            ? review.performanceStarts.map(startDate => ({
+                '@type': 'TheaterEvent', name: subjectName, startDate, url: review.ticketUrl,
+                location: { '@type': 'PerformingArtsTheater', name: eventVenue, sameAs: review.venueUrl, address: { '@type': 'PostalAddress', streetAddress: review.venueStreet, addressLocality: eventCity, addressCountry: review.venueCountryCode || eventCountry } }
+              }))
+            : contentType === 'preview'
             ? subject
             : { '@type': 'CreativeWork', name: review.showTitle || title }
         }
@@ -933,7 +940,7 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
   const title = translation.title || review.showTitle || review.slug;
   const subtitle = translation.subtitle || '';
   const bodyHtml = insertReviewInlineImages(
-    buildReviewBodyHtml(review, translation), review.inlineImages, translation.inlineImageAlts, lang
+    buildReviewBodyHtml(review, translation), review.inlineImages, translation.inlineImageAlts, lang, translation.inlineImageCaptions
   );
   const galleryHtml = buildReviewGalleryHtml(review.gallery, lang, translation.galleryAlts);
   const relatedReadingHtml = buildRelatedReadingHtml(review, lang, REVIEW_BY_SLUG, {
@@ -942,7 +949,10 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
   });
   const cover = review.cover || '';
   const coverAlt = translation.coverAlt || review.coverAlt || title;
-  const coverCredit = localizeCoverCredit(review.coverCredit, lang);
+  const coverCaption = [
+    translation.coverCaption,
+    localizeCoverCredit(review.coverCredit, lang)
+  ].filter(Boolean).join(' ');
   const contentTypeLabel =
     getReviewContentTypeLabel(
       review,
@@ -956,8 +966,8 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
     );
   const ctaText = translation.ctaText || 'Check tickets';
   const rawTicketUrl = translation.ticketUrl || review.ticketUrl || '';
-  const ticketUrl = buildReviewCtaDestination(rawTicketUrl, lang);
-  const isInternalCta = isFirstPartyReviewDestination(rawTicketUrl);
+  const ticketUrl = buildReviewCtaDestination(rawTicketUrl, lang, review.ticketLinkType);
+  const isPartnerCta = !isFirstPartyReviewDestination(rawTicketUrl) && review.ticketLinkType !== 'official';
 
   return `
         <article id="blogArticle" class="review-detail" data-static-blog-article="true" data-review-slug="${escapeAttr(review.slug)}" data-review-content-type="${escapeAttr(normalizeReviewContentType(review))}">
@@ -975,7 +985,7 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
               cover
                 ? `<figure class="review-cover-figure">
                     <img class="blog-image review-cover" src="${escapeAttr(cover)}" alt="${escapeAttr(coverAlt)}"${coverDimensionsAttributes(coverDimensions)} loading="eager" decoding="async">
-                    ${coverCredit ? `<figcaption class="review-cover-credit">${escapeHtml(coverCredit)}</figcaption>` : ''}
+                    ${coverCaption ? `<figcaption class="review-cover-credit">${escapeHtml(coverCaption)}</figcaption>` : ''}
                   </figure>`
                 : ''
             }
@@ -991,7 +1001,7 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
 
           ${
             ticketUrl
-              ? `<p class="review-cta"><a class="btn-primary" href="${escapeAttr(ticketUrl)}"${isInternalCta ? '' : ' target="_blank" rel="noopener sponsored"'}>${escapeHtml(ctaText)}</a></p>`
+              ? `<p class="review-cta"><a class="btn-primary" href="${escapeAttr(ticketUrl)}"${isPartnerCta ? ' target="_blank" rel="noopener sponsored"' : ''}>${escapeHtml(ctaText)}</a></p>`
               : ''
           }
         </article>

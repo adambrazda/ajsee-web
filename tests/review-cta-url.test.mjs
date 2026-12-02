@@ -29,6 +29,12 @@ test('external partner links retain language attribution', () => {
   assert.equal(isFirstPartyReviewDestination('https://ajsee.cz.attacker.example/foo'), false);
 });
 
+test('an official theatre page retains its untracked ticket URL', () => {
+  const venue = 'https://www.novascena.sk/podujatia/muller-zivot-na-2-tahy';
+  assert.equal(buildReviewCtaDestination(venue, 'cs', 'official'), venue);
+  assert.equal(buildReviewCtaDestination('javascript:alert(1)', 'cs', 'official'), '');
+});
+
 test('unsafe URL schemes cannot be emitted as editorial CTAs', () => {
   assert.equal(buildReviewCtaDestination('javascript:alert(1)', 'cs'), '');
   assert.equal(buildReviewCtaDestination('data:text/html,unsafe', 'cs'), '');
@@ -49,7 +55,7 @@ test('ColosseumTicket links keep the existing safety redirect', () => {
 test('review builder renders AJSEE internal CTAs without sponsored new-window attributes', () => {
   const source = fs.readFileSync(path.join(process.cwd(), 'scripts', 'build-review-details.mjs'), 'utf8');
   assert.match(source, /isFirstPartyReviewDestination\(rawTicketUrl\)/);
-  assert.match(source, /isInternalCta \? '' : ' target="_blank" rel="noopener sponsored"'/);
+  assert.match(source, /isPartnerCta \? ' target="_blank" rel="noopener sponsored"' : ''/);
 });
 
 test('Mary Poppins draft contains six localized internal CTAs and complete metadata', () => {

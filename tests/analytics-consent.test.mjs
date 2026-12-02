@@ -226,3 +226,92 @@ test('public source templates cannot independently load Google Analytics before 
     assert.doesNotMatch(source, /googletagmanager\.com\/(?:gtag\/js|gtm\.js)/, name);
   }
 });
+
+const updates = win => win.dataLayer.filter(c => c[0] === 'consent' && c[1] === 'update');
+const defaults = win => win.dataLayer.filter(c => c[0] === 'consent' && c[1] === 'default');
+
+test('independent module instances share consent and tag state in one document', async () => {
+  await environment(async (first, win) => {
+    const second = await import('../src/utils/consent.js#separate-consent-copy');
+    await first.applyConsent(first.writeConsent({analytics:false,marketing:false}));
+    await second.applyConsent(second.readConsent());
+    assert.equal(defaults(win).length,1);
+    assert.equal(updates(win).length,0);
+    const pending = first.applyConsent(first.writeConsent({analytics:true,marketing:false}));
+    const repeat = second.applyConsent(second.readConsent());
+    assert.equal(win.document.scripts.length,1);
+    assert.equal(updates(win).length,1);
+    assert.equal(win.dataLayer.filter(c=>c[0]==='config').length,1);
+    win.document.scripts[0].onload();
+    await Promise.all([pending,repeat]);
+    assert.equal(win.dataLayer.filter(c=>c[0]==='event'&&c[1]==='page_view').length,1);
+    assert.equal(win.dataLayer.filter(c=>c[0]==='event'&&c[1]==='ajsee_analytics_ready').length,1);
+    await second.applyConsent(second.writeConsent({analytics:true,marketing:true}));
+    await first.applyConsent(first.readConsent());
+    await first.applyConsent(first.writeConsent({analytics:false,marketing:true}));
+    await second.applyConsent(second.readConsent());
+    assert.deepEqual(updates(win).map(c=>[c[2].analytics_storage,c[2].ad_storage,c[2].ad_user_data,c[2].ad_personalization]),[
+      ['granted','denied','denied','denied'],
+      ['granted','granted','granted','denied'],
+      ['denied','granted','granted','denied']
+    ]);
+    assert.equal(win['ga-disable-'+GA4_MEASUREMENT_ID],true);
+  });
+});
+
+test('returning visitors restore granted consent once per document, before config',async()=>{
+  for (let visit=0;visit<2;visit++) await environment(async(module,win)=>{
+    const choice=module.writeConsent({analytics:true,marketing:false});
+    const pending=module.applyConsent(choice);
+    const repeat=module.applyConsent(choice);
+    assert.equal(defaults(win).length,1);
+    assert.equal(updates(win).length,1);
+    assert.ok(win.dataLayer.indexOf(updates(win)[0])<win.dataLayer.findIndex(c=>c[0]==='config'));
+    win.document.scripts[0].onload();
+    await Promise.all([pending,repeat]);
+    assert.equal(win.dataLayer.filter(c=>c[0]==='event'&&c[1]==='page_view').length,1);
+  });
+});
+
+test('withdrawal removes visible GA cookies on root and legacy paths without clearing other cookies',async()=>{
+  await environment(async(module,win)=>{
+    const pending=module.applyConsent(module.writeConsent({analytics:true,marketing:true}));
+    for(const cookie of [
+      '_ga=GA1.1.123.456; Path=/; Secure',
+      '_ga_K0ZS0D9JLK=GS1.1.123; Domain=.ajsee.cz; Path=/; Secure',
+      '_ga_LEGACY=old; Path=/events; Secure',
+      '_ga_OTHER=old; Path=/; Secure',
+      'aj_lang=cs; Path=/; Secure','aj_country=CZ; Path=/; Secure',
+      '_gcl_aw=marketing; Path=/; Secure','_gauntlet=other; Path=/; Secure'
+    ]) win.document.cookie=cookie;
+    assert.match(win.document.cookie,/_ga_K0ZS0D9JLK=/);
+    const withdrawn=module.applyConsent(module.writeConsent({analytics:false,marketing:true}));
+    // Synchronous: the banner calls reload immediately after applyConsent.
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_ga(?:_[A-Za-z0-9]+)?=/);
+    for(const name of ['aj_lang','aj_country','_gcl_aw','_gauntlet']) assert.ok(win.document.cookie.includes(name+'='));
+    assert.equal(module.readConsent().marketing,true);
+    assert.equal(win.document.documentElement.dataset.ajseeMarketingConsent,'granted');
+    await withdrawn;
+    win.document.scripts[0].onload();
+    await pending;
+    assert.equal(win.dataLayer.filter(c=>c[0]==='event'&&c[1]==='page_view').length,0);
+    // A residual cookie left by an older deployment is cleaned on saved denial.
+    win.document.cookie='_ga=legacy; Path=/';
+    await module.applyConsent(module.readConsent());
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_ga=/);
+  });
+});
+
+test('marketing-only withdrawal preserves GA cookies with analytics still granted',async()=>{
+  await environment(async(module,win)=>{
+    const pending=module.applyConsent(module.writeConsent({analytics:true,marketing:true}));
+    win.document.scripts[0].onload();
+    await pending;
+    win.document.cookie='_ga=keep; Path=/';
+    win.document.cookie='_ga_K0ZS0D9JLK=keep; Path=/';
+    await module.applyConsent(module.writeConsent({analytics:true,marketing:false}));
+    assert.match(win.document.cookie,/_ga=keep/);
+    assert.match(win.document.cookie,/_ga_K0ZS0D9JLK=keep/);
+    assert.equal(updates(win).length,2);
+  });
+});

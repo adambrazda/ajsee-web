@@ -41,7 +41,8 @@ test('all six home and catalogue pages have contextual guide links; Czech homepa
     const prefix=lang==='cs'?'':'/'+lang;
     for(const route of [prefix+'/',prefix+'/events'+(lang==='cs'?'':'/')]){
       const dom=new JSDOM(read(route));const doc=dom.window.document;
-      assert.ok(doc.querySelector('main [data-contextual-links] a[href="'+prefix+'/microguides/fees-refund/"]'),route);
+      assert.ok(doc.querySelector('main a[href="'+prefix+'/microguides/fees-refund/"]'),route);
+      assert.ok(doc.querySelector('main [data-contextual-links] a[href="'+prefix+'/microguides/stadium-entry/"]'),route);
       dom.window.close();
     }
   }

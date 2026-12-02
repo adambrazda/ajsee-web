@@ -42,6 +42,7 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
     const {initNav}=await import('../src/nav-core.js');
     initNav({lang:'cs'});
     const button=d.querySelector('.hamburger-btn'), nav=d.querySelector('.main-nav'),close=d.querySelector('.menu-close'),overlay=d.querySelector('.menu-overlay-bg'),link=nav.querySelector('a');
+    for (const element of [close,link]) element.getClientRects=()=>[{width:44,height:44}];
     link.addEventListener('click',event=>event.preventDefault());
     for(const action of [()=>d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true})),()=>close.click(),()=>overlay.click(),()=>link.click()]){
       button.focus();button.click();
@@ -50,6 +51,10 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
       assert.equal(d.activeElement,close);
       assert.equal(button.getAttribute('aria-expanded'),'true');
       assert.equal(d.body.style.overflow,'hidden');
+      const tab = new w.KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true});
+      close.dispatchEvent(tab);assert.ok(tab.defaultPrevented);assert.equal(d.activeElement,link);
+      link.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));
+      assert.equal(d.activeElement,close);
       action();
       assert.ok(!nav.classList.contains('open'));
       assert.equal(button.getAttribute('aria-expanded'),'false');
@@ -59,7 +64,7 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
     }
     button.click();await new Promise(resolve=>w.requestAnimationFrame(resolve));
     button.style.display='none';w.dispatchEvent(new w.Event('resize'));
-    assert.ok(!nav.classList.contains('open'));assert.equal(d.body.style.overflow,'');
+    assert.ok(!nav.classList.contains('open'));assert.equal(d.body.style.overflow,'');assert.equal(d.activeElement,link);
   }finally{
     dom.window.close();
     for(const [key,descriptor] of Object.entries(original))if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];

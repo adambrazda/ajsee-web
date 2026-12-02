@@ -101,7 +101,12 @@ function initMobileMenu() {
     document.body.classList.remove('nav-open');
     document.body.style.overflow = '';
     hamburger.setAttribute('aria-expanded', 'false');
-    if (restoreFocus && window.getComputedStyle(hamburger).display !== 'none') hamburger.focus({ preventScroll: true });
+    if (window.getComputedStyle(hamburger).display !== 'none') {
+      hamburger.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      // The drawer became desktop navigation; the close button is now hidden.
+      (qs('a[aria-current="page"]', nav) || qs('a[href]', nav))?.focus({ preventScroll: true });
+    }
     updateHeaderOffset();
   };
 

@@ -45,9 +45,7 @@
   --aj-footer-link: #6bddd0;
 }
 
-// The shared mobile menu sits outside the viewport while closed.
-// Clip its off-canvas box without creating another scrolling container.
-html { min-height: 100%; height: auto; overflow-x: hidden; overflow-x: clip; }
+html { min-height: 100%; height: auto; }
 body:is([data-page="event-detail"], [data-page="event-landing"]) {
   @include detail-light;
   @media (prefers-color-scheme: dark) { @include detail-dark; }
@@ -131,9 +129,14 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
     .main-nav a { font-size: .875rem; padding-inline: 8px; }
     .main-nav ul { gap: 4px; }
   }
+  // Match the shared header breakpoint (1100px). A translated, hidden drawer
+  // still contributes to scrollable overflow, particularly under backdrop-filter.
+  // Remove its box when closed; never move it outside the viewport.
+  @media (max-width: 1100px) {
+    .main-nav { transform: none; transition: none; }
+    .main-nav:not(.open) { display: none; }
+  }
   @media (max-width: 950px) {
-    .main-nav:not(.open) { visibility: hidden; }
-    &[data-page="event-landing"] .main-nav:not(.open) { display: none; }
     .detail-languages { right: 80px; top: 18px; }
     .detail-language { display: none; }
     .detail-layout { column-gap: 24px; grid-template-columns: minmax(0,1.2fr) minmax(280px,1fr); }

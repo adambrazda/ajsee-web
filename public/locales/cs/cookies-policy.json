@@ -13,7 +13,7 @@
       "title": "Zásady cookies",
       "lead": "Na této stránce najdeš informace o tom, jak AJSEE používá cookies a podobné technologie, které jsou nezbytné pro fungování webu, které jsou volitelné a jak můžeš spravovat své preference.",
       "updatedLabel": "Naposledy aktualizováno:",
-      "updatedDate": "1. května 2026"
+      "updatedDate": "2. prosince 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -80,6 +80,10 @@
         "5": {
           "label": "Partnerské / referral parametry",
           "text": "Parametry nebo měřicí mechanismy související s přechodem na partnerské weby, například v rámci affiliate nebo referral spolupráce."
+        },
+        "7": {
+          "label": "Reakce na články a recenze",
+          "text": "Po kliknutí na srdíčko ukládáme náhodný identifikátor v localStorage (klíč s předponou ajsee.review.visitor.v1:), který umožňuje zapamatovat a odebrat reakci. Starší klíč ajsee.review.visitor.v1 může sloužit k obnovení dřívější reakce. Údaj zůstává do jeho smazání v prohlížeči. Pro nová přečtení nevytváříme trvalý identifikátor ani záznam v localStorage."
         }
       },
       "p2": "Konkrétní názvy, účely a retenční doby se mohou v čase měnit podle technického vývoje webu, použitých integrací nebo aktualizace partnerů. Pokud dojde k podstatné změně, tuto stránku odpovídajícím způsobem aktualizujeme."

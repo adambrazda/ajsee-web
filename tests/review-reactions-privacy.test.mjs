@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { JSDOM } from 'jsdom';
-import { createReviewEngagementHandler } from '../netlify/functions/review-engagement.js';
+import { createReviewEngagementHandler, createModernReviewEngagementHandler } from '../netlify/functions/review-engagement.js';
 import { initReviewReactions } from '../src/review-reactions.js';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 const slug='test-review', oldId='rv_12345678901234567890123456789012';
@@ -102,4 +102,26 @@ test('browser creates ID only on click; read neither transmits ID nor resets lik
     assert.equal(events.filter(e=>e[1]==='review_like_toggle').length,1);
     assert.equal(button.getAttribute('aria-pressed'),'false');
   }finally{dom.window.close();for(const [k,d] of Object.entries(old))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}
+});
+
+test('modern preview requests cannot select the production store with a forwarded host',async()=>{
+  let storeName;
+  const legacy=createReviewEngagementHandler({getStoreFn:options=>{
+    storeName=options.name;
+    return {list:async()=>({blobs:[]}),getMetadata:async()=>null};
+  },env:{}});
+  const handler=createModernReviewEngagementHandler({legacyHandler:legacy});
+  const response=await handler(new Request('https://deploy-preview-329--ajsee-demo.netlify.app/api/review-engagement?slug=test-review',{headers:{'x-forwarded-host':'ajsee.cz'}}));
+  assert.equal(response.status,200);
+  assert.equal(storeName,'review-engagement-v1-preview-329');
+});
+test('a replaced legacy secret can still locate and remove historical reactions',async()=>{
+  const oldSecret='original-configured-test-secret';
+  const {map,call}=fixture({REVIEW_ENGAGEMENT_SALT:secret,REVIEW_ENGAGEMENT_LEGACY_SALT:oldSecret});
+  const key='likes/'+slug+'/'+legacyHash(oldSecret,oldId);
+  map.set(key,{createdAt:'old'});
+  assert.equal((await call('GET',{},oldId)).likedByVisitor,true);
+  assert.equal((await call('POST',{action:'like',visitorId:oldId})).modified,false);
+  assert.equal((await call('POST',{action:'unlike',visitorId:oldId})).modified,true);
+  assert.equal(map.has(key),false);
 });

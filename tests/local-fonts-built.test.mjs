@@ -106,3 +106,26 @@ test('built privacy policies and runtime dictionaries match current local-font d
     }
   }
 });
+
+test('review storage disclosure is rendered in both policies for every language',()=>{
+  const value=(object,key)=>key.split('.').reduce((result,k)=>result[k],object);
+  for(const lang of languages){
+    for(const [kind,keys] of [['privacy',['privacy.features.reactionsTitle','privacy.features.reactions']],['cookies',['cookies.tools.items.7.label','cookies.tools.items.7.text','cookies.hero.updatedDate']]]){
+      const policy=kind+'-policy';
+      const locale=JSON.parse(readFileSync(path.resolve('src/locales',lang,policy+'.json'),'utf8'));
+      const runtime=JSON.parse(readFileSync(path.join(dist,'locales',lang,policy+'.json'),'utf8'));
+      const routes=lang==='cs'?[policy+'.html',policy+'/index.html']:[lang+'/'+policy+'/index.html'];
+      for(const key of keys){
+        const expected=value(locale,key);
+        assert.equal(value(runtime,key),expected,lang+': '+key);
+        for(const route of routes){
+          const html=readFileSync(path.join(dist,route),'utf8');
+          const start=html.indexOf('data-i18n-key="'+key+'"');
+          assert.ok(start>=0,route+': '+key);
+          const text=html.slice(html.indexOf('>',start)+1).split('<')[0].trim();
+          assert.equal(text,expected,route+': '+key);
+        }
+      }
+    }
+  }
+});

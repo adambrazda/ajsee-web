@@ -179,11 +179,11 @@ function reactionHashes(slug, visitorId, env) {
   return { primary, candidates: [...new Set([primary, ...legacy].filter(Boolean))] };
 }
 
-function readTokenHash(token) {
+function readTokenHash(slug, token) {
   if (typeof token !== 'string' || !/^rd_[a-f0-9]{32,36}$/.test(token)) {
     throw createHttpError(400, 'invalid-read-token');
   }
-  return 'v2-' + createHash('sha256').update(token).digest('hex');
+  return 'v2-' + createHash('sha256').update(slug + ':' + token).digest('hex');
 }
 
 function getRequestBody(event) {
@@ -246,7 +246,7 @@ async function readEngagementState(store, slug, hashes = []) {
 async function writeEngagementAction({ store, slug, hashes, action, readToken }) {
   const createdAt = new Date().toISOString();
   if (action === 'qualified_read') {
-    const result = await store.setJSON('reads/' + slug + '/' + readTokenHash(readToken), { createdAt }, {
+    const result = await store.setJSON('reads/' + slug + '/' + readTokenHash(slug, readToken), { createdAt }, {
       onlyIfNew: true, metadata: { type: 'qualified_read', slug, createdAt }
     });
     return Boolean(result?.modified);
@@ -423,6 +423,7 @@ function requestToLegacyEvent(request) {
   // The public Request URL is the reliable deploy host.
   // This preserves preview-specific Blobs isolation even
   // when the runtime omits the original Host header.
+  delete headers['x-forwarded-host'];
   headers.host = url.host;
 
   return {

@@ -20,6 +20,9 @@
   node_bundler = "esbuild"
 
 
+[functions."indexnow-sync"]
+  included_files = ["dist/indexnow-assets/manifest.json"]
+
 [functions."event-detail-page"]
   included_files = ["dist/event-detail-assets/*"]
 
@@ -136,6 +139,13 @@
   for = "/*/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# IndexNow build metadata is public but not a search result.
+[[headers]]
+  for = "/indexnow-assets/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
 
 # Sitemap a robots – krátká cache
 [[headers]]

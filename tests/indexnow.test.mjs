@@ -23,7 +23,8 @@ test('delta includes additions changes removals, not unchanged',()=>{
 });
 function fixture() {
   let state=null,etag=0,clock=1000000,pages={[a]:h,[b]:h},status=200;
-  const calls=[];
+  const calls=[], checks=[], warnings=[];
+  let keyStatus=200,keyBody=KEY,keyType='text/plain; charset=utf-8';
   const store={
     async getWithMetadata(){return state?{data:structuredClone(state),etag:String(etag)}:null;},
     async setJSON(_key,data,opts){
@@ -31,9 +32,11 @@ function fixture() {
       state=structuredClone(data);return {modified:true,etag:String(++etag)};
     }
   };
-  const run=createIndexNow({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify({version:1,pages}),now:()=>clock,log:{info(){},warn(){},error(){}},
-    fetchFn:async(url,options)=>{assert.equal(url,ENDPOINT);const body=JSON.parse(options.body);assert.equal(body.key,KEY);assert.equal(body.keyLocation,KEY_URL);assert.equal(body.host,'ajsee.cz');calls.push(body.urlList);return {status};}});
-  return {run,calls,setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
+  const run=createIndexNow({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify({version:1,pages}),now:()=>clock,log:{info(){},warn(...args){warnings.push(args)},error(){}},
+    fetchFn:async(url,options)=>{
+      if(url===KEY_URL){checks.push(url);assert.equal(options.redirect,'manual');return new Response(keyBody,{status:keyStatus,headers:{'Content-Type':keyType}});}
+      assert.equal(url,ENDPOINT);const body=JSON.parse(options.body);assert.equal(body.key,KEY);assert.equal(body.keyLocation,KEY_URL);assert.equal(body.host,'ajsee.cz');calls.push(body.urlList);return new Response(status===403?'SiteVerificationNotCompleted':'',{status});}});
+  return {run,calls,checks,warnings,setKey:(s,b,t='text/plain')=>{keyStatus=s;keyBody=b;keyType=t;},setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
 }
 test('only published production; initial submission, unchanged, delta, 202',async()=>{
   const f=fixture();
@@ -61,4 +64,26 @@ test('concurrent invocations submit only once',async()=>{
   const f=fixture();
   await Promise.all([f.run(null,ctx),f.run(null,ctx)]);
   assert.equal(f.calls.length,1);
+});
+
+test('invalid public key blocks submission and keeps the accepted snapshot',async()=>{
+  for(const [status,body,type] of [[404,'missing','text/plain'],[301,'redirect','text/plain'],[200,'wrong','text/plain'],[200,KEY,'text/html']]){
+    const f=fixture();f.setKey(status,body,type);
+    assert.equal((await f.run(null,ctx)).status,'retry');
+    assert.equal(f.calls.length,0);
+    assert.equal(f.state().pages,undefined);
+    assert.equal(f.warnings[0][1].stage,'key-verification');
+  }
+});
+test('403 response details are logged and retries retain the previous state',async()=>{
+  const f=fixture();f.setStatus(403);
+  assert.equal((await f.run(null,ctx)).http,403);
+  assert.equal(f.warnings[0][1].stage,'submission');
+  assert.equal(f.warnings[0][1].detail,'SiteVerificationNotCompleted');
+  assert.equal(f.state().pages,undefined);
+  assert.equal((await f.run(null,ctx)).status,'deferred');
+  f.advance(3600001);f.setStatus(200);
+  assert.equal((await f.run(null,ctx)).status,'accepted');
+  assert.equal((await f.run(null,ctx)).status,'unchanged');
+  assert.equal(f.checks.length,2);
 });

@@ -21,7 +21,7 @@
 
 
 [functions."indexnow-sync"]
-  included_files = ["dist/indexnow-assets/manifest.json"]
+  included_files = ["generated/indexnow/manifest.json"]
 
 [functions."event-detail-page"]
   included_files = ["dist/event-detail-assets/*"]
@@ -147,12 +147,7 @@
     Content-Type = "text/plain; charset=utf-8"
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# IndexNow build metadata is public but not a search result.
-[[headers]]
-  for = "/indexnow-assets/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-    Cache-Control = "no-store"
+# IndexNow manifest is bundled privately by the indexnow-sync function.
 
 # Sitemap a robots – krátká cache
 [[headers]]

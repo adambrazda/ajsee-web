@@ -7,3 +7,11 @@ Inspect Netlify Functions > indexnow-sync > logs for `[indexnow] accepted`, HTTP
 ## Production verification diagnostics
 
 Before submitting a nonempty delta, fetch the exact public key URL without following redirects, require HTTP 200, text/plain and matching key content. Logs distinguish key-verification and submission failures, include a bounded error response from the API, and explicitly report unchanged runs. Existing retry cooldown remains in force across deploys. A successful preflight proves accessibility from Netlify, not necessarily from the search engine's crawler.
+
+## Reliability and operation (PR #326)
+
+The manifest is generated at `generated/indexnow/manifest.json`, outside the publish directory, and included explicitly in the scheduled function bundle. The verification text file stays public. The existing `indexnow-v1` / `accepted` record and fingerprint algorithm are unchanged; no forced initial resubmission.
+
+Consecutive failures use delays of 1, 2, 4, 8, 16, then 24 hours (24-hour cap on the interval, not a limit on attempts). From the third failure, the retry log is error-level. Successful HTTP 200 or 202 resets the counter; a 202 acknowledges receipt but key validation is pending. Do not retry unchanged URLs solely because of 202. Review Bing Webmaster Tools if validation remains pending. Logs for unchanged and deferred runs include the previous HTTP status, acceptance time, snapshot size and verification status; the snapshot size is not the previous batch size. Existing snapshots without a verification field are read using their HTTP code. A legacy cooldown is honored. All timestamps in logs are UTC ISO strings.
+
+Use the `accepted` blob to check the latest HTTP code and acceptance time, or inspect the new unchanged log. Never clear production state simply to test deduplication. No public diagnostics endpoint is added. A 200 confirms successful submission, not indexing. A missing manifest or storage error is logged and fails closed. Production checks: key 200, old public manifest no longer served as JSON, unchanged or incremental accepted batch, correct status, and no new full resend unless content actually requires it.

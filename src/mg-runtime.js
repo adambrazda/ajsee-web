@@ -945,6 +945,7 @@ async function renderDetail(root, slug) {
     </figure>
   `;
 
+  const contextualLinks = root.querySelector('[data-contextual-links]');
   root.innerHTML = `
     <nav class="mg-breadcrumb" aria-label="Breadcrumb">
       <a href="${withLang('/blog')}" data-i18n="mg.backToBlog">${escapeHtml(label('backToBlog'))}</a>
@@ -1020,6 +1021,7 @@ async function renderDetail(root, slug) {
     </article>
   `;
 
+  if (contextualLinks) root.appendChild(contextualLinks);
   root.hidden = false;
 
   const actionsEl = root.querySelector('.mg-actions');

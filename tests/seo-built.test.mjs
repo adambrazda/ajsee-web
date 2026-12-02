@@ -347,7 +347,19 @@ for(const lang of LANGS){
       dom=load(prefix(lang)+'microguides/'+guide.slug+'/index.html');doc=dom.window.document;
       assert.equal(clean(doc.querySelector('main h1').textContent),clean(data.title));
       const expected = new JSDOM(buildStaticMain(data,lang,guide.slug));
-      assert.equal(clean(doc.querySelector('main').textContent),clean(expected.window.document.querySelector('main').textContent),guide.slug);
+      // The guide itself must remain exactly equal to its localized source.
+      // Compare a clone without the independently generated navigation section;
+      // keep the real document intact for the rest of the SEO assertions.
+      const main = doc.querySelector('main');
+      const contextual = main.querySelectorAll(':scope > [data-contextual-links]');
+      assert.equal(contextual.length, 1, guide.slug + ': one contextual navigation section');
+      assert.equal(contextual[0].dataset.contextualLinks, lang);
+      assert.ok(!contextual[0].hidden, guide.slug);
+      assert.ok(contextual[0].querySelector('h2')?.textContent.trim(), guide.slug);
+      assert.ok(contextual[0].querySelector('a[data-contextual-link][href]'), guide.slug);
+      const originalMain = main.cloneNode(true);
+      originalMain.querySelector(':scope > [data-contextual-links]').remove();
+      assert.equal(clean(originalMain.textContent),clean(expected.window.document.querySelector('main').textContent),guide.slug);
       expected.window.close();
       const description=doc.querySelector('meta[name="description"]').content;
       assert.ok(description.length>30 && data.summary.startsWith(description.replace(/…$/,'')),guide.slug);

@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const origin='https://ajsee.cz';
+const xml=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
+const urls=[...xml.window.document.querySelectorAll('loc')].map(n=>n.textContent.trim());
+xml.window.close();
+const allowed=new Set(urls);
+const read=route=>fs.readFileSync('dist'+(route.endsWith('/')?route+'index.html':route+'.html'),'utf8');
+test('contextual links are visible canonical same-language anchors in initial HTML',()=>{
+  let pages=0,links=0;
+  for(const url of urls){
+    const route=new URL(url).pathname, html=read(route);
+    if(!html.includes('data-contextual-links='))continue;
+    const dom=new JSDOM(html,{url});const doc=dom.window.document;
+    try{
+      const section=doc.querySelector('main [data-contextual-links]');
+      assert.ok(section&&!section.hidden,route);
+      assert.equal(doc.querySelectorAll('[data-contextual-links]').length,1,route);
+      assert.equal(section.dataset.contextualLinks,doc.documentElement.lang,route);
+      const seen=new Set();
+      for(const a of section.querySelectorAll('a[data-contextual-link]')){
+        assert.ok(a.textContent.trim(),route);
+        assert.ok(allowed.has(a.href),a.href);
+        assert.notEqual(a.href,url,route);
+        assert.ok(!seen.has(a.href),route);seen.add(a.href);
+        const locale=new URL(a.href).pathname.match(/^\/(en|de|sk|pl|hu)(?=\/|$)/)?.[1]||'cs';
+        assert.equal(locale,doc.documentElement.lang,route);
+        assert.ok(!a.rel.includes('nofollow'),route);
+      }
+      assert.ok(seen.size>=1&&seen.size<=8,route);
+      pages++;links+=seen.size;
+    }finally{dom.window.close();}
+  }
+  assert.ok(pages>=100,'coverage '+pages);assert.ok(links>=250,'links '+links);
+});
+test('all six home and catalogue pages have contextual guide links; Czech homepage links to all three landings',()=>{
+  for(const lang of ['cs','en','de','sk','pl','hu']){
+    const prefix=lang==='cs'?'':'/'+lang;
+    for(const route of [prefix+'/',prefix+'/events'+(lang==='cs'?'':'/')]){
+      const dom=new JSDOM(read(route));const doc=dom.window.document;
+      assert.ok(doc.querySelector('main a[href="'+prefix+'/microguides/fees-refund/"]'),route);
+      assert.ok(doc.querySelector('main [data-contextual-links] a[href="'+prefix+'/microguides/stadium-entry/"]'),route);
+      dom.window.close();
+    }
+  }
+  const dom=new JSDOM(read('/'));
+  for(const slug of ['koncerty-praha','divadlo-brno','sport-praha'])assert.ok(dom.window.document.querySelector('main [data-contextual-links] a[href="/akce/'+slug+'/"]'));
+  dom.window.close();
+});
+test('in-place language changes update labels and valid target URLs without inventing translated landings',()=>{
+  const dom=new JSDOM(read('/'),{url:origin,runScripts:'outside-only'});
+  const win=dom.window,doc=win.document;
+  try{
+    win.eval(doc.querySelector('#ajsee-contextual-runtime').textContent);
+    const section=doc.querySelector('[data-contextual-links]');
+    const before=section.innerHTML;
+    win.dispatchEvent(new win.CustomEvent('ajsee:lang-changed',{detail:{lang:'cs'}}));
+    assert.equal(section.innerHTML,before);
+    win.dispatchEvent(new win.CustomEvent('ajsee:lang-changed',{detail:{lang:'en'}}));
+    assert.equal(section.dataset.contextualLinks,'en');
+    assert.equal(section.querySelector('h2').textContent,'Explore more experiences');
+    for(const a of section.querySelectorAll('a')){assert.ok(a.pathname.startsWith('/en/'));assert.ok(allowed.has(a.href));}
+    win.dispatchEvent(new win.CustomEvent('ajsee:lang-changed',{detail:{lang:'cs'}}));
+    assert.equal(section.innerHTML,before);
+  }finally{win.close();}
+});

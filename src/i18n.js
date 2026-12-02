@@ -177,7 +177,7 @@ export function patchInternalLinksWithLang(lang) {
 
   document.querySelectorAll('a[href]').forEach(a => {
     // Explicit language choices keep their own target, not the current locale.
-    if (a.matches('.lang-btn[data-lang]')) return;
+    if (a.matches('.lang-btn[data-lang], [data-contextual-link]')) return;
     const raw = a.getAttribute('href');
     if (!raw) return;
 

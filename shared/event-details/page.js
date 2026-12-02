@@ -1,3 +1,4 @@
+import { appendEventContextualLinks } from './contextual.js';
 import COPY from '../../content/event-detail-copy.json' with { type: 'json' };
 import { escapeHtml, renderEventDetail, buildEventSchema, dateText, localizeEvent } from '../../scripts/event-detail-pilot.mjs';
 import { ORIGIN, detailPath, LANGUAGES, resolveEvent } from './state.js';
@@ -5,7 +6,7 @@ import { ORIGIN, detailPath, LANGUAGES, resolveEvent } from './state.js';
 export const HEAD_TOKEN = '<!--AJSEE_EVENT_HEAD-->';
 export const BODY_TOKEN = '<!--AJSEE_EVENT_BODY-->';
 
-export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date() } = {}) {
+export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null } = {}) {
   if (!LANGUAGES.includes(lang) || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Incomplete event page shell');
   const event = resolveEvent(seed, snapshot, now), copy = localizeEvent(event, lang);
   const canonical = ORIGIN + detailPath(event.slug, lang);
@@ -29,5 +30,6 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
         { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>`;
   const names = { cs: 'Čeština', en: 'English', de: 'Deutsch', sk: 'Slovenčina', pl: 'Polski', hu: 'Magyar' };
   const languages = `<details class="detail-languages"><summary aria-label="${e(COPY[lang].labels.languages)}">${names[lang]}</summary><ul>${LANGUAGES.map(language => `<li><a href="${detailPath(event.slug, language)}" lang="${language}" hreflang="${language}"${lang === language ? ' aria-current="true"' : ''}>${names[language]}</a></li>`).join('')}</ul></details>`;
-  return shell.replace(HEAD_TOKEN, head).replace('</header>', languages + '</header>').replace(BODY_TOKEN, renderEventDetail(event, { now, lang }));
+  const html = shell.replace(HEAD_TOKEN, head).replace('</header>', languages + '</header>').replace(BODY_TOKEN, renderEventDetail(event, { now, lang }));
+  return appendEventContextualLinks(html, event, lang, contextualLinks);
 }

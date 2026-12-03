@@ -110,7 +110,7 @@ test('modern preview requests cannot select the production store with a forwarde
     storeName=options.name;
     return {list:async()=>({blobs:[]}),getMetadata:async()=>null};
   },env:{}});
-  const handler=createModernReviewEngagementHandler({legacyHandler:legacy});
+  const handler=createModernReviewEngagementHandler({legacyHandler:legacy,rateLimiter:async()=>({allowed:true})});
   const response=await handler(new Request('https://deploy-preview-329--ajsee-demo.netlify.app/api/review-engagement?slug=test-review',{headers:{'x-forwarded-host':'ajsee.cz'}}));
   assert.equal(response.status,200);
   assert.equal(storeName,'review-engagement-v1-preview-329');

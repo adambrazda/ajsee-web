@@ -1,5 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
+import { createReviewRateLimiter } from '../../shared/review-rate-limit.js';
 
 const STORE_NAME = 'review-engagement-v1';
 const MAX_BODY_BYTES = 4096;
@@ -441,13 +442,29 @@ function requestToLegacyEvent(request) {
 }
 
 export function createModernReviewEngagementHandler({
-  legacyHandler = createReviewEngagementHandler()
+  legacyHandler = createReviewEngagementHandler(),
+  rateLimiter = createReviewRateLimiter()
 } = {}) {
   return async function modernReviewEngagementHandler(
     request,
     _context
   ) {
     const event = requestToLegacyEvent(request);
+
+    if (event.httpMethod === 'GET' || event.httpMethod === 'POST') {
+      try {
+        const allowed = await rateLimiter({ scope: resolveStoreName(event), ip: _context?.ip });
+        if (!allowed.allowed) return new Response(JSON.stringify({ error: 'rate-limit-exceeded' }), {
+          status: 429, headers: { ...RESPONSE_HEADERS, 'Retry-After': String(allowed.retryAfter) }
+        });
+      } catch {
+        // Never log addresses, secret values or hashes. Fail closed if storage is unavailable.
+        console.warn('[review-engagement] rate limiter unavailable');
+        return new Response(JSON.stringify({ error: 'rate-limiter-unavailable' }), {
+          status: 503, headers: { ...RESPONSE_HEADERS, 'Retry-After': '60' }
+        });
+      }
+    }
 
     if (
       event.httpMethod !== 'GET' &&
@@ -476,8 +493,7 @@ export function createModernReviewEngagementHandler({
 export default
   createModernReviewEngagementHandler();
 
-// Edge-enforced throttling, no IP or fingerprint stored by this handler.
+// Keep both routes; the distributed server-side limiter does not consume an edge rule.
 export const config = {
-  path: ['/api/review-engagement', '/.netlify/functions/review-engagement'],
-  rateLimit: { action: 'rate_limit', windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] }
+  path: ['/api/review-engagement', '/.netlify/functions/review-engagement']
 };

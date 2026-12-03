@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createReviewRateLimiter, cleanRateStore, RATE_STORE, WINDOW_MS } from '../shared/review-rate-limit.js';
+import { createModernReviewEngagementHandler, config } from '../netlify/functions/review-engagement.js';
+import { createRateRetention } from '../netlify/functions/review-rate-retention.js';
+const secret = 'test-secret-not-a-real-secret-123456789';
+const scope = 'review-engagement-v1';
+const ip = '192.0.2.1';
+function fixture() {
+  const stores = new Map();
+  let time = 6000000, revision = 0;
+  const getStoreFn = ({name, consistency}) => {
+    assert.equal(consistency,'strong');
+    if (!stores.has(name)) stores.set(name,new Map());
+    const map = stores.get(name);
+    return {
+      async getWithMetadata(key) { return map.get(key) || null; },
+      async setJSON(key,data,options) {
+        const previous = map.get(key);
+        if (options.onlyIfNew ? previous : previous?.etag !== options.onlyIfMatch) return {modified:false};
+        map.set(key,{data,etag:String(++revision)});
+        return {modified:true};
+      },
+      async list({prefix}) { return {blobs:[...map.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key}))}; },
+      async delete(key) { map.delete(key); }
+    };
+  };
+  const make = () => createReviewRateLimiter({getStoreFn,env:{REVIEW_ENGAGEMENT_SALT:secret},now:()=>time});
+  return {stores,getStoreFn,make,advance:ms=>time+=ms,now:()=>time};
+}
+test('shared limit is 60 per minute, resets and isolates preview and client',async()=>{
+  const f=fixture(), a=f.make(),b=f.make();
+  for(let i=0;i<60;i++) assert.equal((await (i%2?a:b)({scope,ip})).allowed,true);
+  assert.deepEqual(await a({scope,ip}),{allowed:false,retryAfter:60});
+  assert.equal((await a({scope,ip:'192.0.2.2'})).allowed,true);
+  assert.equal((await a({scope:scope+'-preview-329',ip})).allowed,true);
+  const keys=[...f.stores.get(RATE_STORE).keys()];
+  assert.equal(keys.length,2);
+  assert.ok(keys.every(k=>!k.includes(ip)&&/^minute\/\d+\/[a-f0-9]{64}$/.test(k)));
+  assert.equal(f.stores.get(RATE_STORE).get(keys[0]).data.count,60);
+  f.advance(WINDOW_MS);
+  assert.equal((await a({scope,ip})).allowed,true);
+  assert.notEqual([...f.stores.get(RATE_STORE).keys()].at(-1).split('/')[2],keys[0].split('/')[2]);
+});
+test('concurrent increments do not exceed the limit',async()=>{
+  const f=fixture(),a=f.make(),b=f.make();
+  for(let i=0;i<55;i++) await a({scope,ip});
+  const result=await Promise.all(Array.from({length:20},(_,i)=>(i%2?a:b)({scope,ip})));
+  assert.equal(result.filter(x=>x.allowed).length,5);
+  assert.equal((await a({scope,ip})).allowed,false);
+});
+test('modern API uses trusted context IP on both paths, blocks writes before handler',async()=>{
+  let called=0, seen=[];
+  const h=createModernReviewEngagementHandler({
+    rateLimiter:async v=>{seen.push(v);return {allowed:false,retryAfter:12}},
+    legacyHandler:async()=>{called++;return {statusCode:200,body:'{}'}}
+  });
+  for(const path of config.path){
+    const res=await h(new Request('https://deploy-preview-329--ajsee-demo.netlify.app'+path,{
+      method:'POST',headers:{'x-forwarded-for':'203.0.113.1','x-forwarded-host':'ajsee.cz'},body:'{}'
+    }),{ip});
+    assert.equal(res.status,429);assert.equal(res.headers.get('retry-after'),'12');
+  }
+  assert.equal(called,0);
+  assert.deepEqual(seen,[{scope:scope+'-preview-329',ip},{scope:scope+'-preview-329',ip}]);
+  assert.equal('rateLimit' in config,false);
+});
+test('storage failure fails closed and never reaches engagement handler',async()=>{
+  const h=createModernReviewEngagementHandler({
+    rateLimiter:async()=>{throw Error('unavailable')},
+    legacyHandler:async()=>{assert.fail('engagement handler must not run')}
+  });
+  const response=await h(new Request('https://ajsee.cz/api/review-engagement'),{ip});
+  assert.equal(response.status,503);
+});
+test('retention only deletes expired rate buckets and never touches engagement stores',async()=>{
+  const f=fixture(),a=f.make();
+  await a({scope,ip});await a({scope:scope+'-preview-329',ip});
+  const historic=f.getStoreFn({name:scope,consistency:'strong'});
+  await historic.setJSON('reads/article/old',{count:1},{onlyIfNew:true});
+  f.advance(62*WINDOW_MS);await a({scope,ip});
+  const run=createRateRetention({getStoreFn:f.getStoreFn,listStoresFn:async()=>({stores:[...f.stores.keys()]}),now:f.now});
+  await run(null,{deploy:{context:'deploy-preview',published:true}});
+  assert.equal(f.stores.get(RATE_STORE).size,2);
+  await run(null,{deploy:{context:'production',published:true}});
+  assert.equal(f.stores.get(RATE_STORE).size,1);
+  assert.equal(f.stores.get(RATE_STORE+'-preview-329').size,0);
+  assert.equal(f.stores.get(scope).size,1);
+});

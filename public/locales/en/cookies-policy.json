@@ -13,7 +13,7 @@
       "title": "Cookies Policy",
       "lead": "On this page, you can find information about how AJSEE uses cookies and similar technologies, which are necessary for the website to function, which are optional, and how you can manage your preferences.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "1 May 2026"
+      "updatedDate": "2 December 2026"
     },
     "toc": {
       "title": "Contents",
@@ -80,6 +80,10 @@
         "5": {
           "label": "Partner / referral parameters",
           "text": "Parameters or measurement mechanisms related to transitions to partner websites, for example as part of affiliate or referral cooperation."
+        },
+        "7": {
+          "label": "Article and review reactions",
+          "text": "When you click the heart, we store a random identifier in localStorage (key prefix ajsee.review.visitor.v1:) to remember and remove your reaction. The older ajsee.review.visitor.v1 key may be used to restore an earlier reaction. The entry persists until cleared in your browser. New reads do not create a persistent identifier or a localStorage entry."
         }
       },
       "p2": "Specific names, purposes, and retention periods may change over time depending on the technical development of the website, the integrations used, or partner updates. If a material change occurs, we will update this page accordingly."

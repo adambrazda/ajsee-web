@@ -13,7 +13,7 @@
       "title": "Zásady používania cookies",
       "lead": "Na tejto stránke nájdeš informácie o tom, ako AJSEE používa cookies a podobné technológie, ktoré sú nevyhnutné pre fungovanie webu, ktoré sú voliteľné a ako môžeš spravovať svoje preferencie.",
       "updatedLabel": "Naposledy aktualizované:",
-      "updatedDate": "9. novembra 2026"
+      "updatedDate": "2. decembra 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -88,6 +88,10 @@
         "6": {
           "label": "Google Ads",
           "text": "Po spustení reklamných kampaní môže slúžiť na meranie ich výkonu a konverzií. Reklamné úložisko a súvisiace spracovanie povolíme iba po marketingovom súhlase."
+        },
+        "7": {
+          "label": "Reakcie na články a recenzie",
+          "text": "Po kliknutí na srdiečko ukladáme náhodný identifikátor do localStorage (predpona kľúča ajsee.review.visitor.v1:), aby bolo možné zapamätať si a odstrániť reakciu. Starší kľúč ajsee.review.visitor.v1 môže obnoviť predchádzajúcu reakciu. Údaj zostáva do jeho vymazania v prehliadači. Pri nových prečítaniach nevytvárame trvalý identifikátor ani záznam v localStorage."
         }
       },
       "p2": "Konkrétne názvy, účely a doby uchovávania sa môžu v čase meniť v závislosti od technického vývoja webu, použitých integrácií alebo aktualizácií partnerov. Ak dôjde k podstatnej zmene, túto stránku primerane aktualizujeme."

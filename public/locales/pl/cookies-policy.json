@@ -13,7 +13,7 @@
       "title": "Polityka cookies",
       "lead": "Na tej stronie znajdziesz informacje o tym, w jaki sposób AJSEE wykorzystuje pliki cookies i podobne technologie, które są niezbędne do działania strony, które są opcjonalne oraz jak możesz zarządzać swoimi preferencjami.",
       "updatedLabel": "Ostatnia aktualizacja:",
-      "updatedDate": "1 maja 2026"
+      "updatedDate": "2 grudnia 2026 r."
     },
     "toc": {
       "title": "Spis treści",
@@ -80,6 +80,10 @@
         "5": {
           "label": "Parametry partnerskie / referral",
           "text": "Parametry lub mechanizmy pomiarowe związane z przejściem na strony partnerów, na przykład w ramach współpracy afiliacyjnej lub referral."
+        },
+        "7": {
+          "label": "Reakcje na artykuły i recenzje",
+          "text": "Po kliknięciu serca zapisujemy losowy identyfikator w localStorage (prefiks klucza ajsee.review.visitor.v1:), aby zapamiętać i umożliwić usunięcie reakcji. Starszy klucz ajsee.review.visitor.v1 może przywrócić wcześniejszą reakcję. Wpis pozostaje do wyczyszczenia pamięci przeglądarki. Nowe odczyty nie tworzą trwałego identyfikatora ani wpisu w localStorage."
         }
       },
       "p2": "Konkretne nazwy, cele i okresy przechowywania mogą z czasem się zmieniać w zależności od rozwoju technicznego strony, wykorzystywanych integracji lub aktualizacji partnerów. Jeśli nastąpi istotna zmiana, odpowiednio zaktualizujemy tę stronę."

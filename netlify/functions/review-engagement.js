@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
+import { createReviewRateLimiter } from '../../shared/review-rate-limit.js';
 
 const STORE_NAME = 'review-engagement-v1';
 const MAX_BODY_BYTES = 4096;
@@ -165,15 +166,25 @@ function normalizeVisitorId(
   return visitorId;
 }
 
-function getVisitorHash(visitorId) {
-  const salt =
-    process.env.REVIEW_ENGAGEMENT_SALT ||
-    process.env.NETLIFY_SITE_ID ||
-    'ajsee-review-engagement-v1';
+// New reactions require an explicitly configured server secret. Legacy
+// hashes are lookup-only; they never authorize a new write.
+function reactionHashes(slug, visitorId, env) {
+  const secret = env.REVIEW_ENGAGEMENT_SALT || '';
+  const primary = secret.length >= 32
+    ? createHmac('sha256', secret).update('reaction-v2:' + slug + ':' + visitorId).digest('hex')
+    : '';
+  const legacy = visitorId.startsWith('rr_') ? [] : [
+    env.REVIEW_ENGAGEMENT_LEGACY_SALT, env.REVIEW_ENGAGEMENT_SALT,
+    env.NETLIFY_SITE_ID, 'ajsee-review-engagement-v1'
+  ].filter(Boolean).map(salt => createHash('sha256').update(salt + ':' + visitorId).digest('hex'));
+  return { primary, candidates: [...new Set([primary, ...legacy].filter(Boolean))] };
+}
 
-  return createHash('sha256')
-    .update(`${salt}:${visitorId}`)
-    .digest('hex');
+function readTokenHash(slug, token) {
+  if (typeof token !== 'string' || !/^rd_[a-f0-9]{32,36}$/.test(token)) {
+    throw createHttpError(400, 'invalid-read-token');
+  }
+  return 'v2-' + createHash('sha256').update(slug + ':' + token).digest('hex');
 }
 
 function getRequestBody(event) {
@@ -219,135 +230,47 @@ function getRequestBody(event) {
   }
 }
 
-function getKeys(slug, visitorHash) {
-  return {
-    likePrefix: `likes/${slug}/`,
-    readPrefix: `reads/${slug}/`,
-    likeKey: visitorHash
-      ? `likes/${slug}/${visitorHash}`
-      : '',
-    readKey: visitorHash
-      ? `reads/${slug}/${visitorHash}`
-      : ''
-  };
-}
-
-async function readEngagementState(
-  store,
-  slug,
-  visitorHash = ''
-) {
-  const {
-    likePrefix,
-    readPrefix,
-    likeKey
-  } = getKeys(slug, visitorHash);
-
-  const [
-    likesResult,
-    readsResult,
-    visitorLike
-  ] = await Promise.all([
-    store.list({
-      prefix: likePrefix,
-      directories: false
-    }),
-
-    store.list({
-      prefix: readPrefix,
-      directories: false
-    }),
-
-    visitorHash
-      ? store.getMetadata(likeKey)
-      : Promise.resolve(null)
+async function readEngagementState(store, slug, hashes = []) {
+  const [likesResult, readsResult, ...visitorLikes] = await Promise.all([
+    store.list({ prefix: 'likes/' + slug + '/', directories: false }),
+    store.list({ prefix: 'reads/' + slug + '/', directories: false }),
+    ...hashes.map(hash => store.getMetadata('likes/' + slug + '/' + hash))
   ]);
-
   return {
     slug,
-    likes: Array.isArray(likesResult?.blobs)
-      ? likesResult.blobs.length
-      : 0,
-
-    qualifiedReads:
-      Array.isArray(readsResult?.blobs)
-        ? readsResult.blobs.length
-        : 0,
-
-    likedByVisitor: Boolean(visitorLike)
+    likes: Array.isArray(likesResult?.blobs) ? likesResult.blobs.length : 0,
+    qualifiedReads: Array.isArray(readsResult?.blobs) ? readsResult.blobs.length : 0,
+    likedByVisitor: visitorLikes.some(Boolean)
   };
 }
 
-async function writeEngagementAction({
-  store,
-  slug,
-  visitorHash,
-  action
-}) {
-  const {
-    likeKey,
-    readKey
-  } = getKeys(slug, visitorHash);
-
+async function writeEngagementAction({ store, slug, hashes, action, readToken }) {
   const createdAt = new Date().toISOString();
-
   if (action === 'qualified_read') {
-    const result = await store.setJSON(
-      readKey,
-      { createdAt },
-      {
-        onlyIfNew: true,
-        metadata: {
-          type: 'qualified_read',
-          slug,
-          createdAt
-        }
-      }
-    );
-
+    const result = await store.setJSON('reads/' + slug + '/' + readTokenHash(slug, readToken), { createdAt }, {
+      onlyIfNew: true, metadata: { type: 'qualified_read', slug, createdAt }
+    });
     return Boolean(result?.modified);
   }
-
-  if (action === 'like') {
-    const result = await store.setJSON(
-      likeKey,
-      { createdAt },
-      {
-        onlyIfNew: true,
-        metadata: {
-          type: 'like',
-          slug,
-          createdAt
-        }
-      }
-    );
-
-    return Boolean(result?.modified);
-  }
-
+  const keys = hashes.candidates.map(hash => 'likes/' + slug + '/' + hash);
+  const existing = (await Promise.all(keys.map(key => store.getMetadata(key))))
+    .map((metadata, index) => metadata ? keys[index] : null).filter(Boolean);
   if (action === 'unlike') {
-    const existing = await store.getMetadata(
-      likeKey
-    );
-
-    if (!existing) {
-      return false;
-    }
-
-    await store.delete(likeKey);
-
-    return true;
+    await Promise.all(existing.map(key => store.delete(key)));
+    return existing.length > 0;
   }
-
-  throw createHttpError(
-    400,
-    'invalid-action'
-  );
+  if (existing.length) return false;
+  if (!hashes.primary) throw createHttpError(503, 'reaction-configuration-unavailable');
+  const result = await store.setJSON('likes/' + slug + '/' + hashes.primary, { createdAt }, {
+    onlyIfNew: true, metadata: { type: 'like', slug, createdAt }
+  });
+  return Boolean(result?.modified);
 }
 
 export function createReviewEngagementHandler({
   connectLambdaFn = null,
-  getStoreFn = getStore
+  getStoreFn = getStore,
+  env = process.env
 } = {}) {
   return async function reviewEngagementHandler(
     event = {}
@@ -414,15 +337,13 @@ export function createReviewEngagementHandler({
           { optional: true }
         );
 
-        const visitorHash = visitorId
-          ? getVisitorHash(visitorId)
-          : '';
+        const hashes = visitorId ? reactionHashes(slug, visitorId, env).candidates : [];
 
         const state =
           await readEngagementState(
             store,
             slug,
-            visitorHash
+            hashes
           );
 
         return jsonResponse(200, state);
@@ -432,10 +353,6 @@ export function createReviewEngagementHandler({
 
       const slug = normalizeSlug(
         body.slug || ''
-      );
-
-      const visitorId = normalizeVisitorId(
-        body.visitorId || ''
       );
 
       const action = String(
@@ -449,22 +366,25 @@ export function createReviewEngagementHandler({
         );
       }
 
-      const visitorHash =
-        getVisitorHash(visitorId);
+      const isRead = action === 'qualified_read';
+      if (isRead && body.visitorId) throw createHttpError(400, 'visitor-id-not-allowed-for-read');
+      const hashes = isRead ? { primary: '', candidates: [] }
+        : reactionHashes(slug, normalizeVisitorId(body.visitorId || ''), env);
 
       const modified =
         await writeEngagementAction({
           store,
           slug,
-          visitorHash,
-          action
+          hashes,
+          action,
+          readToken: body.readToken
         });
 
       const state =
         await readEngagementState(
           store,
           slug,
-          visitorHash
+          hashes.candidates
         );
 
       return jsonResponse(200, {
@@ -504,6 +424,7 @@ function requestToLegacyEvent(request) {
   // The public Request URL is the reliable deploy host.
   // This preserves preview-specific Blobs isolation even
   // when the runtime omits the original Host header.
+  delete headers['x-forwarded-host'];
   headers.host = url.host;
 
   return {
@@ -521,13 +442,29 @@ function requestToLegacyEvent(request) {
 }
 
 export function createModernReviewEngagementHandler({
-  legacyHandler = createReviewEngagementHandler()
+  legacyHandler = createReviewEngagementHandler(),
+  rateLimiter = createReviewRateLimiter()
 } = {}) {
   return async function modernReviewEngagementHandler(
     request,
     _context
   ) {
     const event = requestToLegacyEvent(request);
+
+    if (event.httpMethod === 'GET' || event.httpMethod === 'POST') {
+      try {
+        const allowed = await rateLimiter({ scope: resolveStoreName(event), ip: _context?.ip });
+        if (!allowed.allowed) return new Response(JSON.stringify({ error: 'rate-limit-exceeded' }), {
+          status: 429, headers: { ...RESPONSE_HEADERS, 'Retry-After': String(allowed.retryAfter) }
+        });
+      } catch {
+        // Never log addresses, secret values or hashes. Fail closed if storage is unavailable.
+        console.warn('[review-engagement] rate limiter unavailable');
+        return new Response(JSON.stringify({ error: 'rate-limiter-unavailable' }), {
+          status: 503, headers: { ...RESPONSE_HEADERS, 'Retry-After': '60' }
+        });
+      }
+    }
 
     if (
       event.httpMethod !== 'GET' &&
@@ -555,3 +492,8 @@ export function createModernReviewEngagementHandler({
 
 export default
   createModernReviewEngagementHandler();
+
+// Keep both routes; the distributed server-side limiter does not consume an edge rule.
+export const config = {
+  path: ['/api/review-engagement', '/.netlify/functions/review-engagement']
+};

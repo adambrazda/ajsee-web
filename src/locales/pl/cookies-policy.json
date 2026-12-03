@@ -13,7 +13,7 @@
       "title": "Polityka cookies",
       "lead": "Na tej stronie znajdziesz informacje o tym, w jaki sposób AJSEE wykorzystuje pliki cookies i podobne technologie, które są niezbędne do działania strony, które są opcjonalne oraz jak możesz zarządzać swoimi preferencjami.",
       "updatedLabel": "Ostatnia aktualizacja:",
-      "updatedDate": "9 listopada 2026"
+      "updatedDate": "2 grudnia 2026 r."
     },
     "toc": {
       "title": "Spis treści",
@@ -88,6 +88,10 @@
         "6": {
           "label": "Google Ads",
           "text": "Po uruchomieniu kampanii reklamowych może służyć do pomiaru ich skuteczności i konwersji. Pamięć reklamową i powiązane przetwarzanie włączymy dopiero po zgodzie marketingowej."
+        },
+        "7": {
+          "label": "Reakcje na artykuły i recenzje",
+          "text": "Po kliknięciu serca zapisujemy losowy identyfikator w localStorage (prefiks klucza ajsee.review.visitor.v1:), aby zapamiętać i umożliwić usunięcie reakcji. Starszy klucz ajsee.review.visitor.v1 może przywrócić wcześniejszą reakcję. Wpis pozostaje do wyczyszczenia pamięci przeglądarki. Nowe odczyty nie tworzą trwałego identyfikatora ani wpisu w localStorage."
         }
       },
       "p2": "Konkretne nazwy, cele i okresy przechowywania mogą z czasem się zmieniać w zależności od rozwoju technicznego strony, wykorzystywanych integracji lub aktualizacji partnerów. Jeśli nastąpi istotna zmiana, odpowiednio zaktualizujemy tę stronę."

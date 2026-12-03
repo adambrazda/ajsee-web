@@ -1,8 +1,9 @@
+import { CONSENT_KEY } from './utils/analytics-config.js';
 // src/review-reactions.js
 
 const API_URL = '/api/review-engagement';
 const VISITOR_STORAGE_KEY = 'ajsee.review.visitor.v1';
-const READ_STORAGE_PREFIX = 'ajsee.review.read.v1:';
+const REACTION_STORAGE_PREFIX = VISITOR_STORAGE_KEY + ':';
 
 const QUALIFIED_ACTIVE_MS = 30_000;
 const QUALIFIED_PROGRESS = 0.5;
@@ -155,13 +156,13 @@ function isValidVisitorId(value = '') {
   );
 }
 
-function createVisitorId() {
+function createRandomId(prefix) {
   if (
     window.crypto &&
     typeof window.crypto.randomUUID === 'function'
   ) {
     return (
-      'rv_' +
+      prefix +
       window.crypto.randomUUID().replace(/-/g, '')
     );
   }
@@ -175,7 +176,7 @@ function createVisitorId() {
     window.crypto.getRandomValues(bytes);
 
     return (
-      'rv_' +
+      prefix +
       Array.from(bytes)
         .map(value =>
           value.toString(16).padStart(2, '0')
@@ -184,29 +185,25 @@ function createVisitorId() {
     );
   }
 
-  return (
-    'rv_' +
-    Date.now().toString(36) +
-    Math.random().toString(36).slice(2, 16)
-  );
+  throw new Error('Secure randomness is unavailable');
 }
 
-function getOrCreateVisitorId() {
-  const existing = String(
-    readStorage(VISITOR_STORAGE_KEY) || ''
-  ).trim();
+function existingId(key) {
+  const value = String(readStorage(key) || '').trim();
+  return isValidVisitorId(value) ? value : '';
+}
 
-  if (isValidVisitorId(existing)) {
-    return existing;
-  }
+// Existing global IDs are used only to restore historical reactions.
+function getExistingVisitorId(slug) {
+  return existingId(REACTION_STORAGE_PREFIX + slug) || existingId(VISITOR_STORAGE_KEY);
+}
 
-  const visitorId = createVisitorId();
-
-  writeStorage(
-    VISITOR_STORAGE_KEY,
-    visitorId
-  );
-
+function getOrCreateVisitorId(slug) {
+  const key = REACTION_STORAGE_PREFIX + slug;
+  const existing = existingId(key);
+  if (existing) return existing;
+  const visitorId = createRandomId('rr_');
+  if (!writeStorage(key, visitorId)) throw new Error('Reaction storage is unavailable');
   return visitorId;
 }
 
@@ -369,15 +366,14 @@ async function fetchState({
   return requestJson(url.toString(), {
     method: 'GET',
 
-    headers: {
-      'X-AJSEE-Visitor-ID': visitorId
-    }
+    headers: visitorId ? { 'X-AJSEE-Visitor-ID': visitorId } : {}
   });
 }
 
 async function postAction({
   slug,
   visitorId,
+  readToken,
   action,
   keepalive = false
 }) {
@@ -391,7 +387,8 @@ async function postAction({
 
     body: JSON.stringify({
       slug,
-      visitorId,
+      ...(visitorId ? { visitorId } : {}),
+      ...(readToken ? { readToken } : {}),
       action
     })
   });
@@ -401,6 +398,9 @@ function trackEvent(
   eventName,
   values = {}
 ) {
+  try {
+    if (JSON.parse(readStorage(CONSENT_KEY) || 'null')?.analytics !== true) return;
+  } catch { return; }
   const payload = {
     event: eventName,
     ...values,
@@ -516,16 +516,11 @@ function heartIcon() {
 function initQualifiedRead({
   article,
   slug,
-  visitorId,
   language,
-  applyState
+  applyReadState
 }) {
-  const storageKey =
-    READ_STORAGE_PREFIX + slug;
-
-  if (readStorage(storageKey) === '1') {
-    return;
-  }
+  // One random retry token per qualified document read, never persisted.
+  let readToken = '';
 
   const content =
     article.querySelector('.review-content') ||
@@ -583,15 +578,14 @@ function initQualifiedRead({
     try {
       const response = await postAction({
         slug,
-        visitorId,
+        readToken: readToken ||= createRandomId('rd_'),
         action: 'qualified_read',
         keepalive: true
       });
 
       completed = true;
 
-      writeStorage(storageKey, '1');
-      applyState(response);
+      applyReadState(response);
 
       trackEvent(
         'review_qualified_read',
@@ -718,7 +712,7 @@ export function initReviewReactions() {
   );
 
   const text = TEXT[language] || TEXT.cs;
-  const visitorId = getOrCreateVisitorId();
+  let visitorId = getExistingVisitorId(slug);
 
   let currentState = null;
   let requestPending = false;
@@ -828,6 +822,7 @@ export function initReviewReactions() {
       slug
     );
 
+    state.qualifiedReads = Math.max(state.qualifiedReads, currentState?.qualifiedReads || 0);
     currentState = state;
 
     const readsText = formatReadCount(
@@ -962,6 +957,7 @@ export function initReviewReactions() {
       );
 
       try {
+        visitorId = visitorId || getOrCreateVisitorId(slug);
         const response = await postAction({
           slug,
           visitorId,
@@ -1020,20 +1016,23 @@ export function initReviewReactions() {
     }
   );
 
+  function applyReadState(response) {
+    // Anonymous read results cannot change the personal reaction state.
+    if (!currentState) return;
+    const count = Math.max(currentState.qualifiedReads, normalizeState(response, slug).qualifiedReads);
+    applyState({ ...currentState, qualifiedReads: count });
+  }
+
   fetchState({
     slug,
     visitorId
   })
-    .then(applyState)
+    .then(state => {
+      applyState(state);
+      if (!currentState.likedByVisitor) visitorId = existingId(REACTION_STORAGE_PREFIX + slug);
+      initQualifiedRead({ article, slug, language, applyReadState });
+    })
     .catch(showUnavailable);
-
-  initQualifiedRead({
-    article,
-    slug,
-    visitorId,
-    language,
-    applyState
-  });
 
   article.dataset.reviewReactionsReady =
     'true';

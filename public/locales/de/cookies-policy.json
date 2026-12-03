@@ -13,7 +13,7 @@
       "title": "Cookie-Richtlinie",
       "lead": "Auf dieser Seite findest du Informationen dazu, wie AJSEE Cookies und ähnliche Technologien verwendet, welche für das Funktionieren der Website notwendig sind, welche optional sind und wie du deine Einstellungen verwalten kannst.",
       "updatedLabel": "Zuletzt aktualisiert:",
-      "updatedDate": "1. Mai 2026"
+      "updatedDate": "2. Dezember 2026"
     },
     "toc": {
       "title": "Inhalt",
@@ -80,6 +80,10 @@
         "5": {
           "label": "Partner- / Referral-Parameter",
           "text": "Parameter oder Messmechanismen im Zusammenhang mit dem Wechsel auf Partner-Websites, zum Beispiel im Rahmen von Affiliate- oder Referral-Kooperationen."
+        },
+        "7": {
+          "label": "Reaktionen auf Artikel und Rezensionen",
+          "text": "Beim Klick auf das Herz speichern wir eine zufällige Kennung im localStorage (Schlüsselpräfix ajsee.review.visitor.v1:), um die Reaktion zu speichern und entfernen zu können. Der ältere Schlüssel ajsee.review.visitor.v1 kann frühere Reaktionen wiederherstellen. Der Eintrag bleibt bis zur Löschung im Browser erhalten. Neue Lesungen erzeugen weder eine dauerhafte Kennung noch einen localStorage-Eintrag."
         }
       },
       "p2": "Konkrete Namen, Zwecke und Speicherdauern können sich im Laufe der Zeit je nach technischer Weiterentwicklung der Website, verwendeten Integrationen oder Aktualisierungen bei Partnern ändern. Wenn es zu einer wesentlichen Änderung kommt, aktualisieren wir diese Seite entsprechend."

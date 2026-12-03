@@ -1,0 +1,26 @@
+import { getStore } from '@netlify/blobs';
+import { readFile } from 'node:fs/promises';
+import { HISTORY_STORE, HISTORY_KEY, HISTORY_MANIFEST, nextHistory } from '../../shared/sitemap-history.js';
+
+export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = () => readFile(HISTORY_MANIFEST, 'utf8'), log = console } = {}) {
+  return async ({ deploy } = {}) => {
+    if (deploy?.context !== 'production' || !deploy.publishedAt || !deploy.id || deploy.state !== 'ready') {
+      return { status: 'skipped-unpublished' };
+    }
+    const manifest = JSON.parse(await loadManifest());
+    const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const entry = await store.getWithMetadata(HISTORY_KEY, { type: 'json' });
+      const next = nextHistory(entry?.data ?? null, manifest, deploy);
+      if (!next) return { status: 'unchanged-deploy' };
+      const result = await store.setJSON(HISTORY_KEY, next.state, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
+      if (result.modified) {
+        log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length });
+        return { status: 'recorded', ...next.counts };
+      }
+    }
+    throw Error('Sitemap history concurrent write retry exhausted');
+  };
+}
+
+export default { deploySucceeded: createHistoryRecorder() };

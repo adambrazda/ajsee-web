@@ -23,6 +23,9 @@
 [functions."indexnow-sync"]
   included_files = ["generated/indexnow/manifest.json"]
 
+[functions."register-sitemap-history"]
+  included_files = ["generated/sitemap-history/manifest.json"]
+
 [functions."event-detail-page"]
   included_files = ["dist/event-detail-assets/*"]
 

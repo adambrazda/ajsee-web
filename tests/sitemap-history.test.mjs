@@ -4,7 +4,8 @@ import { nextHistory, pragueDay, projectHistory, omitAutomaticDate } from '../sh
 import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
-import { readBaseline } from '../plugins/sitemap-history-reader/index.js';
+import { readBaseline } from '../plugins/sitemap-history-reader/read-baseline.js';
+import * as historyPlugin from '../plugins/sitemap-history-reader/index.js';
 import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
 
 const a = 'https://ajsee.cz/events', b = 'https://ajsee.cz/en/events/', c = 'https://ajsee.cz/blog';
@@ -98,4 +99,9 @@ test('build reader clears stale files, only reads allowed contexts and falls bac
   }
   broken=true;
   await readBaseline({env:{CONTEXT:'production',DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+});
+
+test('Netlify plugin entry exports only supported lifecycle events',()=>{
+  assert.deepEqual(Object.keys(historyPlugin).sort(),['onEnd','onPreBuild']);
+  for(const hook of Object.values(historyPlugin)) assert.equal(typeof hook,'function');
 });

@@ -15,7 +15,7 @@ const first = event('one','2026-12-03T20:00:00Z'), second = event('two','2026-12
 const manifest = { version:2, pages:{[a]:{hash:h,date:'2026-12-02'},[b]:{hash:h,date:null}} };
 const forDeploy = (m,d,observedAt=d.publishedAt) => ({...m,version:2,deployId:d.id,observedAt});
 
-test('initial observation preserves known dates and unknowns; later changes use Prague publication date', () => {
+test('initial observation preserves known dates and unknowns; later changes use Prague observation date', () => {
   const initial = nextHistory(null, forDeploy(manifest,first), first);
   assert.deepEqual(initial.state.pages, manifest.pages);
   assert.equal(pragueDay(second.publishedAt),'2026-12-04');
@@ -30,7 +30,7 @@ test('initial observation preserves known dates and unknowns; later changes use 
   assert.equal(removed.counts.removed,1);
   assert.equal(Object.hasOwn(removed.state.pages,c),false);
   assert.equal(removed.state.retired[c].date,'2026-12-04');
-  const returned=projectHistory(removed.state,candidate,'2026-12-10T00:00:00Z');
+  const returned=projectHistory(removed.state,candidate.pages,'2026-12-10T00:00:00Z');
   assert.equal(returned.pages[c].date,'2026-12-04');
   assert.equal(returned.counts.returned,1);
   assert.throws(()=>nextHistory(null,forDeploy({pages:{[a]:{hash:h,date:'2026-02-30'}}},first),first));

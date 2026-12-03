@@ -38,30 +38,39 @@ test('source policy pages render the new localized policy keys', () => {
   assert.match(privacy, /data-i18n-key="privacy\.cookies\.items\.6"/);
 });
 
+const localeTags = { cs: 'cs-CZ', en: 'en-GB', de: 'de-DE', sk: 'sk-SK', pl: 'pl-PL', hu: 'hu-HU' };
+function policyDate(language, kind) {
+  const { localizedPages } = readJson('content/seo-updates.json');
+  const policy = kind + '-policy';
+  const route = language === 'cs' ? '/' + policy : '/' + language + '/' + policy + '/';
+  const iso = localizedPages[route];
+  assert.match(iso, /^\d{4}-\d{2}-\d{2}$/, route);
+  const date = new Date(iso + 'T00:00:00Z');
+  assert.equal(date.toISOString().slice(0, 10), iso, route);
+  const display = new Intl.DateTimeFormat(localeTags[language], {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+  }).format(date);
+  return language === 'pl' ? display + ' r.' : display;
+}
+
 const fontDisclosure = {
   "cs": {
-    "sentence": "Písma používaná na webu AJSEE načítáme z vlastní domény, bez požadavků na externí službu poskytující písma.",
-    "date": "3. prosince 2026"
+    "sentence": "Písma používaná na webu AJSEE načítáme z vlastní domény, bez požadavků na externí službu poskytující písma."
   },
   "en": {
-    "sentence": "The fonts used on the AJSEE website are served from our own domain, without requests to an external font service.",
-    "date": "3 December 2026"
+    "sentence": "The fonts used on the AJSEE website are served from our own domain, without requests to an external font service."
   },
   "de": {
-    "sentence": "Die auf der AJSEE-Website verwendeten Schriftarten werden über unsere eigene Domain geladen, ohne Anfragen an einen externen Schriftartendienst.",
-    "date": "3. Dezember 2026"
+    "sentence": "Die auf der AJSEE-Website verwendeten Schriftarten werden über unsere eigene Domain geladen, ohne Anfragen an einen externen Schriftartendienst."
   },
   "sk": {
-    "sentence": "Písma používané na webe AJSEE načítavame z vlastnej domény bez požiadaviek na externú službu poskytujúcu písma.",
-    "date": "3. decembra 2026"
+    "sentence": "Písma používané na webe AJSEE načítavame z vlastnej domény bez požiadaviek na externú službu poskytujúcu písma."
   },
   "pl": {
-    "sentence": "Czcionki używane na stronie AJSEE są ładowane z naszej własnej domeny, bez wysyłania żądań do zewnętrznej usługi udostępniającej czcionki.",
-    "date": "3 grudnia 2026 r."
+    "sentence": "Czcionki używane na stronie AJSEE są ładowane z naszej własnej domeny, bez wysyłania żądań do zewnętrznej usługi udostępniającej czcionki."
   },
   "hu": {
-    "sentence": "Az AJSEE webhelyén használt betűtípusok a saját domainünkről töltődnek be, külső betűtípus-szolgáltatás felé küldött kérések nélkül.",
-    "date": "2026. december 3."
+    "sentence": "Az AJSEE webhelyén használt betűtípusok a saját domainünkről töltődnek be, külső betűtípus-szolgáltatás felé küldött kérések nélkül."
   }
 };
 
@@ -74,7 +83,7 @@ test('privacy policies use local font disclosure and retain other processor info
       const {features,hero} = dictionary.privacy;
       assert.doesNotMatch(JSON.stringify(dictionary),/Google Fonts/i,language);
       assert.ok(features.processors.includes(expected.sentence),language);
-      assert.equal(hero.updatedDate,expected.date,language);
+      assert.equal(hero.updatedDate,policyDate(language, 'privacy'),language);
       for (const name of ['Netlify','OpenAI','Zoho Mail','Cloudflare Turnstile']) {
         assert.ok(features.processors.includes(name),language+': '+name);
       }
@@ -84,23 +93,25 @@ test('privacy policies use local font disclosure and retain other processor info
   const html = fs.readFileSync(new URL('privacy-policy.html',root),'utf8');
   assert.doesNotMatch(html,/Google Fonts/i);
   assert.ok(html.includes(fontDisclosure.cs.sentence));
-  assert.ok(html.includes(fontDisclosure.cs.date));
+  assert.ok(html.includes(policyDate('cs', 'privacy')));
 });
 
 test('policy dates agree with sitemap registry, source and public dictionaries in all six languages', () => {
-  const { localizedPages } = readJson('content/seo-updates.json');
   for (const language of languages) {
     for (const kind of ['privacy', 'cookies']) {
       const policy = kind + '-policy';
       const route = language === 'cs' ? '/' + policy : '/' + language + '/' + policy + '/';
-      assert.equal(localizedPages[route], '2026-12-03', route);
-      const expected = fontDisclosure[language].date;
+      const expected = policyDate(language, kind);
       for (const directory of ['src', 'public']) {
         const dictionary = readJson(directory + '/locales/' + language + '/' + policy + '.json');
         assert.equal(dictionary[kind].hero.updatedDate, expected, directory + ': ' + route);
       }
     }
   }
-  const html = fs.readFileSync(new URL('cookies-policy.html', root), 'utf8');
-  assert.match(html, /data-i18n-key="cookies\.hero\.updatedDate">3\. prosince 2026<\/strong>/);
+  for (const kind of ['privacy', 'cookies']) {
+    const html = fs.readFileSync(new URL(kind + '-policy.html', root), 'utf8');
+    const key = kind + '.hero.updatedDate';
+    const marker = 'data-i18n-key="' + key + '">';
+    assert.ok(html.includes(marker + policyDate('cs', kind) + '</strong>'), key);
+  }
 });

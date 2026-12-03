@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { validLastmod, readMeaningfulLastmods, meaningfulDate } from '../scripts/generate-sitemap.cjs';
+import { validLastmod, validateRegistryDates, readMeaningfulLastmods, meaningfulDate } from '../scripts/generate-sitemap.cjs';
 
 const origin = 'https://ajsee.cz';
 test('lastmod accepts real calendar dates, never impossible or future dates', () => {
@@ -36,4 +36,38 @@ test('published sitemap uses documented audit dates and omits unknown dates', ()
     }
     assert.equal(meaningfulDate(origin+'/udalosti/tip-not-in-registry/',state),undefined);
   } finally { xml.window.close(); }
+});
+
+test('all explicit registry sections reject typos and future dates', () => {
+  const today = '2026-12-03';
+  const fixture = () => ({ pages: { '/': '2026-12-02' }, templates: { reviews: '2026-12-02' }, localizedPages: { '/en/': null } });
+  assert.doesNotThrow(() => validateRegistryDates(fixture(), today));
+  for (const section of ['pages', 'templates', 'localizedPages']) {
+    for (const value of ['2026-02-30', '2026-12-04', '2026-12-02T00:00:00Z', '', 42]) {
+      const updates = fixture();
+      updates[section].bad = value;
+      assert.throws(() => validateRegistryDates(updates, today), new RegExp(section + '\\.' + 'bad'));
+    }
+  }
+  for (const section of ['pages', 'templates']) {
+    const updates = fixture();
+    updates[section].bad = null;
+    assert.throws(() => validateRegistryDates(updates, today), /Invalid lastmod registry date/);
+  }
+});
+
+test('audited review, guide and pilot detail links have at least the December 2 baseline', () => {
+  const state = readMeaningfulLastmods();
+  const guides = JSON.parse(fs.readFileSync('content/microguides/index.json','utf8')).items.filter(x => x.status === 'published');
+  const reviews = fs.readdirSync('content/reviews/items').filter(x => x.endsWith('.json')).map(x => JSON.parse(fs.readFileSync('content/reviews/items/' + x,'utf8'))).filter(x => x.status === 'published' && x.published === true && !x.previewOnly);
+  const events = JSON.parse(fs.readFileSync('content/event-detail-pilot.json','utf8')).events;
+  for (const prefix of ['', '/en', '/de', '/sk', '/pl', '/hu']) {
+    for (const [section, items] of [['reviews', reviews], ['microguides', guides], ['udalosti', events]]) {
+      for (const item of items) {
+        const url = origin + prefix + '/' + section + '/' + item.slug + '/';
+        const date = meaningfulDate(url, state);
+        assert.ok(date && date >= '2026-12-02', url + ': ' + date);
+      }
+    }
+  }
 });

@@ -15,7 +15,9 @@
   },
   "templates": {
     "microguides": "2026-10-31",
-    "reviews": "2026-10-19"
+    "reviews": "2026-12-02",
+    "microguideDetails": "2026-12-02",
+    "eventDetails": "2026-12-02"
   },
   "localizedPages": {
     "/privacy-policy": "2026-12-03",

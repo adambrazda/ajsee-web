@@ -124,10 +124,27 @@ function validLastmod(value, today = new Intl.DateTimeFormat('sv-SE', { timeZone
   return date;
 }
 
+// The editorial registry is explicit, not feed data: malformed values are
+// configuration errors. Only localized overrides may explicitly omit a date.
+function validateRegistryDates(updates, today) {
+  for (const section of ['pages', 'templates', 'localizedPages']) {
+    const entries = updates[section];
+    if (section === 'localizedPages' && entries === undefined) continue;
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw Error('Invalid lastmod registry section: ' + section);
+    for (const [key, value] of Object.entries(entries)) {
+      if (section === 'localizedPages' && value === null) continue;
+      if (typeof value !== 'string' || validLastmod(value, today) !== value) {
+        throw Error('Invalid lastmod registry date: ' + section + '.' + key);
+      }
+    }
+  }
+}
+
 // Exact canonical paths allow an individual translation to be updated without
 // touching other languages. Legacy shared dates remain a migration baseline.
 function readMeaningfulLastmods() {
   const updates = JSON.parse(read(path.join(ROOT, 'content/seo-updates.json')));
+  validateRegistryDates(updates);
   const dates = new Map();
   const set = (route, values) => {
     const date = values.map(value => validLastmod(value)).filter(Boolean).sort().at(-1);
@@ -136,7 +153,7 @@ function readMeaningfulLastmods() {
   for (const [route, date] of Object.entries(updates.pages || {})) set(route, [date]);
   const guides = JSON.parse(read(path.join(ROOT,'content/microguides/index.json')));
   for (const item of guides.items || guides) {
-    if(item.status === 'published') set('/microguides/' + item.slug, [item.updatedAt,item.publishedAt,updates.templates.microguides]);
+    if(item.status === 'published') set('/microguides/' + item.slug, [item.updatedAt,item.publishedAt,updates.templates.microguides,updates.templates.microguideDetails]);
   }
   set('/microguides',[updates.templates.microguides]);
   const reviewDirectory = path.join(ROOT,'content/reviews/items');
@@ -145,7 +162,7 @@ function readMeaningfulLastmods() {
     if(item.status==='published' && item.published === true) set('/reviews/' + item.slug,[item.updatedAt,item.publishedAt,item.reviewDate,updates.templates.reviews]);
   }
   const details = JSON.parse(read(path.join(ROOT,'content/event-detail-pilot.json')));
-  for (const item of details.events) set('/udalosti/' + item.slug, [details.publishedAt, item.updatedAt]);
+  for (const item of details.events) set('/udalosti/' + item.slug, [details.publishedAt, item.updatedAt, updates.templates.eventDetails]);
   const overrides = new Map();
   for (const [route, value] of Object.entries(updates.localizedPages || {})) {
     if (!route.startsWith('/') || route.startsWith('//') || /[?#]/.test(route)) throw Error('Invalid localized lastmod path: ' + route);
@@ -286,5 +303,5 @@ function main() {
   console.log(`dist/sitemap.xml: ${wroteDist ? 'updated' : 'unchanged'}`);
 }
 
-module.exports = { validLastmod, readMeaningfulLastmods, meaningfulDate };
+module.exports = { validLastmod, validateRegistryDates, readMeaningfulLastmods, meaningfulDate };
 if (require.main === module) main();

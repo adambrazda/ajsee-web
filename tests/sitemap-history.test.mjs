@@ -4,6 +4,8 @@ import { nextHistory, pragueDay, projectHistory, omitAutomaticDate } from '../sh
 import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
+import { readBaseline } from '../plugins/sitemap-history-reader/index.js';
+import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
 
 const a = 'https://ajsee.cz/events', b = 'https://ajsee.cz/en/events/', c = 'https://ajsee.cz/blog';
 const h = 'a'.repeat(64), k = 'b'.repeat(64);
@@ -79,4 +81,21 @@ test('v1 migration, build day across midnight and undated runtime routes',()=>{
   assert.equal(next.state.pages[a].date,'2026-12-03');
   for(const url of [tip,map]){assert.equal(omitAutomaticDate(url),true);assert.equal(next.state.pages[url].date,null);}
   assert.throws(()=>nextHistory(legacy,forDeploy(candidate,second,'2026-12-03T19:00:00Z'),second),/predates/);
+});
+
+test('build reader clears stale files, only reads allowed contexts and falls back on failure',async()=>{
+  const legacy={version:1,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages};
+  let file='stale',reads=0,broken=false;
+  const io={async rm(p){assert.equal(p,HISTORY_BASELINE);file=null;},async mkdir(){},async writeFile(p,value){assert.equal(p,HISTORY_BASELINE);file=value;}};
+  const getStoreFn=opts=>{assert.equal(opts.consistency,'strong');return {async get(key,options){reads++;assert.equal(key,'published');assert.equal(options.type,'json');if(broken) throw Error('unavailable');return legacy;}};};
+  const log={info(){},warn(){}};
+  for(const context of ['branch-deploy','dev']){
+    file='stale';await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+  }
+  assert.equal(reads,0);
+  for(const context of ['production','deploy-preview']){
+    await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.deepEqual(JSON.parse(file),{deployId:'next',history:legacy});
+  }
+  broken=true;
+  await readBaseline({env:{CONTEXT:'production',DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
 });

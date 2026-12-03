@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, validatePages } from '../shared/indexnow.js';
-import { HISTORY_MANIFEST } from '../shared/sitemap-history.js';
+import { HISTORY_MANIFEST, HISTORY_BASELINE, projectHistory, validateHistory } from '../shared/sitemap-history.js';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -36,7 +36,19 @@ export async function buildSitemapHistory() {
   } finally { dom.window.close(); }
   if (Object.keys(pages).length !== Object.keys(index.pages).length) throw Error('History coverage mismatch');
   await fs.mkdir(path.dirname(HISTORY_MANIFEST), { recursive: true });
-  await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version: 1, pages }));
+  const deployId = process.env.DEPLOY_ID || null;
+  const observedAt = new Date().toISOString();
+  let baseline = null;
+  try {
+    const snapshot = JSON.parse(await fs.readFile(HISTORY_BASELINE,'utf8'));
+    if (deployId && snapshot.deployId === deployId && snapshot.history) {
+      baseline = validateHistory(snapshot.history);
+    }
+  } catch { /* Missing/unavailable baseline: no invented history. */ }
+  const proposal = projectHistory(baseline, pages, observedAt);
+  await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,
+    baselineDeployId:baseline?.deployId || null, proposed:proposal.pages }));
+  console.log('[sitemap-history] shadow projection', { baseline:!!baseline, ...proposal.counts });
   console.log('[sitemap-history] private candidate:', Object.keys(pages).length, 'URLs; no production writes during build');
 }
 

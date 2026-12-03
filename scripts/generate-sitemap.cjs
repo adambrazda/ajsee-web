@@ -115,11 +115,22 @@ function shouldInclude(url) {
   return true;
 }
 
+function validLastmod(value, today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' }).format(new Date())) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return undefined;
+  const date = value.slice(0, 10);
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (!Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== date || date > today) return undefined;
+  if (value.length > 10 && !Number.isFinite(Date.parse(value))) return undefined;
+  return date;
+}
+
+// Exact canonical paths allow an individual translation to be updated without
+// touching other languages. Legacy shared dates remain a migration baseline.
 function readMeaningfulLastmods() {
   const updates = JSON.parse(read(path.join(ROOT, 'content/seo-updates.json')));
   const dates = new Map();
   const set = (route, values) => {
-    const date = values.filter(Boolean).map(value => String(value).slice(0,10)).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort().at(-1);
+    const date = values.map(value => validLastmod(value)).filter(Boolean).sort().at(-1);
     if (date) dates.set(route, date);
   };
   for (const [route, date] of Object.entries(updates.pages || {})) set(route, [date]);
@@ -134,12 +145,21 @@ function readMeaningfulLastmods() {
     if(item.status==='published' && item.published === true) set('/reviews/' + item.slug,[item.updatedAt,item.publishedAt,item.reviewDate,updates.templates.reviews]);
   }
   const details = JSON.parse(read(path.join(ROOT,'content/event-detail-pilot.json')));
-  for (const item of details.events) set('/udalosti/' + item.slug, [details.publishedAt, item.verifiedAt]);
-  return dates;
+  for (const item of details.events) set('/udalosti/' + item.slug, [details.publishedAt, item.updatedAt]);
+  const overrides = new Map();
+  for (const [route, value] of Object.entries(updates.localizedPages || {})) {
+    if (!route.startsWith('/') || route.startsWith('//') || /[?#]/.test(route)) throw Error('Invalid localized lastmod path: ' + route);
+    const date = validLastmod(value);
+    if (value !== null && !date) throw Error('Invalid localized lastmod date: ' + route);
+    overrides.set(route, date);
+  }
+  return { dates, overrides };
 }
 
-function meaningfulDate(url,dates) {
-  let route = canonicalPath(url).replace(LANG_PREFIX_RE,'').replace(/\/+$/,'') || '/';
+function meaningfulDate(url, { dates, overrides }) {
+  const pathname = canonicalPath(url);
+  if (overrides.has(pathname)) return overrides.get(pathname);
+  let route = pathname.replace(LANG_PREFIX_RE,'').replace(/\/+$/,'') || '/';
   if(['/london-musicals','/londynskie-musicale','/londoni-musicalek'].includes(route)) route='/londynske-muzikaly';
   return dates.get(route);
 }
@@ -266,4 +286,5 @@ function main() {
   console.log(`dist/sitemap.xml: ${wroteDist ? 'updated' : 'unchanged'}`);
 }
 
-main();
+module.exports = { validLastmod, readMeaningfulLastmods, meaningfulDate };
+if (require.main === module) main();

@@ -1,0 +1,7 @@
+# Sitemap freshness – audit v15, stage 1
+
+The generator supports exact canonical path overrides in `content/seo-updates.json` under `localizedPages`. Set the date only for the affected locale. An explicit null suppresses an unverified legacy date. Existing shared editorial dates remain a migration baseline; do not advance them for a single translation. Invalid or future explicit dates stop the build; invalid legacy/source dates are omitted. Pilot event verification alone is not a content change. Unknown dates are omitted.
+
+The audit documents the December 2 contextual links on homepage, catalogue and the three Czech landing pages, December 1 translated London meta descriptions (non-Czech variants), and December 3 privacy/cookies text changes in all six languages. Policy display dates are aligned.
+
+Stage 2 remains open: persist a per-canonical-URL semantic content fingerprint across successful production deployments, independent of previews and IndexNow submission acceptance; use the final HTML after contextual links and keep the existing IndexNow hash stable during migration. Do not use the build clock or feed verification time to invent historical dates. Do not use a mutable build cache as production history. This stage does not alter sitemap membership, canonical, hreflang, redirects, IndexNow, analytics or affiliate destinations. Dynamic pages with no proven update date remain undated. Review template-derived legacy dates and independent locale source publication history in stage 2.

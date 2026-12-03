@@ -1,14 +1,14 @@
 {
   "pages": {
-    "/": "2026-11-16",
-    "/events": "2026-12-01",
+    "/": "2026-12-02",
+    "/events": "2026-12-02",
     "/accommodation": "2026-10-19",
     "/partners": "2026-10-19",
     "/about": "2026-10-19",
     "/blog": "2026-10-31",
     "/faq": "2026-10-19",
-    "/privacy-policy": "2026-12-02",
-    "/cookies-policy": "2026-12-02",
+    "/privacy-policy": "2026-12-03",
+    "/cookies-policy": "2026-12-03",
     "/londynske-muzikaly": "2026-10-19",
     "/souteze/filmovy-orchestr-praha": "2026-10-19",
     "/authors/oya-canli": "2026-10-19"
@@ -16,5 +16,27 @@
   "templates": {
     "microguides": "2026-10-31",
     "reviews": "2026-10-19"
+  },
+  "localizedPages": {
+    "/privacy-policy": "2026-12-03",
+    "/cookies-policy": "2026-12-03",
+    "/en/privacy-policy/": "2026-12-03",
+    "/en/cookies-policy/": "2026-12-03",
+    "/de/privacy-policy/": "2026-12-03",
+    "/de/cookies-policy/": "2026-12-03",
+    "/sk/privacy-policy/": "2026-12-03",
+    "/sk/cookies-policy/": "2026-12-03",
+    "/pl/privacy-policy/": "2026-12-03",
+    "/pl/cookies-policy/": "2026-12-03",
+    "/hu/privacy-policy/": "2026-12-03",
+    "/hu/cookies-policy/": "2026-12-03",
+    "/en/london-musicals/": "2026-12-01",
+    "/de/london-musicals/": "2026-12-01",
+    "/sk/londynske-muzikaly/": "2026-12-01",
+    "/pl/londynskie-musicale/": "2026-12-01",
+    "/hu/londoni-musicalek/": "2026-12-01",
+    "/akce/koncerty-praha/": "2026-12-02",
+    "/akce/divadlo-brno/": "2026-12-02",
+    "/akce/sport-praha/": "2026-12-02"
   }
 }

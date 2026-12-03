@@ -15,7 +15,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
       if (!next) return { status: 'unchanged-deploy' };
       const result = await store.setJSON(HISTORY_KEY, next.state, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
       if (result.modified) {
-        log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length });
+        log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length, retired: Object.keys(next.state.retired).length, baselineMatched: manifest.baselineDeployId === (entry?.data?.deployId || null) });
         return { status: 'recorded', ...next.counts };
       }
     }

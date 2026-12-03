@@ -15,6 +15,9 @@
   REVIEW_PREVIEW = "1"
 
 
+[[plugins]]
+  package = "./plugins/sitemap-history-reader"
+
 [functions]
   directory    = "netlify/functions"
   node_bundler = "esbuild"

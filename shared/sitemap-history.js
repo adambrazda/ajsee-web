@@ -3,6 +3,7 @@ import { validatePages } from './indexnow.js';
 export const HISTORY_STORE = 'sitemap-history-v1';
 export const HISTORY_KEY = 'published';
 export const HISTORY_MANIFEST = 'generated/sitemap-history/manifest.json';
+export const HISTORY_BASELINE = 'generated/sitemap-history/baseline.json';
 
 export function pragueDay(value) {
   const date = new Date(value);
@@ -10,8 +11,9 @@ export function pragueDay(value) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' }).format(date);
 }
 
-function validateEntries(pages, day) {
+function validateEntries(pages, day, allowEmpty = false) {
   if (!pages || typeof pages !== 'object' || Array.isArray(pages)) throw Error('Invalid history pages');
+  if (allowEmpty && Object.keys(pages).length === 0) return pages;
   validatePages(Object.fromEntries(Object.entries(pages).map(([url, entry]) => {
     if (!entry || typeof entry !== 'object') throw Error('Invalid history entry');
     const date = entry.date;
@@ -22,31 +24,64 @@ function validateEntries(pages, day) {
   return pages;
 }
 
-// Initial import never claims that an undated page was modified today.
-// Later observations are dates of published build changes, not feed timestamps.
+// These runtime-served details and derived HTML maps lack a reliable live
+// modification timestamp. Keep their fingerprints, but do not publish dates.
+export function omitAutomaticDate(url) {
+  return /\/udalosti\//.test(new URL(url).pathname) ||
+    /\/(?:sitemap|site-map|mapa-webu)\/?$/.test(new URL(url).pathname);
+}
+
+export function validateHistory(state) {
+  if (!state || ![1,2].includes(state.version) || typeof state.deployId !== 'string' ||
+      !state.deployId || typeof state.publishedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(state.publishedAt)) throw Error('Invalid stored history');
+  const day = pragueDay(state.publishedAt);
+  validateEntries(state.pages, day);
+  if (state.version === 2) {
+    validateEntries(state.retired, day, true);
+    for (const url of Object.keys(state.retired)) if (Object.hasOwn(state.pages,url)) throw Error('Overlapping history entries');
+  }
+  return state;
+}
+
+// A first observation preserves known registry dates and unknowns. A returning
+// URL is compared with its last observed hash, not treated as a new page.
+export function projectHistory(previous, current, observedAt) {
+  const day = pragueDay(observedAt);
+  validateEntries(current, day);
+  if (previous) validateHistory(previous);
+  const pages = {}, retired = { ...(previous?.retired || {}) };
+  const counts = { initial:0, unchanged:0, changed:0, added:0, removed:0, returned:0 };
+  for (const [url, entry] of Object.entries(current)) {
+    const active = previous?.pages[url], old = active || retired[url];
+    let date;
+    if (!previous) { date=entry.date; counts.initial++; }
+    else if (old?.hash === entry.hash) { date=old.date; counts.unchanged++; }
+    else { date=day; counts[old?'changed':'added']++; }
+    if (!active && old) counts.returned++;
+    pages[url] = { hash:entry.hash, date:omitAutomaticDate(url)?null:date };
+    delete retired[url];
+  }
+  for (const [url, entry] of Object.entries(previous?.pages || {})) {
+    if (!Object.hasOwn(current,url)) { retired[url]=entry; counts.removed++; }
+  }
+  validateEntries(retired, day, true);
+  return { pages, retired, counts };
+}
+
 export function nextHistory(previous, manifest, { id, publishedAt }) {
   if (typeof id !== 'string' || !id || typeof publishedAt !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T/.test(publishedAt)) throw Error('Missing published deploy identity');
-  const day = pragueDay(publishedAt);
-  if (manifest.version !== 1) throw Error('Unsupported sitemap history manifest');
-  const current = validateEntries(manifest.pages, day);
+  if (manifest.version !== 2 || manifest.deployId !== id ||
+      typeof manifest.observedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(manifest.observedAt) ||
+      !Number.isFinite(Date.parse(manifest.observedAt)) ||
+      Date.parse(manifest.observedAt) > Date.parse(publishedAt)) throw Error('History manifest deploy identity or timestamp mismatch');
+  pragueDay(publishedAt);
   if (previous) {
-    if (previous.version !== 1 || typeof previous.deployId !== 'string' ||
-        typeof previous.publishedAt !== 'string') throw Error('Invalid stored history');
-    validateEntries(previous.pages, pragueDay(previous.publishedAt));
+    validateHistory(previous);
     if (previous.deployId === id || Date.parse(previous.publishedAt) >= Date.parse(publishedAt)) return null;
+    // A build older than the stored publication is unsafe to project against.
+    if (Date.parse(manifest.observedAt) < Date.parse(previous.publishedAt)) throw Error('History build predates latest recorded publication');
   }
-  const pages = {};
-  const counts = { initial: 0, unchanged: 0, changed: 0, added: 0, removed: 0 };
-  for (const [url, entry] of Object.entries(current)) {
-    const old = previous?.pages[url];
-    if (!previous) { pages[url] = entry; counts.initial++; }
-    else if (old?.hash === entry.hash) { pages[url] = old; counts.unchanged++; }
-    else {
-      pages[url] = { hash: entry.hash, date: day };
-      counts[old ? 'changed' : 'added']++;
-    }
-  }
-  if (previous) counts.removed = Object.keys(previous.pages).filter(url => !Object.hasOwn(current, url)).length;
-  return { state: { version: 1, deployId: id, publishedAt, pages }, counts };
+  const { pages, retired, counts } = projectHistory(previous, manifest.pages, manifest.observedAt);
+  return { state: { version:2, deployId:id, publishedAt, pages, retired }, counts };
 }

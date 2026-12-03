@@ -1,31 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextHistory, pragueDay } from '../shared/sitemap-history.js';
+import { nextHistory, pragueDay, projectHistory, omitAutomaticDate } from '../shared/sitemap-history.js';
 import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
+import { readBaseline } from '../plugins/sitemap-history-reader/read-baseline.js';
+import * as historyPlugin from '../plugins/sitemap-history-reader/index.js';
+import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
 
 const a = 'https://ajsee.cz/events', b = 'https://ajsee.cz/en/events/', c = 'https://ajsee.cz/blog';
 const h = 'a'.repeat(64), k = 'b'.repeat(64);
 const event = (id, publishedAt) => ({ id, publishedAt, context: 'production', state: 'ready' });
 const first = event('one','2026-12-03T20:00:00Z'), second = event('two','2026-12-03T23:30:00Z');
-const manifest = { version: 1, pages: { [a]: { hash:h, date:'2026-12-02' }, [b]: { hash:h, date:null } } };
+const manifest = { version:2, pages:{[a]:{hash:h,date:'2026-12-02'},[b]:{hash:h,date:null}} };
+const forDeploy = (m,d,observedAt=d.publishedAt) => ({...m,version:2,deployId:d.id,observedAt});
 
-test('initial observation preserves known dates and unknowns; later changes use Prague publication date', () => {
-  const initial = nextHistory(null, manifest, first);
+test('initial observation preserves known dates and unknowns; later changes use Prague observation date', () => {
+  const initial = nextHistory(null, forDeploy(manifest,first), first);
   assert.deepEqual(initial.state.pages, manifest.pages);
   assert.equal(pragueDay(second.publishedAt),'2026-12-04');
   const candidate = { version:1, pages:{ [a]:{hash:h,date:'2026-12-03'},[b]:{hash:k,date:null},[c]:{hash:h,date:null} } };
-  const result = nextHistory(initial.state,candidate,second);
+  const result = nextHistory(initial.state,forDeploy(candidate,second),second);
   assert.deepEqual(result.state.pages,{[a]:{hash:h,date:'2026-12-02'},[b]:{hash:k,date:'2026-12-04'},[c]:{hash:h,date:'2026-12-04'}});
-  assert.deepEqual(result.counts,{initial:0,unchanged:1,changed:1,added:1,removed:0});
-  assert.equal(nextHistory(result.state,manifest,first),null);
-  assert.equal(nextHistory(result.state,candidate,second),null);
-  const removed = nextHistory(result.state,manifest,event('three','2026-12-05T00:00:00Z'));
+  assert.deepEqual(result.counts,{initial:0,unchanged:1,changed:1,added:1,removed:0,returned:0});
+  assert.equal(nextHistory(result.state,forDeploy(manifest,first),first),null);
+  assert.equal(nextHistory(result.state,forDeploy(candidate,second),second),null);
+  const third=event('three','2026-12-05T00:00:00Z');
+  const removed=nextHistory(result.state,forDeploy(manifest,third),third);
   assert.equal(removed.counts.removed,1);
   assert.equal(Object.hasOwn(removed.state.pages,c),false);
-  assert.throws(()=>nextHistory(null,{version:1,pages:{[a]:{hash:h,date:'2026-02-30'}}},first));
-  assert.throws(()=>nextHistory(null,{version:1,pages:{[a]:{hash:h,date:'2026-12-04'}}},first));
+  assert.equal(removed.state.retired[c].date,'2026-12-04');
+  const returned=projectHistory(removed.state,candidate.pages,'2026-12-10T00:00:00Z');
+  assert.equal(returned.pages[c].date,'2026-12-04');
+  assert.equal(returned.counts.returned,1);
+  assert.throws(()=>nextHistory(null,forDeploy({pages:{[a]:{hash:h,date:'2026-02-30'}}},first),first));
+  assert.throws(()=>nextHistory(null,forDeploy({pages:{[a]:{hash:h,date:'2026-12-04'}}},first),first));
 });
 
 test('verification note alone is ignored, but actual price and content links are significant', () => {
@@ -48,14 +57,51 @@ test('recorder ignores previews and unpublished deploys, is idempotent and uses 
       state=structuredClone(data);etag++;return {modified:true};
     }
   };
-  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(manifest);},log:{info(){}}});
+  let artifact=forDeploy(manifest,first);
+  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(artifact);},log:{info(){}}});
   for(const deploy of [{...first,context:'deploy-preview'},{...first,context:'branch-deploy'},{...first,publishedAt:null},{...first,state:'error'}]) assert.equal((await run({deploy})).status,'skipped-unpublished');
   assert.equal(loads,0);assert.equal(writes,0);
   assert.equal((await run({deploy:first})).status,'recorded');
   assert.equal(writes,2);
   assert.equal((await run({deploy:first})).status,'unchanged-deploy');
   assert.equal(writes,2);
+  await assert.rejects(run({deploy:second}),/identity/);
+  artifact=forDeploy(manifest,second);
   assert.equal((await run({deploy:second})).unchanged,2);
+  artifact=forDeploy(manifest,first);
   assert.equal((await run({deploy:first})).status,'unchanged-deploy');
   assert.equal(writes,3);
+});
+
+test('v1 migration, build day across midnight and undated runtime routes',()=>{
+  const legacy={version:1,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages};
+  const tip='https://ajsee.cz/udalosti/tip-test/', map='https://ajsee.cz/sitemap';
+  const candidate={pages:{[a]:{hash:k,date:'2026-12-02'},[tip]:{hash:h,date:'2026-12-02'},[map]:{hash:h,date:null}}};
+  const observedAt='2026-12-03T22:59:00Z';
+  const next=nextHistory(legacy,forDeploy(candidate,second,observedAt),second);
+  assert.equal(next.state.pages[a].date,'2026-12-03');
+  for(const url of [tip,map]){assert.equal(omitAutomaticDate(url),true);assert.equal(next.state.pages[url].date,null);}
+  assert.throws(()=>nextHistory(legacy,forDeploy(candidate,second,'2026-12-03T19:00:00Z'),second),/predates/);
+});
+
+test('build reader clears stale files, only reads allowed contexts and falls back on failure',async()=>{
+  const legacy={version:1,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages};
+  let file='stale',reads=0,broken=false;
+  const io={async rm(p){assert.equal(p,HISTORY_BASELINE);file=null;},async mkdir(){},async writeFile(p,value){assert.equal(p,HISTORY_BASELINE);file=value;}};
+  const getStoreFn=opts=>{assert.equal(opts.consistency,'strong');return {async get(key,options){reads++;assert.equal(key,'published');assert.equal(options.type,'json');if(broken) throw Error('unavailable');return legacy;}};};
+  const log={info(){},warn(){}};
+  for(const context of ['branch-deploy','dev']){
+    file='stale';await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+  }
+  assert.equal(reads,0);
+  for(const context of ['production','deploy-preview']){
+    await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.deepEqual(JSON.parse(file),{deployId:'next',history:legacy});
+  }
+  broken=true;
+  await readBaseline({env:{CONTEXT:'production',DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+});
+
+test('Netlify plugin entry exports only supported lifecycle events',()=>{
+  assert.deepEqual(Object.keys(historyPlugin).sort(),['onEnd','onPreBuild']);
+  for(const hook of Object.values(historyPlugin)) assert.equal(typeof hook,'function');
 });

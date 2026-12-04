@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, validatePages } from '../shared/indexnow.js';
 import { HISTORY_MANIFEST, HISTORY_BASELINE, projectWithFallback, validateHistory } from '../shared/sitemap-history.js';
+import { readPublishedDeploy } from '../shared/published-deploy.js';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -41,10 +42,14 @@ export async function buildSitemapHistory() {
   let baseline = null;
   try {
     const snapshot = JSON.parse(await fs.readFile(HISTORY_BASELINE,'utf8'));
-    if (deployId && snapshot.deployId === deployId && snapshot.history) {
-      baseline = validateHistory(snapshot.history);
+    if (deployId && snapshot.deployId === deployId && snapshot.history &&
+        snapshot.publishedDeployId === snapshot.history.deployId) {
+      const candidate = validateHistory(snapshot.history);
+      // The published deploy can change while the feeds and HTML are built.
+      if (await readPublishedDeploy() === candidate.deployId) baseline=candidate;
+      else console.warn('[sitemap-history] publication changed during build; registry fallback');
     }
-  } catch { /* Missing/unavailable baseline: no invented history. */ }
+  } catch { console.warn('[sitemap-history] verified baseline unavailable at projection; registry fallback'); }
   const projected = projectWithFallback(baseline,pages,observedAt);
   const proposal = projected.proposal;
   baseline = projected.baseline;

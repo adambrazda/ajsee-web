@@ -7,6 +7,8 @@ import { fingerprint } from '../scripts/build-indexnow.mjs';
 import { readBaseline } from '../plugins/sitemap-history-reader/read-baseline.js';
 import * as historyPlugin from '../plugins/sitemap-history-reader/index.js';
 import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
+import publishedDeploy from '../netlify/functions/published-deploy.js';
+import { readPublishedDeploy, PUBLISHED_DEPLOY_URL } from '../shared/published-deploy.js';
 
 const a = 'https://ajsee.cz/events', b = 'https://ajsee.cz/en/events/', c = 'https://ajsee.cz/blog';
 const h = 'a'.repeat(64), k = 'b'.repeat(64);
@@ -90,15 +92,16 @@ test('build reader clears stale files, only reads allowed contexts and falls bac
   const io={async rm(p){assert.equal(p,HISTORY_BASELINE);file=null;},async mkdir(){},async writeFile(p,value){assert.equal(p,HISTORY_BASELINE);file=value;}};
   const getStoreFn=opts=>{assert.equal(opts.consistency,'strong');return {async get(key,options){reads++;assert.equal(key,'published');assert.equal(options.type,'json');if(broken) throw Error('unavailable');return legacy;}};};
   const log={info(){},warn(){}};
+  const readPublished=async()=>first.id;
   for(const context of ['branch-deploy','dev']){
-    file='stale';await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+    file='stale';await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log,readPublished});assert.equal(file,null);
   }
   assert.equal(reads,0);
   for(const context of ['production','deploy-preview']){
-    await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log});assert.deepEqual(JSON.parse(file),{deployId:'next',history:legacy});
+    await readBaseline({env:{CONTEXT:context,DEPLOY_ID:'next'},io,getStoreFn,log,readPublished});assert.deepEqual(JSON.parse(file),{deployId:'next',publishedDeployId:first.id,history:legacy});
   }
   broken=true;
-  await readBaseline({env:{CONTEXT:'production',DEPLOY_ID:'next'},io,getStoreFn,log});assert.equal(file,null);
+  await readBaseline({env:{CONTEXT:'production',DEPLOY_ID:'next'},io,getStoreFn,log,readPublished});assert.equal(file,null);
 });
 
 test('Netlify plugin entry exports only supported lifecycle events',()=>{
@@ -140,4 +143,51 @@ test('projection failure falls back without inventing dates or swallowing invali
   assert.equal(result.baseline,null);
   assert.deepEqual(result.proposal.pages,manifest.pages);
   assert.throws(()=>projectWithFallback(stale,{[a]:{hash:'bad',date:null}},'2026-12-04T10:00:00Z'));
+});
+
+test('published identity endpoint exposes only the currently published production deploy',async()=>{
+  const id='6b1288cafe5ee3c17bd4b565';
+  const get=new Request(PUBLISHED_DEPLOY_URL);
+  const response=publishedDeploy(get,{deploy:{id,context:'production',published:true}});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{published:true,deployId:id});
+  assert.match(response.headers.get('cache-control'),/no-store/);
+  assert.equal(response.headers.get('netlify-cdn-cache-control'),'no-store');
+  assert.match(response.headers.get('x-robots-tag'),/noindex/);
+  for(const deploy of [{id,context:'production',published:false},{id,context:'deploy-preview',published:true},{id,context:'branch-deploy',published:true},{id:'invalid',context:'production',published:true},undefined]){
+    const rejected=publishedDeploy(get,{deploy});
+    assert.equal(rejected.status,409);
+    assert.deepEqual(await rejected.json(),{published:false});
+  }
+  const head=publishedDeploy(new Request(PUBLISHED_DEPLOY_URL,{method:'HEAD'}),{deploy:{id,context:'production',published:true}});
+  assert.equal(head.status,200);assert.equal(await head.text(),'');
+  assert.equal(publishedDeploy(new Request(PUBLISHED_DEPLOY_URL,{method:'POST'}),{}).status,405);
+});
+
+test('published deploy reader rejects missing or malformed identity and does not follow redirects',async()=>{
+  const id='6b1288cafe5ee3c17bd4b565';
+  assert.equal(await readPublishedDeploy({fetchFn:async(url,options)=>{
+    assert.equal(url,PUBLISHED_DEPLOY_URL);assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
+    return Response.json({published:true,deployId:id});
+  }}),id);
+  for(const response of [new Response('not found',{status:404}),new Response('<html>fallback</html>'),Response.json({published:false,deployId:id}),Response.json({published:true,deployId:'bad'})]){
+    await assert.rejects(readPublishedDeploy({fetchFn:async()=>response}));
+  }
+});
+
+test('build reader rejects rollback, missed record, changing publication and endpoint outage',async()=>{
+  const prior={version:2,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages,retired:{}};
+  let file=null, warnings=0;
+  const io={async rm(){file=null;},async mkdir(){},async writeFile(_p,value){file=value;}};
+  const getStoreFn=()=>({async get(){return prior;}});
+  const env={CONTEXT:'production',DEPLOY_ID:'next'};
+  const log={info(){},warn(){warnings++;}};
+  for(const sequence of [[second.id,second.id],[first.id,second.id],[second.id,first.id]]){
+    let i=0;
+    await readBaseline({env,io,getStoreFn,log,readPublished:async()=>sequence[i++]});
+    assert.equal(file,null);
+  }
+  await readBaseline({env,io,getStoreFn,log,readPublished:async()=>{throw Error('offline');}});
+  assert.equal(file,null);
+  assert.equal(warnings,4);
 });

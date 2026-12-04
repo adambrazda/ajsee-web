@@ -295,7 +295,8 @@ function main() {
   const sortedUrls = [...urls.keys()].sort((a, b) => sortRank(a).localeCompare(sortRank(b)));
   const xml = buildSitemap(sortedUrls, lastmods);
 
-  const wroteDist = writeIfChanged(DIST_SITEMAP, xml);
+  const output = process.argv[2] === '--output' && process.argv[3] ? path.resolve(process.argv[3]) : DIST_SITEMAP;
+  const wroteDist = writeIfChanged(output, xml);
 
   console.log('AJSEE sitemap generated');
   console.log('============================================================');

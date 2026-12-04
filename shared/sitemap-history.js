@@ -119,5 +119,23 @@ export function nextHistory(previous, manifest, { id, publishedAt }) {
     if (Date.parse(manifest.observedAt) < Date.parse(previous.publishedAt)) throw Error('History build predates latest recorded publication');
   }
   const { pages, retired, counts } = projectHistory(previous, manifest.pages, manifest.observedAt);
+  if(manifest.activation){
+    // Persist the dates actually shipped in the immutable public file, not
+    // a later recomputation against a potentially different Blob baseline.
+    const mode=manifest.activation.mode;
+    if(!['history','live-floor'].includes(mode)||!manifest.activation.floorDeployId||
+       (mode==='history'&&manifest.baselineDeployId!==manifest.activation.floorDeployId)||
+       (mode==='live-floor'&&manifest.baselineDeployId)) throw Error('Invalid sitemap activation metadata');
+    validateEntries(manifest.proposed,pragueDay(manifest.observedAt));
+    if(Object.keys(manifest.proposed).length!==Object.keys(pages).length) throw Error('Published sitemap coverage mismatch');
+    for(const [url,entry] of Object.entries(pages)){
+      const actual=manifest.proposed[url];
+      if(!Object.hasOwn(manifest.proposed,url)||actual.hash!==entry.hash||
+         (omitAutomaticDate(url)&&actual.date!==null)||
+         (!omitAutomaticDate(url)&&[previous?.pages[url]?.date,manifest.pages[url].date].some(date=>date&&(!actual.date||actual.date<date)))) throw Error('Published sitemap date or fingerprint mismatch: '+url);
+      if(mode==='history'&&manifest.baselineDeployId===previous?.deployId&&entry.date&&(!actual.date||actual.date<entry.date)) throw Error('Published sitemap predates verified projection: '+url);
+    }
+    return {state:{version:2,deployId:id,publishedAt,pages:manifest.proposed,retired,activation:{mode,baselineMatched:manifest.baselineDeployId===(previous?.deployId||null)}},counts};
+  }
   return { state: { version:2, deployId:id, publishedAt, pages, retired }, counts };
 }

@@ -20,23 +20,28 @@ export function createCandidateHandler({
     const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store',
       'X-Robots-Tag':'noindex, nofollow','Content-Type':'application/xml; charset=utf-8'};
     const reply=(body,status,mode)=>new Response(request.method==='HEAD'?null:body,{
-      status,headers:{...headers,'X-AJSEE-Sitemap-Mode':mode}
+      status,headers:{...headers,'X-AJSEE-Sitemap-Mode':mode,...(mode==='verified-candidate'?{'Netlify-CDN-Cache-Control':'public, max-age=60, durable'}:{})}
     });
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
     let fallback;
     try { fallback=await read('dist/sitemap.xml'); }
     catch { return reply(null,503,'unavailable'); }
     const deploy=context.deploy;
+    let fallbackMode='registry';
     try {
       const manifest=JSON.parse(await read(HISTORY_MANIFEST));
-      if (!deploy?.id || manifest.deployId!==deploy.id || !manifest.baselineDeployId) return reply(fallback,200,'registry');
+      if(manifest.activation) fallbackMode=manifest.activation.mode==='live-floor'?'live-floor':'unverified-static';
+      if (!deploy?.id || manifest.deployId!==deploy.id || !manifest.baselineDeployId) return reply(fallback,200,fallbackMode);
       if (deploy.context==='deploy-preview') return reply(await read(CANDIDATE_XML),200,'preview-candidate');
       if (deploy.context!=='production' || deploy.published!==true) return reply(fallback,200,'registry');
       const state=await deadline(getStoreFn({name:HISTORY_STORE,consistency:'strong'}).get(HISTORY_KEY,{type:'json'}));
       if (candidateMatches(manifest,state,deploy.id)) return reply(await read(CANDIDATE_XML),200,'verified-candidate');
       log.warn?.('[sitemap-candidate] committed history differs; registry fallback',{deploy:deploy.id});
     } catch { log.warn?.('[sitemap-candidate] verification unavailable; registry fallback'); }
-    return reply(fallback,200,'registry');
+    return reply(fallback,200,fallbackMode);
   };
 }
 export default createCandidateHandler();
+
+// Bound public diagnostic requests; this is not the public sitemap route.
+export const config={rateLimit:{action:'rate_limit',windowLimit:12,windowSize:60,aggregateBy:['ip','domain']}};

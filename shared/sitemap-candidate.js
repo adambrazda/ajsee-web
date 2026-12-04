@@ -10,6 +10,7 @@ export function candidateMatches(manifest, state, deployId) {
         manifest.deployId !== deployId || !deployId ||
         !state || state.version !== 2 || state.deployId !== deployId) return false;
     validateHistory(state);
+    if(manifest.activation && (manifest.activation.mode!=='history'||state.activation?.mode!=='history'||state.activation?.baselineMatched!==true)) return false;
     const proposed = manifest.proposed;
     if (!proposed || !manifest.pages) return false;
     const urls = Object.keys(proposed);

@@ -19,6 +19,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
         throw error;
       }
       if (!next) return { status: 'unchanged-deploy' };
+      if (manifest.activation?.mode==='live-floor') log.warn?.('[sitemap-history] published live-floor fallback',{deploy:deploy.id});
       if (manifest.baselineDeployId !== (entry?.data?.deployId || null)) {
         log.warn?.('[sitemap-history] shadow baseline mismatch', {deploy:deploy.id, baseline:manifest.baselineDeployId||null, stored:entry?.data?.deployId||null});
       }
@@ -28,6 +29,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
         return { status: 'recorded', ...next.counts };
       }
     }
+    log.error?.('[sitemap-history] concurrent write retry exhausted',{deploy:deploy.id});
     throw Error('Sitemap history concurrent write retry exhausted');
   };
 }

@@ -486,9 +486,14 @@ for(const lang of LANGS){
   });
 }
 test('sitemap is stable across unchanged rebuilds and uses explicit meaningful dates',()=>{
-  const before=fs.readFileSync('dist/sitemap.xml','utf8');
-  execFileSync(process.execPath,['scripts/generate-sitemap.cjs'],{stdio:'pipe'});
-  assert.equal(fs.readFileSync('dist/sitemap.xml','utf8'),before);
+  // Do not overwrite the public activated XML while other SEO tests run.
+  const registry='generated/sitemap-history/registry.xml';
+  const before=fs.readFileSync(registry,'utf8');
+  const output='generated/sitemap-history/registry-recheck.xml';
+  try {
+    execFileSync(process.execPath,['scripts/generate-sitemap.cjs','--output',output],{stdio:'pipe'});
+    assert.equal(fs.readFileSync(output,'utf8'),before);
+  } finally {fs.rmSync(output,{force:true});}
   for(const slug of RETIRED)assert.ok(!before.includes(slug));
   assert.ok(!before.includes('2026-05-'));
   assert.ok(before.includes('<lastmod>2026-10-19</lastmod>'));

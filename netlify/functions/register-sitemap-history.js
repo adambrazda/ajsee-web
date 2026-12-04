@@ -11,8 +11,17 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
     const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });
     for (let attempt = 0; attempt < 4; attempt++) {
       const entry = await store.getWithMetadata(HISTORY_KEY, { type: 'json' });
-      const next = nextHistory(entry?.data ?? null, manifest, deploy);
+      let next;
+      try {
+        next = nextHistory(entry?.data ?? null, manifest, deploy);
+      } catch (error) {
+        log.error?.('[sitemap-history] recorder rejected publication', { deploy:deploy.id, baseline:manifest.baselineDeployId||null, stored:entry?.data?.deployId||null, reason:error.message });
+        throw error;
+      }
       if (!next) return { status: 'unchanged-deploy' };
+      if (manifest.baselineDeployId !== (entry?.data?.deployId || null)) {
+        log.warn?.('[sitemap-history] shadow baseline mismatch', {deploy:deploy.id, baseline:manifest.baselineDeployId||null, stored:entry?.data?.deployId||null});
+      }
       const result = await store.setJSON(HISTORY_KEY, next.state, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
       if (result.modified) {
         log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length, retired: Object.keys(next.state.retired).length, baselineMatched: manifest.baselineDeployId === (entry?.data?.deployId || null) });

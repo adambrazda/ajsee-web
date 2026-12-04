@@ -4,6 +4,8 @@ export const HISTORY_STORE = 'sitemap-history-v1';
 export const HISTORY_KEY = 'published';
 export const HISTORY_MANIFEST = 'generated/sitemap-history/manifest.json';
 export const HISTORY_BASELINE = 'generated/sitemap-history/baseline.json';
+export const MAX_RETIRED = 1000;
+export const RETIRED_TTL_DAYS = 90;
 
 export function pragueDay(value) {
   const date = new Date(value);
@@ -38,9 +40,24 @@ export function validateHistory(state) {
   validateEntries(state.pages, day);
   if (state.version === 2) {
     validateEntries(state.retired, day, true);
-    for (const url of Object.keys(state.retired)) if (Object.hasOwn(state.pages,url)) throw Error('Overlapping history entries');
+    for (const [url, entry] of Object.entries(state.retired)) {
+      if (Object.hasOwn(state.pages,url)) throw Error('Overlapping history entries');
+      if (entry.retiredAt !== undefined && (typeof entry.retiredAt !== 'string' ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(entry.retiredAt) || entry.retiredAt > day ||
+          pragueDay(entry.retiredAt+'T12:00:00Z') !== entry.retiredAt)) throw Error('Invalid retirement date: '+url);
+    }
   }
   return state;
+}
+
+// Retirement is a bounded convenience for editorial URLs, not a full archive.
+function retainedEntries(entries, day) {
+  const cutoff = new Date(Date.parse(day+'T00:00:00Z')-RETIRED_TTL_DAYS*86400000).toISOString().slice(0,10);
+  return Object.fromEntries(Object.entries(entries)
+    .filter(([url,entry])=>!omitAutomaticDate(url) && (entry.retiredAt||day)>=cutoff)
+    .map(([url,entry])=>[url,{hash:entry.hash,date:entry.date,retiredAt:entry.retiredAt||day}])
+    .sort(([a,x],[b,y])=>y.retiredAt.localeCompare(x.retiredAt)||a.localeCompare(b))
+    .slice(0,MAX_RETIRED));
 }
 
 // A first observation preserves known registry dates and unknowns. A returning
@@ -48,8 +65,11 @@ export function validateHistory(state) {
 export function projectHistory(previous, current, observedAt) {
   const day = pragueDay(observedAt);
   validateEntries(current, day);
-  if (previous) validateHistory(previous);
-  const pages = {}, retired = { ...(previous?.retired || {}) };
+  if (previous) {
+    validateHistory(previous);
+    if (Date.parse(observedAt)<Date.parse(previous.publishedAt)) throw Error('History observation predates recorded publication');
+  }
+  const pages = {}, retired = retainedEntries(previous?.retired || {}, day);
   const counts = { initial:0, unchanged:0, changed:0, added:0, removed:0, returned:0 };
   for (const [url, entry] of Object.entries(current)) {
     const active = previous?.pages[url], old = active || retired[url];
@@ -62,10 +82,26 @@ export function projectHistory(previous, current, observedAt) {
     delete retired[url];
   }
   for (const [url, entry] of Object.entries(previous?.pages || {})) {
-    if (!Object.hasOwn(current,url)) { retired[url]=entry; counts.removed++; }
+    if (!Object.hasOwn(current,url)) {
+      if (!omitAutomaticDate(url)) retired[url]={hash:entry.hash,date:entry.date,retiredAt:day};
+      counts.removed++;
+    }
   }
-  validateEntries(retired, day, true);
-  return { pages, retired, counts };
+  const bounded=retainedEntries(retired,day);
+  validateEntries(bounded,day,true);
+  return { pages, retired:bounded, counts };
+}
+
+// Only a defective baseline may fall back. Invalid current manifests must
+// still fail the build; the public registry dates remain untouched in shadow mode.
+export function projectWithFallback(previous,current,observedAt) {
+  validateEntries(current,pragueDay(observedAt));
+  try {
+    return { proposal:projectHistory(previous,current,observedAt), baseline:previous, fallback:false };
+  } catch (error) {
+    if (!previous) throw error;
+    return { proposal:projectHistory(null,current,observedAt),baseline:null,fallback:true };
+  }
 }
 
 export function nextHistory(previous, manifest, { id, publishedAt }) {

@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      test_notification:
+        description: 'Intentionally fail to verify GitHub notification delivery (no site changes)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -11,8 +16,13 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
+      - name: Intentional notification test
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_notification }}
+        run: |
+          echo '::error::Intentional notification delivery test; production not modified'
+          exit 1
       - name: Check published static sitemap and history
         shell: bash
         run: |
@@ -32,9 +42,9 @@ jobs:
             cmp -s public.xml candidate.xml || return 1
             python -c 'import xml.etree.ElementTree as E; r=E.parse("public.xml").getroot(); assert r.tag=="{http://www.sitemaps.org/schemas/sitemap/0.9}urlset" and len(r)>0' || return 1
           }
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5 6; do
             if check; then echo "Static XML and committed history verified"; exit 0; fi
-            if [[ "$attempt" != 3 ]]; then sleep 30; fi
+            if [[ "$attempt" != 6 ]]; then sleep 60; fi
           done
-          echo "::error::Production sitemap health check failed after three attempts. Inspect Netlify build and register-sitemap-history logs."
+          echo "::error::Production sitemap health check failed after six attempts. Inspect Netlify build and register-sitemap-history logs."
           exit 1

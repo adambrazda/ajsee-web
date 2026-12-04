@@ -5,9 +5,8 @@ import { JSDOM } from 'jsdom';
 import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, validatePages } from '../shared/indexnow.js';
 import { HISTORY_MANIFEST, HISTORY_BASELINE, projectWithFallback, validateHistory } from '../shared/sitemap-history.js';
-import { readPublishedDeploy } from '../shared/published-deploy.js';
 import { CANDIDATE_XML } from '../shared/sitemap-candidate.js';
-import { REGISTRY_XML, readLiveFloor, selectPublicPages } from './sitemap-publication.mjs';
+import { REGISTRY_XML, resolvePublication, selectPublicPages } from './sitemap-publication.mjs';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -65,28 +64,22 @@ export async function buildSitemapHistory() {
   await fs.mkdir(path.dirname(HISTORY_MANIFEST), { recursive: true });
   const deployId = process.env.DEPLOY_ID || null;
   const observedAt = new Date().toISOString();
-  let baseline = null;
+  let history=null, verifiedId=null;
   try {
-    const snapshot = JSON.parse(await fs.readFile(HISTORY_BASELINE,'utf8'));
-    if (deployId && snapshot.deployId === deployId && snapshot.history &&
-        snapshot.publishedDeployId === snapshot.history.deployId) {
-      const candidate = validateHistory(snapshot.history);
-      // The published deploy can change while the feeds and HTML are built.
-      if (await readPublishedDeploy() === candidate.deployId) baseline=candidate;
-      else console.warn('[sitemap-history] publication changed during build; registry fallback');
+    const snapshot=JSON.parse(await fs.readFile(HISTORY_BASELINE,'utf8'));
+    if(deployId && snapshot.deployId===deployId && snapshot.history){
+      history=validateHistory(snapshot.history);
+      verifiedId=snapshot.publishedDeployId;
     }
-  } catch { console.warn('[sitemap-history] verified baseline unavailable at projection; registry fallback'); }
-  // A fresh live XML floor is required even with valid history. If the floor
-  // cannot be verified, abort this hosted build rather than publish older dates.
-  const hosted=['production','deploy-preview'].includes(process.env.CONTEXT);
-  const live=hosted?await readLiveFloor(observedAt):null;
-  if(live && baseline?.deployId!==live.deployId) baseline=null;
-  const projected = projectWithFallback(baseline,pages,observedAt);
-  const proposal = projected.proposal;
-  baseline = projected.baseline;
-  if (projected.fallback) console.warn('[sitemap-history] projection fallback; registry retained');
-  const proposed=live?selectPublicPages(pages,proposal.pages,live.floor):proposal.pages;
-  const activation=live?{mode:baseline?'history':'live-floor',floorDeployId:live.deployId}:null;
+  } catch { console.warn('[sitemap-history] stored baseline unavailable at projection'); }
+  const {baseline:verified,live,storedFloor,activation}=await resolvePublication({history,verifiedId,observedAt});
+  const projected=projectWithFallback(verified,pages,observedAt);
+  const proposal=projected.proposal, baseline=projected.baseline;
+  if(projected.fallback){
+    if(activation?.mode==='history') activation.mode='live-floor';
+    console.warn('[sitemap-history] projection fallback; validated date floors retained');
+  }
+  const proposed=activation?selectPublicPages(pages,proposal.pages,live?.floor||{},storedFloor):proposal.pages;
   const candidateXml=renderCandidateXml(xml,proposed);
   await fs.writeFile(REGISTRY_XML,xml);
   await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,

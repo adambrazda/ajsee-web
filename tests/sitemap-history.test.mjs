@@ -175,7 +175,7 @@ test('published deploy reader rejects missing or malformed identity and does not
   }
 });
 
-test('build reader rejects rollback, missed record, changing publication and endpoint outage',async()=>{
+test('build reader retains validated date floor but rejects unverified fingerprints during rollback or outage',async()=>{
   const prior={version:2,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages,retired:{}};
   let file=null, warnings=0;
   const io={async rm(){file=null;},async mkdir(){},async writeFile(_p,value){file=value;}};
@@ -185,10 +185,10 @@ test('build reader rejects rollback, missed record, changing publication and end
   for(const sequence of [[second.id,second.id],[first.id,second.id],[second.id,first.id]]){
     let i=0;
     await readBaseline({env,io,getStoreFn,log,readPublished:async()=>sequence[i++]});
-    assert.equal(file,null);
+    assert.deepEqual(JSON.parse(file),{deployId:'next',publishedDeployId:null,history:prior});
   }
   await readBaseline({env,io,getStoreFn,log,readPublished:async()=>{throw Error('offline');}});
-  assert.equal(file,null);
+  assert.deepEqual(JSON.parse(file),{deployId:'next',publishedDeployId:null,history:prior});
   assert.equal(warnings,4);
 });
 
@@ -308,4 +308,41 @@ test('recorder preserves exactly the shipped dates and rejects invalid activatio
   for(const proposed of [{[a]:activated.proposed[a]},{...manifest.pages,[a]:{hash:k,date:'2026-12-04'}},{...manifest.pages,[a]:{hash:h,date:'2026-12-01'}}]){
     assert.throws(()=>nextHistory(prior,{...activated,proposed},second));
   }
+});
+
+test('rollback preserves the stored date floor without trusting its fingerprints and recorder can recover',async()=>{
+  const {resolvePublication,selectPublicPages}=await import('../scripts/sitemap-publication.mjs');
+  const prior={version:2,deployId:first.id,publishedAt:first.publishedAt,pages:{...manifest.pages,[a]:{hash:h,date:'2026-12-03'}},retired:{[c]:{hash:k,date:'2026-12-02',retiredAt:'2026-12-03'}}};
+  const current={...manifest.pages,[c]:{hash:k,date:null}};
+  const observedAt=second.publishedAt;
+  const {baseline,live,storedFloor,activation}=await resolvePublication({history:prior,verifiedId:null,observedAt,env:{CONTEXT:'production'},readLive:async()=>({deployId:'rollback',floor:{[a]:'2026-12-01'}})});
+  assert.equal(baseline,null);
+  assert.equal(activation.mode,'live-floor');
+  const proposed=selectPublicPages(current,projectHistory(null,current,observedAt).pages,live.floor,storedFloor);
+  assert.equal(proposed[a].date,'2026-12-03');
+  assert.equal(proposed[c].date,'2026-12-02');
+  const artifact={...forDeploy({pages:current},second),baselineDeployId:null,proposed,activation};
+  assert.deepEqual(nextHistory(prior,artifact,second).state.pages,proposed);
+  assert.throws(()=>nextHistory({...prior,deployId:'different'},artifact,second),/floor changed/);
+  const next=nextHistory(prior,artifact,second).state;
+  const third=await resolvePublication({history:next,verifiedId:second.id,observedAt:'2026-12-05T00:00:00Z',env:{CONTEXT:'production'},readLive:async()=>({deployId:second.id,floor:{}})});
+  assert.equal(third.activation.mode,'history');
+});
+
+test('emergency mode is explicit, production only, requires valid stored history and cannot bypass a detected race',async()=>{
+  const {resolvePublication,verifyPublicationIdentity,selectPublicPages}=await import('../scripts/sitemap-publication.mjs');
+  const prior=nextHistory(null,forDeploy(manifest,first),first).state;
+  const options={history:prior,verifiedId:null,observedAt:second.publishedAt,readLive:async()=>{throw Error('offline');},log:{warn(){}}};
+  await assert.rejects(resolvePublication({...options,env:{CONTEXT:'production'}}),/offline/);
+  await assert.rejects(resolvePublication({...options,env:{CONTEXT:'deploy-preview',AJSEE_SITEMAP_EMERGENCY:'1'}}),/offline/);
+  const env={CONTEXT:'production',AJSEE_SITEMAP_EMERGENCY:'1',DEPLOY_ID:second.id};
+  await assert.rejects(resolvePublication({...options,history:null,env}),/offline/);
+  await assert.rejects(resolvePublication({...options,env,readLive:async()=>{throw Error('Published deploy changed while reading sitemap');}}),/changed/);
+  const {activation,storedFloor,baseline}=await resolvePublication({...options,env});
+  assert.equal(activation.mode,'emergency');assert.equal(baseline,null);
+  const proposed=selectPublicPages(manifest.pages,projectHistory(null,manifest.pages,second.publishedAt).pages,{},storedFloor);
+  const artifact={...forDeploy(manifest,second),baselineDeployId:null,activation,proposed};
+  await verifyPublicationIdentity(artifact,{env,readPublished:async()=>{throw Error('offline');}});
+  await assert.rejects(verifyPublicationIdentity(artifact,{env:{...env,AJSEE_SITEMAP_EMERGENCY:'0'}}),/not authorized/);
+  assert.deepEqual(nextHistory(prior,artifact,second).state.pages,proposed);
 });

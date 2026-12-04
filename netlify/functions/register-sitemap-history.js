@@ -19,7 +19,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
         throw error;
       }
       if (!next) return { status: 'unchanged-deploy' };
-      if (manifest.activation?.mode==='live-floor') log.warn?.('[sitemap-history] published live-floor fallback',{deploy:deploy.id});
+      if (['live-floor','emergency'].includes(manifest.activation?.mode)) log.warn?.('[sitemap-history] published degraded fallback',{deploy:deploy.id,mode:manifest.activation.mode});
       if (manifest.baselineDeployId !== (entry?.data?.deployId || null)) {
         log.warn?.('[sitemap-history] shadow baseline mismatch', {deploy:deploy.id, baseline:manifest.baselineDeployId||null, stored:entry?.data?.deployId||null});
       }

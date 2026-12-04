@@ -1,5 +1,5 @@
 import { JSDOM } from 'jsdom';
-import { omitAutomaticDate, pragueDay } from '../shared/sitemap-history.js';
+import { omitAutomaticDate, pragueDay, validateHistory } from '../shared/sitemap-history.js';
 import { validatePages, ORIGIN } from '../shared/indexnow.js';
 import { readPublishedDeploy } from '../shared/published-deploy.js';
 
@@ -37,15 +37,45 @@ export async function readLiveFloor(observedAt,{fetchFn=fetch,readPublished=read
   return {deployId:before,floor};
 }
 
-export function selectPublicPages(current, projected, floor){
+// A mismatched history is evidence of previously published dates, not
+// evidence that its fingerprints describe the currently live deployment.
+export function storedDateFloor(history,observedAt){
+  if(!history) return {};
+  validateHistory(history);
+  if(Date.parse(history.publishedAt)>Date.parse(observedAt)) throw Error('Stored date floor is newer than build');
+  return Object.fromEntries([...Object.entries(history.retired||{}),...Object.entries(history.pages)].map(([url,entry])=>[url,entry.date]));
+}
+
+export async function resolvePublication({history,verifiedId,observedAt,env=process.env,readLive=readLiveFloor,log=console}){
+  if(!['production','deploy-preview'].includes(env.CONTEXT)) return {baseline:null,live:null,storedFloor:{},activation:null};
+  const storedFloor=storedDateFloor(history,observedAt);
+  let live;
+  try { live=await readLive(observedAt); }
+  catch(error){
+    if(env.CONTEXT!=='production'||env.AJSEE_SITEMAP_EMERGENCY!=='1'||!history||
+       /changed while reading/.test(error.message)) throw error;
+    log.warn('[sitemap-history] EMERGENCY publication; live floor unavailable; disable AJSEE_SITEMAP_EMERGENCY after recovery');
+    return {baseline:null,live:null,storedFloor,activation:{mode:'emergency',floorDeployId:null,storedFloorDeployId:history.deployId}};
+  }
+  const baseline=history&&verifiedId===history.deployId&&live.deployId===history.deployId?history:null;
+  return {baseline,live,storedFloor,activation:{mode:baseline?'history':'live-floor',floorDeployId:live.deployId,storedFloorDeployId:history?.deployId||null}};
+}
+
+export function selectPublicPages(current, projected, floor, storedFloor={}){
   return Object.fromEntries(Object.entries(current).map(([url,entry])=>{
     if(!Object.hasOwn(projected,url)||projected[url].hash!==entry.hash) throw Error('Public sitemap projection mismatch');
-    const date=omitAutomaticDate(url)?null:[entry.date,projected[url].date,floor[url]].filter(Boolean).sort().at(-1)||null;
+    const date=omitAutomaticDate(url)?null:[entry.date,projected[url].date,floor[url],storedFloor[url]].filter(Boolean).sort().at(-1)||null;
     return [url,{hash:entry.hash,date}];
   }));
 }
 
 export async function verifyPublicationIdentity(manifest,{env=process.env,readPublished=readPublishedDeploy}={}){
   if(env.CONTEXT!=='production') return;
-  if(!manifest.activation||manifest.deployId!==env.DEPLOY_ID||await readPublished()!==manifest.activation.floorDeployId) throw Error('Publication changed after sitemap projection; retry production build');
+  if(!manifest.activation||!env.DEPLOY_ID||manifest.deployId!==env.DEPLOY_ID) throw Error('Publication identity missing');
+  if(manifest.activation.mode==='emergency'){
+    if(env.AJSEE_SITEMAP_EMERGENCY!=='1'||manifest.activation.floorDeployId!==null||!manifest.activation.storedFloorDeployId) throw Error('Emergency publication not authorized');
+    console.warn('[sitemap-history] EMERGENCY final identity check bypassed');
+    return;
+  }
+  if(await readPublished()!==manifest.activation.floorDeployId) throw Error('Publication changed after sitemap projection; retry production build');
 }

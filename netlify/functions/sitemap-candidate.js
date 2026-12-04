@@ -30,7 +30,7 @@ export function createCandidateHandler({
     let fallbackMode='registry';
     try {
       const manifest=JSON.parse(await read(HISTORY_MANIFEST));
-      if(manifest.activation) fallbackMode=manifest.activation.mode==='live-floor'?'live-floor':'unverified-static';
+      if(manifest.activation) fallbackMode=manifest.activation.mode==='history'?'unverified-static':manifest.activation.mode;
       if (!deploy?.id || manifest.deployId!==deploy.id || !manifest.baselineDeployId) return reply(fallback,200,fallbackMode);
       if (deploy.context==='deploy-preview') return reply(await read(CANDIDATE_XML),200,'preview-candidate');
       if (deploy.context!=='production' || deploy.published!==true) return reply(fallback,200,'registry');

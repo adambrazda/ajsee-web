@@ -123,16 +123,19 @@ export function nextHistory(previous, manifest, { id, publishedAt }) {
     // Persist the dates actually shipped in the immutable public file, not
     // a later recomputation against a potentially different Blob baseline.
     const mode=manifest.activation.mode;
-    if(!['history','live-floor'].includes(mode)||!manifest.activation.floorDeployId||
+    if(!['history','live-floor','emergency'].includes(mode)||
+       (mode==='emergency'?(manifest.activation.floorDeployId!==null||!manifest.activation.storedFloorDeployId):!manifest.activation.floorDeployId)||
        (mode==='history'&&manifest.baselineDeployId!==manifest.activation.floorDeployId)||
-       (mode==='live-floor'&&manifest.baselineDeployId)) throw Error('Invalid sitemap activation metadata');
+       (mode!=='history'&&manifest.baselineDeployId)) throw Error('Invalid sitemap activation metadata');
+    if(manifest.activation.storedFloorDeployId && manifest.activation.storedFloorDeployId!==previous?.deployId)
+      throw Error('Stored date floor changed before publication');
     validateEntries(manifest.proposed,pragueDay(manifest.observedAt));
     if(Object.keys(manifest.proposed).length!==Object.keys(pages).length) throw Error('Published sitemap coverage mismatch');
     for(const [url,entry] of Object.entries(pages)){
       const actual=manifest.proposed[url];
       if(!Object.hasOwn(manifest.proposed,url)||actual.hash!==entry.hash||
          (omitAutomaticDate(url)&&actual.date!==null)||
-         (!omitAutomaticDate(url)&&[previous?.pages[url]?.date,manifest.pages[url].date].some(date=>date&&(!actual.date||actual.date<date)))) throw Error('Published sitemap date or fingerprint mismatch: '+url);
+         (!omitAutomaticDate(url)&&[previous?.pages[url]?.date,previous?.retired?.[url]?.date,manifest.pages[url].date].some(date=>date&&(!actual.date||actual.date<date)))) throw Error('Published sitemap date or fingerprint mismatch: '+url);
       if(mode==='history'&&manifest.baselineDeployId===previous?.deployId&&entry.date&&(!actual.date||actual.date<entry.date)) throw Error('Published sitemap predates verified projection: '+url);
     }
     return {state:{version:2,deployId:id,publishedAt,pages:manifest.proposed,retired,activation:{mode,baselineMatched:manifest.baselineDeployId===(previous?.deployId||null)}},counts};

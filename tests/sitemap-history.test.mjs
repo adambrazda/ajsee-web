@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextHistory, pragueDay, projectHistory, omitAutomaticDate } from '../shared/sitemap-history.js';
+import { nextHistory, pragueDay, projectHistory, omitAutomaticDate, projectWithFallback, MAX_RETIRED } from '../shared/sitemap-history.js';
 import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
@@ -104,4 +104,40 @@ test('build reader clears stale files, only reads allowed contexts and falls bac
 test('Netlify plugin entry exports only supported lifecycle events',()=>{
   assert.deepEqual(Object.keys(historyPlugin).sort(),['onEnd','onPreBuild']);
   for(const hook of Object.values(historyPlugin)) assert.equal(typeof hook,'function');
+});
+
+test('retirement is bounded before validation of projected state; runtime entries are not retained',()=>{
+  const retired={};
+  for(let i=0;i<9999;i++) retired['https://ajsee.cz/old-'+String(i).padStart(5,'0')]={hash:h,date:'2026-12-01'};
+  const tip='https://ajsee.cz/udalosti/tip-test/';
+  const map='https://ajsee.cz/en/sitemap/';
+  const prior={version:2,deployId:'old',publishedAt:'2026-12-03T00:00:00Z',
+    pages:{[a]:{hash:h,date:'2026-12-02'},[b]:{hash:h,date:null},[c]:{hash:h,date:'2026-12-01'},[tip]:{hash:h,date:null},[map]:{hash:h,date:null}},
+    retired};
+  const result=projectHistory(prior,{[a]:prior.pages[a]},'2026-12-04T10:00:00Z');
+  assert.equal(Object.keys(result.retired).length,MAX_RETIRED);
+  assert.equal(result.counts.removed,4);
+  assert.equal(Object.hasOwn(result.retired,tip),false);
+  assert.equal(Object.hasOwn(result.retired,map),false);
+  assert.equal(result.retired[c].retiredAt,'2026-12-04');
+  assert.equal(result.pages[a].date,'2026-12-02');
+});
+
+test('expired retired entries are pruned and a recent editorial URL retains its date on return',()=>{
+  const prior={version:2,deployId:'old',publishedAt:'2026-12-03T00:00:00Z',pages:{[a]:{hash:h,date:'2026-12-02'}},
+    retired:{[b]:{hash:h,date:'2026-08-01',retiredAt:'2026-08-02'},[c]:{hash:h,date:'2026-11-15',retiredAt:'2026-11-20'}}};
+  const current={...prior.pages,[c]:{hash:h,date:null}};
+  const result=projectHistory(prior,current,'2026-12-04T10:00:00Z');
+  assert.equal(result.pages[c].date,'2026-11-15');
+  assert.equal(result.counts.returned,1);
+  assert.deepEqual(result.retired,{});
+});
+
+test('projection failure falls back without inventing dates or swallowing invalid current entries',()=>{
+  const stale={version:2,deployId:'newer',publishedAt:'2026-12-04T11:00:00Z',pages:manifest.pages,retired:{}};
+  const result=projectWithFallback(stale,manifest.pages,'2026-12-04T10:00:00Z');
+  assert.equal(result.fallback,true);
+  assert.equal(result.baseline,null);
+  assert.deepEqual(result.proposal.pages,manifest.pages);
+  assert.throws(()=>projectWithFallback(stale,{[a]:{hash:'bad',date:null}},'2026-12-04T10:00:00Z'));
 });

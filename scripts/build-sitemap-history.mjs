@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, validatePages } from '../shared/indexnow.js';
-import { HISTORY_MANIFEST, HISTORY_BASELINE, projectHistory, validateHistory } from '../shared/sitemap-history.js';
+import { HISTORY_MANIFEST, HISTORY_BASELINE, projectWithFallback, validateHistory } from '../shared/sitemap-history.js';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -45,7 +45,10 @@ export async function buildSitemapHistory() {
       baseline = validateHistory(snapshot.history);
     }
   } catch { /* Missing/unavailable baseline: no invented history. */ }
-  const proposal = projectHistory(baseline, pages, observedAt);
+  const projected = projectWithFallback(baseline,pages,observedAt);
+  const proposal = projected.proposal;
+  baseline = projected.baseline;
+  if (projected.fallback) console.warn('[sitemap-history] projection fallback; registry retained');
   await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,
     baselineDeployId:baseline?.deployId || null, proposed:proposal.pages }));
   console.log('[sitemap-history] shadow projection', { baseline:!!baseline, ...proposal.counts });

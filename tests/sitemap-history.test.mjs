@@ -191,3 +191,71 @@ test('build reader rejects rollback, missed record, changing publication and end
   assert.equal(file,null);
   assert.equal(warnings,4);
 });
+
+test('candidate XML preserves URL order and non-date fields, removes unknown dates and rejects coverage mismatch', async()=>{
+  const {renderCandidateXml}=await import('../scripts/build-sitemap-history.mjs');
+  const {JSDOM}=await import('jsdom');
+  const xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+a+'</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url><url><loc>'+b+'</loc><lastmod>2026-12-02</lastmod><changefreq>daily</changefreq></url></urlset>';
+  const dates={[a]:{date:'2026-12-04'},[b]:{date:null}};
+  const out=renderCandidateXml(xml,dates);
+  const dom=new JSDOM(out,{contentType:'application/xml'});
+  try {
+    const nodes=[...dom.window.document.querySelectorAll('url')];
+    assert.deepEqual(nodes.map(n=>n.querySelector('loc').textContent),[a,b]);
+    assert.equal(nodes[0].querySelector('lastmod').textContent,'2026-12-04');
+    assert.equal(nodes[0].querySelector('priority').textContent,'0.9');
+    assert.equal(nodes[1].querySelector('lastmod'),null);
+    assert.equal(nodes[1].querySelector('changefreq').textContent,'daily');
+  } finally {dom.window.close();}
+  assert.throws(()=>renderCandidateXml(xml,{[a]:dates[a]}),/mismatch/);
+});
+
+test('candidate requires exact deploy, complete URL set, fingerprint and date agreement',async()=>{
+  const {candidateMatches}=await import('../shared/sitemap-candidate.js');
+  const prior=nextHistory(null,forDeploy(manifest,first),first).state;
+  const next=nextHistory(prior,forDeploy(manifest,second),second).state;
+  const candidate={...forDeploy(manifest,second),baselineDeployId:first.id,proposed:next.pages};
+  assert.equal(candidateMatches(candidate,next,second.id),true);
+  assert.equal(candidateMatches(candidate,prior,second.id),false);
+  assert.equal(candidateMatches({...candidate,baselineDeployId:null},next,second.id),false);
+  for(const mutate of [s=>delete s.pages[a],s=>s.pages[a].hash=k,s=>s.pages[a].date='2026-12-03',s=>s.pages[c]={hash:h,date:null}]){
+    const altered=structuredClone(next);mutate(altered);
+    assert.equal(candidateMatches(candidate,altered,second.id),false);
+  }
+  assert.equal(candidateMatches(candidate,null,second.id),false);
+});
+
+test('diagnostic sitemap is read-only, preview-isolated, and fails back to registry for unconfirmed production',async()=>{
+  const {createCandidateHandler}=await import('../netlify/functions/sitemap-candidate.js');
+  const {CANDIDATE_XML}=await import('../shared/sitemap-candidate.js');
+  const {HISTORY_MANIFEST}=await import('../shared/sitemap-history.js');
+  const prior=nextHistory(null,forDeploy(manifest,first),first).state;
+  const next=nextHistory(prior,forDeploy(manifest,second),second).state;
+  let candidate={...forDeploy(manifest,second),baselineDeployId:first.id,proposed:next.pages};
+  let stored=next,reads=0,offline=false;
+  const handler=createCandidateHandler({
+    read:async p=>p===HISTORY_MANIFEST?JSON.stringify(candidate):p===CANDIDATE_XML?'candidate':'registry',
+    getStoreFn:()=>({get:async()=>{reads++;if(offline)throw Error('offline');return stored;}}),
+    log:{warn(){}}
+  });
+  const call=(deploy,method='GET')=>handler(new Request('https://ajsee.cz/.netlify/functions/sitemap-candidate',{method}),{deploy});
+  const preview=await call({id:second.id,context:'deploy-preview',published:false});
+  assert.equal(await preview.text(),'candidate');assert.equal(reads,0);
+  assert.equal(preview.headers.get('x-ajsee-sitemap-mode'),'preview-candidate');
+  const prod={id:second.id,context:'production',published:true};
+  const verified=await call(prod);
+  assert.equal(await verified.text(),'candidate');
+  assert.equal(verified.headers.get('x-ajsee-sitemap-mode'),'verified-candidate');
+  assert.equal(verified.headers.get('netlify-cdn-cache-control'),'no-store');
+  assert.match(verified.headers.get('x-robots-tag'),/noindex/);
+  assert.equal(await (await call({...prod,published:false})).text(),'registry');
+  assert.equal(await (await call({...prod,id:first.id})).text(),'registry');
+  stored=prior;
+  assert.equal(await (await call(prod)).text(),'registry');
+  offline=true;
+  assert.equal(await (await call(prod)).text(),'registry');
+  assert.equal(await (await call(prod,'HEAD')).text(),'');
+  assert.equal((await call(prod,'POST')).status,405);
+  candidate={...candidate,baselineDeployId:null};
+  assert.equal(await (await call(prod)).text(),'registry');
+});

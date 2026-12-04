@@ -29,6 +29,9 @@
 [functions."register-sitemap-history"]
   included_files = ["generated/sitemap-history/manifest.json"]
 
+[functions."sitemap-candidate"]
+  included_files = ["generated/sitemap-history/manifest.json", "generated/sitemap-history/candidate.xml", "dist/sitemap.xml"]
+
 [functions."event-detail-page"]
   included_files = ["dist/event-detail-assets/*"]
 

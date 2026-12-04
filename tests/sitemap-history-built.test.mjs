@@ -25,3 +25,22 @@ test('private history candidate covers final sitemap with unchanged public dates
     }
   } finally {dom.window.close();}
 });
+
+test('private XML candidate contains exactly the projected dates and preserves all other sitemap fields',async()=>{
+  const {CANDIDATE_XML}=await import('../shared/sitemap-candidate.js');
+  assert.ok(!fs.existsSync('dist/'+CANDIDATE_XML));
+  const manifest=JSON.parse(fs.readFileSync(HISTORY_MANIFEST,'utf8'));
+  const original=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
+  const candidate=new JSDOM(fs.readFileSync(CANDIDATE_XML,'utf8'),{contentType:'application/xml'});
+  try {
+    const entries=dom=>[...dom.window.document.querySelectorAll('url')];
+    const otherFields=node=>[...node.children].filter(n=>n.localName!=='lastmod').map(n=>[n.localName,n.textContent]);
+    assert.deepEqual(entries(candidate).map(otherFields),entries(original).map(otherFields));
+    assert.equal(entries(candidate).length,Object.keys(manifest.proposed).length);
+    for(const node of entries(candidate)){
+      const url=node.querySelector('loc').textContent.trim();
+      assert.equal(node.querySelectorAll('lastmod').length,manifest.proposed[url].date===null?0:1,url);
+      assert.equal(node.querySelector('lastmod')?.textContent||null,manifest.proposed[url].date,url);
+    }
+  } finally {original.window.close();candidate.window.close();}
+});

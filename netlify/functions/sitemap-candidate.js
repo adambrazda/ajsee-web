@@ -1,0 +1,42 @@
+import { getStore } from '@netlify/blobs';
+import { readFile } from 'node:fs/promises';
+import { HISTORY_STORE, HISTORY_KEY, HISTORY_MANIFEST } from '../../shared/sitemap-history.js';
+import { CANDIDATE_XML, candidateMatches } from '../../shared/sitemap-candidate.js';
+
+function deadline(promise, ms=2000) {
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(Error('History read timed out')),ms);
+  })]).finally(()=>clearTimeout(timer));
+}
+
+// Diagnostic endpoint only; /sitemap.xml stays static during this stage.
+// Preview never reads live Blobs. Production selects the candidate only when
+// the immutable build artifact exactly matches the committed production state.
+export function createCandidateHandler({
+  read=path=>readFile(path,'utf8'), getStoreFn=getStore, log=console
+}={}) {
+  return async (request,context={})=>{
+    const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store',
+      'X-Robots-Tag':'noindex, nofollow','Content-Type':'application/xml; charset=utf-8'};
+    const reply=(body,status,mode)=>new Response(request.method==='HEAD'?null:body,{
+      status,headers:{...headers,'X-AJSEE-Sitemap-Mode':mode}
+    });
+    if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+    let fallback;
+    try { fallback=await read('dist/sitemap.xml'); }
+    catch { return reply(null,503,'unavailable'); }
+    const deploy=context.deploy;
+    try {
+      const manifest=JSON.parse(await read(HISTORY_MANIFEST));
+      if (!deploy?.id || manifest.deployId!==deploy.id || !manifest.baselineDeployId) return reply(fallback,200,'registry');
+      if (deploy.context==='deploy-preview') return reply(await read(CANDIDATE_XML),200,'preview-candidate');
+      if (deploy.context!=='production' || deploy.published!==true) return reply(fallback,200,'registry');
+      const state=await deadline(getStoreFn({name:HISTORY_STORE,consistency:'strong'}).get(HISTORY_KEY,{type:'json'}));
+      if (candidateMatches(manifest,state,deploy.id)) return reply(await read(CANDIDATE_XML),200,'verified-candidate');
+      log.warn?.('[sitemap-candidate] committed history differs; registry fallback',{deploy:deploy.id});
+    } catch { log.warn?.('[sitemap-candidate] verification unavailable; registry fallback'); }
+    return reply(fallback,200,'registry');
+  };
+}
+export default createCandidateHandler();

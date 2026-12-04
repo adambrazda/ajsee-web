@@ -6,6 +6,7 @@ import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, validatePages } from '../shared/indexnow.js';
 import { HISTORY_MANIFEST, HISTORY_BASELINE, projectWithFallback, validateHistory } from '../shared/sitemap-history.js';
 import { readPublishedDeploy } from '../shared/published-deploy.js';
+import { CANDIDATE_XML } from '../shared/sitemap-candidate.js';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -18,11 +19,35 @@ export function historyFingerprint(html, url) {
   } finally { dom.window.close(); }
 }
 
+// Preserve the same URL set, order and all non-lastmod XML fields.
+export function renderCandidateXml(xml, pages) {
+  const dom=new JSDOM(xml,{contentType:'application/xml'});
+  try {
+    const doc=dom.window.document;
+    const seen=new Set();
+    for(const node of doc.querySelectorAll('url')) {
+      const loc=node.querySelector('loc'), url=loc?.textContent.trim();
+      if(!url || seen.has(url) || !Object.hasOwn(pages,url)) throw Error('Candidate XML URL mismatch');
+      seen.add(url);
+      node.querySelectorAll('lastmod').forEach(child=>child.remove());
+      const date=pages[url].date;
+      if(date!==null){
+        const child=doc.createElementNS(node.namespaceURI,'lastmod');
+        child.textContent=date;
+        node.insertBefore(child,loc.nextSibling);
+      }
+    }
+    if(seen.size!==Object.keys(pages).length) throw Error('Candidate XML coverage mismatch');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n'+dom.serialize().replace(/^<\?xml[^?]*\?>\s*/,'')+'\n';
+  } finally {dom.window.close();}
+}
+
 export async function buildSitemapHistory() {
   const index = JSON.parse(await fs.readFile(MANIFEST, 'utf8'));
   if (index.version !== 1) throw Error('Unexpected IndexNow version');
   validatePages(index.pages);
-  const dom = new JSDOM(await fs.readFile('dist/sitemap.xml', 'utf8'), { contentType: 'application/xml' });
+  const xml=await fs.readFile('dist/sitemap.xml','utf8');
+  const dom = new JSDOM(xml, { contentType: 'application/xml' });
   const pages = {};
   try {
     for (const node of dom.window.document.querySelectorAll('url')) {
@@ -56,6 +81,7 @@ export async function buildSitemapHistory() {
   if (projected.fallback) console.warn('[sitemap-history] projection fallback; registry retained');
   await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,
     baselineDeployId:baseline?.deployId || null, proposed:proposal.pages }));
+  await fs.writeFile(CANDIDATE_XML,renderCandidateXml(xml,proposal.pages));
   console.log('[sitemap-history] shadow projection', { baseline:!!baseline, ...proposal.counts });
   console.log('[sitemap-history] private candidate:', Object.keys(pages).length, 'URLs; no production writes during build');
 }

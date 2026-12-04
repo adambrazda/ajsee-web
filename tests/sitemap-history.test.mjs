@@ -246,7 +246,7 @@ test('diagnostic sitemap is read-only, preview-isolated, and fails back to regis
   const verified=await call(prod);
   assert.equal(await verified.text(),'candidate');
   assert.equal(verified.headers.get('x-ajsee-sitemap-mode'),'verified-candidate');
-  assert.equal(verified.headers.get('netlify-cdn-cache-control'),'no-store');
+  assert.equal(verified.headers.get('netlify-cdn-cache-control'),'public, max-age=60, durable');
   assert.match(verified.headers.get('x-robots-tag'),/noindex/);
   assert.equal(await (await call({...prod,published:false})).text(),'registry');
   assert.equal(await (await call({...prod,id:first.id})).text(),'registry');
@@ -258,4 +258,54 @@ test('diagnostic sitemap is read-only, preview-isolated, and fails back to regis
   assert.equal((await call(prod,'POST')).status,405);
   candidate={...candidate,baselineDeployId:null};
   assert.equal(await (await call(prod)).text(),'registry');
+});
+
+test('static publication preserves the latest known dates, URL set and explicit runtime omissions',async()=>{
+  const {selectPublicPages,parseDateFloor}=await import('../scripts/sitemap-publication.mjs');
+  const runtime='https://ajsee.cz/udalosti/test/';
+  const map='https://ajsee.cz/sitemap/';
+  const current={...manifest.pages,[runtime]:{hash:h,date:'2026-12-02'},[map]:{hash:h,date:'2026-12-02'}};
+  const proposed={...current,[a]:{hash:h,date:'2026-12-03'}};
+  const xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+a+'</loc><lastmod>2026-12-04</lastmod></url><url><loc>'+c+'</loc><lastmod>2026-12-04</lastmod></url></urlset>';
+  const floor=parseDateFloor(xml,second.publishedAt);
+  const chosen=selectPublicPages(current,proposed,floor);
+  assert.deepEqual(Object.keys(chosen),Object.keys(current));
+  assert.equal(chosen[a].date,'2026-12-04');
+  assert.equal(chosen[b].date,null);
+  assert.equal(chosen[runtime].date,null);
+  assert.equal(chosen[map].date,null);
+  assert.throws(()=>parseDateFloor(xml.replace('2026-12-04','2026-12-05'),second.publishedAt));
+  assert.throws(()=>parseDateFloor(xml.replace(c,a),second.publishedAt));
+  assert.throws(()=>parseDateFloor('<html/>',second.publishedAt));
+  assert.throws(()=>parseDateFloor(xml.replace(a,'https://evil.example/'),second.publishedAt));
+  assert.throws(()=>parseDateFloor(xml.replace('2026-12-04','2026-02-30'),second.publishedAt));
+});
+
+test('live floor rejects a publication race or unavailable sitemap and final guard rejects stale build',async()=>{
+  const {readLiveFloor,verifyPublicationIdentity}=await import('../scripts/sitemap-publication.mjs');
+  const xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+a+'</loc><lastmod>2026-12-04</lastmod></url></urlset>';
+  const fetchFn=async(url,options)=>{
+    assert.match(url,/ajseeDeploy=one$/);assert.equal(options.redirect,'error');
+    return new Response(xml,{headers:{'content-type':'application/xml'}});
+  };
+  assert.deepEqual(await readLiveFloor(second.publishedAt,{fetchFn,readPublished:async()=>first.id}),{deployId:first.id,floor:{[a]:'2026-12-04'}});
+  let calls=0;
+  await assert.rejects(readLiveFloor(second.publishedAt,{fetchFn,readPublished:async()=>++calls===1?first.id:second.id}),/changed/);
+  await assert.rejects(readLiveFloor(second.publishedAt,{fetchFn:async()=>new Response('failed',{status:503}),readPublished:async()=>first.id}));
+  const activated={deployId:second.id,activation:{floorDeployId:first.id}};
+  const env={CONTEXT:'production',DEPLOY_ID:second.id};
+  await verifyPublicationIdentity(activated,{env,readPublished:async()=>first.id});
+  await assert.rejects(verifyPublicationIdentity(activated,{env,readPublished:async()=>second.id}),/changed/);
+});
+
+test('recorder preserves exactly the shipped dates and rejects invalid activation or regression',()=>{
+  const prior=nextHistory(null,forDeploy(manifest,first),first).state;
+  const activated={...forDeploy(manifest,second),baselineDeployId:first.id,
+    activation:{mode:'history',floorDeployId:first.id},proposed:{...manifest.pages,[a]:{hash:h,date:'2026-12-04'}}};
+  assert.deepEqual(nextHistory(prior,activated,second).state.pages,activated.proposed);
+  const fallback={...activated,baselineDeployId:null,activation:{mode:'live-floor',floorDeployId:first.id}};
+  assert.deepEqual(nextHistory(prior,fallback,second).state.pages,activated.proposed);
+  for(const proposed of [{[a]:activated.proposed[a]},{...manifest.pages,[a]:{hash:k,date:'2026-12-04'}},{...manifest.pages,[a]:{hash:h,date:'2026-12-01'}}]){
+    assert.throws(()=>nextHistory(prior,{...activated,proposed},second));
+  }
 });

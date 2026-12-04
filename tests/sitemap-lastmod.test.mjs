@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
+import { REGISTRY_XML } from '../scripts/sitemap-publication.mjs';
 import { validLastmod, validateRegistryDates, readMeaningfulLastmods, meaningfulDate } from '../scripts/generate-sitemap.cjs';
 
 const origin = 'https://ajsee.cz';
@@ -21,7 +22,7 @@ test('exact canonical override changes one language only and null omits a date',
 
 test('published sitemap uses documented audit dates and omits unknown dates', () => {
   const state = readMeaningfulLastmods();
-  const xml = new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
+  const xml = new JSDOM(fs.readFileSync(fs.existsSync(REGISTRY_XML)?REGISTRY_XML:'dist/sitemap.xml','utf8'),{contentType:'application/xml'});
   try {
     const entries = [...xml.window.document.querySelectorAll('url')].map(n=>[n.querySelector('loc').textContent,n.querySelector('lastmod')?.textContent]);
     const map = new Map(entries);

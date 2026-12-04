@@ -1,0 +1,40 @@
+name: Sitemap production health
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sitemap-production-health
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check published static sitemap and history
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin=https://ajsee.cz
+          check() {
+            local before after
+            before=$(curl -fsS --max-time 15 "$origin/.netlify/functions/published-deploy") || return 1
+            printf '%s' "$before" | python -c 'import json,sys,re; d=json.load(sys.stdin); assert d["published"] is True and re.fullmatch("[a-f0-9]{24}",d["deployId"])' || return 1
+            curl -fsS --max-time 15 -D public.headers -o public.xml "$origin/sitemap.xml" || return 1
+            curl -fsS --max-time 15 -D candidate.headers -o candidate.xml "$origin/.netlify/functions/sitemap-candidate" || return 1
+            after=$(curl -fsS --max-time 15 "$origin/.netlify/functions/published-deploy") || return 1
+            [[ "$before" == "$after" ]] || return 1
+            grep -Eiq '^content-type: *(application|text)/xml' public.headers || return 1
+            if grep -Eiq '^x-robots-tag:.*noindex' public.headers; then return 1; fi
+            grep -Eiq '^x-ajsee-sitemap-mode: *verified-candidate[[:space:]]*$' candidate.headers || return 1
+            cmp -s public.xml candidate.xml || return 1
+            python -c 'import xml.etree.ElementTree as E; r=E.parse("public.xml").getroot(); assert r.tag=="{http://www.sitemaps.org/schemas/sitemap/0.9}urlset" and len(r)>0' || return 1
+          }
+          for attempt in 1 2 3; do
+            if check; then echo "Static XML and committed history verified"; exit 0; fi
+            if [[ "$attempt" != 3 ]]; then sleep 30; fi
+          done
+          echo "::error::Production sitemap health check failed after three attempts. Inspect Netlify build and register-sitemap-history logs."
+          exit 1

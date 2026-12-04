@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { HISTORY_MANIFEST } from '../shared/sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
+import { REGISTRY_XML } from '../scripts/sitemap-publication.mjs';
 
 test('private history candidate covers final sitemap with unchanged public dates and matching content', () => {
   assert.ok(!HISTORY_MANIFEST.startsWith('dist/'));
@@ -14,7 +15,7 @@ test('private history candidate covers final sitemap with unchanged public dates
   assert.equal(manifest.deployId,process.env.DEPLOY_ID||null);
   assert.ok(Number.isFinite(Date.parse(manifest.observedAt)));
   assert.deepEqual(Object.keys(manifest.proposed).sort(),Object.keys(manifest.pages).sort());
-  const dom=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
+  const dom=new JSDOM(fs.readFileSync(REGISTRY_XML,'utf8'),{contentType:'application/xml'});
   try {
     const nodes=[...dom.window.document.querySelectorAll('url')];
     assert.equal(nodes.length,Object.keys(manifest.pages).length);
@@ -30,7 +31,7 @@ test('private XML candidate contains exactly the projected dates and preserves a
   const {CANDIDATE_XML}=await import('../shared/sitemap-candidate.js');
   assert.ok(!fs.existsSync('dist/'+CANDIDATE_XML));
   const manifest=JSON.parse(fs.readFileSync(HISTORY_MANIFEST,'utf8'));
-  const original=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
+  const original=new JSDOM(fs.readFileSync(REGISTRY_XML,'utf8'),{contentType:'application/xml'});
   const candidate=new JSDOM(fs.readFileSync(CANDIDATE_XML,'utf8'),{contentType:'application/xml'});
   try {
     const entries=dom=>[...dom.window.document.querySelectorAll('url')];
@@ -43,4 +44,14 @@ test('private XML candidate contains exactly the projected dates and preserves a
       assert.equal(node.querySelector('lastmod')?.textContent||null,manifest.proposed[url].date,url);
     }
   } finally {original.window.close();candidate.window.close();}
+});
+
+test('hosted static sitemap is byte-identical to selected XML and private registry is not published',async()=>{
+  const {CANDIDATE_XML}=await import('../shared/sitemap-candidate.js');
+  const manifest=JSON.parse(fs.readFileSync(HISTORY_MANIFEST,'utf8'));
+  assert.ok(!fs.existsSync('dist/'+REGISTRY_XML));
+  if(['production','deploy-preview'].includes(process.env.CONTEXT)){
+    assert.ok(manifest.activation);
+    assert.deepEqual(fs.readFileSync('dist/sitemap.xml'),fs.readFileSync(CANDIDATE_XML));
+  } else assert.deepEqual(fs.readFileSync('dist/sitemap.xml'),fs.readFileSync(REGISTRY_XML));
 });

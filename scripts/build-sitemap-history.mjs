@@ -7,6 +7,7 @@ import { MANIFEST, validatePages } from '../shared/indexnow.js';
 import { HISTORY_MANIFEST, HISTORY_BASELINE, projectWithFallback, validateHistory } from '../shared/sitemap-history.js';
 import { readPublishedDeploy } from '../shared/published-deploy.js';
 import { CANDIDATE_XML } from '../shared/sitemap-candidate.js';
+import { REGISTRY_XML, readLiveFloor, selectPublicPages } from './sitemap-publication.mjs';
 
 // Keep the IndexNow fingerprint unchanged. Ignore only the generated event
 // price-verification note, not the actual amount, offer or event status.
@@ -75,13 +76,26 @@ export async function buildSitemapHistory() {
       else console.warn('[sitemap-history] publication changed during build; registry fallback');
     }
   } catch { console.warn('[sitemap-history] verified baseline unavailable at projection; registry fallback'); }
+  // A fresh live XML floor is required even with valid history. If the floor
+  // cannot be verified, abort this hosted build rather than publish older dates.
+  const hosted=['production','deploy-preview'].includes(process.env.CONTEXT);
+  const live=hosted?await readLiveFloor(observedAt):null;
+  if(live && baseline?.deployId!==live.deployId) baseline=null;
   const projected = projectWithFallback(baseline,pages,observedAt);
   const proposal = projected.proposal;
   baseline = projected.baseline;
   if (projected.fallback) console.warn('[sitemap-history] projection fallback; registry retained');
+  const proposed=live?selectPublicPages(pages,proposal.pages,live.floor):proposal.pages;
+  const activation=live?{mode:baseline?'history':'live-floor',floorDeployId:live.deployId}:null;
+  const candidateXml=renderCandidateXml(xml,proposed);
+  await fs.writeFile(REGISTRY_XML,xml);
   await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,
-    baselineDeployId:baseline?.deployId || null, proposed:proposal.pages }));
-  await fs.writeFile(CANDIDATE_XML,renderCandidateXml(xml,proposal.pages));
+    baselineDeployId:baseline?.deployId || null, proposed, activation }));
+  await fs.writeFile(CANDIDATE_XML,candidateXml);
+  if(activation){
+    await fs.writeFile('dist/sitemap.xml',candidateXml);
+    console[baseline?'info':'warn']('[sitemap-history] static sitemap activated',activation);
+  }
   console.log('[sitemap-history] shadow projection', { baseline:!!baseline, ...proposal.counts });
   console.log('[sitemap-history] private candidate:', Object.keys(pages).length, 'URLs; no production writes during build');
 }

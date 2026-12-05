@@ -16,6 +16,8 @@ test('daily evidence allows only known sources and no URLs or credentials',()=>{
   assert.deepEqual(Object.keys(status.sources),SOURCE_KEYS);
   assert.equal(JSON.stringify(status).includes('secret'),false);
   assert.equal(acceptsRefresh(status,{deployId,runId,startedAt:+now,now:+now}),true);
+  const encoded=fixture();encoded.env.INCOMING_HOOK_BODY=encodeURIComponent(encoded.env.INCOMING_HOOK_BODY);
+  assert.equal(makeRefreshStatus(encoded).runId,runId);
 });
 test('daily build refuses retained SMS data, retained market data, unavailable Ticketmaster, invalid run ID or missing deploy ID',()=>{
   for(const mutate of [

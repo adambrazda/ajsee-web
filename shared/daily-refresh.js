@@ -35,7 +35,12 @@ export function makeRefreshStatus({sms, colosseum, home, env = {}, now = new Dat
   const daily = env.CONTEXT === 'production' && env.INCOMING_HOOK_TITLE === DAILY_HOOK_TITLE;
   let runId = null;
   if (daily){
-    try { runId = JSON.parse(env.INCOMING_HOOK_BODY || '{}').ajseeRunId; } catch { /* fail closed below */ }
+    const raw = env.INCOMING_HOOK_BODY || '{}';
+    try { runId = JSON.parse(raw).ajseeRunId; }
+    catch {
+      // Netlify documents URL-encoded hook payloads; accept either representation.
+      try { runId = JSON.parse(decodeURIComponent(raw)).ajseeRunId; } catch { /* fail closed below */ }
+    }
     if (!validRunId(runId)) throw Error('Daily hook requires a valid correlation ID');
   }
   const deployId = validId(env.DEPLOY_ID) ? env.DEPLOY_ID : null;

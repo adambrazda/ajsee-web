@@ -51,3 +51,6 @@ public/images/home-cards/
 
 # Private sitemap history candidates and per-build baseline
 /generated/sitemap-history/
+
+# Generated deploy-bound freshness evidence
+/public/data/refresh-status.json

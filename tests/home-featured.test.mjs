@@ -193,3 +193,14 @@ test('only the published selection gets own links, localized on the homepage', (
   assert.ok(catalogue.events.every(event => event.__ajseeDetailHref === ''));
   assert.doesNotMatch(catalogue.markup, /href="\/sk\/udalosti\//);
 });
+
+test('editorial home tips exclude balls, workshops, non-spectator sport and ticket package variants',()=>{
+  for(const [title,types] of [['Veslařský ples',['gala']],['Sportovní galavečer',['gala']],
+    ['Kurz servisu lyží',['workshop']],['Jóga s brunchem',[]],['HC Sparta Praha – Kladno s burgerem',['competition']]]){
+    assert.equal(isHomeFeaturedEligible(make('excluded','sport',{title,taxonomy:{domains:['sport'],eventTypes:types}}),{now}),false,title);
+  }
+  assert.equal(isHomeFeaturedEligible(make('ball','concert',{title:'Maturitní ples gymnázia'}),{now}),false);
+  assert.equal(homeFeaturedBucket(make('box','sport',{title:'BOX Lucerna',taxonomy:{domains:['sport'],eventTypes:[]}})),'sport');
+  assert.equal(homeFeaturedBucket(make('fmx','sport',{title:'FMX Gladiator Games',taxonomy:{domains:['sport'],eventTypes:['show']}})),'sport');
+  assert.equal(homeFeaturedBucket(make('match','sport',{title:'HC Sparta Praha – Kladno',taxonomy:{domains:['sport'],eventTypes:['competition']}})),'sport');
+});

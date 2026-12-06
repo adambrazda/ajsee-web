@@ -128,3 +128,26 @@ test('sports landing merges exact same-time same-venue variants, preserves separ
   ],now).find(p=>p.category==='sport');
   assert.deepEqual(new Set(page.results.map(e=>e.id)),new Set(['a','later','other-venue','unknown-1','unknown-2']));
 });
+
+test('sports landing keeps one explicit series pass and nearest round before filling the limit with different events',()=>{
+  const sport=(id,title,date,time='14:00',extra={})=>occurrence(id,'Praha','sport',{
+    title,date,time,datetime:time?date+'T'+time:date,
+    taxonomy:{domains:['sport'],eventTypes:['competition']},...extra});
+  const name='Prague International Chess Festival 2027';
+  const events=[
+    sport('pass',name+' – Full Pass','2027-02-17',''),
+    ...Array.from({length:8},(_,i)=>sport('round'+(i+1),name+' – Round '+(i+1),'2027-02-'+(17+i))),
+    sport('fmx1','FMX Gladiator Games','2026-12-19','13:30'),
+    sport('fmx2','FMX Gladiator Games','2026-12-19','19:00'),
+    sport('hockey','HC Sparta Praha x Rytíři Kladno','2026-12-20'),
+    sport('box','BOX Lucerna','2026-12-30'),
+    sport('another','Different chess festival – Round 1','2027-02-26'),
+    sport('later','Tenisový turnaj','2027-03-01'),
+  ];
+  const page=selectEventLandings(events,now).find(p=>p.category==='sport');
+  assert.deepEqual(new Set(page.results.map(e=>e.id)),new Set(['pass','round1','fmx1','fmx2','hockey','box','another','later']));
+  assert.ok(page.results.every(e=>new URL(e.href).searchParams.get('a_box')==='preserved'));
+  const next=selectEventLandings(events,new Date('2027-02-17T15:00:00Z')).find(p=>p.category==='sport');
+  assert.ok(next.results.some(e=>e.id==='round2'));
+  assert.ok(!next.results.some(e=>e.id==='round1'||e.id==='pass'));
+});

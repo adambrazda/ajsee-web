@@ -5,8 +5,9 @@ import { resolveEventLocation } from '../event-location.js';
 
 const fold = value => String(value ?? '').normalize('NFKD').replace(/\p{M}/gu,'')
   .toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const titleOf = event => fold(typeof event.title === 'string' ? event.title :
-  event.title?.cs || event.title?.en || Object.values(event.title || {}).find(v=>typeof v==='string') || event.name);
+const rawTitleOf = event => typeof event.title === 'string' ? event.title :
+  event.title?.cs || event.title?.en || Object.values(event.title || {}).find(v=>typeof v==='string') || event.name || '';
+const titleOf = event => fold(rawTitleOf(event));
 const values = value => Array.isArray(value) ? value.map(fold) : [];
 const NON_SPECTATOR_TYPES = new Set(['gala','party','workshop','talk','meeting','conference','fair','retreat','tour']);
 const SPORT_GENRES = new Set(['baseball','running','combat sports','motorsport','football','soccer','hockey','ice hockey','basketball','volleyball','tennis','handball','rugby','cycling','athletics','gymnastics','swimming','boxing','wrestling','martial arts','floorball','skiing','skating','equestrian','darts','cricket','golf','table tennis','badminton','futsal','motorcycle racing','esports']);
@@ -45,6 +46,29 @@ export function distinctSpectatorOccurrences(events = []) {
     const key=title && venue && town && country && time && Number.isFinite(instant)
       ? JSON.stringify([country,town,venue,title,instant]) : '';
     if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// Editorial diversity, not occurrence deduplication: only explicitly named
+// rounds and full passes with a common title prefix and location are grouped.
+// Preserve one pass and the earliest eligible round; ordinary performances
+// with identical titles and different start times are not affected.
+export function diversifySpectatorSeries(ordered = []) {
+  const seen = new Set();
+  return ordered.filter(event => {
+    const match = rawTitleOf(event).match(/^(.+?)\s+[-–—]\s+(.+)$/u);
+    if (!match) return true;
+    const suffix = fold(match[2]);
+    const kind = /^(?:full pass|festival pass|turnajova permanentka)$/.test(suffix)
+      ? 'pass' : /^(?:round|kolo)\s+\d+$|^\d+\s+kolo$/.test(suffix) ? 'round' : '';
+    if (!kind) return true;
+    const {country, city, venueName}=resolveEventLocation(event);
+    const base=fold(match[1]), town=fold(city), venue=fold(venueName);
+    if (!base || !country || !town || !venue) return true;
+    const key=JSON.stringify([country,town,venue,base,kind]);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

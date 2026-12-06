@@ -15,7 +15,7 @@ import { homeFeaturedTicketsHref } from '../src/home-featured.js';
 import { featuredEventTitle, isHomeFeaturedEligible } from '../src/home-featured-selection.js';
 import { partnerTicketLinkRel } from '../src/partner-outbound.js';
 import { matchesEventCategoryFilter } from '../src/taxonomy/event-filtering.js';
-import { isSpectatorSport, distinctSpectatorOccurrences } from '../src/taxonomy/spectator-sport.js';
+import { isSpectatorSport, distinctSpectatorOccurrences, diversifySpectatorSeries } from '../src/taxonomy/spectator-sport.js';
 import { escapeHtml as e, PARTNERS } from './event-detail-pilot.mjs';
 
 const cache = new URL('../node_modules/.cache/ajsee/event-landings.json', import.meta.url);
@@ -32,7 +32,7 @@ export function selectEventLandings(events, now = new Date()) {
         (page.category !== 'sport' || isSpectatorSport(event));
     });
     const ordered = matching.sort((first, second) => eventTime(first) - eventTime(second) || String(first.id).localeCompare(String(second.id)));
-    const selected = (page.category === 'sport' ? distinctSpectatorOccurrences(ordered) : ordered).slice(0, 12);
+    const selected = (page.category === 'sport' ? diversifySpectatorSeries(distinctSpectatorOccurrences(ordered)) : ordered).slice(0, 12);
     const results = selected.map(event => {
       const { actualCity, venueName } = resolveEventLocation(event);
       const { date, time } = eventLocalStart(event);

@@ -161,3 +161,16 @@ test('active lease is logged without submission',async()=>{
   assert.equal(f.calls.length,0);
   assert.equal(f.infos.at(-1)[1].reason,'lease');
 });
+
+test('accepted log distinguishes submitted additions, changed hashes and removals from manifest size',async()=>{
+  const f=fixture();
+  await f.run(null,ctx);
+  let log=f.infos.find(([label])=>label==='[indexnow] accepted')[1];
+  assert.deepEqual([log.count,log.addedCount,log.changedCount,log.removedCount,log.acceptedCount],[2,2,0,0,2]);
+  f.setPages({[a]:k,[c]:h});await f.run(null,ctx);
+  log=f.infos.filter(([label])=>label==='[indexnow] accepted').at(-1)[1];
+  assert.deepEqual([log.count,log.addedCount,log.changedCount,log.removedCount,log.acceptedCount],[3,1,1,1,2]);
+  assert.deepEqual(f.calls.at(-1),[a,b,c].sort());
+  assert.equal((await f.run(null,ctx)).status,'unchanged');
+  assert.equal(f.calls.length,2);
+});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextHistory, pragueDay, projectHistory, omitAutomaticDate, projectWithFallback, MAX_RETIRED } from '../shared/sitemap-history.js';
-import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
+import { createHistoryRecorder, summarizePublishedDelta } from '../netlify/functions/register-sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { fingerprint } from '../scripts/build-indexnow.mjs';
 import { readBaseline } from '../plugins/sitemap-history-reader/read-baseline.js';
@@ -50,6 +50,7 @@ test('verification note alone is ignored, but actual price and content links are
 
 test('recorder ignores previews and unpublished deploys, is idempotent and uses compare-and-swap', async () => {
   let state=null,etag=0,loads=0,writes=0,conflict=true;
+  const infos=[];
   const store = {
     async getWithMetadata(){return state?{data:structuredClone(state),etag:String(etag)}:null;},
     async setJSON(_key,data,opts){
@@ -60,7 +61,7 @@ test('recorder ignores previews and unpublished deploys, is idempotent and uses 
     }
   };
   let artifact=forDeploy(manifest,first);
-  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(artifact);},log:{info(){}}});
+  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(artifact);},log:{info(...args){infos.push(args);}}});
   for(const deploy of [{...first,context:'deploy-preview'},{...first,context:'branch-deploy'},{...first,publishedAt:null},{...first,state:'error'}]) assert.equal((await run({deploy})).status,'skipped-unpublished');
   assert.equal(loads,0);assert.equal(writes,0);
   assert.equal((await run({deploy:first})).status,'recorded');
@@ -73,6 +74,10 @@ test('recorder ignores previews and unpublished deploys, is idempotent and uses 
   artifact=forDeploy(manifest,first);
   assert.equal((await run({deploy:first})).status,'unchanged-deploy');
   assert.equal(writes,3);
+  const deltas=infos.filter(([label])=>label==='[sitemap-history] published delta');
+  assert.equal(deltas.length,2); // one per successful CAS, none for skips or conflicts
+  assert.deepEqual(deltas[0][1],{deploy:first.id,initial:true,total:2});
+  assert.equal(deltas[1][1].changedContent.count,0);
 });
 
 test('v1 migration, build day across midnight and undated runtime routes',()=>{
@@ -345,4 +350,18 @@ test('emergency mode is explicit, production only, requires valid stored history
   await verifyPublicationIdentity(artifact,{env,readPublished:async()=>{throw Error('offline');}});
   await assert.rejects(verifyPublicationIdentity(artifact,{env:{...env,AJSEE_SITEMAP_EMERGENCY:'0'}}),/not authorized/);
   assert.deepEqual(nextHistory(prior,artifact,second).state.pages,proposed);
+});
+
+test('published sitemap delta identifies changed URLs, date-only changes and bounded additions/removals',()=>{
+  const before={pages:{[a]:{hash:h,date:'2026-12-01'},[b]:{hash:h,date:null},[c]:{hash:h,date:null}}};
+  const added=Object.fromEntries(Array.from({length:25},(_,i)=>['https://ajsee.cz/test-'+String(i).padStart(2,'0'),{hash:h,date:null}]));
+  const after={pages:{[a]:{hash:k,date:'2026-12-02'},[b]:{hash:h,date:'2026-12-02'},...added}};
+  const result=summarizePublishedDelta(before,after);
+  assert.deepEqual(result.changedContent,{count:1,urls:[a],omitted:0});
+  assert.deepEqual(result.changedDateOnly,{count:1,urls:[b],omitted:0});
+  assert.deepEqual(result.removedFromSitemap,{count:1,urls:[c],omitted:0});
+  assert.equal(result.addedToSitemap.count,25);assert.equal(result.addedToSitemap.omitted,5);
+  assert.deepEqual(result.addedToSitemap.urls,Object.keys(added).sort().slice(0,20));
+  assert.equal(JSON.stringify(result).includes(h),false);
+  assert.deepEqual(summarizePublishedDelta(null,after),{initial:true,total:27});
 });

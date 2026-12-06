@@ -2,6 +2,25 @@ import { getStore } from '@netlify/blobs';
 import { readFile } from 'node:fs/promises';
 import { HISTORY_STORE, HISTORY_KEY, HISTORY_MANIFEST, nextHistory } from '../../shared/sitemap-history.js';
 
+// Diagnostics compare the active URL sets actually committed to storage.
+// Returned URLs are included in addedToSitemap; these are not the projection
+// counters, which can compare against retained history.
+const LOG_SAMPLE_LIMIT = 20;
+export function summarizePublishedDelta(previous, current) {
+  const prior = previous?.pages || {};
+  const next = current.pages;
+  const summarize = urls => ({count:urls.length, urls:urls.sort().slice(0,LOG_SAMPLE_LIMIT),
+    omitted:Math.max(0,urls.length-LOG_SAMPLE_LIMIT)});
+  if (!previous) return { initial:true, total:Object.keys(next).length };
+  return {
+    initial:false,
+    changedContent:summarize(Object.keys(next).filter(url=>Object.hasOwn(prior,url)&&prior[url].hash!==next[url].hash)),
+    changedDateOnly:summarize(Object.keys(next).filter(url=>Object.hasOwn(prior,url)&&prior[url].hash===next[url].hash&&prior[url].date!==next[url].date)),
+    addedToSitemap:summarize(Object.keys(next).filter(url=>!Object.hasOwn(prior,url))),
+    removedFromSitemap:summarize(Object.keys(prior).filter(url=>!Object.hasOwn(next,url)))
+  };
+}
+
 export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = () => readFile(HISTORY_MANIFEST, 'utf8'), log = console } = {}) {
   return async ({ deploy } = {}) => {
     if (deploy?.context !== 'production' || !deploy.publishedAt || !deploy.id || deploy.state !== 'ready') {
@@ -26,6 +45,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
       const result = await store.setJSON(HISTORY_KEY, next.state, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
       if (result.modified) {
         log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length, retired: Object.keys(next.state.retired).length, baselineMatched: manifest.baselineDeployId === (entry?.data?.deployId || null) });
+        log.info('[sitemap-history] published delta', {deploy:deploy.id, ...summarizePublishedDelta(entry?.data ?? null,next.state)});
         return { status: 'recorded', ...next.counts };
       }
     }

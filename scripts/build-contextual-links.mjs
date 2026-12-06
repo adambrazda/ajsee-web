@@ -143,7 +143,7 @@ export async function buildContextualLinks(directory = 'dist') {
     })),
     landings: lang === 'cs' ? landings.flatMap(item => {
       const href = '/akce/' + item.slug + '/';
-      return allowed.has(href) ? [{ href, label: item.title, category: item.category, city: item.city }] : [];
+      return allowed.has(href) ? [{ href, label: item.title, category: item.category, city: item.city, country: item.country || 'CZ', genre: item.genre || null }] : [];
     }) : []
   }]));
   const assetDir = path.join(directory, 'event-detail-assets');

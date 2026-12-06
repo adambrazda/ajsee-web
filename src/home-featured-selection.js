@@ -30,7 +30,7 @@ export function homeFeaturedBucket(event) {
   return '';
 }
 
-export function isHomeFeaturedTicketUrl(event) {
+export function isHomeFeaturedTicketUrl(event, { allowSlovakColosseum = false } = {}) {
   try {
     const url = new URL(event.tickets || event.url || '', 'https://ajsee.cz');
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
@@ -39,16 +39,16 @@ export function isHomeFeaturedTicketUrl(event) {
       return host === 'ajsee.cz' && url.pathname === '/.netlify/functions/tmOutbound' && Boolean(url.searchParams.get('to'));
     }
     if (event.partner === 'smsticket') return /^(?:www\.)?smsticket\.cz$/.test(host) && Boolean(url.searchParams.get('a_box'));
-    if (event.partner === 'colosseumticket') return /^(?:www\.)?colosseumticket\.cz$/.test(host) && Boolean(url.searchParams.get('a_box'));
+    if (event.partner === 'colosseumticket') return (/^(?:www\.)?colosseumticket\.cz$/.test(host) || (allowSlovakColosseum && /^(?:www\.)?colosseumticket\.sk$/.test(host))) && Boolean(url.searchParams.get('a_box'));
   } catch { /* Invalid or missing destination is not a recommendation. */ }
   return false;
 }
 
-export function isHomeFeaturedEligible(event, { now = new Date(), leadHours = 24, horizonDays = 180 } = {}) {
+export function isHomeFeaturedEligible(event, { now = new Date(), leadHours = 24, horizonDays = 180, allowSlovakColosseum = false } = {}) {
   const current = +new Date(now);
   const title = featuredEventTitle(event);
   const bucket = homeFeaturedBucket(event);
-  if (!title || !bucket || !event.location?.city || !country(event) || !event.image || !isHomeFeaturedTicketUrl(event)) return false;
+  if (!title || !bucket || !event.location?.city || !country(event) || !event.image || !isHomeFeaturedTicketUrl(event, { allowSlovakColosseum })) return false;
   if (['canceled', 'cancelled', 'postponed', 'rescheduled'].includes(String(event.saleStatus || '').toLowerCase())) return false;
   // A CZK 1 lower bound on a much wider range can be an unconfirmed special
   // tariff. Keep that occurrence in search, but choose a clearer homepage tip.

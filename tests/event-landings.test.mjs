@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { selectEventLandings, renderEventLanding } from '../scripts/event-landing-pages.mjs';
+import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 
 const now = new Date('2026-12-01T10:00:00Z');
@@ -22,7 +23,7 @@ test('pilot pages expose city and category specific events, actual dates and aff
     occurrence('unapproved', 'Praha', 'concert', { tickets: 'https://example.com' })
   ], now);
   assert.deepEqual(listings.map(page => page.results.map(event => event.id)), [['koncert'], ['hra'], ['sport']]);
-  const { window } = new JSDOM(renderEventLanding(shell, listings[0]));
+  const { window } = new JSDOM(renderEventLanding(shell, listings[0], { now }));
   const doc = window.document;
   assert.equal(doc.body.dataset.page, 'event-landing');
   assert.equal(doc.querySelector('h1').textContent, 'Koncerty v Praze');
@@ -41,10 +42,56 @@ test('pilot pages expose city and category specific events, actual dates and aff
 
 test('an empty category keeps its original information and a working catalogue link', () => {
   const [page] = selectEventLandings([], now);
-  const { window } = new JSDOM(renderEventLanding(shell, page));
+  const { window } = new JSDOM(renderEventLanding(shell, page, { now }));
   const doc = window.document;
   assert.match(doc.querySelector('.detail-status').textContent, /momentálně/);
   assert.equal(doc.querySelectorAll('article').length, 0);
   assert.ok(doc.querySelector('a[href^="/events?"]'));
   window.close();
+});
+
+test('expiry is the verified local start or Prague midnight for date-only records, including DST', () => {
+  for (const [day, expected] of [['2026-12-10','2026-12-09T23:00:00.000Z'],['2027-03-29','2027-03-28T22:00:00.000Z']]) {
+    const [page] = selectEventLandings([occurrence('date-only','Praha','concert',{date:day})],new Date(new Date(day+'T00:00:00Z').getTime()-86400000));
+    assert.equal(new Date(page.results[0].expiresAt).toISOString(),expected);
+  }
+  const [page] = selectEventLandings([occurrence('timed','Praha','concert',{time:'19:30',datetime:'2026-12-10T18:30:00Z'})],now);
+  assert.equal(new Date(page.results[0].expiresAt).toISOString(),'2026-12-10T18:30:00.000Z');
+  const html = renderEventLanding(shell,page,{now:new Date('2026-12-10T18:30:00Z')});
+  const dom = new JSDOM(html);
+  assert.equal(dom.window.document.querySelectorAll('article').length,0);
+  assert.ok(dom.window.document.querySelector('[data-landing-empty]'));
+  dom.window.close();
+});
+
+test('static HTML retains future links, runtime removes expired cards and preserves catalogue, focus and empty state',()=>{
+  const [page] = selectEventLandings([
+    occurrence('early','Praha','concert',{date:'2026-12-10',time:'19:00',datetime:'2026-12-10T18:00:00Z'}),
+    occurrence('later','Praha','concert',{date:'2026-12-10',time:'20:00',datetime:'2026-12-10T19:00:00Z'})
+  ],now);
+  const dom = new JSDOM(renderEventLanding(shell,page,{now}),{url:'https://ajsee.cz/akce/koncerty-praha/',runScripts:'outside-only'});
+  const doc=dom.window.document;
+  let current=Date.parse('2026-12-10T17:59:59Z'), scheduled,delay;
+  const stop=installLandingExpiry(doc,{now:()=>current,schedule:(fn,ms)=>{scheduled=fn;delay=ms;return 1;},cancel(){}});
+  assert.equal(delay,1000);
+  const first=doc.querySelector('article a');first.focus();
+  current+=1000;scheduled();
+  assert.equal(doc.querySelectorAll('article').length,1);
+  assert.equal(doc.activeElement,doc.querySelector('[data-landing-catalogue]'));
+  assert.equal(new URL(doc.querySelector('article a').href).searchParams.get('a_box'),'preserved');
+  current=Date.parse('2026-12-10T19:00:00Z');dom.window.dispatchEvent(new dom.window.Event('pageshow'));
+  assert.equal(doc.querySelectorAll('article').length,0);
+  assert.ok(doc.querySelector('[data-landing-empty]'));
+  assert.equal(doc.querySelector('[data-landing-note]'),null);
+  assert.ok(doc.querySelector('[data-landing-catalogue]'));
+  stop();dom.window.close();
+});
+
+test('serialized browser script removes expired cards immediately on direct arrival',()=>{
+  const [page]=selectEventLandings([occurrence('past-at-load','Praha','concert')],now);
+  const dom=new JSDOM(renderEventLanding(shell,page,{now}),{runScripts:'dangerously',
+    beforeParse(window){window.Date.now=()=>Date.parse('2026-12-12T00:00:00Z');}});
+  assert.equal(dom.window.document.querySelectorAll('article').length,0);
+  assert.ok(dom.window.document.querySelector('[data-landing-empty]'));
+  dom.window.close();
 });

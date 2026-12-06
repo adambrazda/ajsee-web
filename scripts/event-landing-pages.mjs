@@ -7,6 +7,8 @@ import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { ORIGIN } from '../shared/event-details/state.js';
 import { eventLocalStart, formatEventDateTime } from '../src/event-date-time.js';
 import { eventTime } from '../src/event-pagination.js';
+import { eventDateBounds, eventStartInstant } from '../src/event-calendar.js';
+import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { resolveEventLocation } from '../src/event-location.js';
 import { mergeExactCrossProviderOccurrences } from '../src/event-cross-provider-merge.js';
 import { homeFeaturedTicketsHref } from '../src/home-featured.js';
@@ -34,6 +36,9 @@ export function selectEventLandings(events, now = new Date()) {
       return {
         id: event.id, title: featuredEventTitle(event), city: actualCity, venue: venueName,
         date: time ? new Date(eventTime(event)).toISOString() : date,
+        expiresAt: time ? eventStartInstant(event) : eventStartInstant({
+          date, time: '00:00', timezone: eventDateBounds(event).timezone
+        }),
         when: formatEventDateTime(event, 'cs'), href: homeFeaturedTicketsHref(event), partner: event.partner
       };
     });
@@ -46,13 +51,13 @@ export async function saveEventLandings(events, now) {
   await writeFile(cache, JSON.stringify(selectEventLandings(events, now)));
 }
 
-export function renderEventLanding(shell, page) {
+export function renderEventLanding(shell, page, { now = new Date() } = {}) {
   const canonical = ORIGIN + venuePath(page);
   const title = page.title + ' | Termíny a vstupenky | AJSEE';
   const description = e(page.description);
   const head = `<title>${e(title)}</title><meta name="description" content="${description}"><link rel="canonical" href="${canonical}">
   <meta property="og:type" content="website"><meta property="og:locale" content="cs_CZ"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}">`;
-  const cards = page.results.map(event => `<article class="detail-related-card">
+  const cards = page.results.filter(event => Number.isSafeInteger(event.expiresAt) && event.expiresAt > +now).map(event => `<article class="detail-related-card" data-landing-expires="${event.expiresAt}">
       <h3>${e(event.title)}</h3><p><time datetime="${e(event.date)}">${e(event.when)}</time>${event.venue ? ' · ' + e(event.venue) : ''}</p>
       <a class="detail-text-link" href="${e(event.href)}" target="_blank" rel="${partnerTicketLinkRel(event.href, event.partner)}"
         aria-label="Vstupenky · ${e(event.title)} · ${e(sellers[event.partner])}"
@@ -63,11 +68,12 @@ export function renderEventLanding(shell, page) {
   <main class="detail-main" id="main"><div class="detail-container">
     <nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="/">AJSEE</a><span aria-hidden="true">›</span><a href="/events">Události</a><span aria-hidden="true">›</span><span aria-current="page">${e(page.title)}</span></nav>
     <header class="detail-heading"><h1 class="detail-title">${e(page.title)}</h1><p class="detail-lead">${e(page.intro)}</p></header>
-    <section class="detail-related" aria-labelledby="upcoming-title"><h2 id="upcoming-title">Nadcházející akce</h2>
-      ${cards ? `<div class="detail-related-grid">${cards}</div><p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>`
-        : '<p class="detail-status">V tomto výběru momentálně nejsou žádné termíny. Aktuální nabídku najdete v katalogu.</p>'}
-      <p class="detail-lead"><a class="detail-text-link" href="${e(searchPath(page))}">Zobrazit celou nabídku a filtry</a></p>
+    <section class="detail-related" data-landing-upcoming aria-labelledby="upcoming-title"><h2 id="upcoming-title">Nadcházející akce</h2>
+      ${cards ? `<div class="detail-related-grid" data-landing-grid>${cards}</div><p class="detail-affiliate-note" data-landing-note>Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>`
+        : '<p class="detail-status" data-landing-empty role="status">V tomto výběru momentálně nejsou žádné termíny. Aktuální nabídku najdete v katalogu.</p>'}
+      <p class="detail-lead"><a class="detail-text-link" data-landing-catalogue href="${e(searchPath(page))}">Zobrazit celou nabídku a filtry</a></p>
     </section>
+    <script>(${installLandingExpiry.toString()})(document);</script>
     <section class="detail-editorial" aria-labelledby="planning-title"><h2 id="planning-title">Před nákupem</h2><p>${e(page.planning)}</p></section>
   </div></main>`;
   if (!shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Missing event page shell');

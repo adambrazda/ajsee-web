@@ -152,7 +152,9 @@ export async function buildContextualLinks(directory = 'dist') {
   const snapshot = await readJson(path.join(assetDir, 'seed.json'));
   const events = new Map([...pilot.events, ...featured].map(item => [item.slug, item]));
   const now = new Date();
-  for (const route of allowed) {
+  // Noindex detail pages are still useful to people arriving via older URLs.
+  // Keep their contextual navigation too, but never add them as SEO targets.
+  for (const route of [...events.keys()].flatMap(slug => LANGS.map(lang => event(lang, slug)))) {
     const match = route.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/$/);
     if (!match) continue;
     const lang = match[1] || 'cs', eventSeed = events.get(match[2]);

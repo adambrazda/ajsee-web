@@ -2,7 +2,7 @@ import { getStore } from '@netlify/blobs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
-import { renderEventPage } from '../../shared/event-details/page.js';
+import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
 
@@ -51,9 +51,11 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
       try { contextualLinks = JSON.parse(await loadAsset('contextual-links.json')); }
       catch { /* Optional navigation must not cause a 503 for a valid event. */ }
       const html = renderEventPage(shell, event, snapshot, { lang, now: current, contextualLinks });
-      const cacheSeconds = pageCacheSeconds(resolveEvent(event, snapshot, current), current);
+      const resolved = resolveEvent(event, snapshot, current);
+      const cacheSeconds = pageCacheSeconds(resolved, current);
       return new Response(request.method === 'HEAD' ? null : html, { headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Content-Language': lang,
+        ...(!isEventDetailIndexable(resolved, current) ? { 'X-Robots-Tag': 'noindex, follow' } : {}),
         'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': cacheSeconds ? `public, durable, max-age=${cacheSeconds}` : 'no-store',
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
         'X-Frame-Options': 'SAMEORIGIN', 'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'

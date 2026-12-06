@@ -1,10 +1,16 @@
 import { appendEventContextualLinks } from './contextual.js';
 import COPY from '../../content/event-detail-copy.json' with { type: 'json' };
-import { escapeHtml, renderEventDetail, buildEventSchema, dateText, localizeEvent } from '../../scripts/event-detail-pilot.mjs';
+import { escapeHtml, renderEventDetail, buildEventSchema, dateText, localizeEvent, eventState } from '../../scripts/event-detail-pilot.mjs';
 import { ORIGIN, detailPath, LANGUAGES, resolveEvent } from './state.js';
 
 export const HEAD_TOKEN = '<!--AJSEE_EVENT_HEAD-->';
 export const BODY_TOKEN = '<!--AJSEE_EVENT_BODY-->';
+
+// Provider-only tips are navigation aids, not editorial search landing pages.
+// The same occurrence-state policy is applied at build and request time.
+export function isEventDetailIndexable(event, now = new Date()) {
+  return !event.featured && ['scheduled', 'rescheduled'].includes(eventState(event, now));
+}
 
 export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null } = {}) {
   if (!LANGUAGES.includes(lang) || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Incomplete event page shell');
@@ -13,16 +19,18 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
   const title = `${event.title} – ${event.venue.city}, ${dateText(event.startDate, lang)} | AJSEE`;
   const e = escapeHtml;
   const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
+  const state = eventState(event, now);
   const schema = buildEventSchema(event, { lang, publicPage: true, now });
   const description = copy.introduction || `${event.title} · ${event.venue.name} · ${dateText(event.startDate, lang)}`;
   schema.description = description;
   const head = `<title>${e(title)}</title><meta name="description" content="${e(description)}"><link rel="canonical" href="${e(canonical)}">
+    ${isEventDetailIndexable(event, now) ? '' : '<meta name="robots" content="noindex, follow">'}
     ${LANGUAGES.map(language => `<link rel="alternate" hreflang="${language}" href="${ORIGIN + detailPath(event.slug, language)}">`).join('')}
     <link rel="alternate" hreflang="x-default" href="${ORIGIN + detailPath(event.slug)}">
     <meta property="og:type" content="website"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${e(canonical)}"><meta property="og:image" content="${e(event.image.url)}">
     <meta property="og:locale" content="${({ cs: 'cs_CZ', en: 'en_GB', de: 'de_DE', sk: 'sk_SK', pl: 'pl_PL', hu: 'hu_HU' })[lang]}">
     <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(description)}"><meta name="twitter:image" content="${e(event.image.url)}">
-    <script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': [schema,
+    <script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': [...(state === 'past' ? [] : [schema]),
       { '@type': 'WebPage', '@id': canonical + '#webpage', url: canonical, name: title, description, inLanguage: lang, isPartOf: { '@id': ORIGIN + '/#website' } },
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'AJSEE', item: ORIGIN + (lang === 'cs' ? '/' : '/' + lang + '/') },

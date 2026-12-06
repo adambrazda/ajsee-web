@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
+import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
+import { LANGUAGES, detailPath } from '../shared/event-details/state.js';
 
 const origin='https://ajsee.cz';
 const xml=new JSDOM(fs.readFileSync('dist/sitemap.xml','utf8'),{contentType:'application/xml'});
@@ -76,8 +78,9 @@ test('real event-detail function serves the same contextual links as static HTML
     getStoreFn: () => ({ get: async () => { throw Error('offline'); } }),
     loadAsset: name => fs.readFileSync('dist/event-detail-assets/' + name, 'utf8')
   });
-  const detailUrls = urls.filter(url => /\/udalosti\/[^/]+\/$/.test(url));
-  assert.ok(detailUrls.length >= 24);
+  const featured=JSON.parse(fs.readFileSync('dist/event-detail-assets/featured.json','utf8'));
+  const detailUrls=[...pilot.events,...featured].flatMap(event=>LANGUAGES.map(lang=>origin+detailPath(event.slug,lang)));
+  assert.ok(detailUrls.length>=24);
   for (const url of detailUrls) {
     const response = await handler(new Request(url));
     assert.equal(response.status, 200, url);
@@ -102,6 +105,12 @@ test('real event-detail function serves the same contextual links as static HTML
       assert.equal(section.outerHTML, staticDom.window.document.querySelector('[data-contextual-links]').outerHTML, url);
       assert.equal(doc.querySelector('link[rel=canonical]').href, url);
       assert.equal(doc.querySelectorAll('link[hreflang]').length, 7);
+      const builtRobots=staticDom.window.document.querySelector('meta[name=robots]')?.content;
+      assert.equal(allowed.has(url),builtRobots!=='noindex, follow',url);
+      if(new URL(url).pathname.includes('/tip-')){
+        assert.equal(builtRobots,'noindex, follow',url);
+        assert.equal(response.headers.get('X-Robots-Tag'),'noindex, follow',url);
+      }
     } finally { dom.window.close(); staticDom.window.close(); }
   }
 });

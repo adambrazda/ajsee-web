@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
 import COPY from '../content/event-detail-copy.json' with { type: 'json' };
 import { advanceOccurrence, resolveEvent, localDateTime, PRICE_TTL_MS, LANGUAGES, detailPath, pageCacheSeconds, mergeEventSnapshots } from '../shared/event-details/state.js';
-import { renderEventPage } from '../shared/event-details/page.js';
+import { renderEventPage, isEventDetailIndexable } from '../shared/event-details/page.js';
 import { collectEventDetails } from '../shared/event-details/sources.js';
 import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
 import { createEventDetailRefresh } from '../netlify/functions/event-detail-refresh.js';
@@ -72,6 +72,7 @@ for(const lang of LANGUAGES) test(`${lang}: HTML, metadata, language links and s
   assert.equal(doc.querySelector('time').dateTime,'2027-04-25T16:00:00+02:00');
   assert.equal(doc.querySelector('link[rel=canonical]').href,'https://ajsee.cz'+detailPath(event.slug,lang));
   assert.equal(doc.querySelectorAll('link[hreflang]').length,7);assert.equal(doc.querySelectorAll('.detail-languages a').length,6);
+  assert.equal(doc.querySelector('meta[name=robots]'),null);
   assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),event.tickets);assert.equal(doc.querySelector('.detail-cta').dataset.eventId,event.id);
   const graph=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
   assert.equal(graph[0].startDate,doc.querySelector('time').dateTime);assert.equal(graph[0].previousStartDate,event.startDate);
@@ -90,7 +91,11 @@ test('HTML and schema remove purchase offers for cancelled, postponed and past o
     const saved=snapshot();saved.events[0].status=status;
     const dom=new JSDOM(renderEventPage(shell('en'),event,saved,{lang:'en',now:date})),doc=dom.window.document;
     assert.equal(doc.querySelector('.detail-cta'),null);assert.ok(doc.querySelector('.detail-status'));
-    assert.equal(JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'][0].offers,undefined);dom.window.close();
+    assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, follow');
+    const graph=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+    assert.equal(graph[0].offers,undefined);
+    assert.equal(graph.some(node=>node['@type']==='Event'),status!=='scheduled');
+    dom.window.close();
   }
 });
 
@@ -165,7 +170,9 @@ test('a published tip remains reachable after rotation and an unpublished detail
   });
   const response = await handler(new Request('https://ajsee.cz' + detailPath(tip.slug)));
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('X-Robots-Tag'),'noindex, follow');
   const doc = new JSDOM(await response.text()).window.document;
+  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, follow');
   assert.equal(doc.querySelector('time').getAttribute('datetime'), moved.startDate);
   assert.match(doc.querySelector('.detail-status').textContent, /v\sminulosti/);
   assert.equal(doc.querySelector('.detail-cta'), null);
@@ -181,16 +188,51 @@ if(process.env.EVENT_DETAIL_BUILT==='1') test('published detail pages are locali
     assert.ok((await fs.readFile('dist/event-detail-assets/'+lang+'.txt','utf8')).includes('<!--AJSEE_EVENT_BODY-->'));
     for (const event of featured) {
       const url = detailPath(event.slug, lang);
-      assert.ok(sitemap.includes('https://ajsee.cz'+url));
+      assert.ok(!sitemap.includes('<loc>https://ajsee.cz'+url+'</loc>'));
       assert.match(await fs.readFile('dist'+url+'index.html','utf8'),/<h1 class="detail-title">/);
     }
     for(const seed of pilot.events){
       const path=detailPath(seed.slug,lang),dom=new JSDOM(await fs.readFile('dist'+path+'index.html','utf8')),doc=dom.window.document;
-      assert.ok(sitemap.includes('https://ajsee.cz'+path));assert.equal(doc.documentElement.lang,lang);assert.equal(doc.querySelector('meta[name=robots]'),null);
+      assert.equal(sitemap.includes('<loc>https://ajsee.cz'+path+'</loc>'),!doc.querySelector('meta[name=robots]'));assert.equal(doc.documentElement.lang,lang);
       assert.equal(doc.querySelectorAll('link[hreflang]').length,7);assert.equal(doc.querySelectorAll('.detail-languages').length,1);
       if (doc.querySelector('.detail-cta')) assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),seed.tickets);
       assert.equal(doc.querySelector('.detail-lead').textContent.replaceAll('\u00a0',' '),COPY[lang].events[seed.id].introduction);
       dom.window.close();
     }
   }
+});
+
+test('indexation policy retains editorial future occurrences and excludes provider tips and inactive occurrences',()=>{
+  const past=new Date('2027-01-01T10:00:00Z');
+  assert.equal(isEventDetailIndexable(event,now),true);
+  assert.equal(isEventDetailIndexable({...event,featured:true},now),false);
+  assert.equal(isEventDetailIndexable(event,past),false);
+  assert.equal(isEventDetailIndexable({...event,status:'cancelled'},now),false);
+  assert.equal(isEventDetailIndexable({...event,status:'postponed'},now),false);
+  assert.equal(isEventDetailIndexable({...event,status:'rescheduled',startDate:'2027-04-25T16:00:00+02:00'},past),true);
+  assert.equal(isEventDetailIndexable({...event,endDate:'2027-01-02'},past),true);
+});
+
+test('server GET and HEAD share indexation policy and noindex does not disable a future tip purchase',async()=>{
+  const tip={id:'smsticket-test-future',slug:'tip-0123456789abcdef0123',featured:true,title:'Future tip',category:'concert',
+    startDate:'2026-12-13',status:'scheduled',venue:{name:'Sál',city:'Praha',country:'CZ'},
+    partner:'smsticket',tickets:'https://www.smsticket.cz/vstupenky/test?a_box=kept',descriptions:{},
+    image:{url:'https://ajsee.cz/existing.webp',alt:'Future tip'},lastVerifiedAt:now.toISOString(),price:null};
+  let current=now;
+  const handler=createEventDetailPage({now:()=>current,getStoreFn:()=>({get:async()=>null}),
+    loadAsset:async name=>name==='seed.json'?JSON.stringify(snapshot()):name==='featured.json'?JSON.stringify([tip]):shell(name.slice(0,2))});
+  for(const lang of LANGUAGES){
+    const url='https://ajsee.cz'+detailPath(tip.slug,lang);
+    const response=await handler(new Request(url));
+    assert.equal(response.status,200);assert.equal(response.headers.get('X-Robots-Tag'),'noindex, follow');
+    const dom=new JSDOM(await response.text());
+    assert.equal(dom.window.document.querySelector('meta[name=robots]').content,'noindex, follow');
+    assert.equal(dom.window.document.querySelector('.detail-cta').getAttribute('href'),tip.tickets);
+    dom.window.close();
+    assert.equal((await handler(new Request(url,{method:'HEAD'}))).headers.get('X-Robots-Tag'),'noindex, follow');
+  }
+  const url='https://ajsee.cz'+detailPath(event.slug);
+  assert.equal((await handler(new Request(url,{method:'HEAD'}))).headers.get('X-Robots-Tag'),null);
+  current=new Date('2027-01-01T10:00:00Z');
+  assert.equal((await handler(new Request(url,{method:'HEAD'}))).headers.get('X-Robots-Tag'),'noindex, follow');
 });

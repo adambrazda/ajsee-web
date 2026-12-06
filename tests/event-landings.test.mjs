@@ -22,7 +22,7 @@ test('pilot pages expose city and category specific events, actual dates and aff
     occurrence('past', 'Praha', 'concert', { date: '2026-11-30' }),
     occurrence('unapproved', 'Praha', 'concert', { tickets: 'https://example.com' })
   ], now);
-  assert.deepEqual(listings.map(page => page.results.map(event => event.id)), [['koncert'], ['hra'], ['sport']]);
+  assert.deepEqual(listings.slice(0,3).map(page => page.results.map(event => event.id)), [['koncert'], ['hra'], ['sport']]);
   const { window } = new JSDOM(renderEventLanding(shell, listings[0], { now }));
   const doc = window.document;
   assert.equal(doc.body.dataset.page, 'event-landing');
@@ -150,4 +150,53 @@ test('sports landing keeps one explicit series pass and nearest round before fil
   const next=selectEventLandings(events,new Date('2027-02-17T15:00:00Z')).find(p=>p.category==='sport');
   assert.ok(next.results.some(e=>e.id==='round2'));
   assert.ok(!next.results.some(e=>e.id==='round1'||e.id==='pass'));
+});
+
+test('five musical city pages use explicit taxonomy and country; Slovak affiliate links are retained',()=>{
+  const make=(id,city,country='CZ',extra={})=>occurrence(id,city,'theatre',{
+    taxonomy:{domains:['stage'],eventTypes:['theatre'],genres:['musical']},location:{city,country},...extra});
+  const sk='https://www.colosseumticket.sk/sk/event/test?a_box=preserved';
+  const events=[make('praha','Praha'),make('brno','Brno'),make('ostrava','Ostrava'),make('plzen','Plzeň'),
+    make('bratislava','Bratislava','SK',{partner:'colosseumticket',tickets:sk}),
+    make('wrong-country','Bratislava','CZ'),make('wrong-city','Pardubice'),
+    make('drama','Brno','CZ',{taxonomy:{domains:['stage'],eventTypes:['theatre'],genres:['drama']}}),
+    make('family','Plzeň','CZ',{category:'family',taxonomy:{domains:['stage'],eventTypes:['musical']}}),
+    make('unsafe','Bratislava','SK',{partner:'colosseumticket',tickets:'https://colosseumticket.sk.evil.example/?a_box=preserved'}),
+    make('missing-affiliate','Bratislava','SK',{partner:'colosseumticket',tickets:'https://www.colosseumticket.sk/sk/event/test'}),
+    make('old','Praha','CZ',{date:'2026-11-30'})];
+  const listings=selectEventLandings(events,now);
+  const expected={praha:['praha'],brno:['brno'],ostrava:['ostrava'],plzen:['family','plzen'],bratislava:['bratislava']};
+  for(const [city,ids] of Object.entries(expected)){
+    const page=listings.find(x=>x.slug==='muzikaly-'+city);
+    assert.deepEqual(page.results.map(x=>x.id).sort(),ids.sort());
+    const dom=new JSDOM(renderEventLanding(shell,page,{now})),doc=dom.window.document;
+    assert.equal(doc.querySelector('link[rel=canonical]').href,'https://ajsee.cz/akce/muzikaly-'+city+'/');
+    assert.equal(doc.querySelector('meta[name=robots]'),null);
+    const link=doc.querySelector('[data-landing-catalogue]');
+    const query=new URL(link.getAttribute('href'),'https://ajsee.cz').searchParams;
+    assert.equal(query.get('cityCc'),city==='bratislava'?'SK':'CZ');
+    assert.equal(query.get('category'),'theatre');assert.match(link.textContent,/všechna divadelní/);
+    if(city==='bratislava'){assert.equal(doc.querySelector('[data-partner]').href,sk);assert.ok(doc.querySelector('[data-partner]').relList.contains('sponsored'));}
+    dom.window.close();
+  }
+  assert.ok(listings.find(x=>x.slug==='divadlo-brno').results.some(x=>x.id==='drama'));
+});
+test('musical recommendations prefer variety and retain at most three dates per production',()=>{
+  const make=(id,title,date)=>occurrence(id,'Plzeň','theatre',{title,date,taxonomy:{domains:['stage'],eventTypes:['musical']}});
+  const candidates=[...Array.from({length:10},(_,i)=>make('a'+i,'Muzikál A','2026-12-'+(10+i))),
+    make('b','Muzikál B','2026-12-27'),make('c','Muzikál C','2026-12-28')];
+  const page=selectEventLandings(candidates,now).find(x=>x.slug==='muzikaly-plzen');
+  assert.deepEqual(page.results.map(x=>x.id),['a0','a1','a2','b','c']);
+});
+test('new empty or expired landings stay accessible but are not indexable; existing landings retain policy',()=>{
+  const empty=selectEventLandings([],now);
+  for(const page of empty){
+    const dom=new JSDOM(renderEventLanding(shell,page,{now})),doc=dom.window.document;
+    assert.equal(doc.querySelector('meta[name=robots]')?.content,page.requireUpcoming?'noindex, follow':undefined);
+    assert.ok(doc.querySelector('[data-landing-empty]'));assert.ok(doc.querySelector('[data-landing-catalogue]'));dom.window.close();
+  }
+  const item=occurrence('future','Plzeň','theatre',{taxonomy:{domains:['stage'],eventTypes:['musical']}});
+  const page=selectEventLandings([item],now).find(x=>x.slug==='muzikaly-plzen');
+  const doc=new JSDOM(renderEventLanding(shell,page,{now:new Date('2026-12-12T00:00:00Z')})).window.document;
+  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, follow');assert.equal(doc.querySelectorAll('article').length,0);doc.defaultView.close();
 });

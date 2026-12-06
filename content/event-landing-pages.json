@@ -25,5 +25,87 @@
     "description": "Projděte nadcházející sportovní akce v Praze. Najděte zápasy a další utkání podle termínu a místa a kupte vstupenky u partnerů AJSEE.",
     "intro": "Vyberte si pražský zápas nebo sportovní akci podle termínu a místa. U každé položky vidíte, kdo prodává vstupenky.",
     "planning": "Při výběru míst si ověřte sektor a podmínky pro hostující fanoušky. U dvou zápasů stejného týmu může být jiná hala nebo začátek, než čekáte podle názvu akce."
+  },
+  {
+    "slug": "muzikaly-praha",
+    "city": "Praha",
+    "country": "CZ",
+    "category": "theatre",
+    "genre": "musical",
+    "requireUpcoming": true,
+    "title": "Muzikály v Praze",
+    "description": "Vyberte si muzikál v Praze podle názvu, termínu a divadla. Najděte aktuální nabídku vstupenek u partnerských prodejců AJSEE.",
+    "intro": "Plánujete muzikálový večer v Praze? Projděte výběr nadcházejících muzikálů s konkrétními termíny a místy konání. Přednost mají různé inscenace, nejen další reprízy jednoho titulu.",
+    "planning": "Při výběru si ověřte konkrétní scénu, čas začátku a výhled z vybraného místa. Obsazení se mezi reprízami může měnit; informace o konkrétním termínu hledejte u divadla nebo prodejce."
+  },
+  {
+    "slug": "muzikaly-brno",
+    "city": "Brno",
+    "country": "CZ",
+    "category": "theatre",
+    "genre": "musical",
+    "requireUpcoming": true,
+    "title": "Muzikály v Brně",
+    "description": "Najděte muzikály v Brně, porovnejte termíny představení a vyberte si vstupenky z aktuální partnerské nabídky AJSEE.",
+    "intro": "Vyberte si muzikál na odpoledne nebo večer v Brně. Níže najdete dostupné termíny různých inscenací, nikoli kompletní program všech brněnských scén.",
+    "planning": "Zkontrolujte název sálu a délku představení. Pokud přijíždíte vlakem, počítejte také s přestávkou a cestou z divadla na nádraží."
+  },
+  {
+    "slug": "muzikaly-ostrava",
+    "city": "Ostrava",
+    "country": "CZ",
+    "category": "theatre",
+    "genre": "musical",
+    "requireUpcoming": true,
+    "title": "Muzikály v Ostravě",
+    "description": "Prozkoumejte nadcházející muzikály v Ostravě. Vyberte si inscenaci a termín a pokračujte na vstupenky k partnerům AJSEE.",
+    "intro": "Chystáte se za muzikálem do Ostravy? Vyberte si z dostupných představení podle názvu, termínu a místa konání. Nabídka se mění podle partnerských dat.",
+    "planning": "Pokud vám záleží na konkrétním obsazení, ověřte si ho přímo u divadla pro vybranou reprízu. Při cestě z jiného města zvažte i čas večerního návratu."
+  },
+  {
+    "slug": "muzikaly-plzen",
+    "city": "Plzeň",
+    "country": "CZ",
+    "category": "theatre",
+    "genre": "musical",
+    "requireUpcoming": true,
+    "title": "Muzikály v Plzni",
+    "description": "Projděte nabídku muzikálů v Plzni, najděte termíny a místa představení a vstupenky u partnerských prodejců AJSEE.",
+    "intro": "Naplánujte si muzikálové představení v Plzni. Zobrazujeme pouze budoucí termíny, které jsou v partnerské nabídce označené jako muzikál, a uvádíme příslušného prodejce.",
+    "planning": "Před odjezdem si zkontrolujte adresu scény a podmínky vstupu. U rodinných muzikálů ověřte doporučený věk diváků a případné požadavky na dětské vstupenky."
+  },
+  {
+    "slug": "muzikaly-bratislava",
+    "city": "Bratislava",
+    "country": "SK",
+    "category": "theatre",
+    "genre": "musical",
+    "requireUpcoming": true,
+    "title": "Muzikály v Bratislavě",
+    "description": "Najděte muzikály v Bratislavě a dostupné termíny představení. Vyberte si vstupenky u partnerských prodejců AJSEE.",
+    "intro": "Plánujete cestu za muzikálem na Slovensko? Projděte aktuální výběr bratislavských představení s termíny a místy konání. Názvy inscenací zachováváme podle nabídky prodejce.",
+    "planning": "U konkrétní inscenace si ověřte jazyk představení, místo konání a měnu při nákupu. Pokud se chystáte přes hranice, zohledněte délku představení i návaznou dopravu."
+  },
+  {
+    "slug": "divadlo-praha",
+    "city": "Praha",
+    "country": "CZ",
+    "category": "theatre",
+    "requireUpcoming": true,
+    "title": "Divadlo v Praze",
+    "description": "Projděte termíny divadelních představení v Praze. Vyberte si činohru, muzikál nebo další scénickou inscenaci u partnerů AJSEE.",
+    "intro": "Najděte pražské divadelní představení podle termínu a scény. Výběr zahrnuje různé divadelní žánry podle aktuální partnerské nabídky.",
+    "planning": "U divadel s více scénami ověřte adresu konkrétního sálu. Podívejte se také na délku inscenace, přestávky a případné jazykové nebo věkové doporučení."
+  },
+  {
+    "slug": "koncerty-brno",
+    "city": "Brno",
+    "country": "CZ",
+    "category": "concert",
+    "requireUpcoming": true,
+    "title": "Koncerty v Brně",
+    "description": "Najděte nadcházející koncerty v Brně podle termínu a místa. Vyberte si vstupenky z aktuální nabídky partnerských prodejců AJSEE.",
+    "intro": "Objevte koncerty v Brně od klubových vystoupení po velké hudební akce. Vyberte si termín a pokračujte k prodejci vstupenek.",
+    "planning": "Ověřte si, zda vstupenka platí na sezení nebo stání, čas otevření sálu a případná omezení zavazadel. Čas hlavního koncertu se může lišit od začátku programu."
   }
 ]

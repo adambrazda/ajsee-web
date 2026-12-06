@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
 import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
+import landings from '../content/event-landing-pages.json' with { type: 'json' };
 import { LANGUAGES, detailPath } from '../shared/event-details/state.js';
 
 const origin='https://ajsee.cz';
@@ -144,4 +145,22 @@ test('rotated and past event details retain useful navigation without reviving t
       assert.equal(Boolean(section.querySelector('a[href="/akce/koncerty-praha/"]')), lang === 'cs');
     } finally { dom.window.close(); }
   }
+});
+
+test('expanded city landings have canonical HTML and only nonempty new pages enter sitemap and catalogue navigation',()=>{
+  const catalogue=new JSDOM(read('/events')),doc=catalogue.window.document;
+  try{
+    for(const page of landings.filter(p=>p.requireUpcoming)){
+      const path='/akce/'+page.slug+'/',url=origin+path;
+      const dom=new JSDOM(read(path)),d=dom.window.document;
+      try{
+        const cards=[...d.querySelectorAll('[data-landing-expires]')];
+        assert.equal(d.querySelector('h1').textContent,page.title);
+        assert.equal(d.querySelector('link[rel=canonical]').href,url);
+        assert.equal(allowed.has(url),cards.length>0,path);
+        assert.equal(d.querySelector('meta[name=robots]')?.content,cards.length?undefined:'noindex, follow'); 
+      }finally{dom.window.close();}
+      assert.equal(Boolean(doc.querySelector('[data-event-landings] a[href="'+path+'"]')),allowed.has(url),path);
+    }
+  }finally{catalogue.window.close();}
 });

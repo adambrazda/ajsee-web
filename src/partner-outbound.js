@@ -154,6 +154,8 @@ export function partnerTicketLinkRel(href, partner) {
     const managedLink = TICKETMASTER_OUTBOUND_PATH.test(url.pathname) || COLOSSEUM_OUTBOUND_PATH.test(url.pathname);
     return managedLink ? `${rel} sponsored` : rel;
   }
+  // Official theatre links are editorial referrals, not affiliate links.
+  if (providerForUrl(url) === 'nova_scena') return rel;
   return providerForUrl(url) || partnerName(partner) ? `${rel} sponsored` : rel;
 }
 
@@ -212,7 +214,7 @@ export function buildPartnerOutboundPayload(link, {
   }
 
   return {
-    event: 'ajsee_partner_click',
+    event: partner === 'nova_scena' ? 'ajsee_official_ticket_click' : 'ajsee_partner_click',
     partner,
     event_id: text(link.dataset.eventId || eventCard?.dataset.eventId),
     event_title: eventTitle,
@@ -251,6 +253,8 @@ export function trackPartnerOutboundLink(link, options = {}) {
   if (activation && trackedActivations.has(activation)) return null;
   const payload = buildPartnerOutboundPayload(link, { ...options, win });
   if (!payload) return null;
+  const isAffiliate = payload.event === 'ajsee_partner_click';
+  if (!isAffiliate && !consent.analytics) return null;
 
   try {
     win.dataLayer = win.dataLayer || [];
@@ -258,14 +262,14 @@ export function trackPartnerOutboundLink(link, options = {}) {
       // Direct GA4 remains the single owner of the analytics event.
       const { event, event_id, language, ...parameters } = payload;
       sendGa4Event(win, event, { ...parameters, partner_event_id: event_id });
-      if (link.matches('.js-partner-click')) {
+      if (isAffiliate && link.matches('.js-partner-click')) {
         const card = link.closest('.event-card');
         // A ticket activation also proves the card was reached.
         recordHomeTipMetric(card, 'view');
         recordHomeTipMetric(card, 'ticket');
       }
     }
-    if (trackWithGTM) {
+    if (trackWithGTM && isAffiliate) {
       // A distinct event avoids duplicating the direct GA4 hit and gives GTM a
       // deterministic trigger for future consent-gated Google Ads conversions.
       const { event, ...parameters } = payload;

@@ -73,81 +73,10 @@
       description.content =
         content.description;
 
-      const currentUrl =
-        window.location.origin +
-        window.location.pathname;
-
-      const schema = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://ajsee.cz/#organization",
-            "name": "AJSEE",
-            "url": "https://ajsee.cz/",
-            "logo": {
-              "@type": "ImageObject",
-              "url": "https://ajsee.cz/images/logo-ajsee.png"
-            }
-          },
-          {
-            "@type": "WebPage",
-            "@id": currentUrl + "#webpage",
-            "url": currentUrl,
-            "name": content.title,
-            "inLanguage": lang,
-            "description": content.description,
-            "isPartOf": {
-              "@id": "https://ajsee.cz/#website"
-            },
-            "about": {
-              "@id": "https://ajsee.cz/#organization"
-            }
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": currentUrl + "#breadcrumb",
-            "itemListElement": [
-              {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "AJSEE",
-                "item": "https://ajsee.cz/" + (lang === "cs" ? "" : lang + "/")
-              },
-              {
-                "@type": "ListItem",
-                "position": 2,
-                "name": content.breadcrumb,
-                "item": currentUrl
-              }
-            ]
-          }
-        ]
-      };
-
-      const oldSchema =
-        document.getElementById(
-          "lm-structured-data"
-        );
-
-      if (oldSchema) {
-        oldSchema.remove();
-      }
-
-      const script =
-        document.createElement("script");
-
-      script.id =
-        "lm-structured-data";
-
-      script.type =
-        "application/ld+json";
-
-      script.textContent =
-        JSON.stringify(schema);
-
-      document.head.append(script);
     })();
+  </script>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Organization","@id":"https://ajsee.cz/#organization","name":"AJSEE","url":"https://ajsee.cz/","logo":{"@type":"ImageObject","url":"https://ajsee.cz/images/logo-ajsee.png"}}
   </script>
   <!-- LM_SEO_SCHEMA_FINAL_END -->
 </head>
@@ -251,7 +180,7 @@
 </p>
 
             <div class="tt-actions">
-              <a class="lm-btn lm-btn--primary js-lm-partner-click js-lm-purchase-link" href="https://ajsee.tixculture.com/?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals&utm_content=cs" target="_blank" rel="noopener noreferrer sponsored" data-partner="todaytix" data-event-title="London musicals" data-event-city="London" data-outbound-url="${purchaseHref}" data-placement="london_musicals_hero" data-i18n-key="londonMusicals.hero.ctaPrimary">Koupit vstupenky přes TodayTix</a>
+              <a class="lm-btn lm-btn--primary js-lm-partner-click js-lm-purchase-link" href="https://ajsee.tixculture.com/?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals&utm_content=cs" target="_blank" rel="noopener noreferrer sponsored" data-partner="todaytix" data-event-title="London musicals" data-event-city="London" data-outbound-url="https://ajsee.tixculture.com/?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals&utm_content=cs" data-placement="london_musicals_hero" data-i18n-key="londonMusicals.hero.ctaPrimary">Koupit vstupenky přes TodayTix</a>
               <a class="lm-btn lm-btn--secondary" href="#jak-nakup-funguje" data-i18n-key="londonMusicals.hero.ctaSecondary">Jak nákup funguje</a>
             </div>
 
@@ -461,6 +390,7 @@
       target="_blank"
       rel="sponsored noopener noreferrer"
       data-partner="todaytix"
+      data-outbound-url="https://ajsee.tixculture.com/?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals&utm_content=cs"
       data-placement="london_musicals_popular"
       data-i18n-key="londonMusicals.premium.popular.cta"
     >Prohlédnout nabídku</a>

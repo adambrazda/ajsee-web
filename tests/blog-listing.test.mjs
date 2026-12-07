@@ -205,3 +205,17 @@ test('runtime reuses embedded cards and keeps empty states and reset filters fun
     for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }
 });
+
+
+test('Czech cards preserve localized image descriptions and do not repeat English fallback text', () => {
+  const cards = reviewCards([
+    fixture('translated', { coverAlt: 'English cover', translations: { cs: { title: 'Český název', coverAlt: 'Tanečníci na jevišti' } } }),
+    fixture('missing', { coverAlt: 'English cover' })
+  ], 'cs');
+  assert.equal(cards[0].coverAlt, 'Tanečníci na jevišti');
+  assert.equal(cards[1].coverAlt, '');
+  const view = renderBlogResults(cards, 'cs');
+  const dom = new JSDOM(view.featured + view.grid);
+  assert.deepEqual([...dom.window.document.querySelectorAll('img')].map(img => img.getAttribute('alt')), ['Tanečníci na jevišti', '']);
+  dom.window.close();
+});

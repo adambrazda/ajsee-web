@@ -256,3 +256,21 @@ test('blocked analytics cannot throw, prevent navigation or rewrite the affiliat
   assert.ok(Object.keys(payload).length + 1 <= 25, 'Keep payload under GA4 parameter limits.');
   dom.window.close();
 });
+
+
+test('official Nova Scena ticket links retain analytics without counting as affiliate conversions', () => {
+  const url = 'https://www.novascena.sk/podujatia/muller-zivot-na-2-tahy';
+  for (const consent of [true, false]) {
+    const { dom, win, doc, commands } = fixture({ consent, markup: '<a href="' + url + '">Vstupenky</a>' });
+    const link = doc.querySelector('a');
+    assert.equal(buildPartnerOutboundPayload(link).event, 'ajsee_official_ticket_click');
+    activate(win, link);
+    assert.equal(commands.length, consent ? 1 : 0);
+    if (consent) {
+      assert.equal(commands[0][1], 'ajsee_official_ticket_click');
+      assert.equal(commands[0][2].partner, 'nova_scena');
+    }
+    assert.equal(link.href, url);
+    dom.window.close();
+  }
+});

@@ -40,6 +40,17 @@ export function finalizeSeoHtml(html) {
     button.replaceWith(link);
   }
   const h1=doc.querySelector('main h1,h1')?.textContent.trim()||doc.title;
+  const pagePath=new URL(canonical).pathname;
+  const isEvents=/\/(?:events)\/?$/.test(pagePath);
+  const isLondon=doc.body?.dataset.page==='london-musicals';
+  const shortBreadcrumb=isEvents?({cs:'Události',en:'Events',de:'Veranstaltungen',sk:'Podujatia',pl:'Wydarzenia',hu:'Események'}[lang]):isLondon?({cs:'Londýnské muzikály',en:'London musicals',de:'Londoner Musicals',sk:'Londýnske muzikály',pl:'Londyńskie musicale',hu:'Londoni musicalek'}[lang]):h1;
+  // Match static and runtime destinations for both localized TodayTix CTAs.
+  if(isLondon)for(const link of doc.querySelectorAll('a.js-lm-purchase-link[href]')){
+    const url=new URL(link.getAttribute('href'),ORIGIN);
+    if(url.origin!=='https://ajsee.tixculture.com')continue;
+    url.searchParams.set('utm_content',lang);
+    link.setAttribute('href',url.href);link.dataset.outboundUrl=url.href;
+  }
   const description=doc.querySelector('meta[name="description"]')?.content||'';
   meta(doc,'meta[property="og:locale"]',LOCALES[lang]);
   meta(doc,'meta[property="og:url"]',canonical);
@@ -51,6 +62,7 @@ export function finalizeSeoHtml(html) {
     meta(doc,'meta[name="twitter:description"]',description);
   }
   const navNames=new Map([...doc.querySelectorAll('nav a[href]')].map(a=>[new URL(a.getAttribute('href'),ORIGIN).pathname.replace(/\/+$/,'')||'/',a.textContent.trim()]));
+  let hasBreadcrumb=false;
   function normalize(node) {
     if(!node||typeof node!=='object')return;
     if(Array.isArray(node)){node.forEach(normalize);return;}
@@ -72,13 +84,14 @@ export function finalizeSeoHtml(html) {
       }
     }
     if(types.includes('BreadcrumbList')){
+      hasBreadcrumb=true;
       node['@id']=canonical+'#breadcrumb';
       const items=node.itemListElement||[];
       items.forEach((item,index)=>{
         if(typeof item.item==='string'&&item.item.startsWith(ORIGIN)){
           item.item=localizedSeoPath(item.item,lang);
           const key=new URL(item.item).pathname.replace(/\/+$/,'')||'/';
-          if(index===items.length-1){item.item=canonical;item.name=h1;}
+          if(index===items.length-1){item.item=canonical;item.name=shortBreadcrumb;}
           else if(index===0)item.name='AJSEE';
           else if(navNames.has(key))item.name=navNames.get(key);
         }
@@ -96,10 +109,9 @@ export function finalizeSeoHtml(html) {
   }
   if(!pageSchema){
     const script=doc.createElement('script');script.type='application/ld+json';script.id='ajsee-page-jsonld';
-    script.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[
-      {'@type':'WebPage','@id':canonical+'#webpage',url:canonical,name:h1,description,inLanguage:lang,isPartOf:{'@id':ORIGIN+'/#website'},publisher:{'@id':ORIGIN+'/#organization'}},
-      {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb',itemListElement:[{'@type':'ListItem',position:1,name:'AJSEE',item:ORIGIN+(lang==='cs'?'/':'/'+lang+'/')},{'@type':'ListItem',position:2,name:h1,item:canonical}]}
-    ]}).replace(/</g,'\\u003c');
+    const graph=[{'@type':'WebPage','@id':canonical+'#webpage',url:canonical,name:h1,description,inLanguage:lang,isPartOf:{'@id':ORIGIN+'/#website'},publisher:{'@id':ORIGIN+'/#organization'}}];
+    if(!hasBreadcrumb)graph.push({'@type':'BreadcrumbList','@id':canonical+'#breadcrumb',itemListElement:[{'@type':'ListItem',position:1,name:'AJSEE',item:ORIGIN+(lang==='cs'?'/':'/'+lang+'/')},{'@type':'ListItem',position:2,name:shortBreadcrumb,item:canonical}]});
+    script.textContent=JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c');
     doc.head.appendChild(script);
   }
   // Only normalize the known Czech main routes; never alter partner destinations.

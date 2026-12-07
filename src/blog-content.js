@@ -36,7 +36,10 @@ export function reviewCards(payload, lang) {
       title: data.title || item.showTitle || item.slug,
       lead: data.excerpt || data.subtitle || item.productionTitle || '',
       image: item.cover || '/images/fallbacks/concert0.jpg',
-      coverAlt: data.coverAlt || item.coverAlt || data.title || item.showTitle || '',
+      // A linked thumbnail without a localized description is redundant with its heading.
+      coverAlt: lang === 'cs'
+        ? (resolved === 'cs' ? data.coverAlt || '' : '')
+        : data.coverAlt || item.coverAlt || data.title || item.showTitle || '',
       author: item.author || '', date, ts: timestamp(date),
       href: localizedBlogPath(`/reviews/${encodeURIComponent(item.slug)}/`, detailLang),
       badge: contentType === 'preview' ? previewBadge[lang] : '',

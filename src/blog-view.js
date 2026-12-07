@@ -30,7 +30,7 @@ export function renderBlogCard(card, lang, { featured = false } = {}) {
   const metadata = [card.author ? blogText(card.author, lang) : '', dateMarkup(card.date, lang)].filter(Boolean);
   return `<article class="${featured ? 'blog-feature' : 'blog-card'}" data-type="${escapeBlogHtml(card.type)}" data-category="${escapeBlogHtml(card.category)}" data-slug="${escapeBlogHtml(card.slug)}">
     <a class="${featured ? 'blog-feature-link' : 'blog-card-link'}" href="${href}">
-      <div class="blog-card-media">${image ? `<img src="${image}" alt="${escapeBlogHtml(card.coverAlt || card.title)}" width="960" height="640" loading="${featured ? 'eager' : 'lazy'}"${featured ? ' fetchpriority="high"' : ''} decoding="async">` : ''}</div>
+      <div class="blog-card-media">${image ? `<img src="${image}" alt="${escapeBlogHtml(card.coverAlt ?? card.title)}" width="960" height="640" loading="${featured ? 'eager' : 'lazy'}"${featured ? ' fetchpriority="high"' : ''} decoding="async">` : ''}</div>
       <div class="blog-card-body">
         <div class="blog-card-kicker"><span class="blog-card-badge">${escapeBlogHtml(badge)}</span>${copy.topics[card.category] ? `<span>${escapeBlogHtml(copy.topics[card.category])}</span>` : ''}</div>
         <${heading} class="blog-card-title">${title}</${heading}>

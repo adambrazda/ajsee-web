@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /.netlify/functions/tmOutbound
+Disallow: /go/
 
 Sitemap: https://ajsee.cz/sitemap.xml

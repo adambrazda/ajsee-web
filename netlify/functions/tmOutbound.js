@@ -31,7 +31,9 @@ const AJSEE_PARTNER_PROPERTY_ID = '8292139';
 //   and sends the browser straight to the final Ticketmaster URL carrying the
 //   affiliate click parameters. This prevents local DNSBL/ad-blocking from
 //   breaking the purchase journey while preserving attribution.
-// - affiliate: emergency override that exposes the raw Impact chain.
+// - affiliate: existing emergency override that exposes the raw Impact chain.
+// - standard: opt-in candidate; pass validated original feed links to the browser
+//   or construct a minimal deep link for direct seller URLs. No server tracking requests.
 // - direct: emergency bypass of Impact.
 //
 // Legacy "adaptive" is mapped to server mode. TM_IMPACT_TRACKING_ENABLED is
@@ -48,7 +50,7 @@ function resolveImpactTrackingMode() {
   }
 
   if (
-    ['server', 'affiliate', 'direct'].includes(
+    ['server', 'affiliate', 'standard', 'direct'].includes(
       explicitMode
     )
   ) {
@@ -199,7 +201,7 @@ function safeRedirect(location, statusCode = 302) {
 // Impact sync/tracking hosts (ticketmaster.evyy.net / ojrq.net). Netlify resolves
 // that chain server-side and returns only the final seller URL. Raw Impact
 // browser navigation is available solely via the explicit emergency
-// TM_IMPACT_TRACKING_MODE=affiliate override.
+// TM_IMPACT_TRACKING_MODE=affiliate or standard override.
 //
 // Do not reintroduce a browser-side reachability/adaptive fallback here.
 function normalizeHost(hostname = '') {
@@ -572,6 +574,61 @@ function buildImpactUrl(destinationUrl, options = {}) {
   return impactUrl.toString();
 }
 
+// Candidate browser flow: do not dereference tracking links on Netlify.
+// Only pass through the observed feed shape; unknown brand metadata must be
+// reviewed rather than silently removed or accepted from a public query string.
+function standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry) {
+  const target = parseUrlMaybe(cleanDestinationUrl);
+  const secure = url => url && url.protocol === 'https:' &&
+    !url.username && !url.password && !url.port;
+  if (!secure(target) || !isAllowedDestinationHost(target.hostname)) {
+    return { url: fallbackUrlForCountry(expectedCountry), reason: 'unsafe_destination' };
+  }
+
+  const market = getMarketConfig(target.toString());
+  if (!market) return { url: target.toString(), reason: 'unmapped_direct' };
+  const path = `/c/${AJSEE_IMPACT_ID}/${market.assetId}/${market.programId}`;
+  const raw = parseUrlMaybe(rawUrl);
+
+  if (raw && isImpactTicketmasterHost(raw.hostname)) {
+    const nested = parseUrlMaybe(raw.searchParams.get('u'));
+    const keys = [...raw.searchParams.keys()];
+    const validShape = secure(raw) && raw.hostname === 'ticketmaster.evyy.net' &&
+      !raw.hash &&
+      keys.every(key => key === 'u' || key === 'utm_medium') &&
+      new Set(keys).size === keys.length &&
+      raw.searchParams.getAll('u').length === 1 &&
+      (!raw.searchParams.has('utm_medium') || raw.searchParams.get('utm_medium') === 'affiliate') &&
+      secure(nested) && nested.toString() === target.toString();
+
+    if (validShape && raw.pathname === path) {
+      return { url: raw.toString(), reason: 'original_feed_link' };
+    }
+    // The historical CZ asset is explicitly retired in the safety contract.
+    // Replace only this known legacy shape with the current mapped asset.
+    if (validShape && market.countryCode === 'CZ' &&
+        raw.pathname === `/c/${AJSEE_IMPACT_ID}/2038768/23901`) {
+      const replacement = new URL(raw.toString());
+      replacement.pathname = path;
+      return { url: replacement.toString(), reason: 'legacy_cz_asset_replaced' };
+    }
+    return { url: target.toString(), reason: 'feed_link_requires_review_direct' };
+  }
+
+  // Do not synthesize a tracking link from arbitrary nested wrappers.
+  if (!secure(raw) || !isAllowedDestinationHost(raw.hostname) ||
+      raw.searchParams.has('to') || raw.searchParams.has('url') ||
+      raw.hostname !== target.hostname || raw.pathname !== target.pathname) {
+    return { url: target.toString(), reason: 'nested_link_requires_review_direct' };
+  }
+
+  // Documented manual deep-link format. The existing market/asset mapping
+  // must be checked against current Impact assets before production adoption.
+  const link = new URL(`https://ticketmaster.evyy.net${path}`);
+  link.searchParams.set('u', target.toString());
+  return { url: link.toString(), reason: 'mapped_deep_link' };
+}
+
 const SERVER_RESOLVE_MAX_HOPS = 8;
 const SERVER_RESOLVE_TIMEOUT_MS = 3500;
 const SERVER_RESOLVE_TOTAL_MS = 9000;
@@ -905,6 +962,17 @@ export const handler = async (event) => {
     });
 
     return safeRedirect(fallbackUrlForCountry(expectedCountry));
+  }
+
+  if (IMPACT_TRACKING_MODE === 'standard') {
+    const result = standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry);
+    const metadata = { reason: result.reason, expectedCountry, eventId: cleanEventId(q.eid || q.eventId || '') };
+    if (result.reason.includes('direct') || result.reason === 'unsafe_destination') {
+      console.warn('[tmOutbound] Standard browser route without affiliate tracking:', metadata);
+    } else {
+      console.info('[tmOutbound] Standard browser route:', metadata);
+    }
+    return safeRedirect(result.url);
   }
 
   const sourcePage = q.source || q.subId1 || 'events_page';

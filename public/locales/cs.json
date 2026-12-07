@@ -329,9 +329,9 @@
   },
   "footer-cookie-settings": "Nastavení cookies",
   "seo.home.title": "Vstupenky na koncerty, festivaly a sport | AJSEE",
-  "seo.home.description": "Objevuj koncerty, festivaly, sportovní události a další zážitky z celého světa. AJSEE ti pomůže najít akce, vstupenky i související cestovní možnosti přehledně a bez překážek.",
+  "seo.home.description": "Objevujte koncerty, muzikály, festivaly a sportovní akce. S AJSEE najdete vstupenky u partnerských prodejců i ubytování na cestách za zážitky.",
   "seo.home.ogTitle": "Vstupenky na koncerty, festivaly a sport | AJSEE",
-  "seo.home.ogDescription": "Objevuj koncerty, festivaly, sportovní události a další zážitky z celého světa. AJSEE propojuje akce, vstupenky a cestovní možnosti na jednom místě.",
+  "seo.home.ogDescription": "Objevujte koncerty, muzikály, festivaly a sportovní akce. S AJSEE najdete vstupenky u partnerských prodejců i ubytování na cestách za zážitky.",
   "seo.events.title": "Události a vstupenky na koncerty, festivaly a sport | AJSEE",
   "seo.events.description": "Najdi koncerty, festivaly, sportovní události a další zážitky z celého světa. AJSEE ti pomůže objevovat akce, vstupenky a možnosti cestování přehledně na jednom místě.",
   "seo.events.ogTitle": "Události a vstupenky na koncerty, festivaly a sport | AJSEE",
@@ -344,9 +344,9 @@
   "seo.partners.description": "Staň se partnerem AJSEE a oslov relevantní publikum, které hledá koncerty, festivaly, divadlo, sport a cestování za zážitky.",
   "seo.partners.ogTitle": "Pro partnery v ticketingu, kultuře a eventech | AJSEE",
   "seo.partners.ogDescription": "AJSEE propojuje discovery, vstupenky, zážitky a cestování. Staň se partnerem a pomoz lidem najít akce, za kterými stojí za to vyrazit.",
-  "seo.about.title": "O AJSEE | Světové akce bez jazykových bariér",
+  "seo.about.title": "O nás – příběh a zakladatelé platformy | AJSEE",
   "seo.about.description": "Poznej AJSEE – platformu, která pomáhá lidem objevovat koncerty, festivaly, sportovní události a další zážitky po celém světě přehledně a bez jazykových bariér.",
-  "seo.about.ogTitle": "O AJSEE | Světové akce bez jazykových bariér",
+  "seo.about.ogTitle": "O nás – příběh a zakladatelé platformy | AJSEE",
   "seo.about.ogDescription": "AJSEE vzniká jako moderní discovery platforma pro koncerty, festivaly, sport, kulturu a cestování za zážitky.",
   "seo.blog.title": "Blog o koncertech, festivalech a cestách za zážitky | AJSEE",
   "seo.blog.description": "Čti tipy, průvodce a recenze pro koncerty, festivaly, sportovní události a cestování za zážitky. AJSEE ti pomáhá plánovat akce přehledně a bez bariér.",
@@ -373,9 +373,9 @@
   "seo": {
     "home": {
       "title": "Vstupenky na koncerty, festivaly a sport | AJSEE",
-      "description": "Objevuj koncerty, festivaly, sportovní události a další zážitky z celého světa. AJSEE ti pomůže najít akce, vstupenky i související cestovní možnosti přehledně a bez překážek.",
+      "description": "Objevujte koncerty, muzikály, festivaly a sportovní akce. S AJSEE najdete vstupenky u partnerských prodejců i ubytování na cestách za zážitky.",
       "ogTitle": "Vstupenky na koncerty, festivaly a sport | AJSEE",
-      "ogDescription": "Objevuj koncerty, festivaly, sportovní události a další zážitky z celého světa. AJSEE propojuje akce, vstupenky a cestovní možnosti na jednom místě.",
+      "ogDescription": "Objevujte koncerty, muzikály, festivaly a sportovní akce. S AJSEE najdete vstupenky u partnerských prodejců i ubytování na cestách za zážitky.",
       "ogLocale": "cs_CZ"
     },
     "events": {
@@ -397,9 +397,9 @@
       "ogDescription": "AJSEE propojuje discovery, vstupenky, zážitky a cestování. Staň se partnerem a pomoz lidem najít akce, za kterými stojí za to vyrazit."
     },
     "about": {
-      "title": "O AJSEE | Světové akce bez jazykových bariér",
+      "title": "O nás – příběh a zakladatelé platformy | AJSEE",
       "description": "Poznej AJSEE – platformu, která pomáhá lidem objevovat koncerty, festivaly, sportovní události a další zážitky po celém světě přehledně a bez jazykových bariér.",
-      "ogTitle": "O AJSEE | Světové akce bez jazykových bariér",
+      "ogTitle": "O nás – příběh a zakladatelé platformy | AJSEE",
       "ogDescription": "AJSEE vzniká jako moderní discovery platforma pro koncerty, festivaly, sport, kulturu a cestování za zážitky."
     },
     "blog": {

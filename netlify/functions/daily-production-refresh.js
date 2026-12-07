@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { validDeployId } from '../../shared/published-deploy.js';
 import { validateHook, validRunId } from '../../shared/daily-refresh.js';
-import { DAILY_SCHEDULE, dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
+import { dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
 
 export function createDailyScheduler({
   enabled=()=>process.env.AJSEE_NETLIFY_DAILY_BUILD_ENABLED==='true',
@@ -17,6 +17,7 @@ export function createDailyScheduler({
       log.info('[daily-scheduler] ignored nonpublished context');return;
     }
     if(!enabled()){log.info('[daily-scheduler] disabled');return;}
+    const hook=validateHook(getHook());
     const now=clock(),slot=dailySlot(now);
     let publication;
     try{publication=await readPublication();}catch{throw Error('Daily scheduler could not verify current production; no hook submitted');}
@@ -26,7 +27,7 @@ export function createDailyScheduler({
     if(['complete','degraded'].includes(result.state)){
       log.info('[daily-scheduler] already refreshed',{slot:new Date(slot).toISOString(),...result});return;
     }
-    const hook=validateHook(getHook()),runId=newRunId();
+    const runId=newRunId();
     if(!validRunId(runId))throw Error('Invalid scheduler correlation ID');
     const store=getStoreFn({name:'daily-production-refresh-v1',consistency:'strong'});
     const prior=await store.getWithMetadata('latest',{type:'json'});
@@ -46,4 +47,4 @@ export function createDailyScheduler({
   };
 }
 export default createDailyScheduler();
-export const config={schedule:DAILY_SCHEDULE};
+export const config={schedule:'37 3 * * *'};

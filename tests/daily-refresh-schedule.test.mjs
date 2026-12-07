@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySlot,classifyPublication,readDailyPublication } from '../shared/daily-refresh-schedule.js';
+import { DAILY_SCHEDULE,dailySlot,classifyPublication,readDailyPublication } from '../shared/daily-refresh-schedule.js';
 import { SOURCE_KEYS } from '../shared/daily-refresh.js';
 import { createDailyScheduler,config } from '../netlify/functions/daily-production-refresh.js';
 import { checkDailyRefresh } from '../scripts/check-daily-refresh.mjs';
@@ -25,6 +25,7 @@ function fixture(p=publication('2026-12-06T21:00:00.000Z')){
   return {run,logs,fail:()=>{fail=true;},counts:()=>({posts,writes,reads})};
 }
 test('UTC daily slot rolls at 03:37 including year and DST boundaries',()=>{
+  assert.equal(config.schedule,DAILY_SCHEDULE);
   assert.equal(config.schedule,'37 3 * * *');
   for(const [input,expected] of [['2027-01-01T03:36:59Z','2026-12-31T03:37:00.000Z'],['2026-12-07T03:37:00Z','2026-12-07T03:37:00.000Z'],['2027-03-28T04:00:00Z','2027-03-28T03:37:00.000Z']])
     assert.equal(new Date(dailySlot(Date.parse(input))).toISOString(),expected);

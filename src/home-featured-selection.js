@@ -1,5 +1,6 @@
 import { eventStartInstant, eventDateBounds, calendarDay } from './event-calendar.js';
 import { eventLocalStart } from './event-date-time.js';
+import { isSpectatorSport, isSocialBall } from './taxonomy/spectator-sport.js';
 
 export const HOME_FEATURED_CARD_LIMIT = 6;
 export const HOME_FEATURED_POOL_LIMIT = 36;
@@ -14,6 +15,7 @@ export function homeFeaturedBucket(event) {
   const types = event.taxonomy?.eventTypes || [];
   const genres = event.taxonomy?.genres || [];
   const domains = event.taxonomy?.domains || [];
+  if (isSocialBall(event) || (domains.includes('sport') && !isSpectatorSport(event))) return '';
   if (types.includes('festival')) {
     if (types.some(type => ['exhibition', 'fair', 'conference', 'tour', 'meeting'].includes(type)) &&
       !types.some(type => ['concert', 'theatre', 'cinema', 'competition'].includes(type))) return '';

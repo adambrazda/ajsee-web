@@ -2,15 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readPublishedDeploy } from '../shared/published-deploy.js';
-import { acceptsRefresh, validRunId } from '../shared/daily-refresh.js';
+import { acceptsRefresh, validRunId, validateHook } from '../shared/daily-refresh.js';
 
 const ORIGIN = 'https://ajsee.cz';
-export function validateHook(value){
-  // No query/fragment/userinfo, no alternate host, no redirects.
-  if(typeof value !== 'string' || !/^https:\/\/api\.netlify\.com\/build_hooks\/[a-f0-9]{24}$/.test(value))
-    throw Error('NETLIFY_BUILD_HOOK is missing or invalid');
-  return value;
-}
+export { validateHook } from '../shared/daily-refresh.js';
 export async function triggerDailyRefresh({hook, fetchFn=fetch, readPublished=()=>readPublishedDeploy({fetchFn}),
   clock=Date.now, pause=sleep, runId=randomBytes(16).toString('hex'), attempts=30, intervalMs=30000, log=console}={}){
   validateHook(hook);

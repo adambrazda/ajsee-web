@@ -82,3 +82,10 @@ export function acceptsRefresh(status,{deployId,runId,startedAt,now = Date.now()
     Array.isArray(status.degradedSources) && status.degradedSources.length === degraded.length &&
     degraded.every((key,i)=>status.degradedSources[i]===key);
 }
+
+export function validateHook(value){
+  // No query/fragment/userinfo, no alternate host, no redirects.
+  if(typeof value !== 'string' || !/^https:\/\/api\.netlify\.com\/build_hooks\/[a-f0-9]{24}$/.test(value))
+    throw Error('NETLIFY_BUILD_HOOK is missing or invalid');
+  return value;
+}

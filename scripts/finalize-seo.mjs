@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { buildLocalizedPath, isTechnicalPath } from '../shared/canonical-page-path.js';
+import { buildLocalizedPath, isTechnicalPath, isFlatCsPage } from '../shared/canonical-page-path.js';
 
 const ORIGIN = 'https://ajsee.cz';
 const LANGS = ['cs', 'en', 'de', 'sk', 'pl', 'hu'];
@@ -105,7 +105,8 @@ export function finalizeSeoHtml(html) {
   // Only normalize the known Czech main routes; never alter partner destinations.
   if(lang==='cs')for(const a of doc.querySelectorAll('a[href]')){
     const href=a.getAttribute('href');
-    if(/^\/(?:events|accommodation|partners|about|blog|faq|privacy-policy|cookies-policy)\/(?:[?#].*)?$/.test(href))a.setAttribute('href',href.replace(/\/(?=[?#]|$)/,''));
+    const pathname=href.split(/[?#]/,1)[0];
+    if(isFlatCsPage(pathname)&&pathname.endsWith('/'))a.setAttribute('href',buildLocalizedPath(pathname,'cs')+href.slice(pathname.length));
   }
   const output=dom.serialize();dom.window.close();return output;
 }

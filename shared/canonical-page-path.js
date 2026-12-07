@@ -7,6 +7,9 @@ const csFlatPages = new Set([
   '/events', '/accommodation', '/partners', '/about', '/blog', '/faq',
   '/privacy-policy', '/cookies-policy', '/thank-you', '/blog-detail'
 ]);
+export function isFlatCsPage(pathname) {
+  return csFlatPages.has(String(pathname || '').replace(/\/$/, ''));
+}
 function directoryPath(pathname) {
   let path = String(pathname || '/').replace(languagePrefix, '')
     .replace(/\/index\.html$/i, '/').replace(/\.html$/i, '')
@@ -23,7 +26,7 @@ export function buildLocalizedPath(pathname = '/', lang = 'cs') {
   if (londonPaths.has(path)) return londonRoutes[targetLang];
   if (targetLang !== 'cs') return '/' + targetLang + path;
   const flat = path.slice(0, -1);
-  return csFlatPages.has(flat) ? flat : path;
+  return isFlatCsPage(flat) ? flat : path;
 }
 
 // Only used on internal hrefs, not for outbound partner destinations,

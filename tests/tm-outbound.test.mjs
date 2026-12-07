@@ -440,3 +440,83 @@ test(
     }
   }
 );
+
+
+test('standard browser mode preserves valid original feed links, maps deep links and never fetches Impact from Netlify', async () => {
+  const previousMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const previousFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  try {
+    process.env.TM_IMPACT_TRACKING_MODE = 'standard';
+    globalThis.fetch = async () => {
+      fetchCalls++;
+      throw new Error('Standard browser mode must never fetch an affiliate URL');
+    };
+    const { handler } = await import(`${moduleUrl.href}?mode=standard-browser-candidate`);
+    const request = async (to, cc, extra = {}) => {
+      const response = await handler({ httpMethod: 'GET', queryStringParameters: { to, cc, ...extra } });
+      assert.equal(response.statusCode, 302);
+      assert.equal(response.headers['Cache-Control'], 'no-store');
+      return response.headers.Location;
+    };
+    const markets = [
+      ['CZ', 'ticketmaster.cz', '1958979', '23901'],
+      ['GB', 'ticketmaster.co.uk', '2038758', '24023'],
+      ['GB', 'ticketweb.uk', '2038758', '24023'],
+      ['AT', 'ticketmaster.at', '2038762', '23895'],
+      ['DE', 'ticketmaster.de', '2038753', '23890'],
+      ['PL', 'ticketmaster.pl', '2038764', '23896'],
+      ['IE', 'ticketmaster.ie', '2038752', '23889'],
+      ['FR', 'ticketmaster.fr', '2038754', '23891'],
+      ['NL', 'ticketmaster.nl', '2038751', '23888'],
+      ['BE', 'ticketmaster.be', '2038757', '23894'],
+      ['IT', 'ticketmaster.it', '2038766', '23899'],
+      ['ES', 'ticketmaster.es', '2038750', '23886'],
+      ['DK', 'ticketmaster.dk', '2038756', '23893'],
+      ['CH', 'ticketmaster.ch', '2038765', '23898'],
+      ['NO', 'ticketmaster.no', '2038767', '23900'],
+      ['SE', 'ticketmaster.se', '2038747', '23885'],
+      ['FI', 'ticketmaster.fi', '2038755', '23892']
+    ];
+    for (const [country, host, asset, program] of markets) {
+      const destination = `https://www.${host}/event/example/123?offer=two%20seats&price=100%25`;
+      const base = `https://ticketmaster.evyy.net/c/7218577/${asset}/${program}`;
+      const original = `${base}?u=${encodeURIComponent(destination)}&utm_medium=affiliate`;
+      // Use a simple destination without space encoding differences for exact feed passthrough.
+      const plain = `https://www.${host}/event/example/123?offer=two&price=100%25`;
+      const feed = `${base}?u=${encodeURIComponent(plain)}&utm_medium=affiliate`;
+      assert.equal(await request(feed, country), feed);
+      const built = new URL(await request(destination, country));
+      assert.equal(built.origin, 'https://ticketmaster.evyy.net');
+      assert.equal(built.pathname, `/c/7218577/${asset}/${program}`);
+      assert.deepEqual([...built.searchParams.keys()], ['u']);
+      const decoded = new URL(built.searchParams.get('u'));
+      assert.equal(decoded.searchParams.get('offer'), 'two seats');
+      assert.equal(decoded.searchParams.get('price'), '100%');
+      assert.equal(new URL(original).searchParams.get('u'), destination);
+    }
+    const at = 'https://www.ticketmaster.at/event/example/123';
+    const atBase = 'https://ticketmaster.evyy.net/c/7218577/2038762/23895';
+    const validAT = `${atBase}?u=${encodeURIComponent(at)}`;
+    assert.equal(await request(validAT, 'AT', { source: 'homepage', impacttest: '1' }), validAT);
+    assert.equal(await request(validAT + '&impacttest=1', 'AT'), at);
+    assert.equal(await request(validAT + '&level=1', 'AT'), at);
+    assert.equal(await request(validAT + '&u=' + encodeURIComponent('https://example.com/'), 'AT'), at);
+    assert.equal(await request(validAT + '&unknown_brand_metadata=keep', 'AT'), at);
+    assert.equal(await request(validAT.replace('/7218577/', '/123456/'), 'AT'), at);
+    assert.equal(await request(validAT, 'CZ'), 'https://www.ticketmaster.cz/');
+    assert.equal(await request('https://www.ticketmaster.at:444/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://user@www.ticketmaster.at/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://example.com/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://www.ticketmaster.at.evil.example/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    const cz = 'https://www.ticketmaster.cz/event/example/123';
+    const old = 'https://ticketmaster.evyy.net/c/7218577/2038768/23901?u=' + encodeURIComponent(cz) + '&utm_medium=affiliate';
+    assert.equal(await request(old, 'CZ'), old.replace('/2038768/', '/1958979/'));
+    assert.equal(await request('https://www.universe.com/events/example', 'GB'), 'https://www.universe.com/events/example');
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = previousMode;
+  }
+});

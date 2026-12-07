@@ -14,7 +14,8 @@ import { buildStaticMain } from '../scripts/build-mg.mjs';
 import { AMAZING_PLACES_BOOKING_URL, AMAZING_PLACES_VOUCHER_URL } from '../shared/amazing-places.js';
 import { detailPath } from '../shared/event-details/state.js';
 import { cataloguePath, CATALOGUE_FILTERS_HASH, CATALOGUE_RESULTS_HASH } from '../src/catalogue-search.js';
-import { buildLocalizedPath } from '../src/utils/localized-path.js';
+import { buildLocalizedPath, clearLegacyLanguageQuery } from '../src/utils/localized-path.js';
+import geoCountry from '../netlify/edge-functions/geo-country.js';
 import londonRoutes from '../shared/london-musicals-routes.json' with { type: 'json' };
 const LANGS=['cs','en','de','sk','pl','hu'],ORIGIN='https://ajsee.cz';
 const RETIRED=['koncert-coldplay-praha-2025','praha-shakespeare-divadlo-2025','recenze-budapest-sziget-festival-2025'];
@@ -512,4 +513,66 @@ test('responsive portraits reduce bytes and preserve original sources',()=>{
 test('unknown or retired blog slugs cannot fall through to a successful generic detail rewrite',()=>{
   const redirects=fs.readFileSync('public/_redirects','utf8');
   assert.ok(!/^\/blog\/:slug\/?\s+\/blog-detail\s+200\b/m.test(redirects));
+});
+
+test('canonical page paths agree across browser, SEO and legacy redirects without migrating indexed routes', async () => {
+  const flat = ['events','accommodation','partners','about','blog','faq','privacy-policy','cookies-policy'];
+  const ctx = { next: async () => new Response(null,{status:200}) };
+  for (const lang of LANGS) {
+    for (const route of flat) {
+      const expected = lang === 'cs' ? '/' + route : '/' + lang + '/' + route + '/';
+      for (const alias of ['/'+route, '/'+route+'/', '/'+route+'.html', '/de/'+route+'/index.html']) {
+        assert.equal(buildLocalizedPath(alias,lang),expected);
+        assert.equal(localizedSeoPath(ORIGIN+alias,lang),ORIGIN+expected);
+        const result=await geoCountry(new Request(ORIGIN+alias+'?lang='+lang+'&utm_source=test&city=Brno'),ctx);
+        assert.equal(result.status,301);
+        assert.equal(result.headers.get('location'),ORIGIN+expected+'?utm_source=test&city=Brno');
+      }
+      const ordinary=await geoCountry(new Request(ORIGIN+expected+'?utm_source=test'),ctx);
+      assert.equal(ordinary.status,200);
+    }
+    for (const alias of Object.values(londonRoutes)) {
+      const result=await geoCountry(new Request(ORIGIN+alias+'?locale='+lang),ctx);
+      assert.equal(result.headers.get('location'),ORIGIN+londonRoutes[lang]);
+    }
+    for (const directory of ['/reviews/evita-from-madonna-to-rachel-zegler/','/udalosti/jesus-christ-superstar-ostrava-2026-12-13/','/microguides/fees-refund/']) {
+      const expected=(lang==='cs'?'':'/'+lang)+directory;
+      assert.equal(buildLocalizedPath(directory,lang),expected);
+      const result=await geoCountry(new Request(ORIGIN+directory+'?hl='+lang),ctx);
+      assert.equal(result.headers.get('location'),ORIGIN+expected);
+    }
+  }
+  const ordinary = new URL(ORIGIN+'/about?utm_content=a%20b&x=%7E&x=2#contact');
+  assert.equal(clearLegacyLanguageQuery(ordinary).href,ORIGIN+'/about?utm_content=a%20b&x=%7E&x=2#contact');
+  for(const technical of ['/data/refresh-status.json','/.netlify/functions/tmOutbound','/go/test','/api/test']){
+    const result=await geoCountry(new Request(ORIGIN+technical+'?lang=de'),ctx);
+    assert.equal(result.status,200);
+  }
+});
+
+test('server detail shells and built details use direct localized navigation, including noindex pages',()=>{
+  const keys=['nav-events','nav-london-musicals','nav-accommodation','nav-reviews','nav-about','nav-partners'];
+  const mainPaths=['/events','/londynske-muzikaly/','/accommodation','/blog','/about','/partners'];
+  const pilot=JSON.parse(fs.readFileSync('content/event-detail-pilot.json','utf8'));
+  const featured=JSON.parse(fs.readFileSync('dist/event-detail-assets/featured.json','utf8'));
+  for(const lang of LANGS){
+    const files=['dist/event-detail-assets/'+lang+'.txt',...[...pilot.events,...featured].map(event=>'dist'+detailPath(event.slug,lang)+'index.html')];
+    for(const file of files){
+      const dom=new JSDOM(fs.readFileSync(file,'utf8'));
+      const doc=dom.window.document;
+      for(let i=0;i<keys.length;i++){
+        const expected=buildLocalizedPath(mainPaths[i],lang);
+        const links=[...doc.querySelectorAll('.site-header a[data-i18n-key="'+keys[i]+'"]')];
+        assert.ok(links.length,file+' missing '+keys[i]);
+        for(const link of links)assert.equal(link.getAttribute('href'),expected,file+' '+keys[i]);
+      }
+      for(const link of doc.querySelectorAll('.site-footer a[href]')){
+        const href=link.getAttribute('href');
+        if(/^\/(?:events|accommodation|partners|about|blog|faq|privacy-policy|cookies-policy)\/?(?:[?#].*)?$/.test(href)&&lang==='cs'){
+          const u=new URL(href,ORIGIN);assert.equal(u.pathname,buildLocalizedPath(u.pathname,'cs'),file);
+        }
+      }
+      dom.window.close();
+    }
+  }
 });

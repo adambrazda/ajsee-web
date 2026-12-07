@@ -57,7 +57,7 @@
     "blog:test": "node --test tests/blog-listing.test.mjs tests/seo-static-blog.test.mjs",
     "faq:test": "node --test tests/faq-page.test.mjs",
     "team:images": "node scripts/build-team-images.mjs",
-    "seo:verify": "node --test tests/sitemap-lastmod.test.mjs tests/sitemap-history.test.mjs tests/sitemap-history-built.test.mjs tests/date-overlay-built.test.mjs tests/seo-built.test.mjs tests/crawl-discovery.test.mjs tests/local-fonts-built.test.mjs tests/early-consent-built.test.mjs tests/contextual-links-built.test.mjs tests/indexnow.test.mjs tests/indexnow-built.test.mjs tests/detail-mobile-menu-built.test.mjs",
+    "seo:verify": "node --test tests/sitemap-lastmod.test.mjs tests/sitemap-history.test.mjs tests/sitemap-history-built.test.mjs tests/date-overlay-built.test.mjs tests/seo-built.test.mjs tests/crawl-discovery.test.mjs tests/local-fonts-built.test.mjs tests/early-consent-built.test.mjs tests/contextual-links-built.test.mjs tests/indexnow.test.mjs tests/indexnow-built.test.mjs tests/detail-mobile-menu-built.test.mjs tests/bing-seo-metadata-built.test.mjs",
     "event-details:test": "node --test tests/event-detail-pilot.test.mjs tests/event-details-live.test.mjs tests/event-landings.test.mjs",
     "event-feeds:build": "node scripts/build-event-feeds.mjs",
     "event-feeds:test": "node --test --test-concurrency=1 tests/event-feed.test.mjs tests/event-search-session.test.mjs tests/event-taxonomy-cache.test.mjs tests/event-time-sort.test.mjs tests/provider-request.test.mjs tests/static-provider-recovery.test.mjs tests/daily-refresh.test.mjs tests/daily-refresh-schedule.test.mjs",

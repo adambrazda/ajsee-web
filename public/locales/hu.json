@@ -329,9 +329,9 @@
   },
   "footer-cookie-settings": "Süti-beállítások",
   "seo.home.title": "Jegyek koncertekre, fesztiválokra és sportra | AJSEE",
-  "seo.home.description": "Fedezz fel koncerteket, fesztiválokat, sporteseményeket és további élményeket a világ minden tájáról. Az AJSEE segít átláthatóan megtalálni az eseményeket, jegyeket és kapcsolódó utazási lehetőségeket.",
+  "seo.home.description": "Fedezz fel koncerteket, musicaleket, fesztiválokat és sporteseményeket. Az AJSEE segít jegyeket találni partnereinél és szállást az élményutazáshoz.",
   "seo.home.ogTitle": "Jegyek koncertekre, fesztiválokra és sportra | AJSEE",
-  "seo.home.ogDescription": "Fedezz fel koncerteket, fesztiválokat, sporteseményeket és további élményeket a világ minden tájáról. Az AJSEE egy helyre hozza az eseményeket, jegyeket és utazási lehetőségeket.",
+  "seo.home.ogDescription": "Fedezz fel koncerteket, musicaleket, fesztiválokat és sporteseményeket. Az AJSEE segít jegyeket találni partnereinél és szállást az élményutazáshoz.",
   "seo.events.title": "Események és jegyek koncertekre, fesztiválokra és sportra | AJSEE",
   "seo.events.description": "Találj koncerteket, fesztiválokat, sporteseményeket és további élményeket a világ minden tájáról. Az AJSEE segít egy átlátható helyen felfedezni az eseményeket, jegyeket és utazási lehetőségeket.",
   "seo.events.ogTitle": "Események és jegyek koncertekre, fesztiválokra és sportra | AJSEE",
@@ -344,9 +344,9 @@
   "seo.partners.description": "Legyél az AJSEE partnere, és érj el releváns közönséget, amely koncerteket, fesztiválokat, színházat, sportot és élményutazást keres.",
   "seo.partners.ogTitle": "Partnereknek ticketing, kultúra és események területén | AJSEE",
   "seo.partners.ogDescription": "Az AJSEE összekapcsolja a discovery-t, jegyeket, élményeket és utazást. Legyél partner, és segíts az embereknek olyan eseményeket találni, amelyekért érdemes útnak indulni.",
-  "seo.about.title": "Az AJSEE-ről | Világszintű események nyelvi akadályok nélkül",
+  "seo.about.title": "Rólunk – történetünk és alapítóink | AJSEE",
   "seo.about.description": "Ismerd meg az AJSEE-t – egy platformot, amely segít az embereknek átláthatóan és nyelvi akadályok nélkül felfedezni koncerteket, fesztiválokat, sporteseményeket és további élményeket világszerte.",
-  "seo.about.ogTitle": "Az AJSEE-ről | Világszintű események nyelvi akadályok nélkül",
+  "seo.about.ogTitle": "Rólunk – történetünk és alapítóink | AJSEE",
   "seo.about.ogDescription": "Az AJSEE modern discovery platformként épül koncertekhez, fesztiválokhoz, sporthoz, kultúrához és élményutazáshoz.",
   "seo.blog.title": "Blog koncertekről, fesztiválokról és élményutazásról | AJSEE",
   "seo.blog.description": "Olvass tippeket, útmutatókat és beszámolókat koncertekről, fesztiválokról, sporteseményekről és élményutazásról. Az AJSEE segít átláthatóan és felesleges akadályok nélkül tervezni az eseményeket.",
@@ -373,9 +373,9 @@
   "seo": {
     "home": {
       "title": "Jegyek koncertekre, fesztiválokra és sportra | AJSEE",
-      "description": "Fedezz fel koncerteket, fesztiválokat, sporteseményeket és további élményeket a világ minden tájáról. Az AJSEE segít átláthatóan megtalálni az eseményeket, jegyeket és kapcsolódó utazási lehetőségeket.",
+      "description": "Fedezz fel koncerteket, musicaleket, fesztiválokat és sporteseményeket. Az AJSEE segít jegyeket találni partnereinél és szállást az élményutazáshoz.",
       "ogTitle": "Jegyek koncertekre, fesztiválokra és sportra | AJSEE",
-      "ogDescription": "Fedezz fel koncerteket, fesztiválokat, sporteseményeket és további élményeket a világ minden tájáról. Az AJSEE egy helyre hozza az eseményeket, jegyeket és utazási lehetőségeket.",
+      "ogDescription": "Fedezz fel koncerteket, musicaleket, fesztiválokat és sporteseményeket. Az AJSEE segít jegyeket találni partnereinél és szállást az élményutazáshoz.",
       "ogLocale": "hu_HU"
     },
     "events": {
@@ -397,9 +397,9 @@
       "ogDescription": "Az AJSEE összekapcsolja a discovery-t, jegyeket, élményeket és utazást. Legyél partner, és segíts az embereknek olyan eseményeket találni, amelyekért érdemes útnak indulni."
     },
     "about": {
-      "title": "Az AJSEE-ről | Világszintű események nyelvi akadályok nélkül",
+      "title": "Rólunk – történetünk és alapítóink | AJSEE",
       "description": "Ismerd meg az AJSEE-t – egy platformot, amely segít az embereknek átláthatóan és nyelvi akadályok nélkül felfedezni koncerteket, fesztiválokat, sporteseményeket és további élményeket világszerte.",
-      "ogTitle": "Az AJSEE-ről | Világszintű események nyelvi akadályok nélkül",
+      "ogTitle": "Rólunk – történetünk és alapítóink | AJSEE",
       "ogDescription": "Az AJSEE modern discovery platformként épül koncertekhez, fesztiválokhoz, sporthoz, kultúrához és élményutazáshoz."
     },
     "blog": {

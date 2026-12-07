@@ -1,5 +1,6 @@
 ﻿const fs = require('fs');
 const path = require('path');
+const { buildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery } = require('../shared/canonical-page-path.js');
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
@@ -10,17 +11,6 @@ const PREFIXED_LANGS = LANGS.filter((lang) => lang !== 'cs');
 
 
 
-const LOCALIZED_ROUTE_ALIASES = [require('../shared/london-musicals-routes.json')];
-
-function findLocalizedRouteAlias(route) {
-  const normalized = normalizeRoute(route);
-
-  return LOCALIZED_ROUTE_ALIASES.find((group) => {
-    return Object.values(group).some((candidate) => {
-      return normalizeRoute(candidate) === normalized;
-    });
-  }) || null;
-}
 const GOOGLE_VERIFICATION_FILE_RE = /^google[a-z0-9]+(?:\.html)?$/i;
 
 function cleanupGoogleVerificationCopies() {
@@ -68,17 +58,6 @@ function cleanupGoogleVerificationCopies() {
     // Cleanup nesmí rozbít produkční build.
   }
 }
-const CS_NO_TRAILING_CANONICAL_ROUTES = new Set([
-  '/events/',
-  '/accommodation/',
-  '/partners/',
-  '/about/',
-  '/blog/',
-  '/faq/',
-  '/privacy-policy/',
-  '/cookies-policy/'
-]);
-
 const LANG_META = {
   cs: { label: 'Čeština', flag: '/images/flags/cz.svg' },
   en: { label: 'English', flag: '/images/flags/gb.svg' },
@@ -253,28 +232,12 @@ function normalizeRoute(route) {
 }
 
 function localizedRoute(route, lang) {
-  const clean = normalizeRoute(route);
-  const alias = findLocalizedRouteAlias(clean);
-
-  if (alias && alias[lang]) {
-    return alias[lang];
-  }
-
-  if (lang === 'cs') return clean;
-  if (clean === '/') return `/${lang}/`;
-
-  return `/${lang}${clean}`;
+  const canonical = routeForCanonical(route, lang);
+  return canonical.endsWith('/') ? canonical : canonical + '/';
 }
 
-
 function routeForCanonical(route, lang) {
-  const localized = localizedRoute(route, lang);
-
-  if (lang === 'cs' && CS_NO_TRAILING_CANONICAL_ROUTES.has(localized)) {
-    return localized.replace(/\/$/, '');
-  }
-
-  return localized;
+  return buildLocalizedPath(normalizeRoute(route), lang);
 }
 
 function canonicalUrl(route, lang) {
@@ -462,11 +425,7 @@ function isSkippableHref(href) {
 }
 
 function cleanSearch(url) {
-  const params = new URLSearchParams(url.search);
-  params.delete('lang');
-
-  const serialized = params.toString();
-  return serialized ? `?${serialized}` : '';
+  return clearLegacyLanguageQuery(url).search;
 }
 
 function localizeHref(href, currentLang, currentRoute, explicitTargetLang = null) {
@@ -477,13 +436,13 @@ function localizeHref(href, currentLang, currentRoute, explicitTargetLang = null
     const baseUrl = ORIGIN + normalizeRoute(currentRoute);
     const url = new URL(href, baseUrl);
 
-    if (url.origin !== ORIGIN) return href;
+    if (url.origin !== ORIGIN || isTechnicalPath(url.pathname)) return href;
 
     const route = explicitTargetLang
       ? currentRoute
       : normalizeRoute(url.pathname);
 
-    return localizedRoute(route, targetLang) + cleanSearch(url) + url.hash;
+    return routeForCanonical(route, targetLang) + cleanSearch(url) + url.hash;
   } catch {
     return href;
   }

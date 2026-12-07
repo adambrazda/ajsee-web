@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
-import { validatePilot, renderEventDetail, buildEventSchema, eventState, PREVIEW_ROOT } from '../scripts/event-detail-pilot.mjs';
+import { validatePilot, renderEventDetail, buildEventSchema, eventState, localizeEvent, PREVIEW_ROOT } from '../scripts/event-detail-pilot.mjs';
 import { buildPartnerOutboundPayload, initPartnerOutboundTracking } from '../src/partner-outbound.js';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 import { AMAZING_PLACES_BOOKING_URL } from '../shared/amazing-places.js';
@@ -194,3 +194,21 @@ if (process.env.EVENT_DETAIL_BUILT === '1') {
     }
   });
 }
+
+test('event headings contain only the title; translated subtitles remain visible as separate paragraphs', () => {
+  const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+  for (const event of events) for (const lang of ['cs', 'en', 'de', 'sk', 'pl', 'hu']) {
+    const localized = localizeEvent(event, lang);
+    const dom = new JSDOM(renderEventDetail(event, { now, lang }));
+    const doc = dom.window.document;
+    const h1 = doc.querySelector('h1.detail-title');
+    assert.equal(doc.querySelectorAll('h1').length, 1);
+    assert.equal(clean(h1.textContent), clean(localized.title));
+    if (localized.subtitle) {
+      assert.equal(h1.nextElementSibling.tagName, 'P');
+      assert.ok(h1.nextElementSibling.classList.contains('detail-subtitle'));
+      assert.equal(clean(h1.nextElementSibling.textContent), clean(localized.subtitle));
+    } else assert.equal(doc.querySelector('.detail-subtitle'), null);
+    dom.window.close();
+  }
+});

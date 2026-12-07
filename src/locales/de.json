@@ -355,9 +355,9 @@
   },
   "footer-cookie-settings": "Cookie-Einstellungen",
   "seo.home.title": "Tickets für Konzerte, Festivals und Sport | AJSEE",
-  "seo.home.description": "Entdecke Konzerte, Festivals, Sportevents und weitere Erlebnisse aus aller Welt. AJSEE hilft dir, Events, Tickets und passende Reisemöglichkeiten klar und ohne unnötige Barrieren zu finden.",
+  "seo.home.description": "Entdecke Konzerte, Musicals, Festivals und Sportevents. Finde mit AJSEE Tickets bei Partneranbietern und passende Unterkünfte für deine Reise.",
   "seo.home.ogTitle": "Tickets für Konzerte, Festivals und Sport | AJSEE",
-  "seo.home.ogDescription": "Entdecke Konzerte, Festivals, Sportevents und weitere Erlebnisse aus aller Welt. AJSEE bringt Events, Tickets und Reisemöglichkeiten an einem Ort zusammen.",
+  "seo.home.ogDescription": "Entdecke Konzerte, Musicals, Festivals und Sportevents. Finde mit AJSEE Tickets bei Partneranbietern und passende Unterkünfte für deine Reise.",
   "seo.events.title": "Events und Tickets für Konzerte, Festivals und Sport | AJSEE",
   "seo.events.description": "Finde Konzerte, Festivals, Sportevents und weitere Erlebnisse aus aller Welt. AJSEE hilft dir, Events, Tickets und Reisemöglichkeiten übersichtlich an einem Ort zu entdecken.",
   "seo.events.ogTitle": "Events und Tickets für Konzerte, Festivals und Sport | AJSEE",
@@ -370,9 +370,9 @@
   "seo.partners.description": "Werde AJSEE-Partner und erreiche ein relevantes Publikum, das nach Konzerten, Festivals, Theater, Sport und Reisen zu Erlebnissen sucht.",
   "seo.partners.ogTitle": "Für Partner in Ticketing, Kultur und Events | AJSEE",
   "seo.partners.ogDescription": "AJSEE verbindet Discovery, Tickets, Erlebnisse und Reisen. Werde Partner und hilf Menschen, Events zu finden, für die sich eine Reise lohnt.",
-  "seo.about.title": "Über AJSEE | Weltweite Events ohne Sprachbarrieren",
+  "seo.about.title": "Über uns – unsere Geschichte und Gründer | AJSEE",
   "seo.about.description": "Lerne AJSEE kennen – eine Plattform, die Menschen hilft, Konzerte, Festivals, Sportevents und weitere Erlebnisse auf der ganzen Welt klar und ohne Sprachbarrieren zu entdecken.",
-  "seo.about.ogTitle": "Über AJSEE | Weltweite Events ohne Sprachbarrieren",
+  "seo.about.ogTitle": "Über uns – unsere Geschichte und Gründer | AJSEE",
   "seo.about.ogDescription": "AJSEE entsteht als moderne Discovery-Plattform für Konzerte, Festivals, Sport, Kultur und Reisen zu Erlebnissen.",
   "seo.blog.title": "Blog über Konzerte, Festivals und Erlebnisreisen | AJSEE",
   "seo.blog.description": "Lies Tipps, Guides und Rezensionen zu Konzerten, Festivals, Sportevents und Reisen zu Erlebnissen. AJSEE hilft dir, Events klar und ohne unnötige Barrieren zu planen.",
@@ -399,9 +399,9 @@
   "seo": {
     "home": {
       "title": "Tickets für Konzerte, Festivals und Sport | AJSEE",
-      "description": "Entdecke Konzerte, Festivals, Sportevents und weitere Erlebnisse aus aller Welt. AJSEE hilft dir, Events, Tickets und passende Reisemöglichkeiten klar und ohne unnötige Barrieren zu finden.",
+      "description": "Entdecke Konzerte, Musicals, Festivals und Sportevents. Finde mit AJSEE Tickets bei Partneranbietern und passende Unterkünfte für deine Reise.",
       "ogTitle": "Tickets für Konzerte, Festivals und Sport | AJSEE",
-      "ogDescription": "Entdecke Konzerte, Festivals, Sportevents und weitere Erlebnisse aus aller Welt. AJSEE bringt Events, Tickets und Reisemöglichkeiten an einem Ort zusammen.",
+      "ogDescription": "Entdecke Konzerte, Musicals, Festivals und Sportevents. Finde mit AJSEE Tickets bei Partneranbietern und passende Unterkünfte für deine Reise.",
       "ogLocale": "de_DE"
     },
     "events": {
@@ -423,9 +423,9 @@
       "ogDescription": "AJSEE verbindet Discovery, Tickets, Erlebnisse und Reisen. Werde Partner und hilf Menschen, Events zu finden, für die sich eine Reise lohnt."
     },
     "about": {
-      "title": "Über AJSEE | Weltweite Events ohne Sprachbarrieren",
+      "title": "Über uns – unsere Geschichte und Gründer | AJSEE",
       "description": "Lerne AJSEE kennen – eine Plattform, die Menschen hilft, Konzerte, Festivals, Sportevents und weitere Erlebnisse auf der ganzen Welt klar und ohne Sprachbarrieren zu entdecken.",
-      "ogTitle": "Über AJSEE | Weltweite Events ohne Sprachbarrieren",
+      "ogTitle": "Über uns – unsere Geschichte und Gründer | AJSEE",
       "ogDescription": "AJSEE entsteht als moderne Discovery-Plattform für Konzerte, Festivals, Sport, Kultur und Reisen zu Erlebnissen."
     },
     "blog": {

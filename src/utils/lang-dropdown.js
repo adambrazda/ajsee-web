@@ -1,4 +1,4 @@
-import { buildLocalizedPath } from './localized-path.js';
+import { buildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery } from './localized-path.js';
 
 // /src/utils/lang-dropdown.js
 // AJSEE – language dropdown for current <details class="lang-dropdown"> markup
@@ -37,13 +37,10 @@ function ajseeLocalizedUrlForLang(lang, href = window.location.href) {
 
   try {
     const url = new URL(href, window.location.origin);
-    url.searchParams.delete('lang');
-    url.searchParams.delete('locale');
-    url.searchParams.delete('hl');
+    clearLegacyLanguageQuery(url);
     url.pathname = buildLocalizedPath(url.pathname, targetLang);
 
-    const search = url.searchParams.toString();
-    return url.pathname + (search ? '?' + search : '') + (url.hash || '');
+    return url.pathname + url.search + url.hash;
   } catch {
     return targetLang === 'cs' ? '/' : '/' + targetLang + '/';
   }
@@ -57,15 +54,12 @@ function ajseeLocalizeInternalHref(rawHref, lang) {
 
   try {
     const url = new URL(rawHref, window.location.origin);
-    if (url.origin !== window.location.origin) return rawHref;
+    if (url.origin !== window.location.origin || isTechnicalPath(url.pathname)) return rawHref;
 
-    url.searchParams.delete('lang');
-    url.searchParams.delete('locale');
-    url.searchParams.delete('hl');
+    clearLegacyLanguageQuery(url);
     url.pathname = buildLocalizedPath(url.pathname, lang);
 
-    const search = url.searchParams.toString();
-    return url.pathname + (search ? '?' + search : '') + (url.hash || '');
+    return url.pathname + url.search + url.hash;
   } catch {
     return rawHref;
   }
@@ -158,7 +152,7 @@ function updateUrlLang(lang) {
     const nextUrl = ajseeLocalizedUrlForLang(normalized);
 
     if (nextUrl !== (window.location.pathname + window.location.search + window.location.hash)) {
-      window.history.replaceState({}, '', nextUrl);
+      window.history.replaceState(window.history.state, '', nextUrl);
     }
   } catch {
     /* noop */

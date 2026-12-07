@@ -1040,3 +1040,10 @@ test(
     );
   }
 );
+
+test('Evita Polish title and SEO title are localized consistently', async () => {
+  const review = JSON.parse(await fs.readFile(path.join(REVIEW_ITEMS_DIRECTORY, 'evita-from-madonna-to-rachel-zegler.json'), 'utf8'));
+  assert.equal(review.translations.pl.title, 'Evita: Od Madonny do Rachel Zegler');
+  assert.equal(review.translations.pl.seoTitle, review.translations.pl.title + ' | AJSEE');
+  assert.equal(review.translations.cs.title, 'Evita: Od Madonny po Rachel Zegler');
+});

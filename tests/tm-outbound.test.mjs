@@ -482,10 +482,7 @@ test('standard browser mode preserves valid original feed links, maps deep links
       const destination = `https://www.${host}/event/example/123?offer=two%20seats&price=100%25`;
       const base = `https://ticketmaster.evyy.net/c/7218577/${asset}/${program}`;
       const original = `${base}?u=${encodeURIComponent(destination)}&utm_medium=affiliate`;
-      // Use a simple destination without space encoding differences for exact feed passthrough.
-      const plain = `https://www.${host}/event/example/123?offer=two&price=100%25`;
-      const feed = `${base}?u=${encodeURIComponent(plain)}&utm_medium=affiliate`;
-      assert.equal(await request(feed, country), feed);
+      assert.equal(await request(original, country), original);
       const built = new URL(await request(destination, country));
       assert.equal(built.origin, 'https://ticketmaster.evyy.net');
       assert.equal(built.pathname, `/c/7218577/${asset}/${program}`);

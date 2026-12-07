@@ -1,6 +1,10 @@
 // Public evidence contains only allowlisted counts, timestamps and deploy/run IDs.
 export const DAILY_HOOK_TITLE = 'AJSEE daily refresh';
 export const SOURCE_KEYS = ['smsticket','colosseumticket-CZ','colosseumticket-SK','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'];
+// The Czech and Slovak local feeds and Czech Ticketmaster recommendations
+// are critical; SK/AT Ticketmaster recommendation queries are supplemental.
+export const OPTIONAL_SOURCE_KEYS = ['ticketmaster-SK','ticketmaster-AT'];
+export const CRITICAL_SOURCE_KEYS = SOURCE_KEYS.filter(key=>!OPTIONAL_SOURCE_KEYS.includes(key));
 export const MAX_SOURCE_AGE_MS = 2 * 60 * 60 * 1000;
 const validId = id => typeof id === 'string' && /^[a-f0-9]{24}$/.test(id);
 export const validRunId = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
@@ -44,21 +48,37 @@ export function makeRefreshStatus({sms, colosseum, home, env = {}, now = new Dat
     if (!validRunId(runId)) throw Error('Daily hook requires a valid correlation ID');
   }
   const deployId = validId(env.DEPLOY_ID) ? env.DEPLOY_ID : null;
-  const complete = SOURCE_KEYS.every(key => sources[key].fresh) &&
+  const criticalComplete = CRITICAL_SOURCE_KEYS.every(key => sources[key].fresh) &&
     validCount(home?.events?.length, 6) && recent(home?.generatedAt) &&
     home?.sources?.smsticket?.state === 'ok' && home?.sources?.colosseumticket?.state === 'ok';
-  if (daily && (!complete || !deployId)) throw Error('Daily refresh refused: incomplete or stale sources');
-  return {version:1, deployId, generatedAt:now.toISOString(), runId, complete, sources};
+  const degradedSources = OPTIONAL_SOURCE_KEYS.filter(key=>!sources[key].fresh);
+  const complete = criticalComplete && degradedSources.length === 0;
+  if (daily && (!criticalComplete || !deployId)) throw Error('Daily refresh refused: incomplete or stale critical sources or recommendation pool');
+  return {version:1, deployId, generatedAt:now.toISOString(), runId, complete, criticalComplete, degradedSources, sources};
 }
 
 export function acceptsRefresh(status,{deployId,runId,startedAt,now = Date.now()}){
   if (!validId(deployId) || !validRunId(runId) || !Number.isFinite(startedAt) ||
-      status?.version !== 1 || status.deployId !== deployId || status.runId !== runId || status.complete !== true) return false;
+      status?.version !== 1 || status.deployId !== deployId || status.runId !== runId || status.criticalComplete !== true) return false;
   const built = timestamp(status.generatedAt);
   if (!Number.isFinite(built) || built < startedAt - 5000 || built > now + 5000 || now - built > MAX_SOURCE_AGE_MS) return false;
-  return SOURCE_KEYS.every(key => {
+  const fresh = key => {
     const s = status.sources?.[key], t = timestamp(s?.observedAt);
     return s?.fresh === true && validCount(s.count,key.startsWith('ticketmaster-')?0:1) &&
       t >= startedAt - 5000 && t <= built && built - t <= MAX_SOURCE_AGE_MS;
-  });
+  };
+  if (!CRITICAL_SOURCE_KEYS.every(fresh)) return false;
+  const degraded = [];
+  for (const key of OPTIONAL_SOURCE_KEYS) {
+    const s = status.sources?.[key];
+    if (fresh(key)) continue;
+    // Unavailable/retained optional evidence must be explicitly present and
+    // marked stale; missing entries or a false freshness claim are invalid.
+    if (s?.fresh !== false || !(s.count === null || validCount(s.count,0)) ||
+        !(s.observedAt === null || (Number.isFinite(timestamp(s.observedAt)) && timestamp(s.observedAt) <= built))) return false;
+    degraded.push(key);
+  }
+  return status.complete === (degraded.length === 0) &&
+    Array.isArray(status.degradedSources) && status.degradedSources.length === degraded.length &&
+    degraded.every((key,i)=>status.degradedSources[i]===key);
 }

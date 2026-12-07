@@ -26,6 +26,7 @@ export async function triggerDailyRefresh({hook, fetchFn=fetch, readPublished=()
   log.info('[daily-refresh] hook accepted; verifying actual production publication');
   for(let i=0;i<attempts;i++){
     await pause(intervalMs);
+    let verified = null;
     try {
       const before=await readPublished();
       const r=await fetchFn(ORIGIN+'/data/refresh-status.json?deploy='+encodeURIComponent(before),{
@@ -34,11 +35,21 @@ export async function triggerDailyRefresh({hook, fetchFn=fetch, readPublished=()
       const status=await r.json();
       const after=await readPublished();
       if(before===after && acceptsRefresh(status,{deployId:after,runId,startedAt,now:clock()})){
-        // The separately scheduled sitemap health workflow remains independent.
-        log.info('[daily-refresh] fresh production deploy verified: '+after);
-        return after;
+        verified = {deployId:after, status};
       }
     } catch { /* bounded polling; errors never print the secret URL */ }
+    if (verified) {
+      // A verified partial publication is not a timeout or a failed build.
+      // Exit nonzero only AFTER identity and critical freshness were verified
+      // so GitHub's existing failure notification reaches the operator.
+      // Do not retry the hook: the new production version is already live.
+      if (!verified.status.complete) {
+        log.info('[daily-refresh] production deploy published with fresh critical sources: '+verified.deployId);
+        throw Error('Production refresh published with degraded optional sources: '+verified.status.degradedSources.join(', ')+'; do not retry the build hook automatically');
+      }
+      log.info('[daily-refresh] fresh production deploy verified: '+verified.deployId);
+      return verified.deployId;
+    }
   }
   throw Error('Daily refresh not verified before deadline; inspect Netlify deploys and source logs');
 }

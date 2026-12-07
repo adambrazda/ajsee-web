@@ -69,7 +69,8 @@ function pickCardTranslations(translations = {}) {
       excerpt: block.excerpt || '',
       seoTitle: block.seoTitle || '',
       seoDescription: block.seoDescription || '',
-      ctaText: block.ctaText || ''
+      ctaText: block.ctaText || '',
+      coverAlt: block.coverAlt || ''
     };
   }
 

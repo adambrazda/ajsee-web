@@ -576,3 +576,21 @@ test('server detail shells and built details use direct localized navigation, in
     }
   }
 });
+
+
+test('SEO finalizer emits a single short Events breadcrumb and correct localized London purchase metadata', async () => {
+  const { finalizeSeoHtml } = await import('../scripts/finalize-seo.mjs');
+  const events = '<html lang="cs"><head><link rel="canonical" href="https://ajsee.cz/events"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"position":1,"name":"AJSEE","item":"https://ajsee.cz/"},{"position":2,"name":"Události","item":"https://ajsee.cz/events"}]}</script></head><body><h1>Dlouhý slogan</h1></body></html>';
+  const dom = new JSDOM(finalizeSeoHtml(events));
+  const nodes = [...dom.window.document.querySelectorAll('script[type="application/ld+json"]')].flatMap(script => { const data = JSON.parse(script.textContent); return data['@graph'] || [data]; });
+  assert.equal(nodes.filter(node => node['@type'] === 'BreadcrumbList').length, 1);
+  assert.equal(nodes.find(node => node['@type'] === 'BreadcrumbList').itemListElement.at(-1).name, 'Události');
+  assert.equal(nodes.filter(node => node['@type'] === 'WebPage').length, 1);
+  dom.window.close();
+  const london = '<html lang="de"><head><link rel="canonical" href="https://ajsee.cz/de/london-musicals/"></head><body data-page="london-musicals"><h1>Londoner Musicals</h1><a class="js-lm-purchase-link" href="https://ajsee.tixculture.com/?utm_source=ajsee&amp;utm_content=cs">Tickets</a></body></html>';
+  const ld = new JSDOM(finalizeSeoHtml(london));
+  const link = ld.window.document.querySelector('a');
+  assert.equal(new URL(link.href).searchParams.get('utm_content'), 'de');
+  assert.equal(link.dataset.outboundUrl, link.href);
+  ld.window.close();
+});

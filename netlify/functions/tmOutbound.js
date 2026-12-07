@@ -599,7 +599,9 @@ function standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry
       new Set(keys).size === keys.length &&
       raw.searchParams.getAll('u').length === 1 &&
       (!raw.searchParams.has('utm_medium') || raw.searchParams.get('utm_medium') === 'affiliate') &&
-      secure(nested) && nested.toString() === target.toString();
+      secure(nested) && nested.origin === target.origin &&
+      nested.pathname === target.pathname && nested.hash === target.hash &&
+      nested.searchParams.toString() === target.searchParams.toString();
 
     if (validShape && raw.pathname === path) {
       return { url: raw.toString(), reason: 'original_feed_link' };

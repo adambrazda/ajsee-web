@@ -82,7 +82,8 @@ export function advanceOccurrence(event, previous, record, observedAt) {
   const nextDate = localDateTime(record.datetime);
   const explicitStatus = ({ canceled: 'cancelled', cancelled: 'cancelled', postponed: 'postponed' })[record.saleStatus];
   if (!nextDate && !explicitStatus) return { ...baseline, sourceState: 'invalid' };
-  const startDate = nextDate || baseline.startDate;
+  // A cancellation or postponement is not a confirmed new occurrence date.
+  const startDate = explicitStatus ? baseline.startDate : nextDate || baseline.startDate;
   const moved = +new Date(startDate) !== +new Date(event.startDate);
   const status = explicitStatus || (record.saleStatus === 'onsale' || record.saleStatus === 'rescheduled'
     ? moved ? 'rescheduled' : 'scheduled'
@@ -97,10 +98,10 @@ export function advanceOccurrence(event, previous, record, observedAt) {
   }
   const venue = record.venue || {};
   return { id: event.id, partner: event.partner, startDate, status,
-    ...(moved ? { previousStartDate: event.startDate } : {}),
-    venue: { ...baseline.venue, ...(venue.name ? { name: String(venue.name).slice(0, 250) } : {}),
+    ...(status === 'rescheduled' ? { previousStartDate: event.startDate } : {}),
+    venue: explicitStatus ? baseline.venue : { ...baseline.venue, ...(venue.name ? { name: String(venue.name).slice(0, 250) } : {}),
       ...(venue.city ? { city: String(venue.city).slice(0, 150) } : {}),
       ...(venue.address?.street ? { street: String(venue.address.street).slice(0, 250) } : {}) },
-    price: amounts.length ? { minimum: Math.min(...amounts), currency: 'CZK', observedAt } : null,
+    price: !explicitStatus && amounts.length ? { minimum: Math.min(...amounts), currency: 'CZK', observedAt } : null,
     lastVerifiedAt: observedAt, sourceState: 'ok' };
 }

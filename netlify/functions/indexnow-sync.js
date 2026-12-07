@@ -46,6 +46,10 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         return result('unchanged');
       }
       if (urls.length > 10000) throw Error('IndexNow delta exceeds batch limit');
+      const prior=state.pages || {};
+      const addedCount=urls.filter(url=>!Object.hasOwn(prior,url)).length;
+      const removedCount=urls.filter(url=>!Object.hasOwn(current,url)).length;
+      const changedCount=urls.length-addedCount-removedCount;
       // Atomically reserve the submission; a manual run cannot race the scheduled run.
       const options = entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true };
       const lock = await store.setJSON(STATE,{...state,leaseUntil:now()+LEASE_MS},options);
@@ -86,7 +90,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         };
         const saved = await store.setJSON(STATE,acknowledged,{onlyIfMatch:lock.etag});
         if (!saved.modified) throw Error('IndexNow state write conflict');
-        log.info('[indexnow] accepted', { count:urls.length, deploy:context.deploy.id, ...acceptance(acknowledged) });
+        log.info('[indexnow] accepted', { count:urls.length, addedCount, changedCount, removedCount, deploy:context.deploy.id, ...acceptance(acknowledged) });
         if (http === 202) log.warn('[indexnow] key validation pending', {
           http, acceptedAt:acknowledged.acceptedAt, action:'Check Bing Webmaster Tools; do not resend unchanged URLs'
         });

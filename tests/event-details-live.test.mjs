@@ -91,7 +91,7 @@ test('HTML and schema remove purchase offers for cancelled, postponed and past o
     const saved=snapshot();saved.events[0].status=status;
     const dom=new JSDOM(renderEventPage(shell('en'),event,saved,{lang:'en',now:date})),doc=dom.window.document;
     assert.equal(doc.querySelector('.detail-cta'),null);assert.ok(doc.querySelector('.detail-status'));
-    assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, follow');
+    assert.equal(doc.querySelector('meta[name=robots]')?.content,status==='scheduled'?'noindex, follow':undefined);
     const graph=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
     assert.equal(graph[0].offers,undefined);
     assert.equal(graph.some(node=>node['@type']==='Event'),status!=='scheduled');
@@ -202,13 +202,16 @@ if(process.env.EVENT_DETAIL_BUILT==='1') test('published detail pages are locali
   }
 });
 
-test('indexation policy retains editorial future occurrences and excludes provider tips and inactive occurrences',()=>{
+test('indexation retains editorial future occurrences and explicit status notices; excludes provider tips and completed occurrences',()=>{
   const past=new Date('2027-01-01T10:00:00Z');
   assert.equal(isEventDetailIndexable(event,now),true);
   assert.equal(isEventDetailIndexable({...event,featured:true},now),false);
   assert.equal(isEventDetailIndexable(event,past),false);
-  assert.equal(isEventDetailIndexable({...event,status:'cancelled'},now),false);
-  assert.equal(isEventDetailIndexable({...event,status:'postponed'},now),false);
+  for(const status of ['cancelled','postponed']) {
+    assert.equal(isEventDetailIndexable({...event,status},now),true);
+    assert.equal(isEventDetailIndexable({...event,status},past),true);
+    assert.equal(isEventDetailIndexable({...event,status,featured:true},now),false);
+  }
   assert.equal(isEventDetailIndexable({...event,status:'rescheduled',startDate:'2027-04-25T16:00:00+02:00'},past),true);
   assert.equal(isEventDetailIndexable({...event,endDate:'2027-01-02'},past),true);
 });
@@ -235,4 +238,46 @@ test('server GET and HEAD share indexation policy and noindex does not disable a
   assert.equal((await handler(new Request(url,{method:'HEAD'}))).headers.get('X-Robots-Tag'),null);
   current=new Date('2027-01-01T10:00:00Z');
   assert.equal((await handler(new Request(url,{method:'HEAD'}))).headers.get('X-Robots-Tag'),'noindex, follow');
+});
+
+test('explicit cancellation or postponement preserves the last confirmed date and venue, not placeholder changes',()=>{
+  const prior=advanceOccurrence(event,null,record(event,{datetime:'2027-04-25T16:00:00'}),now.toISOString());
+  for(const saleStatus of ['cancelled','postponed']){
+    const row=advanceOccurrence(event,prior,record(event,{saleStatus,datetime:'2028-01-01T10:00:00',venue:{name:'Placeholder',city:'Other',address:{street:'Other'}}}),now.toISOString());
+    assert.equal(row.status,saleStatus);
+    assert.equal(row.startDate,prior.startDate);
+    assert.deepEqual(row.venue,prior.venue);
+    assert.equal(row.previousStartDate,undefined);
+    assert.equal(row.price,null);
+  }
+  const postponed=advanceOccurrence(event,prior,record(event,{saleStatus:'postponed'}),now.toISOString());
+  const moved=advanceOccurrence(event,postponed,record(event,{saleStatus:'onsale',datetime:'2027-05-01T17:00:00'}),now.toISOString());
+  assert.equal(moved.status,'rescheduled');
+  assert.equal(moved.startDate,'2027-05-01T17:00:00+02:00');
+});
+test('all six languages expose explicit status notices to crawlers on GET and HEAD without a purchase offer',async()=>{
+  for(const status of ['cancelled','postponed']){
+    const saved=snapshot();
+    saved.events[0]={...saved.events[0],status,previousStartDate:'2026-10-01T19:00:00+02:00'};
+    const handler=createEventDetailPage({now:()=>now,getStoreFn:()=>({get:async()=>null}),
+      loadAsset:async name=>name==='seed.json'?JSON.stringify(saved):shell(name.slice(0,2))});
+    for(const lang of LANGUAGES){
+      const url='https://ajsee.cz'+detailPath(event.slug,lang);
+      const response=await handler(new Request(url));
+      assert.equal(response.status,200);assert.equal(response.headers.get('X-Robots-Tag'),null);
+      const dom=new JSDOM(await response.text()),doc=dom.window.document;
+      assert.equal(doc.querySelector('meta[name=robots]'),null);
+      assert.equal(doc.querySelector('.detail-cta'),null);
+      assert.ok(doc.querySelector('.detail-status').textContent.trim());
+      assert.equal(doc.querySelector('link[rel=canonical]').href,url);
+      const schema=JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(node=>node['@type']==='Event');
+      assert.equal(schema.eventStatus,'https://schema.org/'+(status==='cancelled'?'EventCancelled':'EventPostponed'));
+      assert.equal(schema.startDate,event.startDate);
+      assert.equal(schema.offers,undefined);assert.equal(schema.previousStartDate,undefined);
+      assert.equal(schema.location.name,event.venue.name);
+      dom.window.close();
+      const head=await handler(new Request(url,{method:'HEAD'}));
+      assert.equal(head.status,200);assert.equal(head.headers.get('X-Robots-Tag'),null);
+    }
+  }
 });

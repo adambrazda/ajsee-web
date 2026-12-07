@@ -9,7 +9,7 @@ export const BODY_TOKEN = '<!--AJSEE_EVENT_BODY-->';
 // Provider-only tips are navigation aids, not editorial search landing pages.
 // The same occurrence-state policy is applied at build and request time.
 export function isEventDetailIndexable(event, now = new Date()) {
-  return !event.featured && ['scheduled', 'rescheduled'].includes(eventState(event, now));
+  return !event.featured && ['scheduled', 'rescheduled', 'cancelled', 'postponed'].includes(eventState(event, now));
 }
 
 export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null } = {}) {

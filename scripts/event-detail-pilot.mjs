@@ -84,7 +84,7 @@ export function buildEventSchema(event, { lang = 'cs', publicPage = false, now =
       ...(event.venue.street ? { streetAddress: event.venue.street } : {})
     } },
     ...(event.organizer ? { organizer: { '@type': 'Organization', name: event.organizer } } : {}),
-    ...(event.previousStartDate ? { previousStartDate: event.previousStartDate } : {})
+    ...(event.status === 'rescheduled' && event.previousStartDate ? { previousStartDate: event.previousStartDate } : {})
   };
   // Frozen review data is not an up-to-date offer. No invented endDate,
   // InStock, free entry or seller-as-organizer in the public schema.

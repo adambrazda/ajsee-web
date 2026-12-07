@@ -1,0 +1,22 @@
+name: Daily production refresh health
+on:
+  schedule:
+    - cron: '17 4,6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ajsee-daily-production-refresh-health
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AJSEE_DAILY_BUILD_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify published data freshness without triggering a build
+        run: node scripts/check-daily-refresh.mjs

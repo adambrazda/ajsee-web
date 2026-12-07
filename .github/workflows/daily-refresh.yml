@@ -1,8 +1,12 @@
 name: Daily production refresh
 on:
-  schedule:
-    - cron: '37 3 * * *'
   workflow_dispatch:
+    inputs:
+      confirmed_no_pending_build:
+        description: 'Emergency manual recovery only: checked Netlify and no build or scheduled request is pending'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -10,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AJSEE_DAILY_BUILD_ENABLED == 'true')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirmed_no_pending_build
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dailySlot,classifyPublication,readDailyPublication } from '../shared/daily-refresh-schedule.js';
+import { SOURCE_KEYS } from '../shared/daily-refresh.js';
+import { createDailyScheduler,config } from '../netlify/functions/daily-production-refresh.js';
+import { checkDailyRefresh } from '../scripts/check-daily-refresh.mjs';
+const now=Date.parse('2026-12-07T04:30:00Z'), deployId='a'.repeat(24), runId='b'.repeat(32);
+const hook='https://api.netlify.com/build_hooks/'+'c'.repeat(24);
+const ctx={deploy:{context:'production',published:true,id:deployId}};
+function publication(built='2026-12-07T03:40:00.000Z',correlation=null){
+  return {deployId,status:{version:1,deployId,runId:correlation,generatedAt:built,complete:true,criticalComplete:true,degradedSources:[],
+    sources:Object.fromEntries(SOURCE_KEYS.map(key=>[key,{count:key.startsWith('ticketmaster')?0:1,observedAt:built,fresh:true}]))}};
+}
+function fixture(p=publication('2026-12-06T21:00:00.000Z')){
+  let entry=null,posts=0,writes=0,reads=0,fail=false;
+  const logs=[];
+  const store={getWithMetadata:async()=>entry,setJSON:async(_key,data,opts)=>{
+    if(entry?opts.onlyIfMatch!==entry.etag:opts.onlyIfNew!==true)return {modified:false};
+    entry={data,etag:String(++writes)};return {modified:true};
+  }};
+  const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,getStoreFn:()=>store,clock:()=>now,newRunId:()=>runId,
+    readPublication:async()=>{reads++;return p;},log:{info(...args){logs.push(args);}},
+    fetchFn:async(url,opts)=>{posts++;assert.equal(url,hook+'?trigger_branch=main');assert.equal(opts.redirect,'error');
+      assert.deepEqual(JSON.parse(opts.body),{ajseeRunId:runId});if(fail)throw Error(hook);return new Response(null,{status:200});}});
+  return {run,logs,fail:()=>{fail=true;},counts:()=>({posts,writes,reads})};
+}
+test('UTC daily slot rolls at 03:37 including year and DST boundaries',()=>{
+  assert.equal(config.schedule,'37 3 * * *');
+  for(const [input,expected] of [['2027-01-01T03:36:59Z','2026-12-31T03:37:00.000Z'],['2026-12-07T03:37:00Z','2026-12-07T03:37:00.000Z'],['2027-03-28T04:00:00Z','2027-03-28T03:37:00.000Z']])
+    assert.equal(new Date(dailySlot(Date.parse(input))).toISOString(),expected);
+});
+test('daily evidence distinguishes ordinary and correlated complete publications even hours after build',()=>{
+  for(const id of [null,runId]){
+    const p=publication(undefined,id),r=classifyPublication(p.status,p.deployId,Date.parse('2026-12-07T22:00:00Z'));
+    assert.equal(r.state,'complete');assert.equal(r.kind,id?'hook':'ordinary');
+  }
+  const p=publication('2026-12-06T21:00:00.000Z');
+  assert.equal(classifyPublication(p.status,p.deployId,now).state,'stale');
+});
+test('daily evidence rejects missing fields, stale observations, mismatched deploy, future time',()=>{
+  for(const mutate of [s=>delete s.criticalComplete,s=>delete s.sources['ticketmaster-CZ'],s=>s.deployId='d'.repeat(24),s=>s.generatedAt='2026-12-08T03:40:00Z',s=>s.runId='bad']){
+    const p=publication();mutate(p.status);assert.equal(classifyPublication(p.status,p.deployId,now).state,'invalid');
+  }
+  const p=publication();p.status.sources.smsticket.observedAt='2026-12-06T21:00:00.000Z';
+  assert.equal(classifyPublication(p.status,p.deployId,now).state,'incomplete');
+});
+test('disabled and preview schedulers never read production or use secrets',async()=>{
+  const fail=()=>{throw Error('unexpected operation');};
+  await createDailyScheduler({enabled:()=>false,readPublication:fail,getHook:fail,getStoreFn:fail,log:{info(){}}})(null,ctx);
+  await createDailyScheduler({enabled:fail,readPublication:fail,log:{info(){}}})(null,{deploy:{...ctx.deploy,context:'deploy-preview'}});
+});
+test('fresh normal or degraded publication skips hook and lock',async()=>{
+  for(const partial of [false,true]){
+    const p=publication();if(partial){p.status.complete=false;p.status.degradedSources=['ticketmaster-AT'];p.status.sources['ticketmaster-AT']={count:null,observedAt:null,fresh:false};}
+    const f=fixture(p);await f.run(null,ctx);assert.deepEqual(f.counts(),{posts:0,writes:0,reads:1});
+  }
+});
+test('stale data claims one daily slot across concurrent and repeated runs',async()=>{
+  const f=fixture();await Promise.all([f.run(null,ctx),f.run(null,ctx)]);await f.run(null,ctx);
+  assert.deepEqual(f.counts(),{posts:1,writes:1,reads:3});
+  assert.ok(f.logs.some(([label,data])=>label.includes('publication not yet verified')&&data.runId===runId));
+  assert.ok(!JSON.stringify(f.logs).includes(hook));
+});
+test('ambiguous hook failure leaves claim and does not retry or leak secret',async()=>{
+  const f=fixture();f.fail();
+  await assert.rejects(f.run(null,ctx),error=>/ambiguous/.test(error.message)&&!error.message.includes(hook));
+  await f.run(null,ctx);assert.equal(f.counts().posts,1);
+});
+test('invalid or superseded production and failed Blob claim prevent hook',async()=>{
+  const p=publication();p.deployId='d'.repeat(24);
+  const f=fixture(p);await assert.rejects(f.run(null,ctx),/superseded/);assert.equal(f.counts().posts,0);
+  const broken=publication();delete broken.status.complete;
+  const g=fixture(broken);await assert.rejects(g.run(null,ctx),/invalid/);assert.equal(g.counts().posts,0);
+  const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,clock:()=>now,
+    readPublication:async()=>publication('2026-12-06T21:00:00.000Z'),getStoreFn:()=>({getWithMetadata:async()=>null,setJSON:async()=>{throw Error('storage failed');}}),fetchFn:()=>{throw Error('unexpected POST');}});
+  await assert.rejects(run(null,ctx),/storage failed/);
+});
+test('canonical production evidence must be stable before and after reading marker',async()=>{
+  const p=publication();let reads=0;
+  await assert.rejects(readDailyPublication({readPublished:async()=>++reads===1?deployId:'d'.repeat(24),fetchFn:async()=>Response.json(p.status)}),/changed/);
+  const r=await readDailyPublication({readPublished:async()=>deployId,fetchFn:async()=>Response.json(p.status)});assert.deepEqual(r,p);
+});
+test('read-only monitor alerts on missing critical refresh and optional degradation after grace',async()=>{
+  const p=publication(),log={info(){}},check=(data,t=now)=>checkDailyRefresh({clock:()=>t,readPublication:async()=>data,log});
+  assert.equal((await check(p)).state,'complete');
+  const stale=publication('2026-12-06T21:00:00.000Z');
+  await assert.rejects(check(stale),/stale/);
+  assert.equal((await check(stale,Date.parse('2026-12-07T03:45:00Z'))).state,'pending');
+  p.status.complete=false;p.status.degradedSources=['ticketmaster-AT'];p.status.sources['ticketmaster-AT']={count:null,observedAt:null,fresh:false};
+  await assert.rejects(check(p),/Optional sources degraded/);
+  p.status.criticalComplete=false;await assert.rejects(check(p),/incomplete/);
+});

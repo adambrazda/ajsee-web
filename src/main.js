@@ -1,3 +1,4 @@
+import { buildLocalizedPath as ajseeBuildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery } from './utils/localized-path.js';
 import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
 // /src/main.js
 // ---------------------------------------------------------
@@ -133,42 +134,15 @@ function ajseePathLang(pathname = window.location.pathname) {
   return match ? ajseeCanonicalLang(match[1]) : '';
 }
 
-function ajseeStripLangPrefix(pathname = '/') {
-  let path = String(pathname || '/');
-  path = path.replace(/^\/(cs|en|de|sk|pl|hu)(?=\/|$)/i, '');
-  if (!path) path = '/';
-  if (!path.startsWith('/')) path = '/' + path;
-  return path;
-}
-
-function ajseeBuildLocalizedPath(pathname = '/', lang = 'cs') {
-  const targetLang = ajseeCanonicalLang(lang);
-  let path = ajseeStripLangPrefix(pathname || '/');
-
-  path = path.replace(/\/index\.html$/i, '/');
-  path = path.replace(/\.html$/i, '');
-  path = path.replace(/\/{2,}/g, '/');
-
-  if (!path.startsWith('/')) path = '/' + path;
-  if (path !== '/' && !path.endsWith('/')) path += '/';
-
-  return targetLang === 'cs'
-    ? path
-    : '/' + targetLang + (path === '/' ? '/' : path);
-}
-
 function ajseeLocalizedUrlForLang(lang, href = window.location.href) {
   const targetLang = ajseeCanonicalLang(lang);
 
   try {
     const url = new URL(href, window.location.origin);
-    url.searchParams.delete('lang');
-    url.searchParams.delete('locale');
-    url.searchParams.delete('hl');
+    clearLegacyLanguageQuery(url);
     url.pathname = ajseeBuildLocalizedPath(url.pathname, targetLang);
 
-    const search = url.searchParams.toString();
-    return url.pathname + (search ? '?' + search : '') + (url.hash || '');
+    return url.pathname + url.search + url.hash;
   } catch {
     return targetLang === 'cs' ? '/' : '/' + targetLang + '/';
   }
@@ -182,15 +156,12 @@ function ajseeLocalizeInternalHref(rawHref, lang) {
 
   try {
     const url = new URL(rawHref, window.location.origin);
-    if (url.origin !== window.location.origin) return rawHref;
+    if (url.origin !== window.location.origin || isTechnicalPath(url.pathname)) return rawHref;
 
-    url.searchParams.delete('lang');
-    url.searchParams.delete('locale');
-    url.searchParams.delete('hl');
+    clearLegacyLanguageQuery(url);
     url.pathname = ajseeBuildLocalizedPath(url.pathname, lang);
 
-    const search = url.searchParams.toString();
-    return url.pathname + (search ? '?' + search : '') + (url.hash || '');
+    return url.pathname + url.search + url.hash;
   } catch {
     return rawHref;
   }

@@ -693,7 +693,7 @@ function renderIndexCard(item) {
       <a class="mg-card-link" href="${href}" aria-label="${escapeHtml(label('openGuide'))}: ${escapeHtml(title)}">
         ${cover ? `
           <figure class="mg-card-media">
-            <img src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async">
+            <img src="${escapeHtml(cover)}" alt="${escapeHtml(item.coverAlt || '')}" loading="lazy" decoding="async">
           </figure>
         ` : ''}
         <div class="mg-card-body">

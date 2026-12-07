@@ -125,7 +125,8 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs' } = {})
   <main id="main" class="detail-main"><div class="detail-container">
     <nav class="detail-breadcrumbs" aria-label="${e(t('breadcrumbs'))}"><a href="${lang === 'cs' ? '/' : '/' + lang + '/'}">AJSEE</a>${icon('chevron')}<a href="${eventsHref}">${text(t('events'))}</a>${icon('chevron')}<span aria-current="page">${text(event.category)}</span></nav>
     <header class="detail-heading"><p class="detail-eyebrow">${text(event.category)}<span aria-hidden="true">·</span>${text(event.venue.city)}</p>
-      <h1 class="detail-title">${text(event.title)}${event.subtitle ? `<span class="detail-subtitle">${text(event.subtitle)}</span>` : ''}</h1>
+      <h1 class="detail-title">${text(event.title)}</h1>
+      ${event.subtitle ? `<p class="detail-subtitle">${text(event.subtitle)}</p>` : ''}
       ${event.introduction ? `<p class="detail-lead">${text(event.introduction)}</p>` : ''}
     </header>
     ${stateCopy ? `<p class="detail-status" role="status">${text(stateCopy)}</p>` : ''}

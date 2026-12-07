@@ -2,23 +2,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { buildLocalizedPath, isTechnicalPath, isFlatCsPage } from '../shared/canonical-page-path.js';
 
 const ORIGIN = 'https://ajsee.cz';
 const LANGS = ['cs', 'en', 'de', 'sk', 'pl', 'hu'];
 const LOCALES = {cs:'cs_CZ',en:'en_GB',de:'de_DE',sk:'sk_SK',pl:'pl_PL',hu:'hu_HU'};
-const MAIN = new Set(['events','accommodation','partners','about','blog','faq','privacy-policy','cookies-policy']);
-const LONDON = {cs:'/londynske-muzikaly/',en:'/en/london-musicals/',de:'/de/london-musicals/',sk:'/sk/londynske-muzikaly/',pl:'/pl/londynskie-musicale/',hu:'/hu/londoni-musicalek/'};
 export const SOCIALS = ['https://www.instagram.com/ajseeofficial/','https://www.facebook.com/profile.php?id=61565404319940','https://x.com/ajseeofficial','https://www.linkedin.com/company/ajsee'];
 
 export function localizedSeoPath(raw, lang) {
   const url = new URL(raw, ORIGIN);
-  if (url.origin !== ORIGIN) return raw;
-  const clean = url.pathname.replace(/^\/(?:cs|en|de|sk|pl|hu)(?=\/|$)/,'').replace(/\/index\.html$/,'/').replace(/\.html$/,'');
-  if (Object.values(LONDON).some(value=>value.replace(/^\/(?:en|de|sk|pl|hu)(?=\/|$)/,'')===clean)) url.pathname=LONDON[lang];
-  else {
-    const base=clean.replace(/\/+$/,'') || '/';
-    url.pathname=(lang==='cs'?'':'/'+lang)+(base==='/'?'/':base+(MAIN.has(base.slice(1))&&lang==='cs'?'':'/'));
-  }
+  if (url.origin !== ORIGIN || isTechnicalPath(url.pathname)) return raw;
+  url.pathname=buildLocalizedPath(url.pathname,lang);
   return url.href;
 }
 function meta(doc,selector,value) { doc.querySelector(selector)?.setAttribute('content',value); }
@@ -111,7 +105,8 @@ export function finalizeSeoHtml(html) {
   // Only normalize the known Czech main routes; never alter partner destinations.
   if(lang==='cs')for(const a of doc.querySelectorAll('a[href]')){
     const href=a.getAttribute('href');
-    if(/^\/(?:events|accommodation|partners|about|blog|faq|privacy-policy|cookies-policy)\/(?:[?#].*)?$/.test(href))a.setAttribute('href',href.replace(/\/(?=[?#]|$)/,''));
+    const pathname=href.split(/[?#]/,1)[0];
+    if(isFlatCsPage(pathname)&&pathname.endsWith('/'))a.setAttribute('href',buildLocalizedPath(pathname,'cs')+href.slice(pathname.length));
   }
   const output=dom.serialize();dom.window.close();return output;
 }

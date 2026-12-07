@@ -5,12 +5,12 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 import { auditCrawlDiscovery } from '../scripts/audit-crawl-discovery.mjs';
 import { finalizeSeoHtml } from '../scripts/finalize-seo.mjs';
-import { buildLocalizedPath } from '../src/utils/localized-path.js';
+import { buildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery } from '../src/utils/localized-path.js';
 import londonRoutes from '../shared/london-musicals-routes.json' with { type: 'json' };
 
 function browserScript(file) {
   return fs.readFileSync(file, 'utf8')
-    .replace(/^import \{ buildLocalizedPath \} from '[^']+';\r?\n/m, '')
+    .replace(/^import \{ buildLocalizedPath(?:, isTechnicalPath, clearLegacyLanguageQuery)? \} from '\.\/utils\/localized-path\.js';\r?\n/m, '')
     .replace(/export (?=(?:async )?(?:function|const|let))/g, '')
     .replace(/export \{[^}]+\};/g, '');
 }
@@ -81,7 +81,7 @@ test('navigation initialization preserves mobile language links on FAQ pages',as
 test('runtime internal link localization preserves explicit language destinations',()=>{
   const dom=new JSDOM('<a class="lang-btn" data-lang="en" href="/en/about/">English</a><a id="regular" href="/blog">Blog</a><a id="london" href="/londynske-muzikaly/">Muzikály v Londýně</a>',{url:'https://ajsee.cz/about',runScripts:'outside-only'});
   const source=browserScript('src/i18n.js').replace(/import\.meta\.glob\([^;]+\)/,'{}');
-  dom.window.buildLocalizedPath = buildLocalizedPath;
+  Object.assign(dom.window, { buildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery });
   vm.runInContext(source+'\npatchInternalLinksWithLang("de");',dom.getInternalVMContext());
   assert.equal(dom.window.document.querySelector('.lang-btn').getAttribute('href'),'/en/about/');
   assert.equal(dom.window.document.getElementById('regular').getAttribute('href'),'/de/blog/');

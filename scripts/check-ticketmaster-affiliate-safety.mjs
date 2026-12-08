@@ -31,9 +31,9 @@ const checks = [
   },
   {
     name:
-      'default Ticketmaster Impact mode is server-side',
+      'default Ticketmaster Impact mode is standard browser-side',
     ok:
-      /return\s+'server';\s*\}\s*\n\s*const IMPACT_TRACKING_MODE/s.test(
+      /return\s+'standard';\s*\}\s*\n\s*const IMPACT_TRACKING_MODE/s.test(
         source
       )
   },
@@ -55,7 +55,7 @@ const checks = [
   },
   {
     name:
-      'default server failure falls back directly to seller URL',
+      'explicit legacy server failure falls back directly to seller URL',
     ok:
       /Server-side Impact resolution failed; using direct seller fallback:[\s\S]*return safeRedirect\(cleanDestinationUrl\);/.test(
         source
@@ -71,10 +71,21 @@ const checks = [
   },
   {
     name:
-      'raw Impact browser redirect is explicit emergency mode only',
+      'legacy affiliate builder is an explicit diagnostic mode',
     ok:
       /if \(IMPACT_TRACKING_MODE === 'affiliate'\) \{\s*return safeRedirect\(affiliateUrl\);\s*\}/s.test(
         source
+      )
+  },
+  {
+    name: 'standard mode returns before legacy server resolution',
+    ok: /if \(IMPACT_TRACKING_MODE === 'standard'\) \{[\s\S]*?return safeRedirect\(result\.url\);\s*\}[\s\S]*?const sourcePage = q\.source/.test(source)
+  },
+  {
+    name: 'standard browser destination has no server fetch or cookie resolver',
+    ok: source.includes('function standardBrowserDestination(') &&
+      !/\b(?:fetch|resolveAffiliateServerSide)\s*\(/.test(
+        source.split('function standardBrowserDestination(')[1].split('const SERVER_RESOLVE_MAX_HOPS')[0]
       )
   },
   {
@@ -108,7 +119,7 @@ for (const check of checks) {
 if (failed.length) {
   console.error(
     '\nCRITICAL: Ticketmaster affiliate safety contract changed. ' +
-      'Do not deploy until the server-side Impact protection is restored ' +
+      'Do not deploy until the standard browser routing contract is restored ' +
       'or the change is deliberately reviewed as a revenue-critical migration.'
   );
   process.exit(1);

@@ -67,7 +67,7 @@ test(
     const calls = [];
 
     try {
-      delete process.env.TM_IMPACT_TRACKING_MODE;
+      process.env.TM_IMPACT_TRACKING_MODE = 'server';
       delete process.env.TM_IMPACT_TRACKING_ENABLED;
 
       globalThis.fetch =
@@ -299,7 +299,7 @@ test(
       globalThis.fetch;
 
     try {
-      delete process.env.TM_IMPACT_TRACKING_MODE;
+      process.env.TM_IMPACT_TRACKING_MODE = 'server';
       delete process.env.TM_IMPACT_TRACKING_ENABLED;
 
       globalThis.fetch =
@@ -440,3 +440,168 @@ test(
     }
   }
 );
+
+
+test('standard browser mode preserves valid original feed links, maps deep links and never fetches Impact from Netlify', async () => {
+  const previousMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const previousFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  try {
+    process.env.TM_IMPACT_TRACKING_MODE = 'standard';
+    globalThis.fetch = async () => {
+      fetchCalls++;
+      throw new Error('Standard browser mode must never fetch an affiliate URL');
+    };
+    const { handler } = await import(`${moduleUrl.href}?mode=standard-browser-candidate`);
+    const request = async (to, cc, extra = {}) => {
+      const response = await handler({ httpMethod: 'GET', queryStringParameters: { to, cc, ...extra } });
+      assert.equal(response.statusCode, 302);
+      assert.equal(response.headers['Cache-Control'], 'no-store');
+      return response.headers.Location;
+    };
+    const markets = [
+      ['CZ', 'ticketmaster.cz', '1958979', '23901'],
+      ['GB', 'ticketmaster.co.uk', '2038758', '24023'],
+      ['GB', 'ticketweb.uk', '2038758', '24023'],
+      ['AT', 'ticketmaster.at', '2038762', '23895'],
+      ['DE', 'ticketmaster.de', '2038753', '23890'],
+      ['PL', 'ticketmaster.pl', '2038764', '23896'],
+      ['IE', 'ticketmaster.ie', '2038752', '23889'],
+      ['FR', 'ticketmaster.fr', '2038754', '23891'],
+      ['NL', 'ticketmaster.nl', '2038751', '23888'],
+      ['BE', 'ticketmaster.be', '2038757', '23894'],
+      ['IT', 'ticketmaster.it', '2038766', '23899'],
+      ['ES', 'ticketmaster.es', '2038750', '23886'],
+      ['DK', 'ticketmaster.dk', '2038756', '23893'],
+      ['CH', 'ticketmaster.ch', '2038765', '23898'],
+      ['NO', 'ticketmaster.no', '2038767', '23900'],
+      ['SE', 'ticketmaster.se', '2038747', '23885'],
+      ['FI', 'ticketmaster.fi', '2038755', '23892']
+    ];
+    for (const [country, host, asset, program] of markets) {
+      const destination = `https://www.${host}/event/example/123?offer=two%20seats&price=100%25`;
+      const base = `https://ticketmaster.evyy.net/c/7218577/${asset}/${program}`;
+      const original = `${base}?u=${encodeURIComponent(destination)}&utm_medium=affiliate`;
+      assert.equal(await request(original, country), original);
+      const built = new URL(await request(destination, country));
+      assert.equal(built.origin, 'https://ticketmaster.evyy.net');
+      assert.equal(built.pathname, `/c/7218577/${asset}/${program}`);
+      assert.deepEqual([...built.searchParams.keys()], ['u']);
+      const decoded = new URL(built.searchParams.get('u'));
+      assert.equal(decoded.searchParams.get('offer'), 'two seats');
+      assert.equal(decoded.searchParams.get('price'), '100%');
+      assert.equal(new URL(original).searchParams.get('u'), destination);
+    }
+    const at = 'https://www.ticketmaster.at/event/example/123';
+    const atBase = 'https://ticketmaster.evyy.net/c/7218577/2038762/23895';
+    const validAT = `${atBase}?u=${encodeURIComponent(at)}`;
+    assert.equal(await request(validAT, 'AT', { source: 'homepage', impacttest: '1' }), validAT);
+    assert.equal(await request(validAT + '&impacttest=1', 'AT'), at);
+    assert.equal(await request(validAT + '&level=1', 'AT'), at);
+    assert.equal(await request(validAT + '&u=' + encodeURIComponent('https://example.com/'), 'AT'), at);
+    assert.equal(await request(validAT + '&unknown_brand_metadata=keep', 'AT'), at);
+    assert.equal(await request(validAT.replace('/7218577/', '/123456/'), 'AT'), at);
+    assert.equal(await request(validAT, 'CZ'), 'https://www.ticketmaster.cz/');
+    assert.equal(await request('https://www.ticketmaster.at:444/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://user@www.ticketmaster.at/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://example.com/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    assert.equal(await request('https://www.ticketmaster.at.evil.example/event/test', 'AT'), 'https://www.ticketmaster.at/');
+    const cz = 'https://www.ticketmaster.cz/event/example/123';
+    const old = 'https://ticketmaster.evyy.net/c/7218577/2038768/23901?u=' + encodeURIComponent(cz) + '&utm_medium=affiliate';
+    assert.equal(await request(old, 'CZ'), old.replace('/2038768/', '/1958979/'));
+    assert.equal(await request('https://www.universe.com/events/example', 'GB'), 'https://www.universe.com/events/example');
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = previousMode;
+  }
+});
+
+
+test('default and legacy enabled modes use standard browser routing; legacy disabled is direct', async () => {
+  const priorMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const priorLegacy = process.env.TM_IMPACT_TRACKING_ENABLED;
+  const priorFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; throw new Error('No server tracking permitted'); };
+    const original = 'https://ticketmaster.evyy.net/c/7218577/2038758/24023?u=' +
+      encodeURIComponent('https://theatre.ticketmaster.co.uk/book/example/?offer=two%20seats#date=2026-12-08&perf=example') +
+      '&utm_medium=affiliate';
+    const request = { httpMethod: 'GET', queryStringParameters: { to: original, cc: 'GB' } };
+    for (const [mode, legacy, label] of [
+      [undefined, undefined, 'default'],
+      [undefined, 'true', 'legacy-enabled'],
+      ['adaptive', undefined, 'legacy-adaptive'],
+      ['standard', 'false', 'explicit-standard']
+    ]) {
+      if (mode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+      else process.env.TM_IMPACT_TRACKING_MODE = mode;
+      if (legacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+      else process.env.TM_IMPACT_TRACKING_ENABLED = legacy;
+      const { handler } = await import(`${moduleUrl.href}?release=${label}`);
+      const result = await handler(request);
+      assert.equal(result.statusCode, 302);
+      assert.equal(result.headers.Location, original, label);
+      assert.equal(result.headers['Cache-Control'], 'no-store');
+    }
+    delete process.env.TM_IMPACT_TRACKING_MODE;
+    process.env.TM_IMPACT_TRACKING_ENABLED = 'false';
+    const { handler } = await import(`${moduleUrl.href}?release=legacy-disabled`);
+    const result = await handler(request);
+    const direct = new URL(result.headers.Location);
+    const expected = new URL(new URL(original).searchParams.get('u'));
+    assert.equal(direct.origin, expected.origin);
+    assert.equal(direct.pathname, expected.pathname);
+    assert.equal(direct.searchParams.toString(), expected.searchParams.toString());
+    assert.equal(direct.hash, expected.hash);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = priorFetch;
+    if (priorMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = priorMode;
+    if (priorLegacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    else process.env.TM_IMPACT_TRACKING_ENABLED = priorLegacy;
+  }
+});
+
+test('shortlink redirects through standard outbound without a server-side Impact request', async () => {
+  const priorMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const priorLegacy = process.env.TM_IMPACT_TRACKING_ENABLED;
+  const priorFetch = globalThis.fetch;
+  const destination = 'https://www.ticketmaster.cz/event/example/123';
+  const original = 'https://ticketmaster.evyy.net/c/7218577/2038768/23901?u=' +
+    encodeURIComponent(destination) + '&utm_medium=affiliate';
+  const calls = [];
+  try {
+    delete process.env.TM_IMPACT_TRACKING_MODE;
+    delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      assert.equal(new URL(url).hostname, 'docs.google.com');
+      return { ok: true, text: async () =>
+        'slug,to,eid,cc,source,placement,active,note\n' +
+        'fixture,' + original + ',123,CZ,ig_story,shortlink,true,fixture\n' };
+    };
+    const go = await import('../netlify/functions/go.js');
+    const { handler } = await import(`${moduleUrl.href}?release=shortlink`);
+    const first = await go.handler({ httpMethod: 'GET', path: '/go/fixture', queryStringParameters: { slug: 'fixture' } });
+    assert.equal(first.statusCode, 302);
+    const outbound = new URL(first.headers.Location, 'https://preview.example');
+    assert.equal(outbound.pathname, '/.netlify/functions/tmOutbound');
+    assert.equal(outbound.searchParams.get('source'), 'ig_story');
+    assert.equal(outbound.searchParams.get('placement'), 'shortlink');
+    assert.equal(outbound.searchParams.get('eid'), '123');
+    const second = await handler({ httpMethod: 'GET', queryStringParameters: Object.fromEntries(outbound.searchParams) });
+    assert.equal(second.statusCode, 302);
+    assert.equal(second.headers.Location, original.replace('/2038768/', '/1958979/'));
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.fetch = priorFetch;
+    if (priorMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = priorMode;
+    if (priorLegacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    else process.env.TM_IMPACT_TRACKING_ENABLED = priorLegacy;
+  }
+});

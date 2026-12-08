@@ -4725,6 +4725,8 @@ function adjustTicketmasterLanguage(rawUrl, lang = getUILang()) {
       if (target) {
         try {
           const targetUrl = new URL(target);
+          // Preserve provider-issued Impact URLs; do not inject UI locale into tracking metadata.
+          if (targetUrl.hostname.toLowerCase() === 'ticketmaster.evyy.net') return u.toString();
           targetUrl.searchParams.set('language', val);
           if (!targetUrl.searchParams.has('locale')) targetUrl.searchParams.set('locale', val);
           u.searchParams.set('to', targetUrl.toString());

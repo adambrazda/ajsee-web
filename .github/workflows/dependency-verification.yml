@@ -69,43 +69,6 @@ jobs:
           for (const [name, finding] of Object.entries(audit.vulnerabilities ?? {})) {
             console.log(name, finding.severity, 'fixAvailable='+JSON.stringify(finding.fixAvailable));
           }
-          JS
-          done
-      - name: Generate targeted runtime security candidate (temporary A2)
-        if: success() && github.head_ref == 'audit-v51-dependency-cleanup'
-        shell: bash
-        run: |
-          npm update @fastify/busboy image-size @netlify/otel --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          import {isDeepStrictEqual} from 'node:util';
-          const old = JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
-          const next = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const changes = [];
-          for (const key of new Set([...Object.keys(old.packages),...Object.keys(next.packages)])) {
-            if (!isDeepStrictEqual(old.packages[key],next.packages[key])) changes.push([key,next.packages[key] ?? null]);
-          }
-          const {packages: a, ...oldRoot} = old;
-          const {packages: b, ...newRoot} = next;
-          if (!isDeepStrictEqual(oldRoot,newRoot)) console.log('CANDIDATE_ROOT ' + JSON.stringify(newRoot));
-          console.log('CANDIDATE_MANIFEST ' + JSON.stringify(JSON.parse(fs.readFileSync('package.json','utf8'))));
-          console.log('CANDIDATE_COUNT ' + changes.length);
-          for (const change of changes) console.log('CANDIDATE_CHANGE ' + JSON.stringify(change));
-          JS
-          for scope in full production; do
-            args=()
-            if [[ "$scope" == production ]]; then args=(--omit=dev); fi
-            rc=0
-            npm audit "${args[@]}" --json > "$RUNNER_TEMP/candidate-$scope.json" || rc=$?
-            node --input-type=module - "$RUNNER_TEMP/candidate-$scope.json" "$scope" <<'JS'
-          import fs from 'node:fs';
-          const audit=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-          if(audit.error || !audit.metadata?.vulnerabilities) throw Error('Invalid audit result');
-          console.log('CANDIDATE_AUDIT '+process.argv[3]+' '+JSON.stringify(audit.metadata.vulnerabilities));
-          for(const [name,v] of Object.entries(audit.vulnerabilities ?? {})) console.log('CANDIDATE_FINDING '+process.argv[3]+' '+name+' '+v.severity+' '+JSON.stringify(v.fixAvailable));
+          if (scope === 'production' && audit.metadata.vulnerabilities.total > 0) throw Error('Production dependency audit is not clean');
           JS
           done

@@ -72,52 +72,9 @@ jobs:
           if (scope === 'production' && audit.metadata.vulnerabilities.total > 0) throw Error('Production dependency audit is not clean');
           JS
           done
-      - name: Generate development tooling candidate (temporary A3)
-        if: success() && github.head_ref == 'audit-v51-dependency-cleanup'
-        shell: bash
+      - name: Verify development tools and generated home images
         run: |
-          npm install --save-dev --save-exact netlify-cli@27.23.1 vite@5.4.21 sharp@0.35.6 --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          import {isDeepStrictEqual} from 'node:util';
-          const old = JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
-          const next = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const changes = [];
-          for (const key of new Set([...Object.keys(old.packages),...Object.keys(next.packages)])) {
-            if (!isDeepStrictEqual(old.packages[key],next.packages[key])) changes.push([key,next.packages[key] ?? null]);
-          }
-          const {packages: a, ...oldRoot} = old;
-          const {packages: b, ...newRoot} = next;
-          if (!isDeepStrictEqual(oldRoot,newRoot)) console.log('CANDIDATE_ROOT ' + JSON.stringify(newRoot));
-          console.log('CANDIDATE_MANIFEST ' + JSON.stringify(JSON.parse(fs.readFileSync('package.json','utf8'))));
-          console.log('CANDIDATE_COUNT ' + changes.length);
-          for (const change of changes) console.log('CANDIDATE_CHANGE ' + JSON.stringify(change));
-          JS
-          for scope in full production; do
-            args=()
-            if [[ "$scope" == production ]]; then args=(--omit=dev); fi
-            rc=0
-            npm audit "${args[@]}" --json > "$RUNNER_TEMP/candidate-$scope.json" || rc=$?
-            node --input-type=module - "$RUNNER_TEMP/candidate-$scope.json" "$scope" <<'JS'
-          import fs from 'node:fs';
-          const audit=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-          if(audit.error || !audit.metadata?.vulnerabilities) throw Error('Invalid audit result');
-          console.log('CANDIDATE_AUDIT '+process.argv[3]+' '+JSON.stringify(audit.metadata.vulnerabilities));
-          for(const [name,v] of Object.entries(audit.vulnerabilities ?? {})) console.log('CANDIDATE_FINDING '+process.argv[3]+' '+name+' '+v.severity+' '+JSON.stringify(v.fixAvailable));
-          if(process.argv[3]==='production' && audit.metadata.vulnerabilities.total>0) throw Error('Candidate regresses production audit');
-          JS
-          done
           ./node_modules/.bin/netlify --version
           ./node_modules/.bin/vite --version
-          node --input-type=module <<'JS'
-          import sharp from 'sharp';
-          const image = await sharp({create:{width:8,height:8,channels:3,background:'#fff'}}).webp().toBuffer();
-          const info = await sharp(image).metadata();
-          if(info.format !== 'webp' || info.width !== 8 || info.height !== 8) throw Error('Sharp WebP smoke test failed');
-          console.log('Sharp WebP smoke test passed');
-          JS
+          npm run home:images
           npm run home:images:test

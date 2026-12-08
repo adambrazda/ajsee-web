@@ -30,10 +30,23 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
-          import assert from 'node:assert/strict';
           const original = JSON.parse(execFileSync('git', ['show', 'HEAD:package-lock.json'], {encoding:'utf8'}));
           const generated = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          assert.deepEqual(generated, original, 'npm regenerated different lockfile metadata or dependencies');
+          const {isDeepStrictEqual} = await import('node:util');
+          const changes = [];
+          for (const key of new Set([...Object.keys(original.packages), ...Object.keys(generated.packages)])) {
+            if (!isDeepStrictEqual(original.packages[key], generated.packages[key])) {
+              changes.push([key, generated.packages[key] ?? null]);
+            }
+          }
+          const {packages: beforePackages, ...beforeRoot} = original;
+          const {packages: afterPackages, ...afterRoot} = generated;
+          if (!isDeepStrictEqual(beforeRoot, afterRoot)) console.log('LOCK_ROOT_JSON ' + JSON.stringify(afterRoot));
+          if (changes.length || !isDeepStrictEqual(beforeRoot, afterRoot)) {
+            console.log('LOCK_CHANGED_COUNT ' + changes.length);
+            for (const change of changes) console.log('LOCK_CHANGE_JSON ' + JSON.stringify(change));
+            throw Error('npm regenerated different lockfile; review the exact package changes above');
+          }
           console.log('Lockfile matches npm regeneration semantically.');
           JS
       - name: Audit original full and production dependency trees

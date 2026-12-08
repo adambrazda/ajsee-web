@@ -71,21 +71,18 @@ jobs:
           }
           JS
           done
-      - name: Generate compatible security update candidate (temporary A2)
+      - name: Generate targeted runtime security candidate (temporary A2)
         if: success() && github.head_ref == 'audit-v51-dependency-cleanup'
         shell: bash
         run: |
-          npm install --save-dev --save-exact vite@5.4.21 --package-lock-only --ignore-scripts --no-audit --no-fund
-          rc=0
-          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/audit-fix.json" || rc=$?
-          echo "Compatible audit fix exit: $rc"
-          node --input-type=module - "$RUNNER_TEMP/audit-fix.json" <<'JS'
+          npm update @fastify/busboy image-size @netlify/otel --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           import {isDeepStrictEqual} from 'node:util';
-          const result = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-          if (result.error || !result.audit?.metadata?.vulnerabilities) throw Error('Invalid npm audit fix response: '+JSON.stringify(result.error ?? {}));
-          console.log('CANDIDATE_FULL ' + JSON.stringify(result.audit.metadata.vulnerabilities));
           const old = JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
           const next = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
           const changes = [];
@@ -99,7 +96,6 @@ jobs:
           console.log('CANDIDATE_COUNT ' + changes.length);
           for (const change of changes) console.log('CANDIDATE_CHANGE ' + JSON.stringify(change));
           JS
-          npm ci --no-audit --no-fund
           for scope in full production; do
             args=()
             if [[ "$scope" == production ]]; then args=(--omit=dev); fi

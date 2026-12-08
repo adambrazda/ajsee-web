@@ -10,7 +10,7 @@
 // - správně poznat TicketWeb UK jako UK Ticketmaster market
 // - odstranit staré affiliate / interní / jazykové parametry,
 //   které umí rozbít redirect chain
-// - doplnit subId1, subId2, subId3, sharedid a partnerpropertyid
+// - zachovat validní originální trackingové URL; metadata doplňuje jen legacy builder
 // - redirectovat uživatele přes správný Impact tracking link
 //
 // Důležitá bezpečnostní oprava:
@@ -27,17 +27,15 @@ const AJSEE_SHARED_ID = 'ajsee_web_events';
 const AJSEE_PARTNER_PROPERTY_ID = '8292139';
 
 // Tracking modes:
-// - server (default): Netlify resolves the Impact redirect chain server-side
-//   and sends the browser straight to the final Ticketmaster URL carrying the
-//   affiliate click parameters. This prevents local DNSBL/ad-blocking from
-//   breaking the purchase journey while preserving attribution.
-// - affiliate: existing emergency override that exposes the raw Impact chain.
-// - standard: opt-in candidate; pass validated original feed links to the browser
-//   or construct a minimal deep link for direct seller URLs. No server tracking requests.
-// - direct: emergency bypass of Impact.
+// - standard (default): pass validated original feed links to the browser,
+//   or construct a minimal mapped deep link. Never fetch Impact on Netlify.
+// - server: legacy emergency override only. Impact confirmed datacenter
+//   filtering and browser-cookie attribution issues; not a monetization fallback.
+// - affiliate: legacy browser builder, diagnostic override only.
+// - direct: emergency bypass of Impact (affiliate attribution not guaranteed).
 //
-// Legacy "adaptive" is mapped to server mode. TM_IMPACT_TRACKING_ENABLED is
-// kept only as a backwards-compatible override.
+// Legacy "adaptive" and enabled=true select standard. Only explicit server
+// mode may use the legacy server resolver. Enabled=false remains direct.
 function resolveImpactTrackingMode() {
   const explicitMode = String(
     process.env.TM_IMPACT_TRACKING_MODE || ''
@@ -46,7 +44,7 @@ function resolveImpactTrackingMode() {
     .toLowerCase();
 
   if (explicitMode === 'adaptive') {
-    return 'server';
+    return 'standard';
   }
 
   if (
@@ -66,7 +64,7 @@ function resolveImpactTrackingMode() {
   if (
     ['1', 'true', 'yes', 'on'].includes(legacy)
   ) {
-    return 'server';
+    return 'standard';
   }
 
   if (
@@ -75,7 +73,7 @@ function resolveImpactTrackingMode() {
     return 'direct';
   }
 
-  return 'server';
+  return 'standard';
 }
 
 const IMPACT_TRACKING_MODE =
@@ -197,11 +195,9 @@ function safeRedirect(location, statusCode = 302) {
 }
 
 // CRITICAL AFFILIATE SAFETY INVARIANT:
-// In normal production mode the customer's browser must never be sent through
-// Impact sync/tracking hosts (ticketmaster.evyy.net / ojrq.net). Netlify resolves
-// that chain server-side and returns only the final seller URL. Raw Impact
-// browser navigation is available solely via the explicit emergency
-// TM_IMPACT_TRACKING_MODE=affiliate or standard override.
+// Impact sync/tracking hosts are followed by the customer's browser in
+// standard mode. Only the explicit legacy server override resolves the chain
+// on Netlify; it is not an attribution-safe fallback.
 //
 // Do not reintroduce a browser-side reachability/adaptive fallback here.
 function normalizeHost(hostname = '') {
@@ -574,7 +570,7 @@ function buildImpactUrl(destinationUrl, options = {}) {
   return impactUrl.toString();
 }
 
-// Candidate browser flow: do not dereference tracking links on Netlify.
+// Standard browser flow: do not dereference tracking links on Netlify.
 // Only pass through the observed feed shape; unknown brand metadata must be
 // reviewed rather than silently removed or accepted from a public query string.
 function standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry) {

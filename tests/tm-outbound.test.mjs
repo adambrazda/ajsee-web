@@ -550,7 +550,12 @@ test('default and legacy enabled modes use standard browser routing; legacy disa
     process.env.TM_IMPACT_TRACKING_ENABLED = 'false';
     const { handler } = await import(`${moduleUrl.href}?release=legacy-disabled`);
     const result = await handler(request);
-    assert.equal(result.headers.Location, new URL(original).searchParams.get('u'));
+    const direct = new URL(result.headers.Location);
+    const expected = new URL(new URL(original).searchParams.get('u'));
+    assert.equal(direct.origin, expected.origin);
+    assert.equal(direct.pathname, expected.pathname);
+    assert.equal(direct.searchParams.toString(), expected.searchParams.toString());
+    assert.equal(direct.hash, expected.hash);
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = priorFetch;

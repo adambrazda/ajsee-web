@@ -78,3 +78,53 @@ jobs:
           ./node_modules/.bin/vite --version
           npm run home:images
           npm run home:images:test
+      - name: Generate targeted remaining security fixes (temporary A4)
+        if: success() && github.head_ref == 'audit-v51-dependency-cleanup'
+        shell: bash
+        run: |
+          npm update cross-spawn immutable multiparty picomatch rollup svgo tar fast-xml-parser glob --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {isDeepStrictEqual} from 'node:util';
+          const old=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const originalManifest=JSON.parse(execFileSync('git',['show','HEAD:package.json'],{encoding:'utf8'}));
+          if(!isDeepStrictEqual(manifest,originalManifest)) throw Error('Unexpected manifest changes');
+          const changes=[];
+          for(const key of new Set([...Object.keys(old.packages),...Object.keys(next.packages)])){
+            if(!isDeepStrictEqual(old.packages[key],next.packages[key])) changes.push([key,next.packages[key]??null]);
+          }
+          const {packages:a,...before}=old;
+          const {packages:b,...after}=next;
+          if(!isDeepStrictEqual(before,after)) console.log('CANDIDATE_ROOT '+JSON.stringify(after));
+          console.log('CANDIDATE_MANIFEST '+JSON.stringify(manifest));
+          console.log('CANDIDATE_COUNT '+changes.length);
+          for(const change of changes) console.log('CANDIDATE_CHANGE '+JSON.stringify(change));
+          JS
+          for scope in full production; do
+            args=()
+            if [[ "$scope" == production ]]; then args=(--omit=dev); fi
+            rc=0
+            npm audit "${args[@]}" --json > "$RUNNER_TEMP/candidate-$scope.json" || rc=$?
+            node --input-type=module - "$RUNNER_TEMP/candidate-$scope.json" "$scope" <<'JS'
+          import fs from 'node:fs';
+          const audit=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          if(audit.error || !audit.metadata?.vulnerabilities) throw Error('Invalid audit result');
+          const scope=process.argv[3];
+          console.log('CANDIDATE_AUDIT '+scope+' '+JSON.stringify(audit.metadata.vulnerabilities));
+          for(const [name,v] of Object.entries(audit.vulnerabilities??{})) console.log('CANDIDATE_FINDING '+scope+' '+name+' '+v.severity+' '+JSON.stringify(v.fixAvailable));
+          if(scope==='production' && audit.metadata.vulnerabilities.total>0) throw Error('Candidate regresses production audit');
+          if(scope==='full' && audit.metadata.vulnerabilities.critical>0) throw Error('Candidate still has critical findings');
+          JS
+          done
+          ./node_modules/.bin/netlify --version
+          ./node_modules/.bin/vite --version
+          npm run home:images
+          npm run home:images:test
+          npm run colosseumticket:test
+          npm run analytics:test

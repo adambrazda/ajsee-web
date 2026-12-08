@@ -67,7 +67,7 @@ test(
     const calls = [];
 
     try {
-      delete process.env.TM_IMPACT_TRACKING_MODE;
+      process.env.TM_IMPACT_TRACKING_MODE = 'server';
       delete process.env.TM_IMPACT_TRACKING_ENABLED;
 
       globalThis.fetch =
@@ -299,7 +299,7 @@ test(
       globalThis.fetch;
 
     try {
-      delete process.env.TM_IMPACT_TRACKING_MODE;
+      process.env.TM_IMPACT_TRACKING_MODE = 'server';
       delete process.env.TM_IMPACT_TRACKING_ENABLED;
 
       globalThis.fetch =
@@ -515,5 +515,88 @@ test('standard browser mode preserves valid original feed links, maps deep links
     globalThis.fetch = previousFetch;
     if (previousMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
     else process.env.TM_IMPACT_TRACKING_MODE = previousMode;
+  }
+});
+
+
+test('default and legacy enabled modes use standard browser routing; legacy disabled is direct', async () => {
+  const priorMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const priorLegacy = process.env.TM_IMPACT_TRACKING_ENABLED;
+  const priorFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; throw new Error('No server tracking permitted'); };
+    const original = 'https://ticketmaster.evyy.net/c/7218577/2038758/24023?u=' +
+      encodeURIComponent('https://theatre.ticketmaster.co.uk/book/example/?offer=two%20seats#date=2026-12-08&perf=example') +
+      '&utm_medium=affiliate';
+    const request = { httpMethod: 'GET', queryStringParameters: { to: original, cc: 'GB' } };
+    for (const [mode, legacy, label] of [
+      [undefined, undefined, 'default'],
+      [undefined, 'true', 'legacy-enabled'],
+      ['adaptive', undefined, 'legacy-adaptive'],
+      ['standard', 'false', 'explicit-standard']
+    ]) {
+      if (mode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+      else process.env.TM_IMPACT_TRACKING_MODE = mode;
+      if (legacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+      else process.env.TM_IMPACT_TRACKING_ENABLED = legacy;
+      const { handler } = await import(`${moduleUrl.href}?release=${label}`);
+      const result = await handler(request);
+      assert.equal(result.statusCode, 302);
+      assert.equal(result.headers.Location, original, label);
+      assert.equal(result.headers['Cache-Control'], 'no-store');
+    }
+    delete process.env.TM_IMPACT_TRACKING_MODE;
+    process.env.TM_IMPACT_TRACKING_ENABLED = 'false';
+    const { handler } = await import(`${moduleUrl.href}?release=legacy-disabled`);
+    const result = await handler(request);
+    assert.equal(result.headers.Location, new URL(original).searchParams.get('u'));
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = priorFetch;
+    if (priorMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = priorMode;
+    if (priorLegacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    else process.env.TM_IMPACT_TRACKING_ENABLED = priorLegacy;
+  }
+});
+
+test('shortlink redirects through standard outbound without a server-side Impact request', async () => {
+  const priorMode = process.env.TM_IMPACT_TRACKING_MODE;
+  const priorLegacy = process.env.TM_IMPACT_TRACKING_ENABLED;
+  const priorFetch = globalThis.fetch;
+  const destination = 'https://www.ticketmaster.cz/event/example/123';
+  const original = 'https://ticketmaster.evyy.net/c/7218577/2038768/23901?u=' +
+    encodeURIComponent(destination) + '&utm_medium=affiliate';
+  const calls = [];
+  try {
+    delete process.env.TM_IMPACT_TRACKING_MODE;
+    delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      assert.equal(new URL(url).hostname, 'docs.google.com');
+      return { ok: true, text: async () =>
+        'slug,to,eid,cc,source,placement,active,note\n' +
+        'fixture,' + original + ',123,CZ,ig_story,shortlink,true,fixture\n' };
+    };
+    const go = await import('../netlify/functions/go.js');
+    const { handler } = await import(`${moduleUrl.href}?release=shortlink`);
+    const first = await go.handler({ httpMethod: 'GET', path: '/go/fixture', queryStringParameters: { slug: 'fixture' } });
+    assert.equal(first.statusCode, 302);
+    const outbound = new URL(first.headers.Location, 'https://preview.example');
+    assert.equal(outbound.pathname, '/.netlify/functions/tmOutbound');
+    assert.equal(outbound.searchParams.get('source'), 'ig_story');
+    assert.equal(outbound.searchParams.get('placement'), 'shortlink');
+    assert.equal(outbound.searchParams.get('eid'), '123');
+    const second = await handler({ httpMethod: 'GET', queryStringParameters: Object.fromEntries(outbound.searchParams) });
+    assert.equal(second.statusCode, 302);
+    assert.equal(second.headers.Location, original.replace('/2038768/', '/1958979/'));
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.fetch = priorFetch;
+    if (priorMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
+    else process.env.TM_IMPACT_TRACKING_MODE = priorMode;
+    if (priorLegacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
+    else process.env.TM_IMPACT_TRACKING_ENABLED = priorLegacy;
   }
 });

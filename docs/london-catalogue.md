@@ -83,3 +83,30 @@ when a new source inventory is accepted. No publication or routing is enabled.
 
 The expanded test suite and new prebuild integration require a fresh CI run;
 the successful earlier preview c74549b does not cover these changes.
+
+## Phase 3 — media source inventory (2026-12-09)
+
+The 91 exact-title and probable-alias priority rows were matched to one folder
+each by exact stored folder name and West End / Off-West End root membership.
+This confirms folder location only, not the identity of every asset.
+
+`content/london/catalogue.media-draft.json` records these matches and inspected
+asset metadata for seven initial productions (ABBA Voyage, Phantom, Hamilton,
+Les Misérables, Oliver!, The Lion King, Come Alive!). The inspected sets contain
+186 artwork images and 92 production photographs; these counts refer to direct
+image files in the selected folders, excluding nested archives. Source copy
+filenames were located for four productions. No image or copy bytes were read,
+no license or credit was approved, and no source assets were published. The
+remaining 84 priority folders require asset-level inspection.
+
+The media overlay is pinned to the same snapshot blob and validated by the
+tenth Python test. Only internal inventory IDs and file/folder names are
+stored; no private Drive URLs, resource keys or credentials. Verify dates,
+promotional wording, correct production/cast, credit and allowed usage before
+selecting media. In particular, some source artwork is campaign-specific and
+a Phantom copy filename references September 2027. Large originals must be
+optimized before integration.
+
+Earlier Netlify preview 456dad2 passed nine catalogue tests; the expanded
+ten-test suite requires a new build. No UI, public routes or analytics changes
+are included in this phase.

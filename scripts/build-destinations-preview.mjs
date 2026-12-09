@@ -12,7 +12,8 @@ const ids = ['302','25118','22807','37379'];
 const catalogueCategories = new Map([
  ['302','musical'],['25118','music'],['22807','attraction'],['37379','immersive'],
  ['308','musical'],['20561','musical'],['304','musical'],['313','musical'],['44232','musical'],
- ['47105','play'],['333','play'],['345','play'],['22813','attraction'],['22815','attraction'],['23162','attraction']
+ ['47105','play'],['333','play'],['345','play'],['22813','attraction'],['22815','attraction'],['23162','attraction'],
+ ["300","musical"],["40713","musical"],["305","musical"],["12201","musical"],["25334","play"],["27101","attraction"]
 ]);
 const products = [...catalogueCategories.keys()].map(id => {
   const product = snapshot.products.find(p => p.todaytix_id === id);
@@ -34,6 +35,54 @@ const optionCopy={
 };
 // Original editorial card hooks; no price, availability or performance-date claims.
 const cardHooks = {
+"300": {
+    "cs": "Barikády, naděje a boj o druhou šanci. Příběh Jeana Valjeana provází hudba, která zasáhne i bez znalosti románu.",
+    "en": "Barricades, hope and the fight for a second chance. Jean Valjean’s story is carried by a stirring score.",
+    "de": "Barrikaden, Hoffnung und der Kampf um eine zweite Chance. Jean Valjeans Geschichte wird von bewegender Musik getragen.",
+    "sk": "Barikády, nádej a boj o druhú šancu. Príbeh Jeana Valjeana sprevádza strhujúca hudba.",
+    "pl": "Barykady, nadzieja i walka o drugą szansę. Historii Jeana Valjeana towarzyszy poruszająca muzyka.",
+    "hu": "Barikádok, remény és küzdelem a második esélyért. Jean Valjean történetét magával ragadó zene kíséri."
+  },
+  "305": {
+    "cs": "Co když se malá knihomolka rozhodne vzepřít světu dospělých? Matilda má na své straně fantazii, odvahu a pořádnou dávku humoru.",
+    "en": "What happens when a book-loving girl challenges the grown-ups? Matilda has imagination, courage and plenty of wit on her side.",
+    "de": "Was passiert, wenn eine kleine Leseratte den Erwachsenen trotzt? Matilda hat Fantasie, Mut und jede Menge Witz.",
+    "sk": "Čo ak sa malá knihomoľka postaví svetu dospelých? Matilda má na svojej strane fantáziu, odvahu a poriadnu dávku humoru.",
+    "pl": "Co się stanie, gdy mała miłośniczka książek przeciwstawi się dorosłym? Matilda ma po swojej stronie wyobraźnię, odwagę i humor.",
+    "hu": "Mi történik, ha egy könyvmoly kislány szembeszáll a felnőttekkel? Matilda oldalán a képzelet, a bátorság és a humor áll."
+  },
+  "12201": {
+    "cs": "Šest manželek Jindřicha VIII. si bere mikrofon. Tudorovské dějiny tentokrát vyprávějí samy královny v rytmu popu.",
+    "en": "Henry VIII’s six wives take the microphone. Tudor history gets a pop soundtrack, told by the queens themselves.",
+    "de": "Die sechs Frauen Heinrichs VIII. greifen zum Mikrofon. Tudor-Geschichte mit Pop-Sound, erzählt von den Königinnen selbst.",
+    "sk": "Šesť manželiek Henricha VIII. sa chopí mikrofónu. Tudorovské dejiny tentoraz rozprávajú samotné kráľovné v rytme popu.",
+    "pl": "Sześć żon Henryka VIII przejmuje mikrofon. Historia Tudorów w rytmie popu, opowiedziana przez same królowe.",
+    "hu": "VIII. Henrik hat felesége mikrofont ragad. Tudor-történelem popzenére, ezúttal a királynék szemszögéből."
+  },
+  "25334": {
+    "cs": "Vražda, svědectví a pochybnosti o vině. Agathu Christie tentokrát zažijete v historickém jednacím sále County Hall.",
+    "en": "Murder, testimony and doubts about guilt. Experience Agatha Christie in the historic chamber of County Hall.",
+    "de": "Mord, Zeugenaussagen und Zweifel an der Schuld. Erleben Sie Agatha Christie im historischen Sitzungssaal der County Hall.",
+    "sk": "Vražda, svedectvá a pochybnosti o vine. Agathu Christie tentoraz zažijete v historickej rokovacej sále County Hall.",
+    "pl": "Morderstwo, zeznania i wątpliwości co do winy. Poznaj Agathę Christie w zabytkowej sali obrad County Hall.",
+    "hu": "Gyilkosság, tanúvallomások és kétségek a bűnösségről. Agatha Christie története a County Hall történelmi tanácstermében."
+  },
+  "27101": {
+    "cs": "Korunovační klenoty, krkavci a staletí britských dějin za hradbami pevnosti na břehu Temže.",
+    "en": "Crown Jewels, ravens and centuries of British history within a fortress beside the Thames.",
+    "de": "Kronjuwelen, Raben und Jahrhunderte britischer Geschichte hinter den Mauern einer Festung an der Themse.",
+    "sk": "Korunovačné klenoty, krkavce a stáročia britských dejín za hradbami pevnosti na brehu Temže.",
+    "pl": "Klejnoty koronne, kruki i wieki brytyjskiej historii za murami twierdzy nad Tamizą.",
+    "hu": "Koronaékszerek, hollók és a brit történelem évszázadai a Temze parti erőd falai között."
+  },
+  "40713": {
+    "cs": "Viktoriánský Londýn, kapesní zloději a chlapec, který se odvážil požádat o víc. Dickensův svět v rytmu muzikálu.",
+    "en": "Victorian London, pickpockets and a boy who dared to ask for more. Dickens’s world set to music.",
+    "de": "Viktorianisches London, Taschendiebe und ein Junge, der es wagte, mehr zu verlangen. Dickens’ Welt als Musical.",
+    "sk": "Viktoriánsky Londýn, vreckári a chlapec, ktorý sa odvážil požiadať o viac. Dickensov svet v rytme muzikálu.",
+    "pl": "Wiktoriański Londyn, kieszonkowcy i chłopiec, który odważył się poprosić o więcej. Świat Dickensa w rytmie musicalu.",
+    "hu": "Viktoriánus London, zsebtolvajok és egy fiú, aki mert többet kérni. Dickens világa musicalritmusban."
+  },
   "302": {
     "cs": "Africká savana ožívá přímo před vašima očima. Disneyho příběh v monumentální divadelní podobě.",
     "en": "The African savanna comes to life before your eyes. Disney’s story on a spectacular theatrical scale.",
@@ -155,6 +204,228 @@ const filterCopy = {
 };
 
 const editorial = {
+"300": {
+    "slug": "les-miserables",
+    "venue": "Sondheim Theatre",
+    "source": "https://london.lesmis.com/about-the-show/",
+    "text": {
+      "cs": [
+        "Barikády, naděje a boj o druhou šanci. Příběh Jeana Valjeana provází hudba, která zasáhne i bez znalosti románu.",
+        "Muzikál podle Victora Huga sleduje osudy lidí ve Francii 19. století. Valjean se snaží začít nový život, zatímco jej pronásleduje inspektor Javert.",
+        ""
+      ],
+      "en": [
+        "Barricades, hope and the fight for a second chance. Jean Valjean’s story is carried by a stirring score.",
+        "Based on Victor Hugo’s novel, the musical follows lives in nineteenth-century France as Valjean seeks a fresh start and Javert pursues him.",
+        ""
+      ],
+      "de": [
+        "Barrikaden, Hoffnung und der Kampf um eine zweite Chance. Jean Valjeans Geschichte wird von bewegender Musik getragen.",
+        "Nach Victor Hugos Roman erzählt das Musical vom Frankreich des 19. Jahrhunderts und Valjeans Suche nach einem neuen Leben, verfolgt von Javert.",
+        ""
+      ],
+      "sk": [
+        "Barikády, nádej a boj o druhú šancu. Príbeh Jeana Valjeana sprevádza strhujúca hudba.",
+        "Muzikál podľa Victora Huga sleduje osudy ľudí vo Francúzsku 19. storočia. Valjean sa snaží začať nový život, kým ho prenasleduje Javert.",
+        ""
+      ],
+      "pl": [
+        "Barykady, nadzieja i walka o drugą szansę. Historii Jeana Valjeana towarzyszy poruszająca muzyka.",
+        "Musical według powieści Victora Hugo ukazuje XIX-wieczną Francję. Valjean próbuje rozpocząć nowe życie, ścigany przez Javerta.",
+        ""
+      ],
+      "hu": [
+        "Barikádok, remény és küzdelem a második esélyért. Jean Valjean történetét magával ragadó zene kíséri.",
+        "Victor Hugo regénye nyomán a musical a 19. századi Franciaországba vezet, ahol Valjean új életet keres, Javert pedig üldözi.",
+        ""
+      ]
+    }
+  },
+  "305": {
+    "slug": "matilda",
+    "venue": "Cambridge Theatre",
+    "source": "https://uk.matildathemusical.com/about/",
+    "text": {
+      "cs": [
+        "Co když se malá knihomolka rozhodne vzepřít světu dospělých? Matilda má na své straně fantazii, odvahu a pořádnou dávku humoru.",
+        "Royal Shakespeare Company přenesla příběh Roalda Dahla na jeviště s písněmi Tima Minchina. Hrdinka se odmítá smířit s nespravedlností.",
+        ""
+      ],
+      "en": [
+        "What happens when a book-loving girl challenges the grown-ups? Matilda has imagination, courage and plenty of wit on her side.",
+        "The Royal Shakespeare Company brings Roald Dahl’s story to the stage with songs by Tim Minchin, following a heroine who refuses to accept injustice.",
+        ""
+      ],
+      "de": [
+        "Was passiert, wenn eine kleine Leseratte den Erwachsenen trotzt? Matilda hat Fantasie, Mut und jede Menge Witz.",
+        "Die Royal Shakespeare Company bringt Roald Dahls Geschichte mit Liedern von Tim Minchin auf die Bühne. Matilda will sich mit Ungerechtigkeit nicht abfinden.",
+        ""
+      ],
+      "sk": [
+        "Čo ak sa malá knihomoľka postaví svetu dospelých? Matilda má na svojej strane fantáziu, odvahu a poriadnu dávku humoru.",
+        "Royal Shakespeare Company preniesla príbeh Roalda Dahla na javisko s piesňami Tima Minchina. Hrdinka sa odmieta zmieriť s nespravodlivosťou.",
+        ""
+      ],
+      "pl": [
+        "Co się stanie, gdy mała miłośniczka książek przeciwstawi się dorosłym? Matilda ma po swojej stronie wyobraźnię, odwagę i humor.",
+        "Royal Shakespeare Company przeniosła opowieść Roalda Dahla na scenę z piosenkami Tima Minchina. Bohaterka nie godzi się na niesprawiedliwość.",
+        ""
+      ],
+      "hu": [
+        "Mi történik, ha egy könyvmoly kislány szembeszáll a felnőttekkel? Matilda oldalán a képzelet, a bátorság és a humor áll.",
+        "A Royal Shakespeare Company Roald Dahl történetét Tim Minchin dalaival vitte színpadra. Matilda nem hajlandó elfogadni az igazságtalanságot.",
+        ""
+      ]
+    }
+  },
+  "12201": {
+    "slug": "six",
+    "venue": "Vaudeville Theatre",
+    "source": "https://sixthemusical.com/london/about/",
+    "text": {
+      "cs": [
+        "Šest manželek Jindřicha VIII. si bere mikrofon. Tudorovské dějiny tentokrát vyprávějí samy královny v rytmu popu.",
+        "SIX spojuje muzikál s formátem popového koncertu. Každá z královen vypráví svůj příběh po svém, v doprovodu živé kapely.",
+        ""
+      ],
+      "en": [
+        "Henry VIII’s six wives take the microphone. Tudor history gets a pop soundtrack, told by the queens themselves.",
+        "SIX blends musical theatre with a pop concert, giving each queen her own voice alongside a live band.",
+        ""
+      ],
+      "de": [
+        "Die sechs Frauen Heinrichs VIII. greifen zum Mikrofon. Tudor-Geschichte mit Pop-Sound, erzählt von den Königinnen selbst.",
+        "SIX verbindet Musical und Popkonzert. Jede Königin erzählt ihre Geschichte auf eigene Weise, begleitet von einer Liveband.",
+        ""
+      ],
+      "sk": [
+        "Šesť manželiek Henricha VIII. sa chopí mikrofónu. Tudorovské dejiny tentoraz rozprávajú samotné kráľovné v rytme popu.",
+        "SIX spája muzikál s formátom popového koncertu. Každá kráľovná rozpráva svoj príbeh po svojom v sprievode živej kapely.",
+        ""
+      ],
+      "pl": [
+        "Sześć żon Henryka VIII przejmuje mikrofon. Historia Tudorów w rytmie popu, opowiedziana przez same królowe.",
+        "SIX łączy musical z koncertem popowym. Każda królowa opowiada własną historię przy akompaniamencie zespołu na żywo.",
+        ""
+      ],
+      "hu": [
+        "VIII. Henrik hat felesége mikrofont ragad. Tudor-történelem popzenére, ezúttal a királynék szemszögéből.",
+        "A SIX a musicalt popkoncerttel ötvözi. Minden királyné a saját történetét meséli el élő zenekar kíséretében.",
+        ""
+      ]
+    }
+  },
+  "25334": {
+    "slug": "witness-for-the-prosecution",
+    "venue": "London County Hall",
+    "source": "https://witnesscountyhall.com/the-show/about",
+    "text": {
+      "cs": [
+        "Vražda, svědectví a pochybnosti o vině. Agathu Christie tentokrát zažijete v historickém jednacím sále County Hall.",
+        "Soudní drama sleduje případ Leonarda Volea. Prostředí někdejšího jednacího sálu londýnské rady vytváří atmosféru soudního procesu.",
+        ""
+      ],
+      "en": [
+        "Murder, testimony and doubts about guilt. Experience Agatha Christie in the historic chamber of County Hall.",
+        "The courtroom drama follows Leonard Vole’s case, staged in the former debating chamber of London’s council to evoke the atmosphere of a trial.",
+        ""
+      ],
+      "de": [
+        "Mord, Zeugenaussagen und Zweifel an der Schuld. Erleben Sie Agatha Christie im historischen Sitzungssaal der County Hall.",
+        "Das Gerichtsdrama folgt dem Fall Leonard Vole im ehemaligen Sitzungssaal des Londoner Rates, der die Atmosphäre eines Prozesses schafft.",
+        ""
+      ],
+      "sk": [
+        "Vražda, svedectvá a pochybnosti o vine. Agathu Christie tentoraz zažijete v historickej rokovacej sále County Hall.",
+        "Súdna dráma sleduje prípad Leonarda Volea. Bývalá rokovacia sála londýnskej rady vytvára atmosféru súdneho procesu.",
+        ""
+      ],
+      "pl": [
+        "Morderstwo, zeznania i wątpliwości co do winy. Poznaj Agathę Christie w zabytkowej sali obrad County Hall.",
+        "Dramat sądowy śledzi sprawę Leonarda Vole’a. Dawna sala obrad londyńskiej rady tworzy atmosferę procesu.",
+        ""
+      ],
+      "hu": [
+        "Gyilkosság, tanúvallomások és kétségek a bűnösségről. Agatha Christie története a County Hall történelmi tanácstermében.",
+        "A tárgyalótermi dráma Leonard Vole ügyét követi. A londoni tanács egykori ülésterme bírósági tárgyalás hangulatát idézi.",
+        ""
+      ]
+    }
+  },
+  "27101": {
+    "slug": "tower-of-london",
+    "venue": "Tower of London",
+    "source": "https://www.hrp.org.uk/tower-of-london/visit/",
+    "text": {
+      "cs": [
+        "Korunovační klenoty, krkavci a staletí britských dějin za hradbami pevnosti na břehu Temže.",
+        "Projděte historické prostory Toweru a objevte britské korunovační klenoty. Na návštěvu doporučuje správce památky vyhradit alespoň dvě hodiny.",
+        ""
+      ],
+      "en": [
+        "Crown Jewels, ravens and centuries of British history within a fortress beside the Thames.",
+        "Explore the Tower’s historic spaces and discover the Crown Jewels. Historic Royal Palaces recommends allowing at least two hours for a visit.",
+        ""
+      ],
+      "de": [
+        "Kronjuwelen, Raben und Jahrhunderte britischer Geschichte hinter den Mauern einer Festung an der Themse.",
+        "Entdecken Sie die historischen Räume des Towers und die Kronjuwelen. Historic Royal Palaces empfiehlt mindestens zwei Stunden für den Besuch.",
+        ""
+      ],
+      "sk": [
+        "Korunovačné klenoty, krkavce a stáročia britských dejín za hradbami pevnosti na brehu Temže.",
+        "Prejdite historické priestory Toweru a objavte britské korunovačné klenoty. Správca pamiatky odporúča vyhradiť si aspoň dve hodiny.",
+        ""
+      ],
+      "pl": [
+        "Klejnoty koronne, kruki i wieki brytyjskiej historii za murami twierdzy nad Tamizą.",
+        "Odkryj zabytkowe wnętrza Tower i brytyjskie klejnoty koronne. Historic Royal Palaces zaleca przeznaczyć na wizytę co najmniej dwie godziny.",
+        ""
+      ],
+      "hu": [
+        "Koronaékszerek, hollók és a brit történelem évszázadai a Temze parti erőd falai között.",
+        "Fedezd fel a Tower történelmi tereit és a brit koronaékszereket. A Historic Royal Palaces legalább két órát javasol a látogatásra.",
+        ""
+      ]
+    }
+  },
+  "40713": {
+    "slug": "oliver",
+    "venue": "Gielgud Theatre",
+    "source": "https://london.oliverthemusical.com/",
+    "text": {
+      "cs": [
+        "Viktoriánský Londýn, kapesní zloději a chlapec, který se odvážil požádat o víc. Dickensův svět v rytmu muzikálu.",
+        "Příběh Olivera Twista dostává jevištní podobu s hudbou Lionela Barta. Na londýnské inscenaci spolupracovali Cameron Mackintosh a režisér a choreograf Matthew Bourne.",
+        ""
+      ],
+      "en": [
+        "Victorian London, pickpockets and a boy who dared to ask for more. Dickens’s world set to music.",
+        "Oliver Twist’s story comes to the stage with Lionel Bart’s score, in a production reimagined by Cameron Mackintosh and Matthew Bourne.",
+        ""
+      ],
+      "de": [
+        "Viktorianisches London, Taschendiebe und ein Junge, der es wagte, mehr zu verlangen. Dickens’ Welt als Musical.",
+        "Oliver Twists Geschichte erklingt mit Lionel Barts Musik in einer von Cameron Mackintosh und Matthew Bourne neu gestalteten Inszenierung.",
+        ""
+      ],
+      "sk": [
+        "Viktoriánsky Londýn, vreckári a chlapec, ktorý sa odvážil požiadať o viac. Dickensov svet v rytme muzikálu.",
+        "Príbeh Olivera Twista ožíva s hudbou Lionela Barta v inscenácii, ktorú nanovo vytvorili Cameron Mackintosh a Matthew Bourne.",
+        ""
+      ],
+      "pl": [
+        "Wiktoriański Londyn, kieszonkowcy i chłopiec, który odważył się poprosić o więcej. Świat Dickensa w rytmie musicalu.",
+        "Historia Olivera Twista ożywa przy muzyce Lionela Barta w inscenizacji przygotowanej na nowo przez Camerona Mackintosha i Matthew Bourne’a.",
+        ""
+      ],
+      "hu": [
+        "Viktoriánus London, zsebtolvajok és egy fiú, aki mert többet kérni. Dickens világa musicalritmusban.",
+        "Twist Olivér története Lionel Bart zenéjével elevenedik meg Cameron Mackintosh és Matthew Bourne újragondolt színpadi változatában.",
+        ""
+      ]
+    }
+  },
   "302": {
     "slug": "the-lion-king",
     "source": "https://www.thelionking.co.uk/about-the-show",
@@ -390,6 +661,7 @@ const detailLabels = {
     "Előnézet · a képek közzététele még nem jóváhagyott"
   ]
 };
+const detailIds=Object.keys(editorial);
 const detailFile = (lang,id) => lang+'-'+editorial[id].slug+'.html';
 
 const practical = {
@@ -707,7 +979,7 @@ function practicalSection(id,lang){
 }
 function galleryMarkup(product,idx,lang){
  const [heading,photo,poster,prev,next,add,localNote,localCredit,error,posterCredit,show,hide,review]=galleryCopy[lang];
- return '<section class="detail-photo gallery" aria-labelledby="gallery-title" data-photo="'+esc(refs[idx][0])+'" data-photo-source="'+esc(refs[idx][1])+'" data-photo-credit="'+esc(refs[idx][2])+'" data-poster="'+esc(cataloguePoster(product))+'" data-poster-source="'+esc(product.purchase_url)+'" data-poster-credit="'+esc(posterCredit)+'" data-local-credit="'+esc(localCredit)+'" data-error="'+esc(error)+'" data-photo-label="'+esc(photo)+'" data-poster-label="'+esc(poster)+'" data-show="'+esc(show)+'" data-hide="'+esc(hide)+'"><h2 id="gallery-title">'+esc(heading)+'</h2><figure><div class="visual"><span class="placeholder">'+esc(displayTitle(product,lang))+'</span><img hidden alt="" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="gallery-credit" hidden></span><a class="gallery-source" hidden target="_blank" rel="noopener noreferrer"></a></figcaption></figure><div class="gallery-controls"><button class="gallery-toggle" type="button" aria-pressed="false">'+esc(show)+'</button><button class="gallery-prev" type="button" aria-label="'+esc(prev)+'" disabled>←</button><span class="gallery-count" role="status">0 / 0</span><button class="gallery-next" type="button" aria-label="'+esc(next)+'" disabled>→</button></div><p class="gallery-status" role="status"></p><details class="gallery-local"><summary>'+esc(add)+'</summary><p>'+esc(localNote)+'</p><input type="file" class="gallery-files" aria-label="'+esc(add)+'" accept="image/jpeg,image/png,image/webp,image/avif" multiple></details><p class="gallery-note">'+esc(review)+'</p></section>';
+ return '<section class="detail-photo gallery" aria-labelledby="gallery-title" data-photo="'+esc(refs[idx]?.[0])+'" data-photo-source="'+esc(refs[idx]?.[1])+'" data-photo-credit="'+esc(refs[idx]?.[2])+'" data-poster="'+esc(cataloguePoster(product))+'" data-poster-source="'+esc(product.purchase_url)+'" data-poster-credit="'+esc(posterCredit)+'" data-local-credit="'+esc(localCredit)+'" data-error="'+esc(error)+'" data-photo-label="'+esc(photo)+'" data-poster-label="'+esc(poster)+'" data-show="'+esc(show)+'" data-hide="'+esc(hide)+'"><h2 id="gallery-title">'+esc(heading)+'</h2><figure><div class="visual"><span class="placeholder">'+esc(displayTitle(product,lang))+'</span><img hidden alt="" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="gallery-credit" hidden></span><a class="gallery-source" hidden target="_blank" rel="noopener noreferrer"></a></figcaption></figure><div class="gallery-controls"><button class="gallery-toggle" type="button" aria-pressed="false">'+esc(show)+'</button><button class="gallery-prev" type="button" aria-label="'+esc(prev)+'" disabled>←</button><span class="gallery-count" role="status">0 / 0</span><button class="gallery-next" type="button" aria-label="'+esc(next)+'" disabled>→</button></div><p class="gallery-status" role="status"></p><details class="gallery-local"><summary>'+esc(add)+'</summary><p>'+esc(localNote)+'</p><input type="file" class="gallery-files" aria-label="'+esc(add)+'" accept="image/jpeg,image/png,image/webp,image/avif" multiple></details><p class="gallery-note">'+esc(review)+'</p></section>';
 }
 const js = String.raw`
 const figures=[...document.querySelectorAll('.tile')];
@@ -791,7 +1063,7 @@ const source=gallery.querySelector('.gallery-source'),credit=gallery.querySelect
 const refs=[
  {url:gallery.dataset.photo,href:gallery.dataset.photoSource,credit:gallery.dataset.photoCredit,label:gallery.dataset.photoLabel},
  {url:gallery.dataset.poster,href:gallery.dataset.posterSource,credit:gallery.dataset.posterCredit,label:gallery.dataset.posterLabel}
-];
+].filter(item=>item.url);
 let external=false,locals=[],index=0,version=0;
 function render(){
  const list=[...(external?refs:[]),...locals];
@@ -864,7 +1136,7 @@ for(const [lang,c] of Object.entries(copy)){
  assert.equal(doc.querySelectorAll('h1').length,1);
  assert.equal(doc.querySelectorAll('.tile').length,4);
  assert.equal(doc.querySelectorAll('.tile img[src]').length,0);
- assert.equal(doc.querySelectorAll('.catalogue-poster').length,12);
+ assert.equal(doc.querySelectorAll('.catalogue-poster').length,18);
  assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,0);
  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex,nofollow');
  for(const a of doc.querySelectorAll('a[href^="#"]'))assert(doc.getElementById(a.hash.slice(1)));
@@ -872,12 +1144,12 @@ for(const [lang,c] of Object.entries(copy)){
  assert.equal(doc.querySelectorAll('[data-category-filter]').length,6);
  assert.equal(doc.querySelector('#show-22807 .ticket-link').getAttribute('href'),detailFile(lang,'22807')+'#ticket-options');
  for(const id of eyeIds.slice(1))assert.equal(doc.getElementById('show-'+id),null);
- assert.equal(doc.querySelectorAll('.card .detail-link').length,4);
+ assert.equal(doc.querySelectorAll('.card .detail-link').length,10);
  assert.equal(doc.querySelectorAll('.editorial .card').length,3);
  for(const a of doc.querySelectorAll('.editorial .card a'))assert(readingItems.some(item=>item.href===a.getAttribute('href')));
- for(const id of ids)assert.equal(doc.querySelector('#show-'+id+' .detail-link').getAttribute('href'),detailFile(lang,id));
- assert.equal(doc.querySelectorAll('#experiences .card').length,12);
- assert.equal(doc.querySelectorAll('#experiences .card-hook').length,12);
+ for(const id of detailIds)assert.equal(doc.querySelector('#show-'+id+' .detail-link').getAttribute('href'),detailFile(lang,id));
+ assert.equal(doc.querySelectorAll('#experiences .card').length,18);
+ assert.equal(doc.querySelectorAll('#experiences .card-hook').length,18);
  for(const p of visibleProducts)assert.equal(doc.querySelector('#show-'+p.todaytix_id+' .card-hook').textContent,cardHooks[p.todaytix_id][lang]);
  if(lang==='cs'){
   assert.equal(doc.querySelector('.hero h1').textContent,'Londýn');
@@ -889,7 +1161,7 @@ for(const [lang,c] of Object.entries(copy)){
  dom.window.eval(js);
  const referenceButton=doc.querySelector('#references');
  referenceButton.click();
- assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,12);
+ assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,18);
  const samplePoster=doc.querySelector('#show-302 .catalogue-poster');
  const sampleImage=samplePoster.querySelector('img');
  assert.equal(sampleImage.getAttribute('src'),cataloguePoster(products.find(p=>p.todaytix_id==='302')));
@@ -908,16 +1180,16 @@ for(const [lang,c] of Object.entries(copy)){
  assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,0);
  const search=doc.querySelector('#catalogue-search'),category=doc.querySelector('#catalogue-category');
  const visible=()=>doc.querySelectorAll('#experiences .card:not([hidden])').length;
- assert.equal(visible(),12);
- doc.querySelector('[data-category-filter="play"]').click();assert.equal(visible(),3);assert.equal(category.value,'play');
+ assert.equal(visible(),18);
+ doc.querySelector('[data-category-filter="play"]').click();assert.equal(visible(),4);assert.equal(category.value,'play');
  assert.equal(doc.querySelector('[data-category-filter="play"]').getAttribute('aria-pressed'),'true');
- category.value='attraction';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),1);
+ category.value='attraction';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),2);
  assert.equal(doc.querySelector('[data-category-filter="attraction"]').getAttribute('aria-pressed'),'true');
  search.value='river cruise';search.dispatchEvent(new dom.window.Event('input'));assert.equal(visible(),1);
  search.value='';category.value='play';category.dispatchEvent(new dom.window.Event('change'));
  search.value='mousetrap';search.dispatchEvent(new dom.window.Event('input'));assert.equal(visible(),1);
  search.value='zz-no-match';search.dispatchEvent(new dom.window.Event('input'));assert.equal(visible(),0);assert.equal(doc.querySelector('#no-results').hidden,false);
- search.value='';category.value='all';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),12);
+ search.value='';category.value='all';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),18);
  const heroLinks=[...doc.querySelectorAll('.tile .hero-detail-link')];
  assert.equal(heroLinks.length,ids.length);
  for(const [i,link] of heroLinks.entries()){
@@ -929,15 +1201,15 @@ for(const [lang,c] of Object.entries(copy)){
  await writeFile(root+'/'+lang+'.html',html);
  if(lang==='cs')await writeFile(root+'/index.html',html);
  const [moreLabel,back,about,why,venueLabel,tickets,bookingNote,sourceLabel,relatedLabel,variantLabel,photoLabel,reviewLabel]=detailLabels[lang];
- for(const id of ids){
+ for(const id of detailIds){
   const entry=editorial[id],p=products.find(product=>product.todaytix_id===id);
   const [lead,description,reason]=entry.text[lang];
   const idx=ids.indexOf(id);
   const header=html.slice(html.indexOf('<header'),html.indexOf('</header>')+9)
    .replace(locales,Object.keys(copy).map(l=>'<a href="'+detailFile(l,id)+'" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join(''));
-  const related=ids.filter(other=>other!==id).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(displayTitle(products.find(product=>product.todaytix_id===other),lang))+'</a>').join('');
+  const related=ids.filter(other=>other!==id).slice(0,3).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(displayTitle(products.find(product=>product.todaytix_id===other),lang))+'</a>').join('');
   const variants=id==='22807'?'<section class="detail-section" id="ticket-options"><h2>'+esc(optionCopy[lang][1])+'</h2><div class="ticket-options">'+eyeOptions.map(variant=>'<article class="ticket-option" data-option-id="'+esc(variant.todaytix_id)+'"><h3>'+esc(displayTitle(variant,lang))+'</h3><a class="cta" href="'+esc(variant.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('')+'</div></section>':'';
-  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(experienceTitle(p,lang))+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(experienceTitle(p,lang))+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(experienceTitle(p,lang))+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(id==='22807'?'#ticket-options':p.purchase_url)+'"'+(id==='22807'?'':' target="_blank" rel="noopener noreferrer"')+'>'+esc(id==='22807'?optionCopy[lang][1]:ticketLabel)+' '+(id==='22807'?'↓':'↗')+'</a></section></div>'+galleryMarkup(p,idx,lang)+'</div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+practicalSection(id,lang)+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
+  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(experienceTitle(p,lang))+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(experienceTitle(p,lang))+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(experienceTitle(p,lang))+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(id==='22807'?'#ticket-options':p.purchase_url)+'"'+(id==='22807'?'':' target="_blank" rel="noopener noreferrer"')+'>'+esc(id==='22807'?optionCopy[lang][1]:ticketLabel)+' '+(id==='22807'?'↓':'↗')+'</a></section></div>'+galleryMarkup(p,idx,lang)+'</div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section>'+(reason?'<section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>':'')+(practical[id]?practicalSection(id,lang):'')+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
   const d=new JSDOM(page,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+detailFile(lang,id)});
   const doc=d.window.document;
   assert.equal(doc.querySelectorAll('h1').length,1);
@@ -953,17 +1225,20 @@ for(const [lang,c] of Object.entries(copy)){
   assert.equal(doc.querySelectorAll('.detail-related a').length,3);
   assert.equal(doc.querySelectorAll('.locale a').length,6);
   assert.equal(doc.querySelector('.detail-source').getAttribute('href'),entry.source);
+  if(practical[id]){
   assert.equal(doc.querySelector('[data-fact="address"]').textContent,practical[id].address);
   assert.equal(doc.querySelectorAll('.practical-grid dt').length,3);
   assert(doc.querySelector('[data-fact="duration"]').textContent.includes(String(practical[id].duration)));
   assert(doc.querySelector('[data-fact="age"]').textContent.length>0);
   assert([...doc.querySelectorAll('.practical-links a')].some(a=>a.getAttribute('href')===practical[id].source));
+  }else assert.equal(doc.querySelector('.practical-grid'),null);
   assert.equal(doc.querySelectorAll('.gallery').length,1);
   d.window.eval(detailJs);
   const gallery=doc.querySelector('.gallery'),toggle=gallery.querySelector('.gallery-toggle'),img=gallery.querySelector('img'),next=gallery.querySelector('.gallery-next'),prev=gallery.querySelector('.gallery-prev');
   assert.equal(img.hasAttribute('src'),false);
   assert.equal(next.disabled,true);
   toggle.click();
+  if(idx>=0){
   assert.equal(img.getAttribute('src'),refs[idx][0]);
   assert.equal(gallery.querySelector('.gallery-count').textContent,'1 / 2');
   next.click();
@@ -973,6 +1248,12 @@ for(const [lang,c] of Object.entries(copy)){
   assert.equal(next.disabled,true);
   prev.click();
   assert.equal(img.getAttribute('src'),refs[idx][0]);
+  }else{
+   assert.equal(img.getAttribute('src'),cataloguePoster(p));
+   assert.equal(gallery.querySelector('.gallery-count').textContent,'1 / 1');
+   assert.equal(next.disabled,true);
+   assert.equal(gallery.querySelector('.gallery-source').getAttribute('href'),p.purchase_url);
+  }
   img.dispatchEvent(new d.window.Event('error'));
   assert.equal(img.hidden,true);
   assert.equal(gallery.querySelector('.gallery-status').textContent,galleryCopy[lang][8]);
@@ -984,4 +1265,4 @@ for(const [lang,c] of Object.entries(copy)){
   await writeFile(root+'/'+detailFile(lang,id),page);
  }
 }
-console.log('[destinations] Six localized review pages; 12 experience cards with 15 ticket products; 24 localized editorial detail pages; search, practical information, published editorial, poster and gallery checks; opt-in reference images only.');
+console.log('[destinations] Six localized review pages; 18 experience cards with 21 ticket products; 60 localized editorial detail pages; search, practical information, published editorial, poster and gallery checks; opt-in reference images only.');

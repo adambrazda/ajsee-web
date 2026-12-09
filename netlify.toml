@@ -68,6 +68,7 @@
     "/robots.txt",
     "/sitemap.xml",
     "/site.webmanifest",
+    "/manifest.webmanifest",
     "/*.css",
     "/*.js",
     "/*.map",
@@ -106,6 +107,18 @@
   for = "/api/geo"
   [headers.values]
     Cache-Control = "no-store"
+
+# Stable brand files remain crawlable and can be revalidated after updates.
+[[headers]]
+  for = "/favicon*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=86400, must-revalidate"
 
 # Fingerprintované bundly od Vite
 [[headers]]

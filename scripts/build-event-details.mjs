@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
+import { applyBrandHead } from '../shared/brand-head.js';
 import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
 import COPY from '../content/event-detail-copy.json' with { type: 'json' };
 import { collectEventDetails } from '../shared/event-details/sources.js';
@@ -38,6 +39,7 @@ for (const lang of LANGUAGES) {
   const footer = page.window.document.querySelector('.site-footer').outerHTML;
   doc.documentElement.lang = lang;
   doc.querySelectorAll('title, meta[name="robots"], meta[name="description"], link[rel="canonical"], link[hreflang], script[type="application/ld+json"]').forEach(node => node.remove());
+  applyBrandHead(doc);
   doc.head.insertAdjacentHTML('beforeend', HEAD_TOKEN);
   doc.body.innerHTML = header.outerHTML + BODY_TOKEN + footer;
   const shellText = shell.serialize();

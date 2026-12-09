@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { applyBrandHead } from '../shared/brand-head.js';
 import { buildLocalizedPath, isTechnicalPath, isFlatCsPage } from '../shared/canonical-page-path.js';
 
 const ORIGIN = 'https://ajsee.cz';
@@ -21,7 +22,12 @@ export function finalizeSeoHtml(html) {
   const dom=new JSDOM(html),doc=dom.window.document;
   const lang=LANGS.includes(doc.documentElement.lang)?doc.documentElement.lang:'cs';
   const canonical=doc.querySelector('link[rel="canonical"]')?.href;
-  if(!canonical||!canonical.startsWith(ORIGIN)||doc.querySelector('meta[name="robots"]')?.content.includes('noindex')) { dom.window.close();return html; }
+  const branded = !!doc.querySelector('.site-header') || !!canonical?.startsWith(ORIGIN + '/');
+  if (branded) applyBrandHead(doc);
+  if(!canonical||!canonical.startsWith(ORIGIN)||doc.querySelector('meta[name="robots"]')?.content.includes('noindex')) {
+    const output=branded?dom.serialize():html;
+    dom.window.close();return output;
+  }
   // Language alternatives must be discoverable without running the dropdown JS.
   // Use the page's own hreflang mapping, including translated London route names.
   for(const button of doc.querySelectorAll('.language-switcher button.lang-btn[data-lang]')) {

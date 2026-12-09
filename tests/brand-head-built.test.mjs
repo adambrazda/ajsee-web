@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import sharp from 'sharp';
 import { applyBrandHead } from '../shared/brand-head.js';
+import { applyBrandSocialImage, SOCIAL_CARD } from '../shared/brand-social.js';
 import { isTechnicalPath } from '../shared/canonical-page-path.js';
 
 function checkHead(doc,label) {
@@ -63,4 +64,48 @@ test('generated icon formats and manifest dimensions are valid; legacy assets un
   }
   assert.ok(manifest.icons.some(x=>x.sizes==='192x192'));assert.ok(manifest.icons.some(x=>x.sizes==='512x512'));
   assert.equal(isTechnicalPath('/manifest.webmanifest'),true);
+});
+
+test('generic social image replacement is localized and idempotent and preserves distinct editorial images',()=>{
+  const langs=['cs','en','de','sk','pl','hu'];
+  for(const lang of langs){
+    const dom=new JSDOM('<head><meta property="og:image" content="https://ajsee.cz/images/logo-ajsee.png"><meta property="og:image:width" content="305"><meta name="twitter:card" content="summary"><meta name="twitter:image" content="https://ajsee.cz/images/logo-ajsee.png"><meta property="og:title" content="Original"></head>');
+    try{
+      const doc=dom.window.document;
+      assert.equal(applyBrandSocialImage(doc,lang),true);
+      assert.equal(doc.querySelector('meta[property="og:image"]').content,SOCIAL_CARD);
+      assert.equal(doc.querySelector('meta[property="og:image:width"]').content,'1200');
+      assert.equal(doc.querySelector('meta[property="og:image:height"]').content,'630');
+      assert.equal(doc.querySelector('meta[property="og:image:type"]').content,'image/jpeg');
+      assert.equal(doc.querySelector('meta[name="twitter:card"]').content,'summary_large_image');
+      assert.equal(doc.querySelector('meta[name="twitter:image"]').content,SOCIAL_CARD);
+      assert.equal(doc.querySelector('meta[name="twitter:image:alt"]').content,doc.querySelector('meta[property="og:image:alt"]').content);
+      assert.equal(doc.querySelector('meta[property="og:title"]').content,'Original');
+      const html=doc.head.innerHTML;
+      assert.equal(applyBrandSocialImage(doc,lang),false);assert.equal(doc.head.innerHTML,html);
+    }finally{dom.window.close();}
+  }
+  for(const html of [
+    '<meta property="og:image" content="https://example.com/event.jpg"><meta property="og:image:width" content="800">',
+    '<meta property="og:image" content="https://ajsee.cz/images/logo-ajsee.png"><meta property="og:image" content="/article.jpg">',
+    '<meta property="og:image" content="https://ajsee.cz/images/logo-ajsee.png"><meta name="twitter:image" content="/article.jpg">'
+  ]){
+    const dom=new JSDOM('<head>'+html+'</head>');
+    try{const doc=dom.window.document;const original=doc.head.innerHTML;assert.equal(applyBrandSocialImage(doc,'cs'),false);assert.equal(doc.head.innerHTML,original);}finally{dom.window.close();}
+  }
+});
+test('six published homepages use the landscape JPEG with correct image metadata and original logo unchanged',async()=>{
+  const data=await fs.readFile('dist/images/ajsee-social-card.jpg');
+  const meta=await sharp(data).metadata();
+  assert.equal(meta.format,'jpeg');assert.equal(meta.width,1200);assert.equal(meta.height,630);assert.ok(data.length<=180000);
+  assert.deepEqual(await fs.readFile('dist/images/logo-ajsee.png'),await fs.readFile('public/images/logo-ajsee.png'));
+  for(const lang of ['cs','en','de','sk','pl','hu']){
+    const dom=new JSDOM(await fs.readFile('dist/'+(lang==='cs'?'':lang+'/')+'index.html','utf8'));
+    try{
+      const doc=dom.window.document;
+      for(const [key,value] of Object.entries({'og:image':SOCIAL_CARD,'og:image:width':'1200','og:image:height':'630','og:image:type':'image/jpeg'}))assert.equal(doc.querySelector('meta[property="'+key+'"]').content,value,lang);
+      assert.equal(doc.querySelector('meta[name="twitter:image"]').content,SOCIAL_CARD,lang);
+      assert.equal(doc.querySelector('meta[name="twitter:card"]').content,'summary_large_image',lang);
+    }finally{dom.window.close();}
+  }
 });

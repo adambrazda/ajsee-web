@@ -26,3 +26,14 @@ frames.forEach((frame,i)=>{
 });
 await fs.writeFile('dist/favicon.ico',Buffer.concat([directory,...frames]));
 console.log('[brand icons] generated 96px search icon, ICO 16/32/48 and 192px manifest icon from existing logo');
+
+// C6: a landscape share card from the existing approved, unmodified logo.
+// Preserve proportions and keep the full logo in the central square safe area.
+const logo = await sharp('dist/images/logo-ajsee.png')
+  .resize({width:420}).png().toBuffer();
+const card = await sharp({create:{width:1200,height:630,channels:3,background:'#fafbf8'}})
+  .composite([{input:logo,gravity:'centre'}])
+  .jpeg({quality:88,mozjpeg:true}).toBuffer();
+if(card.length>180000)throw Error('AJSEE share card exceeds 180 kB');
+await fs.writeFile('dist/images/ajsee-social-card.jpg',card);
+console.log('[brand social] 1200x630 JPEG, '+card.length+' bytes; approved logo preserved');

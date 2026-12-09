@@ -36,7 +36,7 @@ test('all canonical pages have native first skip link and unique focusable main'
 test('published keyboard stylesheet is local and contains explicit focus and forced-colors rules',async()=>{
   const css=await fs.readFile('dist/accessibility.css','utf8');
   assert.match(css,/a\.ajsee-skip-link:focus/);assert.match(css,/#modalClose\.event-modal-close:focus-visible/);
-  assert.match(css,/forced-colors: active/);assert.doesNotMatch(css,/!important|url\(/);
+  assert.match(css,/forced-colors: active/);assert.doesNotMatch(css,/!\s*important\b|url\(/i);
   for(const lang of ['cs','en','de','sk','pl','hu']){
     const shell=await fs.readFile('dist/event-detail-assets/'+lang+'.txt','utf8');
     assert.match(shell,/href="\/accessibility.css"/);

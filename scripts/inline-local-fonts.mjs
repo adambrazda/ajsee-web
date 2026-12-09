@@ -2,13 +2,48 @@
 // Run on the Vite templates and again after the static page generators.
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dist = path.resolve('dist');
 const slugs = ['inter', 'plus-jakarta-sans', 'playfair-display', 'poppins'];
-const css = new Map(await Promise.all(slugs.map(async slug => {
-  const source = await readFile(path.join(dist, 'fonts', slug + '.css'), 'utf8');
-  return [slug, source.replace(/url\(\.\//g, 'url(/fonts/')];
-})));
+const fontDir = path.join(dist, 'fonts');
+const subset = JSON.parse(await readFile(path.join(fontDir, 'ajsee-central-europe.json'), 'utf8'));
+const assets = new Map();
+async function fingerprint(file) {
+  if (assets.has(file)) return assets.get(file);
+  const bytes = await readFile(path.join(fontDir, file));
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 20);
+  const name = 'font-' + file.replace(/\.woff2$/, '') + '-' + digest + '.woff2';
+  await writeFile(path.join(dist, 'assets', name), bytes);
+  const url = '/assets/' + name;
+  assets.set(file, url);
+  return url;
+}
+
+function sourceList(file, fallback = file) {
+  return "url(" + assets.get(file) + ") format('woff2'), url(/fonts/" + fallback + ") format('woff2')";
+}
+const css = new Map();
+for (const slug of slugs) {
+  let source = await readFile(path.join(fontDir, slug + '.css'), 'utf8');
+  const references = [...source.matchAll(/url\(\.\/([^)]*\.woff2)\)/g)].map(m => m[1]);
+  for (const file of references) await fingerprint(file);
+  if (slug === 'inter') await fingerprint(subset.subset);
+  source = source.replace(/@font-face\s*\{[^}]*\}/g, face => {
+    const file = face.match(/url\(\.\/([^)]*\.woff2)\)/)?.[1];
+    if (!file) throw Error('Missing local WOFF2 source');
+    const original = face.replace(/url\(\.\/[^)]*\.woff2\)\s*format\(['"]woff2['"]\)/, sourceList(file));
+    if (slug !== 'inter' || file !== subset.original) return original;
+    // The full face stays earlier in CSS and is available for all other glyphs.
+    // The later, narrower face wins only on its actual supported characters.
+    const ranges = subset.codepoints.map(cp => 'U+' + cp.toString(16).toUpperCase()).join(',');
+    const narrow = face.replace(/url\(\.\/[^)]*\.woff2\)\s*format\(['"]woff2['"]\)/, sourceList(subset.subset, file))
+      .replace(/unicode-range:[^;]+;/, 'unicode-range: ' + ranges + ';');
+    return original + '\n' + narrow;
+  });
+  css.set(slug, source);
+}
+console.log('[local fonts] fingerprinted ' + assets.size + ' WOFF2 assets; original URLs retained as fallback');
 
 const fontLinks = /<link\b(?=[^>]*\bhref=["']\/fonts\/(inter|plus-jakarta-sans|playfair-display|poppins)\.css["'])[^>]*>/gi;
 const fontStyles = /<style\b[^>]*\bdata-ajsee-local-fonts=["'](inter|plus-jakarta-sans|playfair-display|poppins)["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -26,11 +61,13 @@ function inlineFonts(html) {
     // Hungarian need Latin Extended for their primary UI copy.
     const subsets = ['latin', ...(['cs', 'sk', 'pl', 'hu'].includes(lang) ? ['latin-ext'] : [])];
     const preload = [...families].flatMap(slug =>
-      subsets.map(subset => slug === 'poppins'
-        ? slug + '-' + subset + '-400-normal.woff2'
-        : slug + '-' + subset + '-wght-normal.woff2')
+      subsets.map(region => slug === 'inter' && region === 'latin-ext'
+        ? subset.subset
+        : slug === 'poppins'
+          ? slug + '-' + region + '-400-normal.woff2'
+          : slug + '-' + region + '-wght-normal.woff2')
     ).map(file =>
-      '<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" data-ajsee-font-preload="" href="/fonts/' + file + '">'
+      '<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" data-ajsee-font-preload="" href="' + assets.get(file) + '">'
     ).join('\n');
     const declarations = [...families].map(slug =>
       '<style data-ajsee-local-fonts="' + slug + '">\n' + css.get(slug) + '\n</style>'

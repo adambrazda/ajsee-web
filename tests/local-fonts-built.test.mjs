@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dist = path.resolve('dist');
 const fonts = path.join(dist, 'fonts');
@@ -81,8 +82,9 @@ test('font preloads reference existing files and use anonymous CORS', () => {
     const links = [...html.matchAll(/<link\b[^>]*\bdata-ajsee-font-preload[^>]*>/gi)].map(match => match[0]);
     const hrefs = links.map(link => {
       assert.match(link, /\bcrossorigin=["']anonymous["']/i, file);
-      const href = link.match(/\bhref=["']\/fonts\/([^"']+)["']/i)?.[1];
-      assert.ok(href && existsSync(path.join(fonts, href)), file + ': missing preloaded file ' + href);
+      const href = link.match(/\bhref=["']\/assets\/(font-[^"']+\.woff2)["']/i)?.[1];
+      assert.ok(href && existsSync(path.join(dist, 'assets', href)), file + ': missing preloaded file ' + href);
+      assert.ok(html.includes('url(/assets/' + href + ')'), file + ': preload must match a declared font face');
       return href;
     });
     assert.equal(new Set(hrefs).size, hrefs.length, file + ': duplicate font preload');
@@ -126,6 +128,45 @@ test('review storage disclosure is rendered in both policies for every language'
           assert.equal(text,expected,route+': '+key);
         }
       }
+    }
+  }
+});
+
+test('fingerprinted WOFF2 assets match their bytes and have an unchanged upstream fallback', () => {
+  const manifest = JSON.parse(readFileSync(path.join(fonts,'ajsee-central-europe.json'),'utf8'));
+  const all = [...files(path.join(dist,'assets'))].filter(file => /font-.*\.woff2$/.test(path.basename(file)));
+  assert.ok(all.length >= 20);
+  for (const file of all) {
+    const name = path.basename(file);
+    const match = name.match(/^font-(.+)-([a-f0-9]{20})\.woff2$/);
+    assert.ok(match, name);
+    const data = readFileSync(file);
+    assert.equal(createHash('sha256').update(data).digest('hex').slice(0,20),match[2]);
+    assert.deepEqual(data,readFileSync(path.join(fonts,match[1]+'.woff2')));
+  }
+  assert.ok(manifest.subsetBytes < manifest.originalBytes);
+  assert.equal(readFileSync(path.join(fonts,manifest.subset)).length,manifest.subsetBytes);
+  assert.equal(readFileSync(path.join(fonts,manifest.original)).length,manifest.originalBytes);
+  assert.ok(manifest.codepoints.every(cp => cp >= 0x100 && cp <= 0x17f));
+  for (const char of 'ĄąĆćČčĎďĘęĚěĹĺĽľŁłŃńŇňŐőŔŕŘřŚśŠšŤťŮůŰűŹźŻżŽž') {
+    assert.ok(manifest.codepoints.includes(char.codePointAt(0)),char);
+  }
+  const config = readFileSync('netlify.toml','utf8');
+  assert.match(config,/for = "\/assets\/\*"\s+\[headers.values\]\s+Cache-Control = "public, max-age=31536000, immutable"/);
+});
+
+test('all six localized home and Events pages preload only the appropriate Inter subsets', () => {
+  for (const lang of languages) {
+    for (const route of lang === 'cs' ? ['index.html','events.html'] : [lang+'/index.html',lang+'/events/index.html']) {
+      const html = readFileSync(path.join(dist,route),'utf8');
+      const preload = [...html.matchAll(/<link\b[^>]*\bdata-ajsee-font-preload[^>]*>/gi)].map(m=>m[0]).join('\n');
+      assert.match(preload,/font-inter-latin-wght-normal-[a-f0-9]{20}\.woff2/,route);
+      assert.doesNotMatch(preload,/font-inter-latin-ext-wght-normal-/,route);
+      assert.equal(/font-inter-central-europe-wght-normal-/.test(preload),['cs','sk','pl','hu'].includes(lang),route);
+      assert.match(html,/url\(\/assets\/font-inter-central-europe-wght-normal-[a-f0-9]{20}\.woff2\) format\('woff2'\), url\(\/fonts\/inter-latin-ext-wght-normal\.woff2\)/,route);
+      assert.match(html,/font-inter-latin-ext-wght-normal-[a-f0-9]{20}\.woff2/,route);
+      assert.match(html,/font-inter-cyrillic-wght-normal-[a-f0-9]{20}\.woff2/,route);
+      assert.match(html,/font-inter-greek-wght-normal-[a-f0-9]{20}\.woff2/,route);
     }
   }
 });

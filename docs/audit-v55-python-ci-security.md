@@ -7,3 +7,5 @@ New independent Python job in Dependency verification, with pinned setup-python 
 All existing old checkout/setup-node occurrences checked across three workflow files (actual occurrence count in diff); update to checkout v7.0.1 and setup-node v7.2.0, both verified node24 in upstream action.yml. Keep application Node version unchanged. No scheduler trigger, secrets, affiliate or billing changes. Do not execute manual emergency production refresh just to test checkout.
 
 Acceptance: matching green PR workflows and Netlify preview, clean Python audit (no ignored findings), existing npm policy (0 critical, 0 production; Vite/esbuild remain open), and no font regression. First scheduled checks and external health alarm remain separate. No merge or deploy authorized in this step.
+
+CI runner follow-up: first preview installed Brotli 1.2.1 successfully and pip-audit found no known vulnerabilities, but setup-python could not locate 3.14.3 x64 on ubuntu-latest (26.04). Official actions/python-versions manifest lists 3.14.3 x64 for Ubuntu 24.04. Pin only the Python job to ubuntu-24.04 and retain exact version, hashes and all gates. Rerun on the new commit before merge.

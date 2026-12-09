@@ -473,6 +473,103 @@ const csProductTitles = {
  '23162':'London Eye – plavba po Temži'
 };
 const displayTitle = (product,lang) => lang==='cs'?(csProductTitles[product.todaytix_id]||product.title):product.title;
+const galleryCopy = {
+  "cs": [
+    "Fotogalerie",
+    "Fotografie zážitku",
+    "Plakát z katalogu",
+    "Předchozí snímek",
+    "Další snímek",
+    "Přidat vlastní fotografie",
+    "Až 6 fotografií. Zůstanou pouze v tomto prohlížeči.",
+    "Vlastní fotografie – autorství neověřeno",
+    "Snímek se nepodařilo načíst.",
+    "Obrazový podklad: TodayTix (referenční)",
+    "Zobrazit referenční fotografie a plakáty",
+    "Skrýt referenční fotografie a plakáty",
+    "Fotografie zatím nejsou schválené ke zveřejnění."
+  ],
+  "en": [
+    "Gallery",
+    "Experience photo",
+    "Catalogue poster",
+    "Previous image",
+    "Next image",
+    "Add your own photos",
+    "Up to 6 photos. Files stay in this browser.",
+    "Local photo – credit not verified",
+    "Image could not be loaded.",
+    "Image source: TodayTix (reference)",
+    "Show reference photos and posters",
+    "Hide reference photos and posters",
+    "Images are not yet cleared for publication."
+  ],
+  "de": [
+    "Galerie",
+    "Erlebnisfoto",
+    "Katalogplakat",
+    "Vorheriges Bild",
+    "Nächstes Bild",
+    "Eigene Fotos hinzufügen",
+    "Bis zu 6 Fotos. Dateien bleiben in diesem Browser.",
+    "Lokales Foto – Urheber nicht geprüft",
+    "Bild konnte nicht geladen werden.",
+    "Bildquelle: TodayTix (Referenz)",
+    "Referenzfotos und Plakate anzeigen",
+    "Referenzfotos und Plakate ausblenden",
+    "Bilder noch nicht zur Veröffentlichung freigegeben."
+  ],
+  "sk": [
+    "Fotogaléria",
+    "Fotografia zážitku",
+    "Plagát z katalógu",
+    "Predchádzajúca snímka",
+    "Ďalšia snímka",
+    "Pridať vlastné fotografie",
+    "Najviac 6 fotografií. Zostanú iba v tomto prehliadači.",
+    "Vlastná fotografia – autorstvo neoverené",
+    "Snímku sa nepodarilo načítať.",
+    "Zdroj obrázka: TodayTix (referenčný)",
+    "Zobraziť referenčné fotografie a plagáty",
+    "Skryť referenčné fotografie a plagáty",
+    "Fotografie zatiaľ nie sú schválené na zverejnenie."
+  ],
+  "pl": [
+    "Galeria",
+    "Zdjęcie atrakcji",
+    "Plakat z katalogu",
+    "Poprzednie zdjęcie",
+    "Następne zdjęcie",
+    "Dodaj własne zdjęcia",
+    "Do 6 zdjęć. Pliki pozostaną w tej przeglądarce.",
+    "Zdjęcie lokalne – autorstwo niezweryfikowane",
+    "Nie udało się wczytać obrazu.",
+    "Źródło obrazu: TodayTix (referencja)",
+    "Pokaż zdjęcia i plakaty referencyjne",
+    "Ukryj zdjęcia i plakaty referencyjne",
+    "Zdjęcia niezatwierdzone do publikacji."
+  ],
+  "hu": [
+    "Fotógaléria",
+    "Élményfotó",
+    "Katalógusplakát",
+    "Előző kép",
+    "Következő kép",
+    "Saját fotók hozzáadása",
+    "Legfeljebb 6 fotó. A fájlok ebben a böngészőben maradnak.",
+    "Helyi fotó – szerzőség nem ellenőrzött",
+    "A kép nem tölthető be.",
+    "Képforrás: TodayTix (referencia)",
+    "Referenciafotók és plakátok megjelenítése",
+    "Referenciafotók és plakátok elrejtése",
+    "A képek közzététele még nem jóváhagyott."
+  ]
+};
+function cataloguePoster(product){
+ const url=new URL(product.poster_source_url);
+ assert(url.protocol==='https:'&&url.hostname==='images.ctfassets.net'&&!url.username&&!url.password);
+ return product.poster_source_url;
+}
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = [
 ':root{color-scheme:light;--bg:#f7faf9;--ink:#153b47;--muted:#526971;--surface:#fff;--line:#d5e2de;--accent:#087573;--hero:#101c26;--heroInk:#f8fafc;--heroMuted:#c4d2d6;--highlight:#9ee6d7}',
@@ -496,11 +593,25 @@ function practicalSection(id,lang){
  const ext=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
  return '<section class="detail-section practical" aria-labelledby="practical-title"><h2 id="practical-title">'+esc(heading)+'</h2><dl class="practical-grid"><div><dt>'+esc(address)+'</dt><dd data-fact="address">'+esc(p.address)+'</dd></div><div><dt>'+esc(duration)+'</dt><dd data-fact="duration">'+esc(durationText)+'</dd></div><div><dt>'+esc(age)+'</dt><dd data-fact="age">'+ageText.map(t=>'<span>'+esc(t)+'</span>').join('')+'</dd></div></dl><p class="practical-links">'+ext(p.access,access)+' · '+ext(p.source,sourceLabel)+(p.addressSource?' · '+ext(p.addressSource,addressLabel):'')+'</p><p class="detail-note">'+esc(verified)+'</p></section>';
 }
+function galleryMarkup(product,idx,lang){
+ const [heading,photo,poster,prev,next,add,localNote,localCredit,error,posterCredit,show,hide,review]=galleryCopy[lang];
+ return '<section class="detail-photo gallery" aria-labelledby="gallery-title" data-photo="'+esc(refs[idx][0])+'" data-photo-source="'+esc(refs[idx][1])+'" data-photo-credit="'+esc(refs[idx][2])+'" data-poster="'+esc(cataloguePoster(product))+'" data-poster-source="'+esc(product.purchase_url)+'" data-poster-credit="'+esc(posterCredit)+'" data-local-credit="'+esc(localCredit)+'" data-error="'+esc(error)+'" data-photo-label="'+esc(photo)+'" data-poster-label="'+esc(poster)+'" data-show="'+esc(show)+'" data-hide="'+esc(hide)+'"><h2 id="gallery-title">'+esc(heading)+'</h2><figure><div class="visual"><span class="placeholder">'+esc(displayTitle(product,lang))+'</span><img hidden alt="" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="gallery-credit" hidden></span><a class="gallery-source" hidden target="_blank" rel="noopener noreferrer"></a></figcaption></figure><div class="gallery-controls"><button class="gallery-toggle" type="button" aria-pressed="false">'+esc(show)+'</button><button class="gallery-prev" type="button" aria-label="'+esc(prev)+'" disabled>←</button><span class="gallery-count" role="status">0 / 0</span><button class="gallery-next" type="button" aria-label="'+esc(next)+'" disabled>→</button></div><p class="gallery-status" role="status"></p><details class="gallery-local"><summary>'+esc(add)+'</summary><p>'+esc(localNote)+'</p><input type="file" class="gallery-files" aria-label="'+esc(add)+'" accept="image/jpeg,image/png,image/webp,image/avif" multiple></details><p class="gallery-note">'+esc(review)+'</p></section>';
+}
 const js = String.raw`
 const figures=[...document.querySelectorAll('.tile')];
 const active=new Map();
 const local=new Map();
 let refs=false;
+const posters=[...document.querySelectorAll('.catalogue-poster')];
+function setPosters(show){
+ for(const figure of posters){
+  const img=figure.querySelector('img'),placeholder=figure.querySelector('.poster-placeholder'),credit=figure.querySelector('figcaption');
+  img.hidden=true;placeholder.hidden=false;credit.hidden=true;
+  img.onload=()=>{if(refs){img.hidden=false;placeholder.hidden=true;credit.hidden=false;}};
+  img.onerror=()=>{img.hidden=true;placeholder.hidden=false;credit.hidden=true;};
+  if(show)img.src=figure.dataset.poster;else img.removeAttribute('src');
+ }
+}
 function setPhoto(index,url){
  const figure=figures[index],img=figure.querySelector('img'),placeholder=figure.querySelector('.placeholder');
  img.hidden=true;placeholder.hidden=false;
@@ -511,6 +622,8 @@ function setPhoto(index,url){
 document.querySelector('#references').addEventListener('click',e=>{
  refs=!refs;document.body.classList.toggle('references',refs);
  e.currentTarget.setAttribute('aria-pressed',String(refs));
+ e.currentTarget.textContent=refs?e.currentTarget.dataset.hide:e.currentTarget.dataset.show;
+ setPosters(refs);
  figures.forEach((f,i)=>setPhoto(i,local.get(i)||(refs?f.dataset.reference:'')));
 });
 function useLocal(i,file){
@@ -548,19 +661,50 @@ filter();
 `;
 await mkdir(root,{recursive:true});
 await writeFile(root+'/pilot.css',css+'\n.practical-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.practical-grid>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}.practical-grid dt{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:6px}.practical-grid dd{margin:0;overflow-wrap:anywhere}.practical-grid dd span{display:block}.practical-links{font-size:14px;color:var(--accent);line-height:1.9}.editorial{padding:0 0 48px}.editorial p{margin:12px 0;color:var(--muted)}.editorial .card a{display:block}.editorial .card h3{margin:0 0 8px}@media(max-width:850px){.practical-grid{grid-template-columns:1fr}}');
+await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .cards{gap:18px}.catalogue .card[data-category]{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr);gap:18px;padding:14px;align-items:start}.catalogue .card[data-category][hidden]{display:none}.catalogue-poster{min-width:0}.poster-frame{aspect-ratio:2/3;background:#20313b;color:#e3efec;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}.poster-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.poster-frame img[hidden]{display:none}.poster-placeholder{text-align:center;padding:8px;font-size:clamp(12px,1.3vw,16px);font-weight:650;overflow-wrap:anywhere}.catalogue-poster figcaption{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px}.catalogue-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;height:100%}.catalogue-card-copy h3{overflow-wrap:anywhere;font-size:clamp(18px,2vw,24px)}.catalogue-card-copy .detail-link{margin-top:4px}.catalogue-card-copy .ticket-link{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--surface);padding:8px 12px;border-radius:8px;text-decoration:none;line-height:1.35}.catalogue-card-copy .ticket-link:hover{text-decoration:underline}.gallery h2{font-size:22px;margin-bottom:12px}.gallery .visual{aspect-ratio:16/10}.gallery-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.gallery-controls button{min-height:44px}.gallery-controls button:disabled{opacity:.55;cursor:default}.gallery-toggle{margin-right:auto}.gallery-count{font-variant-numeric:tabular-nums}.gallery-source[hidden],.gallery-credit[hidden]{display:none}.gallery-credit,.gallery-source,.gallery-note,.gallery-status,.gallery-local p{font-size:13px;color:var(--heroMuted)}.gallery-local{margin-top:12px}.gallery-local summary{cursor:pointer}.gallery-local input{max-width:100%;margin:8px 0}.gallery-note{margin-top:12px}.gallery-status:empty{display:none}@media(max-width:850px){.catalogue .cards{grid-template-columns:1fr}}@media(max-width:540px){.catalogue .card[data-category]{grid-template-columns:minmax(90px,34%) minmax(0,1fr);gap:12px;padding:12px}.catalogue-card-copy .ticket-link{font-size:14px}.gallery-controls .gallery-toggle{flex-basis:100%}}");
 await writeFile(root+'/pilot.js',js);
-await writeFile(root+'/detail.js',String.raw`
-const figure=document.querySelector('.detail-photo');
-const button=figure.querySelector('button'),img=figure.querySelector('img'),placeholder=figure.querySelector('.placeholder');
-button.addEventListener('click',()=>{
- const show=button.getAttribute('aria-pressed')!=='true';
- button.setAttribute('aria-pressed',String(show));
- img.hidden=true;placeholder.hidden=false;
- img.onload=()=>{if(button.getAttribute('aria-pressed')==='true'){img.hidden=false;placeholder.hidden=true;}};
- img.onerror=()=>{img.hidden=true;placeholder.hidden=false;};
- if(show)img.src=figure.dataset.reference;else img.removeAttribute('src');
+const detailJs = String.raw`
+const gallery=document.querySelector('.gallery');
+const toggle=gallery.querySelector('.gallery-toggle'),img=gallery.querySelector('img'),placeholder=gallery.querySelector('.placeholder');
+const prev=gallery.querySelector('.gallery-prev'),next=gallery.querySelector('.gallery-next'),count=gallery.querySelector('.gallery-count');
+const source=gallery.querySelector('.gallery-source'),credit=gallery.querySelector('.gallery-credit'),status=gallery.querySelector('.gallery-status');
+const refs=[
+ {url:gallery.dataset.photo,href:gallery.dataset.photoSource,credit:gallery.dataset.photoCredit,label:gallery.dataset.photoLabel},
+ {url:gallery.dataset.poster,href:gallery.dataset.posterSource,credit:gallery.dataset.posterCredit,label:gallery.dataset.posterLabel}
+];
+let external=false,locals=[],index=0,version=0;
+function render(){
+ const list=[...(external?refs:[]),...locals];
+ index=Math.max(0,Math.min(index,list.length-1));
+ const item=list[index],current=++version;
+ img.hidden=true;placeholder.hidden=false;status.textContent='';
+ source.hidden=true;source.removeAttribute('href');source.textContent='';credit.hidden=true;credit.textContent='';
+ img.removeAttribute('src');
+ count.textContent=list.length?(index+1)+' / '+list.length:'0 / 0';
+ prev.disabled=index===0;next.disabled=index>=list.length-1;
+ if(!item){img.alt='';return;}
+ img.alt=item.label;
+ if(item.href){source.href=item.href;source.textContent=item.credit;source.hidden=false;}
+ else{credit.textContent=item.credit;credit.hidden=false;}
+ img.onload=()=>{if(current===version){img.hidden=false;placeholder.hidden=true;}};
+ img.onerror=()=>{if(current===version){img.hidden=true;placeholder.hidden=false;status.textContent=gallery.dataset.error;}};
+ img.src=item.url;
+}
+toggle.addEventListener('click',()=>{
+ external=!external;index=0;toggle.setAttribute('aria-pressed',String(external));toggle.textContent=external?gallery.dataset.hide:gallery.dataset.show;render();
 });
-`);
+prev.addEventListener('click',()=>{index--;render();});
+next.addEventListener('click',()=>{index++;render();});
+gallery.querySelector('.gallery-files').addEventListener('change',e=>{
+ const files=[...e.target.files].filter(f=>['image/jpeg','image/png','image/webp','image/avif'].includes(f.type)).slice(0,6);
+ for(const item of locals)URL.revokeObjectURL(item.url);
+ locals=files.map(file=>({url:URL.createObjectURL(file),label:file.name,credit:gallery.dataset.localCredit}));
+ index=external?refs.length:0;render();
+});
+window.addEventListener('pagehide',e=>{if(!e.persisted)for(const item of locals)URL.revokeObjectURL(item.url);});
+render();
+`;
+await writeFile(root+'/detail.js',detailJs);
 for(const [lang,c] of Object.entries(copy)){
  const [city,claim,intro,cta,heading,...labels]=c;
  const prefix=lang==='cs'?'':'/'+lang;
@@ -576,18 +720,21 @@ for(const [lang,c] of Object.entries(copy)){
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(resultLabel)+': <span id="result-count">'+products.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
  const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a class="hero-detail-link" href="'+esc(detailFile(lang,ids[i]))+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
  const more=detailLabels[lang][0];
- const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+displayTitle(p,lang)+' '+(p.venue||''))+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(displayTitle(p,lang))+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
+ const poster=p=>'<figure class="catalogue-poster" data-poster="'+esc(cataloguePoster(p))+'"><div class="poster-frame"><span class="poster-placeholder" aria-hidden="true">'+esc(displayTitle(p,lang))+'</span><img hidden alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="300" height="450"></div><figcaption hidden>'+esc(galleryCopy[lang][9])+'</figcaption></figure>';
+ const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+displayTitle(p,lang)+' '+(p.venue||''))+'">'+poster(p)+'<div class="catalogue-card-copy"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(displayTitle(p,lang))+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></div></article>').join('');
  const note=lang==='cs'?'Pracovní náhled: fotografie zatím nejsou schválené ke zveřejnění. Ceny a dostupnost vstupenek se neověřují v reálném čase.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
  const readingLabels=practicalCopy[lang].slice(18);
  const readingCards=reviewCards(publishedReviews,lang);
  const readingItems=editorialSlugs.map(slug=>{const card=readingCards.find(item=>item.slug===slug);assert(card,'Missing published AJSEE editorial '+slug);assert(typeof card.href==='string'&&card.href.startsWith('/')&&!card.href.startsWith('//'));return card;});
  const reading='<section class="wrap editorial" aria-labelledby="reading-title"><h2 id="reading-title">'+esc(readingLabels[0])+'</h2><p>'+esc(readingLabels[1])+'</p><div class="cards">'+readingItems.map(card=>'<article class="card"><h3>'+esc(card.title)+'</h3><p>'+esc(card.lead)+'</p><a href="'+esc(card.href)+'">'+esc(readingLabels[2])+' →</a></article>').join('')+'</div></section>';
- const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="'+(lang==='cs'?'Jazyk':'Language')+'">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false">'+(lang==='cs'?'Zobrazit referenční fotografie':'Show reference photos')+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní fotografie (jen v tomto prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte současně rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+filters+'<div class="cards">'+cards+'</div></section>'+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
+ const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="'+(lang==='cs'?'Jazyk':'Language')+'">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false" data-show="'+esc(galleryCopy[lang][10])+'" data-hide="'+esc(galleryCopy[lang][11])+'">'+esc(galleryCopy[lang][10])+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní fotografie (jen v tomto prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte současně rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+filters+'<div class="cards">'+cards+'</div></section>'+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+lang+'.html'});
  const doc=dom.window.document;
  assert.equal(doc.querySelectorAll('h1').length,1);
  assert.equal(doc.querySelectorAll('.tile').length,4);
  assert.equal(doc.querySelectorAll('.tile img[src]').length,0);
+ assert.equal(doc.querySelectorAll('.catalogue-poster').length,15);
+ assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,0);
  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex,nofollow');
  for(const a of doc.querySelectorAll('a[href^="#"]'))assert(doc.getElementById(a.hash.slice(1)));
  for(const a of doc.querySelectorAll('.card .ticket-link'))assert(products.some(p=>p.purchase_url===a.href));
@@ -605,6 +752,12 @@ for(const [lang,c] of Object.entries(copy)){
   assert.equal(doc.querySelector('#show-22807 .ticket-link').getAttribute('href'),products.find(p=>p.todaytix_id==='22807').purchase_url);
  }
  dom.window.eval(js);
+ const referenceButton=doc.querySelector('#references');
+ referenceButton.click();
+ assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,15);
+ assert.equal(doc.querySelector('#show-302 .catalogue-poster img').getAttribute('src'),cataloguePoster(products.find(p=>p.todaytix_id==='302')));
+ referenceButton.click();
+ assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,0);
  const search=doc.querySelector('#catalogue-search'),category=doc.querySelector('#catalogue-category');
  const visible=()=>doc.querySelectorAll('#experiences .card:not([hidden])').length;
  assert.equal(visible(),15);
@@ -631,8 +784,8 @@ for(const [lang,c] of Object.entries(copy)){
    .replace(locales,Object.keys(copy).map(l=>'<a href="'+detailFile(l,id)+'" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join(''));
   const related=ids.filter(other=>other!==id).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(displayTitle(products.find(product=>product.todaytix_id===other),lang))+'</a>').join('');
   const variants=id==='22807'?'<section class="detail-section"><h2>'+esc(variantLabel)+'</h2><ul>'+['22813','22815','23162'].map(other=>{const variant=products.find(product=>product.todaytix_id===other);return '<li><a href="'+esc(variant.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(displayTitle(variant,lang))+' · TodayTix ↗</a></li>';}).join('')+'</ul></section>':'';
-  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(displayTitle(p,lang))+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(displayTitle(p,lang))+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(displayTitle(p,lang))+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' ↗</a></section></div><figure class="detail-photo" data-reference="'+esc(refs[idx][0])+'"><div class="visual"><span class="placeholder">'+esc(names[idx])+'</span><img hidden alt="'+esc(names[idx])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><button type="button" aria-pressed="false">'+esc(photoLabel)+'</button><figcaption><a href="'+esc(refs[idx][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[idx][2])+'</a></figcaption></figure></div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+practicalSection(id,lang)+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
-  const d=new JSDOM(page,{url:'https://preview.invalid/previews/destinations/'+detailFile(lang,id)});
+  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(displayTitle(p,lang))+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(displayTitle(p,lang))+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(displayTitle(p,lang))+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' ↗</a></section></div>'+galleryMarkup(p,idx,lang)+'</div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+practicalSection(id,lang)+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
+  const d=new JSDOM(page,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+detailFile(lang,id)});
   const doc=d.window.document;
   assert.equal(doc.querySelectorAll('h1').length,1);
   assert.equal(doc.querySelector('h1').textContent,displayTitle(p,lang));
@@ -647,8 +800,30 @@ for(const [lang,c] of Object.entries(copy)){
   assert(doc.querySelector('[data-fact="duration"]').textContent.includes(String(practical[id].duration)));
   assert(doc.querySelector('[data-fact="age"]').textContent.length>0);
   assert([...doc.querySelectorAll('.practical-links a')].some(a=>a.getAttribute('href')===practical[id].source));
+  assert.equal(doc.querySelectorAll('.gallery').length,1);
+  d.window.eval(detailJs);
+  const gallery=doc.querySelector('.gallery'),toggle=gallery.querySelector('.gallery-toggle'),img=gallery.querySelector('img'),next=gallery.querySelector('.gallery-next'),prev=gallery.querySelector('.gallery-prev');
+  assert.equal(img.hasAttribute('src'),false);
+  assert.equal(next.disabled,true);
+  toggle.click();
+  assert.equal(img.getAttribute('src'),refs[idx][0]);
+  assert.equal(gallery.querySelector('.gallery-count').textContent,'1 / 2');
+  next.click();
+  assert.equal(img.getAttribute('src'),cataloguePoster(p));
+  assert.equal(gallery.querySelector('.gallery-count').textContent,'2 / 2');
+  assert.equal(gallery.querySelector('.gallery-source').getAttribute('href'),p.purchase_url);
+  assert.equal(next.disabled,true);
+  prev.click();
+  assert.equal(img.getAttribute('src'),refs[idx][0]);
+  img.dispatchEvent(new d.window.Event('error'));
+  assert.equal(img.hidden,true);
+  assert.equal(gallery.querySelector('.gallery-status').textContent,galleryCopy[lang][8]);
+  toggle.click();
+  assert.equal(img.hasAttribute('src'),false);
+  assert.equal(gallery.querySelector('.gallery-source').hasAttribute('href'),false);
+  assert.equal(gallery.querySelector('.gallery-count').textContent,'0 / 0');
   d.window.close();
   await writeFile(root+'/'+detailFile(lang,id),page);
  }
 }
-console.log('[destinations] Six localized review pages; 15 selected catalogue products; 24 localized editorial detail pages; search, practical information and published editorial checks; opt-in reference images only.');
+console.log('[destinations] Six localized review pages; 15 selected catalogue products; 24 localized editorial detail pages; search, practical information, published editorial, poster and gallery checks; opt-in reference images only.');

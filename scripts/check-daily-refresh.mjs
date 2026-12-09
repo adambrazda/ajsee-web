@@ -8,7 +8,10 @@ export async function checkDailyRefresh({clock=Date.now,readPublication=readDail
   const result=classifyPublication(publication.status,publication.deployId,now);
   if(result.state==='complete'){
     log.info('[daily-health] fresh publication verified',result);
-    if(result.kind==='ordinary')log.info('[daily-health] ordinary deployment; scheduled trigger not proven');
+    if(result.coverage==='previous-release'){
+      log.info('[daily-health] previous complete ordinary release covers slot; scheduled trigger not proven',
+        {coverageSlot:result.coverageSlot,deployId:result.deployId,oldestObservedAt:result.oldestObservedAt});
+    }else if(result.kind==='ordinary')log.info('[daily-health] ordinary deployment; scheduled trigger not proven');
     return result;
   }
   if(result.state==='degraded'){

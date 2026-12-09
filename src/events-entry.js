@@ -65,7 +65,7 @@ import {
 // ---------------------------------------------------------
 
 import './identity-init.js';
-import './utils/ajsee-date-popover.js';
+import './utils/lazy-date-popover.js';
 import {
   detectDatePreset,
   getActiveFilterDescriptors,

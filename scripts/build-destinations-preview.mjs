@@ -26,7 +26,7 @@ const refs = [
   ['https://www.visitlondon.com/-/media/images/london/visit/things-to-do/immersive-experiences/come-alive/come-alive-london-theatre-direct-luke-dyson-1920x1080.jpg?h=1080&hash=538A37EE7E13C0347A05D7EA4EA4890E&rev=61920e11b16748d38199bf0956d896f4&w=1920','https://www.visitlondon.com/blog/behind-the-scenes-come-alive','Visit London · Luke Dyson']
 ];
 const copy = {
- cs:['Londýn','Cestujte za tím, co milujete.','Muzikály na West Endu, činohra, koncerty, sport a další výjimečné zážitky na jednom místě.','Prozkoumat zážitky','Co chcete v Londýně zažít?','Muzikály','Hudba','Atrakce','Imerzivní zážitky','Události','Ubytování','Magazín'],
+ cs:['Londýn','Cestujte za tím, co milujete.','Muzikály na West Endu, činohra, koncerty, sport a další výjimečné zážitky na jednom místě.','Prozkoumat zážitky','Co chcete v Londýně zažít?','Muzikály','Koncerty a hudební show','Atrakce','Netradiční show a zážitky','Události','Ubytování','Magazín'],
  en:['London','Travel for what you love.','West End musicals, theatre, live music, sport and experiences worth travelling for.','Explore experiences','Discover your London','Musicals','Music','Attractions','Immersive shows','Events','Accommodation','Magazine'],
  de:['London','Reisen Sie für das, was Sie lieben.','West-End-Musicals, Theater, Livemusik, Sport und Erlebnisse, für die sich eine Reise lohnt.','Erlebnisse entdecken','Entdecken Sie Ihr London','Musicals','Musik','Attraktionen','Immersive Shows','Veranstaltungen','Unterkünfte','Magazin'],
  sk:['Londýn','Cestujte za tým, čo milujete.','Muzikály West Endu, divadlo, živá hudba, šport a zážitky, za ktorými sa oplatí cestovať.','Preskúmať zážitky','Objavte svoj Londýn','Muzikály','Hudba','Atrakcie','Imerzívne šou','Podujatia','Ubytovanie','Magazín'],
@@ -34,7 +34,7 @@ const copy = {
  hu:['London','Utazz azért, amit szeretsz.','West End-musicalek, színház, élőzene, sport és élmények, amelyekért érdemes utazni.','Fedezd fel az élményeket','Fedezd fel a te Londonodat','Musicalek','Zene','Látnivalók','Immerzív előadások','Események','Szállás','Magazin']
 };
 const filterCopy = {
- cs:['Vše','Činohra','Hledat název nebo místo','Kategorie','Výsledky','Žádný odpovídající zážitek. Zkuste jiný název nebo kategorii.','Zobrazit nabídku vstupenek'],
+ cs:['Vše','Činohra','Hledat podle názvu nebo místa konání','Kategorie','Výsledky','Nic jsme nenašli. Zkuste jiný název nebo vyberte jinou kategorii.','Vybrat vstupenky'],
  en:['All','Plays','Search by title or venue','Category','Results','No matching experiences. Try a different title or category.','View ticket options'],
  de:['Alle','Schauspiel','Nach Titel oder Spielstätte suchen','Kategorie','Ergebnisse','Keine passenden Erlebnisse. Versuchen Sie einen anderen Titel oder eine andere Kategorie.','Ticketangebote ansehen'],
  sk:['Všetko','Činohra','Hľadať názov alebo miesto','Kategória','Výsledky','Žiadne zodpovedajúce zážitky. Skúste iný názov alebo kategóriu.','Zobraziť ponuku vstupeniek'],
@@ -49,9 +49,9 @@ const editorial = {
     "venue": "Lyceum Theatre",
     "text": {
       "cs": [
-        "Disneyho příběh na jevišti",
-        "Simba vyrůstá ve světě africké savany a hledá odvahu převzít odpovědnost za své království.",
-        "Režie Julie Taymor propojuje herce, masky, loutky a choreografii. Naživo tak poznáte známý příběh v úplně jiné podobě."
+        "Lví král ožívá na jevišti",
+        "Mladý lev Simba vyrůstá v africké savaně. Musí najít odvahu postavit se vlastní minulosti a převzít odpovědnost za své království.",
+        "Inscenace režisérky Julie Taymor propojuje hereckou akci, masky, loutky a tanec. Známý příběh tak na jevišti získává úplně novou podobu."
       ],
       "en": [
         "Disney’s story on stage",
@@ -86,9 +86,9 @@ const editorial = {
     "venue": "London Eye",
     "text": {
       "cs": [
-        "Londýn z jiné perspektivy",
-        "Během přibližně třicetiminutové jízdy ve skleněné kabině se před vámi postupně otevírá panorama britské metropole.",
-        "Standardní vstup je jednou z možností návštěvy. V katalogu najdete také samostatné varianty s přednostním vstupem nebo plavbou po Temži."
+        "Londýn z ptačí perspektivy",
+        "Při zhruba půlhodinové jízdě v prosklené kabině se před vámi postupně otevírá výhled na Londýn.",
+        "Londýn si můžete prohlédnout z výšky a návštěvu doplnit plavbou po Temži. Kromě běžného vstupu najdete v nabídce také přednostní vstup, kombinovanou vstupenku a samostatnou plavbu."
       ],
       "en": [
         "London from another perspective",
@@ -123,9 +123,9 @@ const editorial = {
     "venue": "ABBA Arena",
     "text": {
       "cs": [
-        "Koncert v jiné dimenzi",
-        "Digitální podoby členů skupiny ABBA vystupují v doprovodu živé kapely v aréně navržené speciálně pro tento koncert.",
-        "Hudba se propojuje se světelnými a vizuálními efekty. Právě spojení živého hraní a digitálního vystoupení dává projektu jeho charakter."
+        "ABBA na pódiu v digitální podobě",
+        "Čtyři členy skupiny ABBA uvidíte v digitální podobě, za doprovodu živé kapely. Pro tento koncert vznikla v Londýně speciální aréna.",
+        "Známé hity, živá kapela a velkolepá světelná show se tu potkávají s digitální technologií. ABBA Voyage se tak vymyká běžnému koncertu."
       ],
       "en": [
         "A concert in another dimension",
@@ -160,9 +160,9 @@ const editorial = {
     "venue": "Empress Museum",
     "text": {
       "cs": [
-        "Víc než klasické představení",
-        "Cirkusová show inspirovaná filmem Největší showman se odehrává v Empress Museum v londýnské čtvrti Earl’s Court.",
-        "Zážitek začíná ještě před hlavní show: návštěvníci mohou objevovat prostory a sledovat vystoupení zblízka."
+        "Cirkus, který vás vtáhne do děje",
+        "Cirkusová show inspirovaná filmem Největší showman se koná v prostoru Empress Museum v londýnské čtvrti Earl’s Court.",
+        "Ještě před hlavním představením se můžete vydat na průzkum prostor a užít si vystoupení z bezprostřední blízkosti."
       ],
       "en": [
         "More than a traditional show",
@@ -194,18 +194,18 @@ const editorial = {
 };
 const detailLabels = {
   "cs": [
-    "Zjistit více",
-    "Zpět na londýnské zážitky",
+    "Více o zážitku",
+    "Zpět na přehled zážitků",
     "O zážitku",
-    "Proč zažít naživo",
-    "Místo",
+    "Proč si to nenechat ujít",
+    "Místo konání",
     "Vstupenky",
-    "Termíny, ceny a volná místa ověřte v nabídce prodejního partnera. Prodej probíhá u TodayTix.",
+    "Aktuální termíny, ceny a dostupnost vstupenek najdete u našeho prodejního partnera TodayTix.",
     "Zdroj informací",
     "Další zážitky v Londýně",
-    "Další možnosti návštěvy",
+    "Další možnosti vstupenek",
     "Zobrazit referenční fotografii",
-    "Pracovní náhled · fotografie nejsou schválené k publikaci"
+    "Pracovní náhled · fotografie zatím nejsou schválené ke zveřejnění"
   ],
   "en": [
     "Explore details",
@@ -331,19 +331,19 @@ const practicalCopy = {
     "Přibližně",
     "včetně přestávky",
     "bez přestávky",
-    "program před show",
-    "od {n} let",
+    "doprovodný program před představením",
+    "Vstup od {n} let",
     "Doporučeno od {n} let",
-    "Všechny věkové skupiny",
-    "Osoby mladší {n} let pouze s dospělým doprovodem.",
-    "Doprovod musí mít alespoň 18 let.",
-    "Taneční plocha doporučena od {n} let.",
-    "Přístupnost a další podmínky",
-    "Ověřeno 9. 12. 2026 u provozovatele. Před návštěvou ověřte aktuální podmínky.",
+    "Bez věkového omezení",
+    "Návštěvníci mladší {n} let musí mít dospělý doprovod.",
+    "Doprovázející osoba musí mít alespoň 18 let.",
+    "Taneční parket je doporučený od {n} let.",
+    "Přístupnost a podmínky návštěvy",
+    "Podle informací provozovatele k 9. 12. 2026. Aktuální podmínky si ověřte před návštěvou.",
     "Zdroj praktických informací",
     "Zdroj adresy",
     "West End očima AJSEE",
-    "Inspirace a příběhy inscenací z našeho magazínu.",
+    "Tipy na představení, osobní dojmy a příběhy ze světa londýnského divadla.",
     "Přečíst článek"
   ],
   "en": [
@@ -465,6 +465,14 @@ const practicalCopy = {
 const reviewIndex=JSON.parse(await readFile('public/content/reviews/index.json','utf8'));
 const publishedReviews=(Array.isArray(reviewIndex)?reviewIndex:reviewIndex.items).filter(item=>item.status==='published'&&item.published===true&&!item.previewOnly);
 const editorialSlugs=['10-west-end-musicals-worth-travelling-to-london-for','why-west-end-changed-how-i-experience-live-theatre','phantom-of-the-opera-2026'];
+// Display labels do not modify the source product identity or purchase URL.
+const csProductTitles = {
+ '22807':'London Eye – běžný vstup',
+ '22813':'London Eye – přednostní vstup',
+ '22815':'London Eye – vstup a plavba po Temži',
+ '23162':'London Eye – plavba po Temži'
+};
+const displayTitle = (product,lang) => lang==='cs'?(csProductTitles[product.todaytix_id]||product.title):product.title;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = [
 ':root{color-scheme:light;--bg:#f7faf9;--ink:#153b47;--muted:#526971;--surface:#fff;--line:#d5e2de;--accent:#087573;--hero:#101c26;--heroInk:#f8fafc;--heroMuted:#c4d2d6;--highlight:#9ee6d7}',
@@ -569,13 +577,13 @@ for(const [lang,c] of Object.entries(copy)){
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(resultLabel)+': <span id="result-count">'+products.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
  const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a href="#show-'+ids[i]+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
  const more=detailLabels[lang][0];
- const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+p.venue)+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(p.title)+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
- const note=lang==='cs'?'Pracovní náhled: referenční fotografie a místní soubory zatím nejsou schváleny k publikaci. Ceny a dostupnost neověřeny.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
+ const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+displayTitle(p,lang)+' '+(p.venue||''))+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(displayTitle(p,lang))+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
+ const note=lang==='cs'?'Pracovní náhled: fotografie zatím nejsou schválené ke zveřejnění. Ceny a dostupnost vstupenek se neověřují v reálném čase.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
  const readingLabels=practicalCopy[lang].slice(18);
  const readingCards=reviewCards(publishedReviews,lang);
  const readingItems=editorialSlugs.map(slug=>{const card=readingCards.find(item=>item.slug===slug);assert(card,'Missing published AJSEE editorial '+slug);assert(typeof card.href==='string'&&card.href.startsWith('/')&&!card.href.startsWith('//'));return card;});
  const reading='<section class="wrap editorial" aria-labelledby="reading-title"><h2 id="reading-title">'+esc(readingLabels[0])+'</h2><p>'+esc(readingLabels[1])+'</p><div class="cards">'+readingItems.map(card=>'<article class="card"><h3>'+esc(card.title)+'</h3><p>'+esc(card.lead)+'</p><a href="'+esc(card.href)+'">'+esc(readingLabels[2])+' →</a></article>').join('')+'</div></section>';
- const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – preview</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="Language">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false">'+(lang==='cs'?'Zobrazit referenční fotografie':'Show reference photos')+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní soubory (pouze v prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte najednou rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+filters+'<div class="cards">'+cards+'</div></section>'+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · London · preview</div></footer></body></html>';
+ const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="'+(lang==='cs'?'Jazyk':'Language')+'">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false">'+(lang==='cs'?'Zobrazit referenční fotografie':'Show reference photos')+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní fotografie (jen v tomto prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte současně rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+filters+'<div class="cards">'+cards+'</div></section>'+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+lang+'.html'});
  const doc=dom.window.document;
  assert.equal(doc.querySelectorAll('h1').length,1);
@@ -589,6 +597,14 @@ for(const [lang,c] of Object.entries(copy)){
  for(const a of doc.querySelectorAll('.editorial .card a'))assert(readingItems.some(item=>item.href===a.getAttribute('href')));
  for(const id of ids)assert.equal(doc.querySelector('#show-'+id+' .detail-link').getAttribute('href'),detailFile(lang,id));
  assert.equal(doc.querySelectorAll('#experiences .card').length,15);
+ if(lang==='cs'){
+  assert.equal(doc.querySelector('.hero h1').textContent,'Londýn');
+  assert.equal(doc.querySelector('.hero .claim').textContent,'Cestujte za tím, co milujete.');
+  assert.equal(doc.querySelector('.hero .intro').textContent,'Muzikály na West Endu, činohra, koncerty, sport a další výjimečné zážitky na jednom místě.');
+  assert.equal(doc.querySelector('#experiences h2').textContent,'Co chcete v Londýně zažít?');
+  assert.equal(doc.querySelector('#show-22807 h3').textContent,csProductTitles['22807']);
+  assert.equal(doc.querySelector('#show-22807 .ticket-link').getAttribute('href'),products.find(p=>p.todaytix_id==='22807').purchase_url);
+ }
  dom.window.eval(js);
  const search=doc.querySelector('#catalogue-search'),category=doc.querySelector('#catalogue-category');
  const visible=()=>doc.querySelectorAll('#experiences .card:not([hidden])').length;
@@ -607,13 +623,13 @@ for(const [lang,c] of Object.entries(copy)){
   const idx=ids.indexOf(id);
   const header=html.slice(html.indexOf('<header'),html.indexOf('</header>')+9)
    .replace(locales,Object.keys(copy).map(l=>'<a href="'+detailFile(l,id)+'" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join(''));
-  const related=ids.filter(other=>other!==id).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(products.find(product=>product.todaytix_id===other).title)+'</a>').join('');
-  const variants=id==='22807'?'<section class="detail-section"><h2>'+esc(variantLabel)+'</h2><ul>'+['22813','22815','23162'].map(other=>{const variant=products.find(product=>product.todaytix_id===other);return '<li><a href="'+esc(variant.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(variant.title)+' · TodayTix ↗</a></li>';}).join('')+'</ul></section>':'';
-  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(p.title)+' | AJSEE Destinations – preview</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(p.title)+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(p.title)+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' ↗</a></section></div><figure class="detail-photo" data-reference="'+esc(refs[idx][0])+'"><div class="visual"><span class="placeholder">'+esc(names[idx])+'</span><img hidden alt="'+esc(names[idx])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><button type="button" aria-pressed="false">'+esc(photoLabel)+'</button><figcaption><a href="'+esc(refs[idx][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[idx][2])+'</a></figcaption></figure></div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+practicalSection(id,lang)+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · London · preview</div></footer></body></html>';
+  const related=ids.filter(other=>other!==id).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(displayTitle(products.find(product=>product.todaytix_id===other),lang))+'</a>').join('');
+  const variants=id==='22807'?'<section class="detail-section"><h2>'+esc(variantLabel)+'</h2><ul>'+['22813','22815','23162'].map(other=>{const variant=products.find(product=>product.todaytix_id===other);return '<li><a href="'+esc(variant.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(displayTitle(variant,lang))+' · TodayTix ↗</a></li>';}).join('')+'</ul></section>':'';
+  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(displayTitle(p,lang))+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(displayTitle(p,lang))+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(displayTitle(p,lang))+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' ↗</a></section></div><figure class="detail-photo" data-reference="'+esc(refs[idx][0])+'"><div class="visual"><span class="placeholder">'+esc(names[idx])+'</span><img hidden alt="'+esc(names[idx])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><button type="button" aria-pressed="false">'+esc(photoLabel)+'</button><figcaption><a href="'+esc(refs[idx][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[idx][2])+'</a></figcaption></figure></div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+practicalSection(id,lang)+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
   const d=new JSDOM(page,{url:'https://preview.invalid/previews/destinations/'+detailFile(lang,id)});
   const doc=d.window.document;
   assert.equal(doc.querySelectorAll('h1').length,1);
-  assert.equal(doc.querySelector('h1').textContent,p.title);
+  assert.equal(doc.querySelector('h1').textContent,displayTitle(p,lang));
   assert.equal(doc.querySelector('.ticket-link').getAttribute('href'),p.purchase_url);
   assert.equal(doc.querySelector('meta[name=robots]').content,'noindex,nofollow');
   assert.equal(doc.querySelectorAll('.detail-photo img[src]').length,0);

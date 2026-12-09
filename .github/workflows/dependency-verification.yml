@@ -6,6 +6,9 @@ on:
       - package-lock.json
       - .github/workflows/dependency-verification.yml
   workflow_dispatch:
+  schedule:
+    # Monday 05:23 UTC; GitHub scheduled runs may be delayed.
+    - cron: '23 5 * * 1'
 permissions:
   contents: read
 jobs:
@@ -54,17 +57,18 @@ jobs:
         shell: bash
         run: |
           git restore -- package-lock.json
+          failed=0
           for scope in full production; do
             args=()
             if [[ "$scope" == production ]]; then args=(--omit=dev); fi
             rc=0
             npm audit "${args[@]}" --json > "$RUNNER_TEMP/audit-$scope.json" || rc=$?
             echo "npm audit ($scope) exit: $rc"
-            node --input-type=module - "$RUNNER_TEMP/audit-$scope.json" "$scope" <<'JS'
+            node --input-type=module - "$RUNNER_TEMP/audit-$scope.json" "$scope" <<'JS' || failed=1
           import fs from 'node:fs';
           const [file, scope] = process.argv.slice(2);
           const audit = JSON.parse(fs.readFileSync(file, 'utf8'));
-          if (audit.error || !audit.metadata?.vulnerabilities) throw Error('npm audit did not return valid results: '+JSON.stringify(audit.error ?? {}));
+          if (audit.error || typeof audit.metadata?.vulnerabilities?.total !== 'number' || typeof audit.metadata?.vulnerabilities?.critical !== 'number') throw Error('npm audit did not return valid results: '+JSON.stringify(audit.error ?? {}));
           console.log(scope, JSON.stringify(audit.metadata.vulnerabilities));
           for (const [name, finding] of Object.entries(audit.vulnerabilities ?? {})) {
             console.log(name, finding.severity, 'fixAvailable='+JSON.stringify(finding.fixAvailable));
@@ -73,9 +77,17 @@ jobs:
           if (scope === 'full' && audit.metadata.vulnerabilities.critical > 0) throw Error('Critical dependency findings remain');
           JS
           done
-      - name: Verify development tools and generated home images
+          exit "$failed"
+      - name: Verify build tools and generated home images
         run: |
-          ./node_modules/.bin/netlify --version
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          if(pkg.dependencies?.['netlify-cli'] || pkg.devDependencies?.['netlify-cli'] || Object.keys(lock.packages).some(k=>k.endsWith('/node_modules/netlify-cli') || k==='node_modules/netlify-cli') || fs.existsSync('node_modules/.bin/netlify')) throw Error('Netlify CLI must not be installed by the project');
+          for(const name of ['dev:netlify','dev:ntl']) if(!/^npx --yes --package=netlify-cli@\d+\.\d+\.\d+ -- netlify dev$/.test(pkg.scripts[name])) throw Error('Local CLI command must use an exact version');
+          console.log('Netlify CLI isolated from the project install; local commands remain version-pinned.');
+          JS
           ./node_modules/.bin/vite --version
           npm run home:images
           npm run home:images:test

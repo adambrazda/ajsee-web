@@ -85,5 +85,32 @@ class CatalogueTest(unittest.TestCase):
         self.assertIsNone(changed['products'][0]['variant_group_candidate'])
 
 
+    def test_classification_covers_snapshot_without_publication(self):
+        import hashlib
+        source = (ROOT / 'content/london/catalogue.snapshot.json').read_bytes()
+        snapshot = json.loads(source)
+        draft = json.loads((ROOT / 'content/london/catalogue.classification-draft.json').read_text(encoding='utf-8'))
+        blob_sha = hashlib.sha1(f'blob {len(source)}\0'.encode() + source).hexdigest()
+        self.assertEqual(draft['sourceBlob'], blob_sha)
+        self.assertEqual(draft['snapshotDate'], snapshot['snapshotDate'])
+        self.assertEqual(draft['status'], 'draft_review_required')
+        self.assertEqual(len(draft['products']), len(snapshot['products']))
+        categories = {None, 'musical', 'play', 'dance', 'opera', 'family_show', 'concert',
+                      'immersive', 'comedy', 'special_show', 'attraction'}
+        self.assertEqual(len({r['todaytix_id'] for r in draft['products']}), len(snapshot['products']))
+        for row, original in zip(draft['products'], snapshot['products']):
+            for key in ('todaytix_id', 'title', 'venue', 'variant_group_candidate'):
+                self.assertEqual(row[key], original[key])
+            self.assertEqual(row['review_status'], 'review_required')
+            self.assertIn(row['editorial_category_candidate'], categories)
+            self.assertIn(row['geography_candidate'], {'london_candidate', 'outside_london_candidate', 'review_required'})
+            self.assertEqual(row['geography_basis'] == 'unresolved', row['geography_candidate'] == 'review_required')
+            self.assertEqual(row['category_basis'] == 'unresolved', row['editorial_category_candidate'] is None)
+            self.assertNotIn('purchase_url', row)
+            self.assertNotIn('poster_source_url', row)
+            if original['geography_candidate'] == 'outside_london_candidate' or original['venue'] in ('AO Arena Manchester', 'Utilita Arena Sheffield'):
+                self.assertEqual(row['geography_candidate'], 'outside_london_candidate')
+
+
 if __name__ == '__main__':
     unittest.main()

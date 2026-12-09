@@ -1,0 +1,57 @@
+# London Discovery Hub — phase 1 (draft inventory)
+
+This work is intentionally disconnected from the production build, public assets,
+sitemap, AI Search and partner redirects. No API connection or network crawler.
+Do not publish the inventory directly.
+
+## Sources and update workflow
+
+- `content/london/catalogue.snapshot.json`: 235 distinct product IDs from the
+  user-supplied rendered All Shows and All Attractions HTML exports dated 2026-12-09.
+  All 12 attraction category IDs overlap All Shows.
+- Drive candidate fields refer to the separate 254-folder working inventory.
+  A candidate is not an approved image or verified production match.
+  Raw HTML, Drive resource keys and pricing snapshots are not committed.
+- Save the fully loaded category pages locally. Re-import into a NEW file:
+
+```sh
+python scripts/import-london-catalogue.py --shows "All Shows.html" --attractions "Attractions.html" --date 2026-12-09 --previous content/london/catalogue.snapshot.json --output london-next.json
+python -m unittest discover -s tests -p test_london_catalogue.py -v
+```
+
+Review counts, identity, conflicts, missing IDs and categories before replacing
+the tracked snapshot deliberately. The importer refuses to overwrite an existing
+output. Missing IDs are not evidence of closure. Source structure or URL changes
+may require adapting the parser; saved pages are not proof of complete coverage.
+No live link checks or purchases are performed. URL validation is structural.
+
+## Data contract
+
+- Product identity: TodayTix ID and exact HTTPS white-label detail URL; no
+  generated or rewritten seller links.
+- Title, venue (optional), poster source URL (optional), source category membership.
+- Candidate Drive match, editorial category, geography and variant group;
+  candidate metadata retained only when core product attributes match previous
+  snapshot. All publication and rights flags reset to review-required on import.
+- Multiple seller products may correspond to one experience, e.g. London Eye.
+  Candidate group is not an approved merge. Future editorial entities need
+  stable AJSEE IDs, reviewed groups and an array of seller product IDs.
+- The snapshot has no live prices, availability, precise performance dates
+  or confirmed rights. Do not represent a production as on sale merely because
+  it appears in an export.
+
+## Next phase / publication gates
+
+1. Confirm London vs regional UK locations; validate Drive candidates and usage rights.
+2. Curate unique experience entities, variant labels, descriptions, genre, location,
+   verified detail links, image credits and optimized local assets.
+3. Build six localized pages using existing Vite/static SEO and navigation patterns;
+   preserve current London routes; use existing consent-aware outbound analytics.
+4. Add editorial review / freshness policy, safe link behavior, accessibility,
+   performance and SEO tests before enabling indexation or production changes.
+5. Check permission for ongoing automated access; until then use offline snapshots.
+
+Local validation on 2026-12-09: eight unit tests passed, re-import of both actual
+HTML exports with the prior master reproduced all 235 product records exactly,
+and attempting to overwrite an existing output was rejected. Full project build
+and live link tests are not part of this phase.

@@ -32,6 +32,105 @@ const optionCopy={
  pl:['4 opcje biletów','Porównaj opcje biletów','Liczba atrakcji'],
  hu:['4 jegylehetőség','Jegylehetőségek összehasonlítása','Élmények']
 };
+// Original editorial card hooks; no price, availability or performance-date claims.
+const cardHooks = {
+  "302": {
+    "cs": "Africká savana ožívá přímo před vašima očima. Disneyho příběh v monumentální divadelní podobě.",
+    "en": "The African savanna comes to life before your eyes. Disney’s story on a spectacular theatrical scale.",
+    "de": "Die afrikanische Savanne erwacht vor Ihren Augen zum Leben. Disneys Geschichte in einer monumentalen Bühnenfassung.",
+    "sk": "Africká savana ožíva priamo pred vašimi očami. Disneyho príbeh vo veľkolepej divadelnej podobe.",
+    "pl": "Afrykańska sawanna ożywa na Twoich oczach. Opowieść Disneya w widowiskowej odsłonie teatralnej.",
+    "hu": "Az afrikai szavanna a szemed előtt kel életre. A Disney története monumentális színpadi formában."
+  },
+  "304": {
+    "cs": "Tři možní otcové, jedna svatba a hity skupiny ABBA. Řecké léto na jevišti londýnského West Endu.",
+    "en": "Three possible fathers, one wedding and ABBA’s hits. A Greek summer on the West End stage.",
+    "de": "Drei mögliche Väter, eine Hochzeit und die Hits von ABBA. Griechischer Sommer auf der West-End-Bühne.",
+    "sk": "Traja možní otcovia, jedna svadba a hity skupiny ABBA. Grécke leto na javisku londýnskeho West Endu.",
+    "pl": "Trzech potencjalnych ojców, jeden ślub i przeboje ABBY. Greckie lato na scenie West Endu.",
+    "hu": "Három lehetséges apa, egy esküvő és az ABBA slágerei. Görög nyár a West End színpadán."
+  },
+  "308": {
+    "cs": "Tajemství pod pařížskou operou, osudová láska a strhující hudba Andrewa Lloyda Webbera.",
+    "en": "Secrets beneath the Paris Opera, fateful love and Andrew Lloyd Webber’s sweeping score.",
+    "de": "Geheimnisse unter der Pariser Oper, schicksalhafte Liebe und Andrew Lloyd Webbers mitreißende Musik.",
+    "sk": "Tajomstvo pod parížskou operou, osudová láska a strhujúca hudba Andrewa Lloyda Webbera.",
+    "pl": "Tajemnice pod paryską operą, przeznaczenie i miłość oraz porywająca muzyka Andrew Lloyda Webbera.",
+    "hu": "Titkok a párizsi opera alatt, végzetes szerelem és Andrew Lloyd Webber magával ragadó zenéje."
+  },
+  "313": {
+    "cs": "Co se v zemi Oz odehrálo před příchodem Dorotky? Příběh nečekaného přátelství dvou čarodějek.",
+    "en": "What happened in Oz before Dorothy arrived? The story of an unlikely friendship between two witches.",
+    "de": "Was geschah in Oz, bevor Dorothy ankam? Die Geschichte einer ungewöhnlichen Freundschaft zwischen zwei Hexen.",
+    "sk": "Čo sa v krajine Oz odohralo pred príchodom Dorotky? Príbeh nečakaného priateľstva dvoch čarodejníc.",
+    "pl": "Co wydarzyło się w krainie Oz, zanim przybyła Dorotka? Historia niezwykłej przyjaźni dwóch czarownic.",
+    "hu": "Mi történt Óz birodalmában Dorothy érkezése előtt? Két boszorkány váratlan barátságának története."
+  },
+  "333": {
+    "cs": "Odlehlý penzion, sněhová bouře a vrah mezi hosty. Dokážete rozluštit záhadu Agathy Christie dřív než ostatní?",
+    "en": "An isolated guesthouse, a snowstorm and a murderer among the guests. Can you solve Agatha Christie’s mystery?",
+    "de": "Eine abgelegene Pension, ein Schneesturm und ein Mörder unter den Gästen. Können Sie Agatha Christies Rätsel lösen?",
+    "sk": "Odľahlý penzión, snehová búrka a vrah medzi hosťami. Dokážete rozlúštiť záhadu Agathy Christie?",
+    "pl": "Odludny pensjonat, śnieżyca i morderca wśród gości. Czy rozwiążesz zagadkę Agathy Christie?",
+    "hu": "Egy eldugott panzió, hóvihar és egy gyilkos a vendégek között. Meg tudod fejteni Agatha Christie rejtélyét?"
+  },
+  "345": {
+    "cs": "Když se při divadelním představení pokazí úplně všechno, začíná ta pravá komedie.",
+    "en": "When absolutely everything goes wrong in a theatre performance, the real comedy begins.",
+    "de": "Wenn bei einer Theateraufführung wirklich alles schiefgeht, beginnt die eigentliche Komödie.",
+    "sk": "Keď sa počas divadelného predstavenia pokazí úplne všetko, začína sa tá pravá komédia.",
+    "pl": "Kiedy podczas spektaklu wszystko idzie nie tak, zaczyna się prawdziwa komedia.",
+    "hu": "Amikor egy színházi előadáson minden elromlik, akkor kezdődik az igazi komédia."
+  },
+  "20561": {
+    "cs": "Americké dějiny v rytmu hip-hopu. Muzikál, který přepisuje pravidla hudebního divadla.",
+    "en": "American history to a hip-hop beat. A musical that rewrites the rules of musical theatre.",
+    "de": "Amerikanische Geschichte im Hip-Hop-Rhythmus. Ein Musical, das die Regeln des Musiktheaters neu schreibt.",
+    "sk": "Americké dejiny v rytme hip-hopu. Muzikál, ktorý prepisuje pravidlá hudobného divadla.",
+    "pl": "Amerykańska historia w rytmie hip-hopu. Musical, który na nowo definiuje teatr muzyczny.",
+    "hu": "Amerikai történelem hiphopritmusra. A musical, amely újraírja a zenés színház szabályait."
+  },
+  "22807": {
+    "cs": "Westminster, Temže a panorama Londýna z výšky. Dopřejte si půlhodinu s výhledem na město.",
+    "en": "Westminster, the Thames and London’s skyline from above. Enjoy half an hour overlooking the city.",
+    "de": "Westminster, die Themse und Londons Skyline von oben. Genießen Sie eine halbe Stunde mit Blick über die Stadt.",
+    "sk": "Westminster, Temža a panoráma Londýna z výšky. Doprajte si polhodinu s výhľadom na mesto.",
+    "pl": "Westminster, Tamiza i panorama Londynu z góry. Podaruj sobie pół godziny z widokiem na miasto.",
+    "hu": "Westminster, a Temze és London látképe a magasból. Élvezz fél órát a város fölött."
+  },
+  "25118": {
+    "cs": "Jaké by to bylo zažít skupinu ABBA na vrcholu její slávy? Digitální technologie, živá kapela a ikonické hity.",
+    "en": "What if you could experience ABBA in their prime? Digital artistry, a live band and iconic hits.",
+    "de": "Wie wäre es, ABBA auf dem Höhepunkt ihrer Karriere zu erleben? Digitale Technik, eine Liveband und legendäre Hits.",
+    "sk": "Aké by to bolo zažiť skupinu ABBA na vrchole jej slávy? Digitálne technológie, živá kapela a ikonické hity.",
+    "pl": "Jak by to było zobaczyć ABBĘ u szczytu sławy? Cyfrowa technologia, zespół na żywo i kultowe przeboje.",
+    "hu": "Milyen lenne az ABBA-t fénykorában látni? Digitális technológia, élő zenekar és legendás slágerek."
+  },
+  "37379": {
+    "cs": "Vstupte do světa Největšího showmana. Akrobacie a cirkus z bezprostřední blízkosti.",
+    "en": "Step into the world of The Greatest Showman. Experience acrobatics and circus up close.",
+    "de": "Tauchen Sie in die Welt von The Greatest Showman ein. Erleben Sie Akrobatik und Zirkus aus nächster Nähe.",
+    "sk": "Vstúpte do sveta Najväčšieho showmana. Akrobacia a cirkus z bezprostrednej blízkosti.",
+    "pl": "Wejdź do świata Króla rozrywki. Akrobatyka i sztuka cyrkowa z bliska.",
+    "hu": "Lépj be A legnagyobb showman világába. Akrobatika és cirkusz testközelből."
+  },
+  "44232": {
+    "cs": "Medvídek z Peru, kufřík a marmeládové sendviče. Paddingtonovo londýnské dobrodružství v muzikálové podobě.",
+    "en": "A bear from Peru, a suitcase and marmalade sandwiches. Paddington’s London adventure in musical form.",
+    "de": "Ein Bär aus Peru, ein Koffer und Marmeladenbrote. Paddingtons Londoner Abenteuer als Musical.",
+    "sk": "Medvedík z Peru, kufrík a marmeládové sendviče. Paddingtonovo londýnske dobrodružstvo v muzikálovej podobe.",
+    "pl": "Miś z Peru, walizka i kanapki z marmoladą. Londyńska przygoda Paddingtona w musicalowej odsłonie.",
+    "hu": "Egy perui medve, egy bőrönd és narancslekváros szendvicsek. Paddington londoni kalandja musicalként."
+  },
+  "47105": {
+    "cs": "Vraťte se do kouzelnického světa s další generací rodiny Potterových. Magie, která se odehrává přímo na jevišti.",
+    "en": "Return to the wizarding world with the next generation of the Potter family. Magic unfolding live on stage.",
+    "de": "Kehren Sie mit der nächsten Generation der Familie Potter in die Zauberwelt zurück. Magie live auf der Bühne.",
+    "sk": "Vráťte sa do čarodejníckeho sveta s ďalšou generáciou rodiny Potterovcov. Mágia priamo na javisku.",
+    "pl": "Wróć do świata czarodziejów z kolejnym pokoleniem rodziny Potterów. Magia dzieje się na żywo na scenie.",
+    "hu": "Térj vissza a varázsvilágba a Potter család következő nemzedékével. Varázslat élőben a színpadon."
+  }
+};
 const refs = [
   ['https://cdn.prod.website-files.com/625fe7fccc8e1d517ac37399/681b7c71588dff390cd8f27a_Circle%20of%20Life%20spread%20by%20Deen%20Van%20Meer%20%281%29.jpg','https://www.thelyceumtheatre.com/shows/disneys-the-lion-king','Lyceum Theatre · Deen Van Meer'],
   ['https://cdn-lnp.dataweavers.io/-/media/images/london/visit/whats-on/music/abba-voyage/abba-voyage-2023-images/dancing-queen-abba-voyage-abba-arena-london-1280x720-credit-johan-persson.jpg?h=360&hash=0AB329A8D2CD6B53799F26015FAB7CE0&rev=a88189c8b467480c82a1c1f2b9625c26&w=640','https://www.visitlondon.com/things-to-do/event/49130050-abba-voyage-at-the-abba-arena','Visit London · Johan Persson'],
@@ -682,6 +781,7 @@ await writeFile(root+'/pilot.css',css+'\n.practical-grid{display:grid;grid-templ
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .cards{gap:18px}.catalogue .card[data-category]{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr);gap:18px;padding:14px;align-items:start}.catalogue .card[data-category][hidden]{display:none}.catalogue-poster{min-width:0}.poster-frame{aspect-ratio:2/3;background:#20313b;color:#e3efec;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}.poster-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.poster-frame img[hidden]{display:none}.poster-placeholder{text-align:center;padding:8px;font-size:clamp(12px,1.3vw,16px);font-weight:650;overflow-wrap:anywhere}.catalogue-poster figcaption{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px}.catalogue-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;height:100%}.catalogue-card-copy h3{overflow-wrap:anywhere;font-size:clamp(18px,2vw,24px)}.catalogue-card-copy .detail-link{margin-top:4px}.catalogue-card-copy .ticket-link{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--surface);padding:8px 12px;border-radius:8px;text-decoration:none;line-height:1.35}.catalogue-card-copy .ticket-link:hover{text-decoration:underline}.gallery h2{font-size:22px;margin-bottom:12px}.gallery .visual{aspect-ratio:16/10}.gallery-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.gallery-controls button{min-height:44px}.gallery-controls button:disabled{opacity:.55;cursor:default}.gallery-toggle{margin-right:auto}.gallery-count{font-variant-numeric:tabular-nums}.gallery-source[hidden],.gallery-credit[hidden]{display:none}.gallery-credit,.gallery-source,.gallery-note,.gallery-status,.gallery-local p{font-size:13px;color:var(--heroMuted)}.gallery-local{margin-top:12px}.gallery-local summary{cursor:pointer}.gallery-local input{max-width:100%;margin:8px 0}.gallery-note{margin-top:12px}.gallery-status:empty{display:none}@media(max-width:850px){.catalogue .cards{grid-template-columns:1fr}}@media(max-width:540px){.catalogue .card[data-category]{grid-template-columns:minmax(90px,34%) minmax(0,1fr);gap:12px;padding:12px}.catalogue-card-copy .ticket-link{font-size:14px}.gallery-controls .gallery-toggle{flex-basis:100%}}");
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".hero-top>.tile .visual{aspect-ratio:4/3;background:var(--hero);border:0}.hero .secondary .visual{background:var(--hero);border:0;border-radius:12px;aspect-ratio:16/9;width:100%}.hero .tile .visual img{object-fit:contain}.hero .tile .visual img:not([hidden]){border-radius:12px}.hero .secondary .tile .visual img{object-fit:cover;object-position:center;width:100%;height:100%}.hero .secondary .tile:nth-child(2) .visual img{object-position:center 45%}.catalogue .poster-error{font-size:12px;line-height:1.35;color:var(--muted);margin:5px 0 0}.catalogue .poster-error[hidden]{display:none}@media(min-width:851px){.hero-top{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px}}");
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".category-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:24px 0}.category-choice{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;line-height:1.35}.category-choice:hover{border-color:var(--accent)}.category-choice[aria-pressed=true]{border:2px solid var(--accent);padding:13px;background:var(--accent);color:var(--surface)}.category-icon{font-size:24px;line-height:1}.category-name{font-weight:650;font-size:14px;overflow-wrap:anywhere}.category-count{font-size:13px;margin-top:auto}.option-count{font-size:13px;color:var(--muted);font-weight:600}.ticket-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.ticket-option{padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px}.ticket-option h3{font-size:18px}.ticket-option .cta{margin-top:0;font-size:14px}#ticket-options{scroll-margin-top:20px}@media(max-width:850px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:540px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-options{grid-template-columns:1fr}}");
+await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .card[data-category]{align-items:stretch}.catalogue .card-hook{margin:2px 0 6px;font-size:15px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.catalogue .card-venue{color:var(--muted);font-size:14px;line-height:1.4}.catalogue-card-copy .ticket-link{margin-top:auto}.catalogue-card-copy .detail-link{margin-top:0}.catalogue .card[data-category] .catalogue-card-copy{height:auto}.catalogue .card[data-category] .ticket-link{max-width:100%;overflow-wrap:anywhere}@media(max-width:540px){.catalogue .card-hook{font-size:14px;line-height:1.5}.catalogue .card-venue{font-size:13px}}");
 await writeFile(root+'/pilot.js',js);
 const detailJs = String.raw`
 const gallery=document.querySelector('.gallery');
@@ -744,9 +844,15 @@ for(const [lang,c] of Object.entries(copy)){
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(optionCopy[lang][2])+': <span id="result-count">'+visibleProducts.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
  const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a class="hero-detail-link" href="'+esc(detailFile(lang,ids[i]))+'"><div class="visual"><span class="placeholder">'+esc(names[i])+'</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
  const more=detailLabels[lang][0];
+ assert.equal(Object.keys(cardHooks).length,visibleProducts.length);
+ for(const p of visibleProducts){
+  const hook=cardHooks[p.todaytix_id]?.[lang];
+  assert(typeof hook==='string'&&hook.trim().length>=45&&hook.length<=220,'Missing or oversized card hook '+p.todaytix_id+' '+lang);
+ }
+ assert.equal(new Set(visibleProducts.map(p=>cardHooks[p.todaytix_id][lang])).size,visibleProducts.length);
  const poster=p=>'<figure class="catalogue-poster" data-poster="'+esc(cataloguePoster(p))+'"><div class="poster-frame"><span class="poster-placeholder" aria-hidden="true">'+esc(displayTitle(p,lang))+'</span><img hidden alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" width="300" height="450"></div><p class="poster-error" hidden>'+esc(galleryCopy[lang][8])+'</p><figcaption hidden>'+esc(galleryCopy[lang][9])+'</figcaption></figure>';
  const searchText=p=>p.todaytix_id==='22807'?eyeOptions.map(o=>o.title+' '+displayTitle(o,lang)).join(' '):p.title+' '+displayTitle(p,lang)+' '+(p.venue||'');
- const cards=visibleProducts.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(searchText(p))+'">'+poster(p)+'<div class="catalogue-card-copy"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(experienceTitle(p,lang))+'</h3>'+(p.todaytix_id==='22807'?'<span class="option-count">'+esc(optionCopy[lang][0])+'</span>':'')+''+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+(p.todaytix_id==='22807'?'<a class="ticket-link" href="'+detailFile(lang,p.todaytix_id)+'#ticket-options">'+esc(optionCopy[lang][1])+' →</a>':'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a>')+'</div></article>').join('');
+ const cards=visibleProducts.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(searchText(p))+'">'+poster(p)+'<div class="catalogue-card-copy"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(experienceTitle(p,lang))+'</h3>'+(p.todaytix_id==='22807'?'<span class="option-count">'+esc(optionCopy[lang][0])+'</span>':'')+''+(p.venue?'<div class="card-venue">'+esc(p.venue)+'</div>':'')+'<p class="card-hook">'+esc(cardHooks[p.todaytix_id][lang])+'</p>'+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+(p.todaytix_id==='22807'?'<a class="ticket-link" href="'+detailFile(lang,p.todaytix_id)+'#ticket-options">'+esc(optionCopy[lang][1])+' →</a>':'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a>')+'</div></article>').join('');
  const note=lang==='cs'?'Pracovní náhled: fotografie zatím nejsou schválené ke zveřejnění. Ceny a dostupnost vstupenek se neověřují v reálném čase.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
  const readingLabels=practicalCopy[lang].slice(18);
  const readingCards=reviewCards(publishedReviews,lang);
@@ -771,6 +877,8 @@ for(const [lang,c] of Object.entries(copy)){
  for(const a of doc.querySelectorAll('.editorial .card a'))assert(readingItems.some(item=>item.href===a.getAttribute('href')));
  for(const id of ids)assert.equal(doc.querySelector('#show-'+id+' .detail-link').getAttribute('href'),detailFile(lang,id));
  assert.equal(doc.querySelectorAll('#experiences .card').length,12);
+ assert.equal(doc.querySelectorAll('#experiences .card-hook').length,12);
+ for(const p of visibleProducts)assert.equal(doc.querySelector('#show-'+p.todaytix_id+' .card-hook').textContent,cardHooks[p.todaytix_id][lang]);
  if(lang==='cs'){
   assert.equal(doc.querySelector('.hero h1').textContent,'Londýn');
   assert.equal(doc.querySelector('.hero .claim').textContent,'Cestujte za tím, co milujete.');

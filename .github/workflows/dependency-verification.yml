@@ -4,7 +4,10 @@ on:
     paths:
       - package.json
       - package-lock.json
-      - .github/workflows/dependency-verification.yml
+      - requirements.txt
+      - scripts/build-central-europe-font.py
+      - 'public/fonts/**'
+      - '.github/workflows/**'
   workflow_dispatch:
   schedule:
     # Monday 05:23 UTC; GitHub scheduled runs may be delayed.
@@ -16,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.23.0'
       - name: Clean install with npm
@@ -93,3 +96,41 @@ jobs:
           npm run home:images:test
           npm run colosseumticket:test
           npm run analytics:test
+  python-build-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.3'
+      - name: Install exact hashed build wheels and test font generation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/ajsee-font-build"
+          py="$RUNNER_TEMP/ajsee-font-build/bin/python"
+          "$py" -m pip install --require-hashes --only-binary=:all: -r requirements.txt
+          "$py" -m pip check
+          "$py" -c 'from importlib.metadata import version; assert version("brotli")=="1.2.1"; assert version("fonttools")=="4.63.0"; print("Verified Brotli", version("brotli"), "FontTools", version("fonttools"))'
+          mkdir -p "$RUNNER_TEMP/ajsee-font-test/dist/fonts"
+          cp public/fonts/inter-latin-ext-wght-normal.woff2 "$RUNNER_TEMP/ajsee-font-test/dist/fonts/"
+          (
+            cd "$RUNNER_TEMP/ajsee-font-test"
+            "$py" "$GITHUB_WORKSPACE/scripts/build-central-europe-font.py"
+          )
+          cmp public/fonts/inter-latin-ext-wght-normal.woff2 "$RUNNER_TEMP/ajsee-font-test/dist/fonts/inter-latin-ext-wght-normal.woff2"
+          "$py" -c 'from pathlib import Path; import json,sys; p=Path(sys.argv[1]); m=json.loads((p/"ajsee-central-europe.json").read_text()); assert m["subsetBytes"] < m["originalBytes"]; assert (p/m["subset"]).stat().st_size == m["subsetBytes"]; print("Font regression passed:",m["subsetBytes"],"bytes")' "$RUNNER_TEMP/ajsee-font-test/dist/fonts"
+      - name: Create isolated audit environment
+        if: always()
+        run: python -m venv "$RUNNER_TEMP/ajsee-pip-audit"
+      - name: Audit pinned Python build requirements
+        if: always()
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: requirements.txt
+          require-hashes: true
+          vulnerability-service: PyPI
+          virtual-environment: ${{ runner.temp }}/ajsee-pip-audit

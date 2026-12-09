@@ -1,0 +1,26 @@
+name: Refresh heartbeat regression
+on:
+  pull_request:
+    paths:
+      - netlify/functions/daily-refresh-heartbeat.js
+      - shared/daily-refresh.js
+      - shared/daily-refresh-schedule.js
+      - shared/published-deploy.js
+      - tests/daily-refresh-heartbeat.test.mjs
+      - .github/workflows/refresh-heartbeat.yml
+      - package.json
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - run: node --test tests/daily-refresh-heartbeat.test.mjs

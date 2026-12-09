@@ -346,6 +346,8 @@ for (const template of ['index.html', 'londynske-muzikaly/index.html']) {
       assert.notEqual(win.getComputedStyle(banner).display, 'none');
       for (const dismiss of [() => close.click(), () => doc.querySelector('.menu-overlay-bg').click(), () => doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))]) {
         button.click();
+        // Let queued focus restoration and background observers run while open.
+        await new Promise(resolve => win.setTimeout(resolve, 0));
         assert.ok(doc.body.classList.contains('nav-open'));
         assert.ok(banner.hasAttribute('inert'));
         assert.equal(win.getComputedStyle(banner).display, 'none');
@@ -362,9 +364,19 @@ for (const template of ['index.html', 'londynske-muzikaly/index.html']) {
       banner.querySelector('[data-action="reject"]').click();
       assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).analytics, false);
       assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).marketing, false);
-      button.click(); close.click();
+      // Rejection schedules consent promise continuations even with both tags
+      // denied. Keep the document alive until they settle.
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+      button.click();
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+      close.click();
       assert.equal(doc.querySelector('#cookie-banner'), null, 'do not resurrect a dismissed banner');
       assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
-    } finally { dom.window.close(); }
+    } finally {
+      // Match the existing asynchronous consent tests: flush queued work
+      // before JSDOM clears window.document. Do not suppress rejections.
+      await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+      dom.window.close();
+    }
   });
 }

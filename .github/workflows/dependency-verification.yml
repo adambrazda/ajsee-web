@@ -1,0 +1,83 @@
+name: Dependency verification
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-verification.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.23.0'
+      - name: Clean install with npm
+        run: |
+          node --version
+          npm --version
+          npm ci --no-audit --no-fund
+      - name: Verify npm lockfile regeneration
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const original = JSON.parse(execFileSync('git', ['show', 'HEAD:package-lock.json'], {encoding:'utf8'}));
+          const generated = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const {isDeepStrictEqual} = await import('node:util');
+          const changes = [];
+          for (const key of new Set([...Object.keys(original.packages), ...Object.keys(generated.packages)])) {
+            if (!isDeepStrictEqual(original.packages[key], generated.packages[key])) {
+              changes.push([key, generated.packages[key] ?? null]);
+            }
+          }
+          const {packages: beforePackages, ...beforeRoot} = original;
+          const {packages: afterPackages, ...afterRoot} = generated;
+          if (!isDeepStrictEqual(beforeRoot, afterRoot)) console.log('LOCK_ROOT_JSON ' + JSON.stringify(afterRoot));
+          if (changes.length || !isDeepStrictEqual(beforeRoot, afterRoot)) {
+            console.log('LOCK_CHANGED_COUNT ' + changes.length);
+            for (const change of changes) console.log('LOCK_CHANGE_JSON ' + JSON.stringify(change));
+            throw Error('npm regenerated different lockfile; review the exact package changes above');
+          }
+          console.log('Lockfile matches npm regeneration semantically.');
+          JS
+      - name: Audit original full and production dependency trees
+        if: always()
+        shell: bash
+        run: |
+          git restore -- package-lock.json
+          for scope in full production; do
+            args=()
+            if [[ "$scope" == production ]]; then args=(--omit=dev); fi
+            rc=0
+            npm audit "${args[@]}" --json > "$RUNNER_TEMP/audit-$scope.json" || rc=$?
+            echo "npm audit ($scope) exit: $rc"
+            node --input-type=module - "$RUNNER_TEMP/audit-$scope.json" "$scope" <<'JS'
+          import fs from 'node:fs';
+          const [file, scope] = process.argv.slice(2);
+          const audit = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (audit.error || !audit.metadata?.vulnerabilities) throw Error('npm audit did not return valid results: '+JSON.stringify(audit.error ?? {}));
+          console.log(scope, JSON.stringify(audit.metadata.vulnerabilities));
+          for (const [name, finding] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(name, finding.severity, 'fixAvailable='+JSON.stringify(finding.fixAvailable));
+          }
+          if (scope === 'production' && audit.metadata.vulnerabilities.total > 0) throw Error('Production dependency audit is not clean');
+          if (scope === 'full' && audit.metadata.vulnerabilities.critical > 0) throw Error('Critical dependency findings remain');
+          JS
+          done
+      - name: Verify development tools and generated home images
+        run: |
+          ./node_modules/.bin/netlify --version
+          ./node_modules/.bin/vite --version
+          npm run home:images
+          npm run home:images:test
+          npm run colosseumticket:test
+          npm run analytics:test

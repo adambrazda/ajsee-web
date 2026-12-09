@@ -1868,3 +1868,20 @@ form#events-filters-form.events-filters.filter-dock
 .filter-error[hidden] {
   display: none;
 }
+
+// Keep the keyboard indicator on the individual price control, not only its group.
+html body:is([data-page="home"], [data-page="events"])
+form#events-filters-form.events-filters.filter-dock
+.filter-price :is(#filter-price-max, #filter-price-currency):focus-visible {
+  outline: 3px solid #123747;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+@media (forced-colors: active) {
+  html body:is([data-page="home"], [data-page="events"])
+  form#events-filters-form.events-filters.filter-dock
+  .filter-price :is(#filter-price-max, #filter-price-currency):focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}

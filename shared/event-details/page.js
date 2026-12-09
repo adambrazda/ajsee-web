@@ -1,4 +1,5 @@
 import { appendEventContextualLinks } from './contextual.js';
+import { skipLinkMarkup } from '../page-accessibility.js';
 import COPY from '../../content/event-detail-copy.json' with { type: 'json' };
 import { escapeHtml, renderEventDetail, buildEventSchema, dateText, localizeEvent, eventState } from '../../scripts/event-detail-pilot.mjs';
 import { ORIGIN, detailPath, LANGUAGES, resolveEvent } from './state.js';
@@ -38,6 +39,7 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
         { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>`;
   const names = { cs: 'Čeština', en: 'English', de: 'Deutsch', sk: 'Slovenčina', pl: 'Polski', hu: 'Magyar' };
   const languages = `<details class="detail-languages"><summary aria-label="${e(COPY[lang].labels.languages)}">${names[lang]}</summary><ul>${LANGUAGES.map(language => `<li><a href="${detailPath(event.slug, language)}" lang="${language}" hreflang="${language}"${lang === language ? ' aria-current="true"' : ''}>${names[language]}</a></li>`).join('')}</ul></details>`;
-  const html = shell.replace(HEAD_TOKEN, head).replace('</header>', languages + '</header>').replace(BODY_TOKEN, renderEventDetail(event, { now, lang }));
+  const html = shell.replace(HEAD_TOKEN, head).replace('</header>', languages + '</header>').replace(BODY_TOKEN, renderEventDetail(event, { now, lang, includeSkipLink:false }))
+    .replace(/<body\b[^>]*>/i, tag => tag + skipLinkMarkup(lang));
   return appendEventContextualLinks(html, event, lang, contextualLinks);
 }

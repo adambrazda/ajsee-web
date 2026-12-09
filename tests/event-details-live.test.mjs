@@ -68,6 +68,10 @@ test('a later partial refresh cannot roll a fresh build occurrence back to an ol
 for(const lang of LANGUAGES) test(`${lang}: HTML, metadata, language links and schema describe the same fresh occurrence`, () => {
   const moved=record(event,{datetime:'2027-04-25T16:00:00'}), html=renderEventPage(shell(lang),event,snapshot(event,moved),{lang,now});
   const dom=new JSDOM(html),doc=dom.window.document;
+  assert.equal(doc.body.firstElementChild.className,'ajsee-skip-link');
+  assert.equal(doc.body.firstElementChild.getAttribute('href'),'#main');
+  assert.equal(doc.querySelector('main').getAttribute('tabindex'),'-1');
+  assert.equal(doc.querySelectorAll('.ajsee-skip-link, .skip-link').length,1);
   assert.equal(doc.documentElement.lang,lang);assert.equal(doc.querySelectorAll('h1').length,1);assert.ok(doc.querySelector('h1').textContent.includes(event.title));
   assert.equal(doc.querySelector('time').dateTime,'2027-04-25T16:00:00+02:00');
   assert.equal(doc.querySelector('link[rel=canonical]').href,'https://ajsee.cz'+detailPath(event.slug,lang));

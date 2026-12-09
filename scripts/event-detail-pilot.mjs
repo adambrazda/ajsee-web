@@ -107,7 +107,7 @@ const timeText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { time
 const dayText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', weekday: 'long' }).format(new Date(iso)) + (iso.includes('T') ? ' · ' + timeText(iso, lang) : '');
 const dateOnlyText = (date, lang) => dateText(date + 'T12:00:00Z', lang);
 
-export function renderEventDetail(event, { now = new Date(), lang = 'cs' } = {}) {
+export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true } = {}) {
   event = localizeEvent(event, lang);
   const e = escapeHtml, text = lang === 'cs' ? czechText : escapeHtml, partner = PARTNERS[event.partner];
   const labels = (COPY[lang] || COPY.cs).labels;
@@ -121,8 +121,8 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs' } = {})
   const termNote = event.termNote ? t('termNote', { date: dateText(event.startDate, lang), time: timeText(event.startDate, lang) }) : '';
   const dateLabel = [event.startDate, event.endDate].filter(Boolean).map(date => dateText(date, lang)).join(' – ');
   const placeExtra = [event.venue.street, event.venue.city !== event.venue.name ? event.venue.city : ''].filter(Boolean).join(', ');
-  return `<a class="skip-link" href="#main">${text(t('skip'))}</a>
-  <main id="main" class="detail-main"><div class="detail-container">
+  return `${includeSkipLink ? '<a class="skip-link" href="#main">' + text(t('skip')) + '</a>' : ''}
+  <main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container">
     <nav class="detail-breadcrumbs" aria-label="${e(t('breadcrumbs'))}"><a href="${lang === 'cs' ? '/' : '/' + lang + '/'}">AJSEE</a>${icon('chevron')}<a href="${eventsHref}">${text(t('events'))}</a>${icon('chevron')}<span aria-current="page">${text(event.category)}</span></nav>
     <header class="detail-heading"><p class="detail-eyebrow">${text(event.category)}<span aria-hidden="true">·</span>${text(event.venue.city)}</p>
       <h1 class="detail-title">${text(event.title)}</h1>

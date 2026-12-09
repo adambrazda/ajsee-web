@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { applyBrandHead } from '../shared/brand-head.js';
+import { applyPageAccessibility } from '../shared/page-accessibility.js';
 import { buildLocalizedPath, isTechnicalPath, isFlatCsPage } from '../shared/canonical-page-path.js';
 
 const ORIGIN = 'https://ajsee.cz';
@@ -23,7 +24,7 @@ export function finalizeSeoHtml(html) {
   const lang=LANGS.includes(doc.documentElement.lang)?doc.documentElement.lang:'cs';
   const canonical=doc.querySelector('link[rel="canonical"]')?.href;
   const branded = !!doc.querySelector('.site-header') || !!canonical?.startsWith(ORIGIN + '/');
-  if (branded) applyBrandHead(doc);
+  if (branded) { applyBrandHead(doc); applyPageAccessibility(doc,lang); }
   if(!canonical||!canonical.startsWith(ORIGIN)||doc.querySelector('meta[name="robots"]')?.content.includes('noindex')) {
     const output=branded?dom.serialize():html;
     dom.window.close();return output;

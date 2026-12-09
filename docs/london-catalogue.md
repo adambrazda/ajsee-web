@@ -1,7 +1,8 @@
 # London Discovery Hub — phase 1 (draft inventory)
 
-This work is intentionally disconnected from the production build, public assets,
-sitemap, AI Search and partner redirects. No API connection or network crawler.
+Catalogue data is intentionally disconnected from public assets, sitemap, AI Search
+and partner redirects. Only validation is integrated into the build. No API
+connection or network crawler.
 Do not publish the inventory directly.
 
 ## Sources and update workflow
@@ -55,3 +56,30 @@ Local validation on 2026-12-09: eight unit tests passed, re-import of both actua
 HTML exports with the prior master reproduced all 235 product records exactly,
 and attempting to overwrite an existing output was rejected. Full project build
 and live link tests are not part of this phase.
+
+## Phase 2 — editorial triage (2026-12-09)
+
+`content/london/catalogue.classification-draft.json` is a separate, unpublished
+overlay for the original snapshot, pinned to its Git blob SHA. It covers every
+product exactly once. Titles, venues, IDs and variant candidates must agree
+with the source. It contains editorial suggestions, not verified claims.
+
+- Geography: 210 London candidates, 8 regional UK candidates, 17 unresolved.
+- Genres: 195 assigned candidates, 40 unresolved. Do not equate venue type
+  with verified show genre. Audience and accessibility are separate dimensions.
+- Existing candidate groups (London Eye and Hillsborough Castle) are preserved,
+  not approved. Each seller product remains independently identifiable.
+- Existing Drive matches remain candidates: 62 exact normalized titles, 29
+  probable aliases, 82 venue/collection candidates, 22 ambiguous, 40 unmatched.
+- No live seller URL checks, venue address validation or image-rights approvals
+  were performed in this phase.
+
+`npm run london:catalogue:test` runs the nine Python unit tests, including
+overlay coverage and identity checks. It is the first mandatory prebuild step.
+When replacing the snapshot, regenerate/review the overlay and its source
+identity together; the build intentionally rejects a stale overlay. The fixed
+235/12 snapshot assertions in the seed test must also be deliberately revised
+when a new source inventory is accepted. No publication or routing is enabled.
+
+The expanded test suite and new prebuild integration require a fresh CI run;
+the successful earlier preview c74549b does not cover these changes.

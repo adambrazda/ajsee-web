@@ -1679,3 +1679,12 @@ body[data-page="events"] #events-city-filter[data-autofromnearme="1"] {
       var(--aj-filter-control-shadow);
   }
 }
+
+// Feedback for the first asynchronous calendar activation; no space when idle.
+.date-load-status:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  font-size: .8rem;
+  line-height: 1.4;
+  color: inherit;
+}

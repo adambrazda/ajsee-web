@@ -5,6 +5,8 @@
    - emits `AJSEE:date-popover:apply` with { mode, from, to, dateFrom, dateTo }
 */
 
+export let toggleDatePopover;
+
 (function () {
   const WIN = window;
   const DOC = document;
@@ -323,6 +325,7 @@
     const t = txt();
     const wrap = DOC.createElement('div');
     wrap.className = 'ajsee-date-popover';
+    wrap.id = 'ajsee-date-popover-panel';
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', isDesktop() ? 'false' : 'true');
     wrap.setAttribute('data-ajsee', 'date-popover');
@@ -893,30 +896,19 @@
     schedulePosition();
   }
 
-  function initAnchors() {
-    const buttons = getDateComboButtons();
-    if (!buttons.length) return;
-
+  // The lightweight delegated loader owns the single activation handler.
+  // Read current inputs only when the user actually opens the calendar.
+  toggleDatePopover = function (anchor) {
+    if (!anchor?.isConnected) return;
+    if (isOpen && anchorEl === anchor) {
+      closePopover();
+      return;
+    }
     syncDateComboLabel();
-
-    buttons.forEach((btn) => {
-      if (btn.dataset.ajseeDateBound === '1') return;
-      btn.dataset.ajseeDateBound = '1';
-
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentTarget = e.currentTarget;
-
-        if (isOpen && anchorEl === currentTarget) {
-          closePopover();
-          return;
-        }
-
-        currentTarget.setAttribute('aria-expanded', 'true');
-        openPopover(currentTarget);
-      });
-    });
-  }
+    anchor.setAttribute('aria-controls', 'ajsee-date-popover-panel');
+    anchor.setAttribute('aria-expanded', 'true');
+    openPopover(anchor);
+  };
 
   DOC.addEventListener('mousedown', onGlobalPointerDown, true);
   DOC.addEventListener('touchstart', onGlobalPointerDown, true);
@@ -933,23 +925,8 @@
 
     syncDateComboLabel(forced);
     rebuildStaticTexts(forced);
-    WIN.requestAnimationFrame(initAnchors);
     schedulePosition();
   });
 
-  if (DOC.readyState === 'loading') {
-    DOC.addEventListener('DOMContentLoaded', () => {
-      initAnchors();
-      observeLangChanges();
-      setTimeout(initAnchors, 0);
-      setTimeout(syncDateComboLabel, 80);
-      setTimeout(syncDateComboLabel, 250);
-    });
-  } else {
-    initAnchors();
-    observeLangChanges();
-    setTimeout(initAnchors, 0);
-    setTimeout(syncDateComboLabel, 80);
-    setTimeout(syncDateComboLabel, 250);
-  }
+  observeLangChanges();
 })();

@@ -234,6 +234,39 @@ function earlyConsentGraphGuard() {
   };
 }
 
+// Prevent a future eager import from silently undoing calendar code splitting.
+function lazyDatePopoverGraphGuard() {
+  return {
+    name: 'ajsee-lazy-date-popover-graph',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const chunks = Object.values(bundle).filter(item => item.type === 'chunk');
+      const engine = chunks.filter(chunk => Object.keys(chunk.modules).some(id =>
+        id.replace(/\\/g, '/').endsWith('/src/utils/ajsee-date-popover.js')));
+      if (engine.length !== 1 || !engine[0].isDynamicEntry)
+        this.error('Calendar engine must have exactly one dynamic entry');
+      for (const name of ['main', 'events']) {
+        const entry = chunks.find(chunk => chunk.isEntry && chunk.name === name);
+        if (!entry) this.error('Missing page entry: ' + name);
+        const seen = new Set();
+        const visit = file => {
+          if (seen.has(file)) return;
+          seen.add(file);
+          const chunk = bundle[file];
+          if (!chunk || chunk.type !== 'chunk') this.error('Missing page dependency: ' + file);
+          chunk.imports.forEach(visit);
+        };
+        visit(entry.fileName);
+        if (seen.has(engine[0].fileName))
+          this.error('Calendar engine is eagerly imported by ' + name);
+        const bytes = [...seen].reduce((sum, file) => sum + Buffer.byteLength(bundle[file].code), 0);
+        console.log('[lazy-date-popover] ' + name + ': ' + seen.size + ' initial JS chunks, ' + bytes + ' uncompressed bytes; engine excluded');
+      }
+      console.log('[lazy-date-popover] dynamic engine chunk: ' + Buffer.byteLength(engine[0].code) + ' uncompressed bytes');
+    }
+  };
+}
+
 export default defineConfig({
   appType: 'mpa',
 
@@ -306,6 +339,7 @@ export default defineConfig({
   plugins: [
     siteNavigationPlugin(),
     earlyConsentGraphGuard(),
+    lazyDatePopoverGraphGuard(),
     devRedirectPlugin(),
     devLocalesAlias(),
     devHtmlRewriteAssetsPlugin(),

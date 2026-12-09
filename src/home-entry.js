@@ -56,7 +56,7 @@ import {
 // ---------------------------------------------------------
 
 import './identity-init.js';
-import './utils/ajsee-date-popover.js';
+import './utils/lazy-date-popover.js';
 
 import { initLangDropdown } from './utils/lang-dropdown.js';
 import { initCookieBanner, syncCookieBannerLanguage } from './utils/cookie-banner.js';

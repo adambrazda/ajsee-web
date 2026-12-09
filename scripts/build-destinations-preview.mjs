@@ -544,7 +544,6 @@ function filter(){
 }
 search.addEventListener('input',filter);
 category.addEventListener('change',filter);
-document.querySelectorAll('.tile a[href^="#show-"]').forEach(a=>a.addEventListener('click',()=>{search.value='';category.value='all';filter();}));
 filter();
 `;
 await mkdir(root,{recursive:true});
@@ -575,7 +574,7 @@ for(const [lang,c] of Object.entries(copy)){
  const [all,play,searchLabel,categoryLabel,resultLabel,empty,ticketLabel]=filterCopy[lang];
  const categoryNames={musical:labels[0],music:labels[1],attraction:labels[2],immersive:labels[3],play};
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(resultLabel)+': <span id="result-count">'+products.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
- const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a href="#show-'+ids[i]+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
+ const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a class="hero-detail-link" href="'+esc(detailFile(lang,ids[i]))+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
  const more=detailLabels[lang][0];
  const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+displayTitle(p,lang)+' '+(p.venue||''))+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(displayTitle(p,lang))+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
  const note=lang==='cs'?'Pracovní náhled: fotografie zatím nejsou schválené ke zveřejnění. Ceny a dostupnost vstupenek se neověřují v reálném čase.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
@@ -612,7 +611,14 @@ for(const [lang,c] of Object.entries(copy)){
  category.value='play';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),3);
  search.value='mousetrap';search.dispatchEvent(new dom.window.Event('input'));assert.equal(visible(),1);
  search.value='zz-no-match';search.dispatchEvent(new dom.window.Event('input'));assert.equal(visible(),0);assert.equal(doc.querySelector('#no-results').hidden,false);
- doc.querySelector('.tile a[href="#show-302"]').dispatchEvent(new dom.window.Event('click'));assert.equal(visible(),15);
+ search.value='';category.value='all';category.dispatchEvent(new dom.window.Event('change'));assert.equal(visible(),15);
+ const heroLinks=[...doc.querySelectorAll('.tile .hero-detail-link')];
+ assert.equal(heroLinks.length,ids.length);
+ for(const [i,link] of heroLinks.entries()){
+  assert.equal(link.getAttribute('href'),detailFile(lang,ids[i]));
+  assert.equal(link.getAttribute('href'),doc.querySelector('#show-'+ids[i]+' .detail-link').getAttribute('href'));
+ }
+ assert.equal(doc.querySelector('.hero .cta').getAttribute('href'),'#experiences');
  dom.window.close();
  await writeFile(root+'/'+lang+'.html',html);
  if(lang==='cs')await writeFile(root+'/index.html',html);

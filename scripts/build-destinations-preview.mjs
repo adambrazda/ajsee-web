@@ -605,10 +605,12 @@ let refs=false;
 const posters=[...document.querySelectorAll('.catalogue-poster')];
 function setPosters(show){
  for(const figure of posters){
-  const img=figure.querySelector('img'),placeholder=figure.querySelector('.poster-placeholder'),credit=figure.querySelector('figcaption');
-  img.hidden=true;placeholder.hidden=false;credit.hidden=true;
-  img.onload=()=>{if(refs){img.hidden=false;placeholder.hidden=true;credit.hidden=false;}};
-  img.onerror=()=>{img.hidden=true;placeholder.hidden=false;credit.hidden=true;};
+  const img=figure.querySelector('img'),placeholder=figure.querySelector('.poster-placeholder'),credit=figure.querySelector('figcaption'),error=figure.querySelector('.poster-error');
+  img.hidden=true;placeholder.hidden=false;credit.hidden=true;error.hidden=true;
+  img.onload=()=>{if(refs){img.hidden=false;placeholder.hidden=true;credit.hidden=false;error.hidden=true;}};
+  img.onerror=()=>{img.hidden=true;placeholder.hidden=false;credit.hidden=true;error.hidden=!refs;};
+  // Explicit opt-in; hidden lazy images never intersect the viewport.
+  // Eager loading starts the request even while the fallback is displayed.
   if(show)img.src=figure.dataset.poster;else img.removeAttribute('src');
  }
 }
@@ -662,6 +664,7 @@ filter();
 await mkdir(root,{recursive:true});
 await writeFile(root+'/pilot.css',css+'\n.practical-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.practical-grid>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}.practical-grid dt{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:6px}.practical-grid dd{margin:0;overflow-wrap:anywhere}.practical-grid dd span{display:block}.practical-links{font-size:14px;color:var(--accent);line-height:1.9}.editorial{padding:0 0 48px}.editorial p{margin:12px 0;color:var(--muted)}.editorial .card a{display:block}.editorial .card h3{margin:0 0 8px}@media(max-width:850px){.practical-grid{grid-template-columns:1fr}}');
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .cards{gap:18px}.catalogue .card[data-category]{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr);gap:18px;padding:14px;align-items:start}.catalogue .card[data-category][hidden]{display:none}.catalogue-poster{min-width:0}.poster-frame{aspect-ratio:2/3;background:#20313b;color:#e3efec;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}.poster-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.poster-frame img[hidden]{display:none}.poster-placeholder{text-align:center;padding:8px;font-size:clamp(12px,1.3vw,16px);font-weight:650;overflow-wrap:anywhere}.catalogue-poster figcaption{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px}.catalogue-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;height:100%}.catalogue-card-copy h3{overflow-wrap:anywhere;font-size:clamp(18px,2vw,24px)}.catalogue-card-copy .detail-link{margin-top:4px}.catalogue-card-copy .ticket-link{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--surface);padding:8px 12px;border-radius:8px;text-decoration:none;line-height:1.35}.catalogue-card-copy .ticket-link:hover{text-decoration:underline}.gallery h2{font-size:22px;margin-bottom:12px}.gallery .visual{aspect-ratio:16/10}.gallery-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.gallery-controls button{min-height:44px}.gallery-controls button:disabled{opacity:.55;cursor:default}.gallery-toggle{margin-right:auto}.gallery-count{font-variant-numeric:tabular-nums}.gallery-source[hidden],.gallery-credit[hidden]{display:none}.gallery-credit,.gallery-source,.gallery-note,.gallery-status,.gallery-local p{font-size:13px;color:var(--heroMuted)}.gallery-local{margin-top:12px}.gallery-local summary{cursor:pointer}.gallery-local input{max-width:100%;margin:8px 0}.gallery-note{margin-top:12px}.gallery-status:empty{display:none}@media(max-width:850px){.catalogue .cards{grid-template-columns:1fr}}@media(max-width:540px){.catalogue .card[data-category]{grid-template-columns:minmax(90px,34%) minmax(0,1fr);gap:12px;padding:12px}.catalogue-card-copy .ticket-link{font-size:14px}.gallery-controls .gallery-toggle{flex-basis:100%}}");
+await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".hero-top>.tile .visual{aspect-ratio:4/3;background:var(--hero);border:0}.hero .secondary .visual{background:var(--hero);border:0}.hero .tile .visual img{object-fit:contain}.hero .tile .visual img:not([hidden]){border-radius:12px}.catalogue .poster-error{font-size:12px;line-height:1.35;color:var(--muted);margin:5px 0 0}.catalogue .poster-error[hidden]{display:none}@media(min-width:851px){.hero-top{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px}}");
 await writeFile(root+'/pilot.js',js);
 const detailJs = String.raw`
 const gallery=document.querySelector('.gallery');
@@ -718,9 +721,9 @@ for(const [lang,c] of Object.entries(copy)){
  const [all,play,searchLabel,categoryLabel,resultLabel,empty,ticketLabel]=filterCopy[lang];
  const categoryNames={musical:labels[0],music:labels[1],attraction:labels[2],immersive:labels[3],play};
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(resultLabel)+': <span id="result-count">'+products.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
- const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a class="hero-detail-link" href="'+esc(detailFile(lang,ids[i]))+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
+ const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a class="hero-detail-link" href="'+esc(detailFile(lang,ids[i]))+'"><div class="visual"><span class="placeholder">'+esc(names[i])+'</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
  const more=detailLabels[lang][0];
- const poster=p=>'<figure class="catalogue-poster" data-poster="'+esc(cataloguePoster(p))+'"><div class="poster-frame"><span class="poster-placeholder" aria-hidden="true">'+esc(displayTitle(p,lang))+'</span><img hidden alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="300" height="450"></div><figcaption hidden>'+esc(galleryCopy[lang][9])+'</figcaption></figure>';
+ const poster=p=>'<figure class="catalogue-poster" data-poster="'+esc(cataloguePoster(p))+'"><div class="poster-frame"><span class="poster-placeholder" aria-hidden="true">'+esc(displayTitle(p,lang))+'</span><img hidden alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" width="300" height="450"></div><p class="poster-error" hidden>'+esc(galleryCopy[lang][8])+'</p><figcaption hidden>'+esc(galleryCopy[lang][9])+'</figcaption></figure>';
  const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+displayTitle(p,lang)+' '+(p.venue||''))+'">'+poster(p)+'<div class="catalogue-card-copy"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(displayTitle(p,lang))+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></div></article>').join('');
  const note=lang==='cs'?'Pracovní náhled: fotografie zatím nejsou schválené ke zveřejnění. Ceny a dostupnost vstupenek se neověřují v reálném čase.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
  const readingLabels=practicalCopy[lang].slice(18);
@@ -755,8 +758,21 @@ for(const [lang,c] of Object.entries(copy)){
  const referenceButton=doc.querySelector('#references');
  referenceButton.click();
  assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,15);
- assert.equal(doc.querySelector('#show-302 .catalogue-poster img').getAttribute('src'),cataloguePoster(products.find(p=>p.todaytix_id==='302')));
+ const samplePoster=doc.querySelector('#show-302 .catalogue-poster');
+ const sampleImage=samplePoster.querySelector('img');
+ assert.equal(sampleImage.getAttribute('src'),cataloguePoster(products.find(p=>p.todaytix_id==='302')));
+ for(const image of doc.querySelectorAll('.catalogue-poster img'))assert.equal(image.getAttribute('loading'),'eager');
+ sampleImage.dispatchEvent(new dom.window.Event('load'));
+ assert.equal(sampleImage.hidden,false);
+ assert.equal(samplePoster.querySelector('.poster-placeholder').hidden,true);
+ assert.equal(samplePoster.querySelector('figcaption').hidden,false);
+ sampleImage.dispatchEvent(new dom.window.Event('error'));
+ assert.equal(sampleImage.hidden,true);
+ assert.equal(samplePoster.querySelector('.poster-error').hidden,false);
  referenceButton.click();
+ assert.equal(samplePoster.querySelector('.poster-error').hidden,true);
+ sampleImage.dispatchEvent(new dom.window.Event('load'));
+ assert.equal(sampleImage.hidden,true);
  assert.equal(doc.querySelectorAll('.catalogue-poster img[src]').length,0);
  const search=doc.querySelector('#catalogue-search'),category=doc.querySelector('#catalogue-category');
  const visible=()=>doc.querySelectorAll('#experiences .card:not([hidden])').length;

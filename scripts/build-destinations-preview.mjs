@@ -40,6 +40,245 @@ const filterCopy = {
  pl:['Wszystko','Teatr','Szukaj tytułu lub miejsca','Kategoria','Wyniki','Brak pasujących atrakcji. Spróbuj innego tytułu lub kategorii.','Sprawdź ofertę biletów'],
  hu:['Összes','Színház','Keresés cím vagy helyszín szerint','Kategória','Találatok','Nincs megfelelő találat. Próbálj másik címet vagy kategóriát.','Jegylehetőségek megtekintése']
 };
+
+const editorial = {
+  "302": {
+    "slug": "the-lion-king",
+    "source": "https://www.thelionking.co.uk/about-the-show",
+    "venue": "Lyceum Theatre",
+    "text": {
+      "cs": [
+        "Disneyho příběh na jevišti",
+        "Simba vyrůstá ve světě africké savany a hledá odvahu převzít odpovědnost za své království.",
+        "Režie Julie Taymor propojuje herce, masky, loutky a choreografii. Naživo tak poznáte známý příběh v úplně jiné podobě."
+      ],
+      "en": [
+        "Disney’s story on stage",
+        "Simba grows up in the African savanna and must find the courage to embrace his responsibilities.",
+        "Julie Taymor’s staging combines performers, masks, puppetry and choreography, offering a different way to experience the familiar story."
+      ],
+      "de": [
+        "Disneys Geschichte auf der Bühne",
+        "Simba wächst in der afrikanischen Savanne auf und muss den Mut finden, Verantwortung zu übernehmen.",
+        "Julie Taymors Inszenierung vereint Schauspiel, Masken, Puppenspiel und Choreografie."
+      ],
+      "sk": [
+        "Disneyho príbeh na javisku",
+        "Simba vyrastá v africkej savane a hľadá odvahu prevziať zodpovednosť za svoje kráľovstvo.",
+        "Réžia Julie Taymor spája hercov, masky, bábky a choreografiu."
+      ],
+      "pl": [
+        "Opowieść Disneya na scenie",
+        "Simba dorasta na afrykańskiej sawannie i musi odnaleźć odwagę, by wziąć odpowiedzialność za królestwo.",
+        "Inscenizacja Julie Taymor łączy aktorstwo, maski, lalki i choreografię."
+      ],
+      "hu": [
+        "Disney története a színpadon",
+        "Simba az afrikai szavannán nő fel, és meg kell találnia a bátorságot, hogy felelősséget vállaljon királyságáért.",
+        "Julie Taymor rendezése a színészi játékot, a maszkokat, a bábokat és a koreográfiát ötvözi."
+      ]
+    }
+  },
+  "22807": {
+    "slug": "london-eye",
+    "source": "https://www.londoneye.com/plan-your-visit/information-and-support/faqs/",
+    "venue": "London Eye",
+    "text": {
+      "cs": [
+        "Londýn z jiné perspektivy",
+        "Během přibližně třicetiminutové jízdy ve skleněné kabině se před vámi postupně otevírá panorama britské metropole.",
+        "Standardní vstup je jednou z možností návštěvy. V katalogu najdete také samostatné varianty s přednostním vstupem nebo plavbou po Temži."
+      ],
+      "en": [
+        "London from another perspective",
+        "A rotation of around 30 minutes in a glass pod reveals panoramic views of the capital.",
+        "Standard admission is one option. The catalogue also includes separate fast-track and river-cruise products."
+      ],
+      "de": [
+        "London aus einer anderen Perspektive",
+        "Während einer rund 30-minütigen Fahrt in einer Glaskabine eröffnet sich der Blick über die britische Hauptstadt.",
+        "Neben dem Standardeintritt enthält der Katalog separate Angebote für bevorzugten Zugang und Flussfahrten."
+      ],
+      "sk": [
+        "Londýn z inej perspektívy",
+        "Počas približne tridsaťminútovej jazdy v sklenenej kabíne sa pred vami otvára panoráma britskej metropoly.",
+        "Katalóg obsahuje aj samostatné možnosti prednostného vstupu a plavby po Temži."
+      ],
+      "pl": [
+        "Londyn z innej perspektywy",
+        "Podczas około 30-minutowego obrotu w szklanej kapsule można podziwiać panoramę stolicy.",
+        "Katalog obejmuje również odrębne opcje szybszego wejścia i rejsu po Tamizie."
+      ],
+      "hu": [
+        "London más szemszögből",
+        "A körülbelül 30 perces utazás során az üvegkabinból fokozatosan feltárul a brit főváros panorámája.",
+        "A katalógus külön gyorsított belépési és folyami hajózási lehetőségeket is tartalmaz."
+      ]
+    }
+  },
+  "25118": {
+    "slug": "abba-voyage",
+    "source": "https://abbavoyage.com/faqs/",
+    "venue": "ABBA Arena",
+    "text": {
+      "cs": [
+        "Koncert v jiné dimenzi",
+        "Digitální podoby členů skupiny ABBA vystupují v doprovodu živé kapely v aréně navržené speciálně pro tento koncert.",
+        "Hudba se propojuje se světelnými a vizuálními efekty. Právě spojení živého hraní a digitálního vystoupení dává projektu jeho charakter."
+      ],
+      "en": [
+        "A concert in another dimension",
+        "Digital versions of the members of ABBA perform alongside a live band in an arena designed for this concert.",
+        "Music meets lighting and visual effects, combining live performance with digital artistry."
+      ],
+      "de": [
+        "Ein Konzert in einer anderen Dimension",
+        "Digitale Abbilder der ABBA-Mitglieder treten mit einer Liveband in einer eigens dafür konzipierten Arena auf.",
+        "Musik, Licht und visuelle Effekte verbinden Liveperformance mit digitaler Kunst."
+      ],
+      "sk": [
+        "Koncert v inej dimenzii",
+        "Digitálne podoby členov skupiny ABBA vystupujú so živou kapelou v aréne navrhnutej pre tento koncert.",
+        "Hudba sa spája so svetelnými a vizuálnymi efektmi."
+      ],
+      "pl": [
+        "Koncert w innym wymiarze",
+        "Cyfrowe wizerunki członków ABBA występują z zespołem grającym na żywo w specjalnie zaprojektowanej arenie.",
+        "Muzyka spotyka się z efektami świetlnymi i wizualnymi."
+      ],
+      "hu": [
+        "Koncert egy másik dimenzióban",
+        "Az ABBA tagjainak digitális másai élő zenekarral lépnek fel a koncerthez tervezett arénában.",
+        "A zene, a fények és a vizuális effektek az élő előadást digitális művészettel ötvözik."
+      ]
+    }
+  },
+  "37379": {
+    "slug": "come-alive",
+    "source": "https://comealiveshow.com/about",
+    "venue": "Empress Museum",
+    "text": {
+      "cs": [
+        "Víc než klasické představení",
+        "Cirkusová show inspirovaná filmem Největší showman se odehrává v Empress Museum v londýnské čtvrti Earl’s Court.",
+        "Zážitek začíná ještě před hlavní show: návštěvníci mohou objevovat prostory a sledovat vystoupení zblízka."
+      ],
+      "en": [
+        "More than a traditional show",
+        "Inspired by The Greatest Showman, this circus spectacular takes place at the Empress Museum in Earl’s Court.",
+        "The experience starts before the main show, with spaces to explore and close-up performances."
+      ],
+      "de": [
+        "Mehr als eine klassische Show",
+        "Die von The Greatest Showman inspirierte Zirkusshow findet im Empress Museum in Earl’s Court statt.",
+        "Schon vor der Hauptshow können Besucher die Räume erkunden und Darbietungen aus nächster Nähe erleben."
+      ],
+      "sk": [
+        "Viac než klasické predstavenie",
+        "Cirkusová šou inšpirovaná filmom Najväčší showman sa odohráva v Empress Museum v štvrti Earl’s Court.",
+        "Zážitok sa začína už pred hlavnou šou, objavovaním priestorov a vystúpeniami zblízka."
+      ],
+      "pl": [
+        "Więcej niż tradycyjne widowisko",
+        "Widowisko cyrkowe inspirowane filmem Król rozrywki odbywa się w Empress Museum w dzielnicy Earl’s Court.",
+        "Przed głównym spektaklem można odkrywać przestrzenie i oglądać występy z bliska."
+      ],
+      "hu": [
+        "Több mint egy hagyományos előadás",
+        "A legnagyobb showman ihlette cirkuszi produkciónak az Earl’s Court negyedben található Empress Museum ad otthont.",
+        "Az élmény már a főműsor előtt elkezdődik: a látogatók felfedezhetik a helyszínt és közelről láthatnak előadásokat."
+      ]
+    }
+  }
+};
+const detailLabels = {
+  "cs": [
+    "Zjistit více",
+    "Zpět na londýnské zážitky",
+    "O zážitku",
+    "Proč zažít naživo",
+    "Místo",
+    "Vstupenky",
+    "Termíny, ceny a volná místa ověřte v nabídce prodejního partnera. Prodej probíhá u TodayTix.",
+    "Zdroj informací",
+    "Další zážitky v Londýně",
+    "Další možnosti návštěvy",
+    "Zobrazit referenční fotografii",
+    "Pracovní náhled · fotografie nejsou schválené k publikaci"
+  ],
+  "en": [
+    "Explore details",
+    "Back to London experiences",
+    "About the experience",
+    "Why experience it live",
+    "Venue",
+    "Tickets",
+    "Check dates, prices and availability with our ticketing partner TodayTix.",
+    "Information source",
+    "More London experiences",
+    "Other ways to visit",
+    "Show reference photo",
+    "Review only · images not cleared for publication"
+  ],
+  "de": [
+    "Mehr erfahren",
+    "Zurück zu London-Erlebnissen",
+    "Über das Erlebnis",
+    "Warum live erleben?",
+    "Spielort",
+    "Tickets",
+    "Termine, Preise und Verfügbarkeit beim Ticketpartner TodayTix prüfen.",
+    "Informationsquelle",
+    "Weitere London-Erlebnisse",
+    "Weitere Besuchsoptionen",
+    "Referenzfoto anzeigen",
+    "Vorschau · Bilder nicht zur Veröffentlichung freigegeben"
+  ],
+  "sk": [
+    "Zistiť viac",
+    "Späť na londýnske zážitky",
+    "O zážitku",
+    "Prečo zažiť naživo",
+    "Miesto",
+    "Vstupenky",
+    "Termíny, ceny a dostupnosť si overte u partnera TodayTix.",
+    "Zdroj informácií",
+    "Ďalšie zážitky v Londýne",
+    "Ďalšie možnosti návštevy",
+    "Zobraziť referenčnú fotografiu",
+    "Pracovný náhľad · fotografie nie sú schválené na publikovanie"
+  ],
+  "pl": [
+    "Dowiedz się więcej",
+    "Wróć do atrakcji Londynu",
+    "O wydarzeniu",
+    "Dlaczego warto zobaczyć na żywo",
+    "Miejsce",
+    "Bilety",
+    "Sprawdź terminy, ceny i dostępność u partnera TodayTix.",
+    "Źródło informacji",
+    "Więcej atrakcji Londynu",
+    "Inne opcje wizyty",
+    "Pokaż zdjęcie referencyjne",
+    "Podgląd · zdjęcia niezatwierdzone do publikacji"
+  ],
+  "hu": [
+    "További részletek",
+    "Vissza a londoni élményekhez",
+    "Az élményről",
+    "Miért érdemes élőben átélni?",
+    "Helyszín",
+    "Jegyek",
+    "Az időpontokat, árakat és elérhetőséget a TodayTix partnernél ellenőrizd.",
+    "Információforrás",
+    "További londoni élmények",
+    "Egyéb látogatási lehetőségek",
+    "Referenciafotó megjelenítése",
+    "Előnézet · a képek közzététele még nem jóváhagyott"
+  ]
+};
+const detailFile = (lang,id) => lang+'-'+editorial[id].slug+'.html';
+
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = [
 ':root{color-scheme:light;--bg:#f7faf9;--ink:#153b47;--muted:#526971;--surface:#fff;--line:#d5e2de;--accent:#087573;--hero:#101c26;--heroInk:#f8fafc;--heroMuted:#c4d2d6;--highlight:#9ee6d7}',
@@ -50,7 +289,7 @@ const css = [
 '.tile{min-width:0}.visual{aspect-ratio:16/9;background:#20313b;border:1px solid #52616a;border-radius:14px;display:grid;place-items:center;overflow:hidden;position:relative}.visual img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.visual img[hidden]{display:none}.placeholder{color:#d8e3e5;text-align:center;padding:16px;font-size:14px}.tile a{text-decoration:none;display:block}.tile a:hover .name{text-decoration:underline}.name{display:block;font-weight:700;font-size:18px;margin-top:9px;line-height:1.3}.kind{font-size:13px;color:var(--heroMuted)}.secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}',
 '.review{padding:18px 0;border-bottom:1px solid var(--line);font-size:14px;background:var(--surface)}.review .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.review button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px}.review p{flex:1;min-width:220px;color:var(--muted)}.review details{width:100%}.review input[type=file]{max-width:100%}.review label{overflow-wrap:anywhere}.review summary{cursor:pointer}.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.files label{display:grid;gap:4px;min-width:0}.files input{width:100%;font-size:13px}.source{font-size:12px;color:var(--heroMuted);display:none}.references .source{display:inline-block;text-decoration:underline}.catalogue{padding:48px 0 64px}h2{font-size:clamp(26px,4vw,36px);line-height:1.2}.catalogue p{color:var(--muted);margin:12px 0 20px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:20px 0}.filters label{display:grid;gap:5px;font-weight:600;flex:1;min-width:0}.filters input,.filters select{font:inherit;width:100%;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.filters select:focus-visible{outline:3px solid #d58b39;outline-offset:3px}.filter-status{min-height:24px;color:var(--muted);margin:0 0 12px}.card[hidden],#no-results[hidden]{display:none}.card a{overflow-wrap:anywhere}.card{background:var(--surface);border:1px solid var(--line);padding:20px;border-radius:14px;scroll-margin-top:16px}.card h3{line-height:1.3;font-size:20px}.card small{color:var(--muted)}.card a{display:inline-block;margin-top:12px;color:var(--accent);font-weight:650}.footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted)}',
 '@media(max-width:850px){.hero-top{grid-template-columns:1fr;gap:28px}.hero{padding-top:36px}.nav{gap:16px}.locale{width:100%;padding-bottom:10px}.secondary{gap:12px}.name{font-size:16px}}@media(max-width:540px){.wrap{width:calc(100% - 32px)}.nav{gap:12px;font-size:14px}.logo{width:100%;margin:0}.logo img{width:48px;height:42px}.secondary{grid-template-columns:repeat(2,minmax(0,1fr))}.secondary .tile:last-child{grid-column:1/-1}.cards,.files{grid-template-columns:1fr}.filters{flex-direction:column;align-items:stretch}.hero{padding-bottom:28px}.hero-top{gap:24px}.review p{min-width:0;flex-basis:100%}}'
-].join('\n');
+].join('\n') + '\n.detail{padding:34px 0 64px}.detail-breadcrumb{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:28px}.detail h1{font-size:clamp(36px,6vw,68px);line-height:1.12;letter-spacing:-.04em;margin:12px 0}.detail .eyebrow{color:var(--accent)}.detail-lead{font-size:clamp(21px,3vw,30px);line-height:1.3;font-weight:650;margin-bottom:16px}.detail-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:32px}.detail-photo{background:var(--hero);color:var(--heroInk);padding:16px;border-radius:14px}.detail-photo .visual{margin-bottom:12px}.detail-photo button{color:var(--heroInk);background:transparent;border:1px solid #718894;border-radius:8px;padding:8px 12px}.detail-photo a{display:block;color:var(--heroMuted);font-size:12px;margin-top:8px}.detail-section{margin-top:32px}.detail-section h2{margin-bottom:12px}.detail-section p{max-width:70ch}.detail-ticket{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:28px}.detail-ticket .cta{margin-top:12px}.detail-related{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.detail-related a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600}.detail-note{color:var(--muted);font-size:13px;margin-top:20px}.detail-source{font-size:14px;color:var(--accent)}.card .detail-link{display:block;margin-top:12px}.detail-photo img[hidden]{display:none}@media(max-width:850px){.detail-top{grid-template-columns:1fr}.detail-related{grid-template-columns:1fr}}';
 const js = String.raw`
 const figures=[...document.querySelectorAll('.tile')];
 const active=new Map();
@@ -105,6 +344,18 @@ filter();
 await mkdir(root,{recursive:true});
 await writeFile(root+'/pilot.css',css);
 await writeFile(root+'/pilot.js',js);
+await writeFile(root+'/detail.js',String.raw`
+const figure=document.querySelector('.detail-photo');
+const button=figure.querySelector('button'),img=figure.querySelector('img'),placeholder=figure.querySelector('.placeholder');
+button.addEventListener('click',()=>{
+ const show=button.getAttribute('aria-pressed')!=='true';
+ button.setAttribute('aria-pressed',String(show));
+ img.hidden=true;placeholder.hidden=false;
+ img.onload=()=>{if(button.getAttribute('aria-pressed')==='true'){img.hidden=false;placeholder.hidden=true;}};
+ img.onerror=()=>{img.hidden=true;placeholder.hidden=false;};
+ if(show)img.src=figure.dataset.reference;else img.removeAttribute('src');
+});
+`);
 for(const [lang,c] of Object.entries(copy)){
  const [city,claim,intro,cta,heading,...labels]=c;
  const prefix=lang==='cs'?'':'/'+lang;
@@ -119,7 +370,8 @@ for(const [lang,c] of Object.entries(copy)){
  const categoryNames={musical:labels[0],music:labels[1],attraction:labels[2],immersive:labels[3],play};
  const filters='<div class="filters"><label for="catalogue-search">'+esc(searchLabel)+'<input type="search" id="catalogue-search" autocomplete="off"></label><label for="catalogue-category">'+esc(categoryLabel)+'<select id="catalogue-category"><option value="all">'+esc(all)+'</option>'+Object.entries(categoryNames).map(([key,label])=>'<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select></label></div><div class="filter-status" role="status">'+esc(resultLabel)+': <span id="result-count">'+products.length+'</span></div><p id="no-results" hidden>'+esc(empty)+'</p>';
  const tile=i=>'<figure class="tile" data-reference="'+esc(refs[i][0])+'"><a href="#show-'+ids[i]+'"><div class="visual"><span class="placeholder">'+esc(names[i])+' · 16:9</span><img hidden alt="'+esc(names[i])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><figcaption><span class="name">'+esc(names[i])+'</span><span class="kind">'+esc(labels[i])+'</span></figcaption></a><a class="source" href="'+esc(refs[i][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[i][2])+'</a></figure>';
- const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+p.venue)+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(p.title)+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+'<a href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
+ const more=detailLabels[lang][0];
+ const cards=products.map(p=>'<article class="card" id="show-'+esc(p.todaytix_id)+'" data-category="'+catalogueCategories.get(p.todaytix_id)+'" data-search="'+esc(p.title+' '+p.venue)+'"><small>'+esc(categoryNames[catalogueCategories.get(p.todaytix_id)])+'</small><h3>'+esc(p.title)+'</h3>'+(p.venue?'<div>'+esc(p.venue)+'</div>':'')+(editorial[p.todaytix_id]?'<a class="detail-link" href="'+detailFile(lang,p.todaytix_id)+'">'+esc(more)+' <span class="detail-arrow" aria-hidden="true">→</span></a>':'')+'<a class="ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' · TodayTix ↗</a></article>').join('');
  const note=lang==='cs'?'Pracovní náhled: referenční fotografie a místní soubory zatím nejsou schváleny k publikaci. Ceny a dostupnost neověřeny.':'Review only: external reference photos, not cleared for publication. Prices and availability not verified.';
  const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – preview</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="Language">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false">'+(lang==='cs'?'Zobrazit referenční fotografie':'Show reference photos')+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní soubory (pouze v prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte najednou rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+filters+'<div class="cards">'+cards+'</div></section></main><footer class="footer"><div class="wrap">AJSEE Destinations · London · preview</div></footer></body></html>';
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+lang+'.html'});
@@ -129,7 +381,9 @@ for(const [lang,c] of Object.entries(copy)){
  assert.equal(doc.querySelectorAll('.tile img[src]').length,0);
  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex,nofollow');
  for(const a of doc.querySelectorAll('a[href^="#"]'))assert(doc.getElementById(a.hash.slice(1)));
- for(const a of doc.querySelectorAll('.card a'))assert(products.some(p=>p.purchase_url===a.href));
+ for(const a of doc.querySelectorAll('.card .ticket-link'))assert(products.some(p=>p.purchase_url===a.href));
+ assert.equal(doc.querySelectorAll('.card .detail-link').length,4);
+ for(const id of ids)assert.equal(doc.querySelector('#show-'+id+' .detail-link').getAttribute('href'),detailFile(lang,id));
  assert.equal(doc.querySelectorAll('.card').length,15);
  dom.window.eval(js);
  const search=doc.querySelector('#catalogue-search'),category=doc.querySelector('#catalogue-category');
@@ -142,5 +396,28 @@ for(const [lang,c] of Object.entries(copy)){
  dom.window.close();
  await writeFile(root+'/'+lang+'.html',html);
  if(lang==='cs')await writeFile(root+'/index.html',html);
+ const [moreLabel,back,about,why,venueLabel,tickets,bookingNote,sourceLabel,relatedLabel,variantLabel,photoLabel,reviewLabel]=detailLabels[lang];
+ for(const id of ids){
+  const entry=editorial[id],p=products.find(product=>product.todaytix_id===id);
+  const [lead,description,reason]=entry.text[lang];
+  const idx=ids.indexOf(id);
+  const header=html.slice(html.indexOf('<header'),html.indexOf('</header>')+9)
+   .replace(locales,Object.keys(copy).map(l=>'<a href="'+detailFile(l,id)+'" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join(''));
+  const related=ids.filter(other=>other!==id).map(other=>'<a href="'+detailFile(lang,other)+'">'+esc(products.find(product=>product.todaytix_id===other).title)+'</a>').join('');
+  const variants=id==='22807'?'<section class="detail-section"><h2>'+esc(variantLabel)+'</h2><ul>'+['22813','22815','23162'].map(other=>{const variant=products.find(product=>product.todaytix_id===other);return '<li><a href="'+esc(variant.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(variant.title)+' · TodayTix ↗</a></li>';}).join('')+'</ul></section>':'';
+  const page='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(p.title)+' | AJSEE Destinations – preview</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="detail.js"></script></head><body>'+header+'<main class="wrap detail"><nav class="detail-breadcrumb" aria-label="AJSEE Destinations"><a href="'+lang+'.html#experiences">'+esc(back)+'</a><span aria-hidden="true">/</span><span>'+esc(p.title)+'</span></nav><div class="detail-top"><div><p class="eyebrow">AJSEE Destinations · '+esc(city)+' · '+esc(categoryNames[catalogueCategories.get(id)])+'</p><h1>'+esc(p.title)+'</h1><p class="detail-lead">'+esc(lead)+'</p><p>'+esc(venueLabel)+': '+esc(entry.venue)+'</p><section class="detail-ticket"><h2>'+esc(tickets)+'</h2><p>'+esc(bookingNote)+'</p><a class="cta ticket-link" href="'+esc(p.purchase_url)+'" target="_blank" rel="noopener noreferrer">'+esc(ticketLabel)+' ↗</a></section></div><figure class="detail-photo" data-reference="'+esc(refs[idx][0])+'"><div class="visual"><span class="placeholder">'+esc(names[idx])+'</span><img hidden alt="'+esc(names[idx])+'" referrerpolicy="no-referrer" decoding="async" width="960" height="540"></div><button type="button" aria-pressed="false">'+esc(photoLabel)+'</button><figcaption><a href="'+esc(refs[idx][1])+'" target="_blank" rel="noopener noreferrer">'+esc(refs[idx][2])+'</a></figcaption></figure></div><section class="detail-section"><h2>'+esc(about)+'</h2><p>'+esc(description)+'</p></section><section class="detail-section"><h2>'+esc(why)+'</h2><p>'+esc(reason)+'</p></section>'+variants+'<p class="detail-note">'+esc(sourceLabel)+': <a class="detail-source" href="'+esc(entry.source)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(entry.source).hostname)+'</a> · 2026-12-09</p><section class="detail-section"><h2>'+esc(relatedLabel)+'</h2><div class="detail-related">'+related+'</div></section><p class="detail-note">'+esc(reviewLabel)+'</p></main><footer class="footer"><div class="wrap">AJSEE Destinations · London · preview</div></footer></body></html>';
+  const d=new JSDOM(page,{url:'https://preview.invalid/previews/destinations/'+detailFile(lang,id)});
+  const doc=d.window.document;
+  assert.equal(doc.querySelectorAll('h1').length,1);
+  assert.equal(doc.querySelector('h1').textContent,p.title);
+  assert.equal(doc.querySelector('.ticket-link').getAttribute('href'),p.purchase_url);
+  assert.equal(doc.querySelector('meta[name=robots]').content,'noindex,nofollow');
+  assert.equal(doc.querySelectorAll('.detail-photo img[src]').length,0);
+  assert.equal(doc.querySelectorAll('.detail-related a').length,3);
+  assert.equal(doc.querySelectorAll('.locale a').length,6);
+  assert.equal(doc.querySelector('.detail-source').getAttribute('href'),entry.source);
+  d.window.close();
+  await writeFile(root+'/'+detailFile(lang,id),page);
+ }
 }
-console.log('[destinations] Six localized review pages; 15 selected catalogue products; search and category checks; opt-in reference images only.');
+console.log('[destinations] Six localized review pages; 15 selected catalogue products; 24 localized editorial detail pages; search and detail checks; opt-in reference images only.');

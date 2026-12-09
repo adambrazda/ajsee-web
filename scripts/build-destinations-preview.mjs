@@ -20,7 +20,7 @@ const refs = [
   ['https://www.visitlondon.com/-/media/images/london/visit/things-to-do/immersive-experiences/come-alive/come-alive-london-theatre-direct-luke-dyson-1920x1080.jpg?h=1080&hash=538A37EE7E13C0347A05D7EA4EA4890E&rev=61920e11b16748d38199bf0956d896f4&w=1920','https://www.visitlondon.com/blog/behind-the-scenes-come-alive','Visit London · Luke Dyson']
 ];
 const copy = {
- cs:['Londýn','Cestujte za tím, co milujete.','Muzikály West Endu, divadlo, živá hudba, sport a zážitky, za kterými stojí za to cestovat.','Prozkoumat zážitky','Vyberte si svůj Londýn','Muzikály','Hudba','Atrakce','Imersivní show','Události','Ubytování','Magazín'],
+ cs:['Londýn','Cestujte za tím, co milujete.','Muzikály na West Endu, činohra, koncerty, sport a další výjimečné zážitky na jednom místě.','Prozkoumat zážitky','Co chcete v Londýně zažít?','Muzikály','Hudba','Atrakce','Imersivní show','Události','Ubytování','Magazín'],
  en:['London','Travel for what you love.','West End musicals, theatre, live music, sport and experiences worth travelling for.','Explore experiences','Discover your London','Musicals','Music','Attractions','Immersive shows','Events','Accommodation','Magazine'],
  de:['London','Reisen Sie für das, was Sie lieben.','West-End-Musicals, Theater, Livemusik, Sport und Erlebnisse, für die sich eine Reise lohnt.','Erlebnisse entdecken','Entdecken Sie Ihr London','Musicals','Musik','Attraktionen','Immersive Shows','Veranstaltungen','Unterkünfte','Magazin'],
  sk:['Londýn','Cestujte za tým, čo milujete.','Muzikály West Endu, divadlo, živá hudba, šport a zážitky, za ktorými sa oplatí cestovať.','Preskúmať zážitky','Objavte svoj Londýn','Muzikály','Hudba','Atrakcie','Imerzívne šou','Podujatia','Ubytovanie','Magazín'],

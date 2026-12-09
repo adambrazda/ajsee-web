@@ -117,3 +117,23 @@ test('a failed selected image restores the original approved photo and matching 
   assert.equal(figure.querySelector('source').srcset, before);
   page.window.close();
 });
+
+test('hero photo caption and credit meet normal-text contrast in both themes and identify links without color alone', () => {
+  const scss = fs.readFileSync(new URL('../src/styles/partials/_home-premium.scss', import.meta.url), 'utf8');
+  const luminance = hex => {
+    const channels = hex.match(/[a-f0-9]{2}/gi).map(value => parseInt(value, 16) / 255)
+      .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+    return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+  };
+  const caption = scss.match(/\.home-hero-photo figcaption\s*\{([^}]+)\}/)[1];
+  const foreground = caption.match(/color:\s*var\(--home-([a-z-]+)\)/)[1];
+  for (const theme of ['light', 'dark']) {
+    const palette = scss.match(new RegExp('@mixin home-' + theme + '\\s*\\{([^}]+)\\}'))[1];
+    const color = key => luminance(palette.match(new RegExp('--home-' + key + ': #([a-f0-9]{6})\\b', 'i'))[1]);
+    const [low, high] = [color(foreground), color('bg')].sort((a, b) => a - b);
+    assert.ok((high + .05) / (low + .05) >= 4.5, theme + ': caption contrast');
+  }
+  const link = scss.match(/\.home-hero-photo figcaption a\s*\{([^}]+)\}/)[1];
+  assert.match(link, /color:\s*inherit/);
+  assert.match(link, /text-decoration:\s*underline/);
+});

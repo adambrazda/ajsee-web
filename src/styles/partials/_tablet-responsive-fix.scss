@@ -23,18 +23,20 @@
       height: auto;
     }
 
-    .main-nav {
-      flex: 1 1 auto;
-      min-width: 0;
+    @media (min-width: 1101px) {
+      .main-nav {
+        flex: 1 1 auto;
+        min-width: 0;
 
-      ul {
-        gap: 0.15rem;
-      }
+        ul {
+          gap: 0.15rem;
+        }
 
-      a {
-        padding: 0.66rem 0.58rem;
-        font-size: 0.88rem;
-        white-space: nowrap;
+        a {
+          padding: 0.66rem 0.58rem;
+          font-size: 0.88rem;
+          white-space: nowrap;
+        }
       }
     }
 
@@ -67,14 +69,7 @@
       width: 62px;
     }
 
-    .main-nav {
-      a {
-        padding-inline: 0.48rem;
-        font-size: 0.84rem;
-      }
-    }
-
-    .desktop-switcher {
+     .desktop-switcher {
       .lang-current {
         min-width: 104px;
         padding-inline: 0.58rem;

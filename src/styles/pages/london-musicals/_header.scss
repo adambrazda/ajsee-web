@@ -295,6 +295,8 @@
 
     .hamburger-btn {
       display: flex;
+      min-width: 44px;
+      min-height: 44px;
       grid-column: 3;
     }
 
@@ -306,9 +308,12 @@
       bottom: 0;
       display: flex;
       width: min(88vw, 370px);
+      height: 100vh;
       height: 100dvh;
       padding: 82px 24px 28px;
+      padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
+      overscroll-behavior-y: contain;
       visibility: hidden;
       flex-direction: column;
       border-left: 1px solid var(--border-muted);
@@ -360,11 +365,11 @@
 
     .menu-close {
       position: absolute;
-      top: 18px;
-      right: 18px;
+      top: max(18px, env(safe-area-inset-top, 0px));
+      right: max(18px, env(safe-area-inset-right, 0px));
       display: grid;
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       padding: 0;
       place-items: center;
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -378,6 +383,9 @@
       width: 100%;
       margin-top: auto;
       padding-top: 30px;
+      flex-shrink: 0;
+
+      .lang-btn { min-height: 44px; }
 
       .lang-current {
         width: 100%;

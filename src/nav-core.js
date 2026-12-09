@@ -79,15 +79,51 @@ function initMobileMenu() {
   hamburger.setAttribute('aria-controls', nav.id);
   hamburger.setAttribute('aria-expanded', 'false');
 
+  // Keep the drawer and its click-to-dismiss overlay interactive, but
+  // exclude background controls from keyboard, pointer and assistive access.
+  const isolated = new Set();
+  const isolateBackground = () => {
+    for (let node = nav; node.parentElement; node = node.parentElement) {
+      for (const sibling of node.parentElement.children) {
+        if (sibling === node || sibling === overlay || sibling.contains(overlay)
+            || sibling.matches('script, style, link, template') || sibling.hasAttribute('inert')) continue;
+        sibling.setAttribute('inert', '');
+        isolated.add(sibling);
+      }
+      if (node.parentElement === document.body) break;
+    }
+  };
+  const backgroundObserver = new MutationObserver(isolateBackground);
+  let previousOverflow = '';
+  let previousOverflowPriority = '';
+  const isMobile = () => window.getComputedStyle(hamburger).display !== 'none';
+  const syncClosedNav = () => {
+    if (!nav.classList.contains('open')) nav.toggleAttribute('inert', isMobile());
+  };
+
   const openMenu = () => {
+    if (!isMobile() || nav.classList.contains('open')) return;
+    previousOverflow = document.body.style.getPropertyValue('overflow');
+    previousOverflowPriority = document.body.style.getPropertyPriority('overflow');
+    nav.removeAttribute('inert');
     nav.classList.add('open');
     overlay.classList.add('active');
     document.body.classList.add('nav-open');
     document.body.style.overflow = 'hidden';
     hamburger.setAttribute('aria-expanded', 'true');
+    (closeButton || qs('a[href]', nav))?.focus({ preventScroll: true });
+    isolateBackground();
+    // Only observe sibling insertion along the ancestor chain, not every
+    // mutation in the page. A late-mounted banner is isolated as well.
+    for (let node = nav; node.parentElement; node = node.parentElement) {
+      backgroundObserver.observe(node.parentElement, { childList: true });
+      if (node.parentElement === document.body) break;
+    }
     updateHeaderOffset();
     requestAnimationFrame(() => {
-      if (nav.classList.contains('open')) closeButton?.focus({ preventScroll: true });
+      if (nav.classList.contains('open') && !nav.contains(document.activeElement)) {
+        (closeButton || qs('a[href]', nav))?.focus({ preventScroll: true });
+      }
     });
   };
 
@@ -103,17 +139,22 @@ function initMobileMenu() {
     nav.classList.remove('open');
     overlay.classList.remove('active');
     document.body.classList.remove('nav-open');
-    document.body.style.overflow = '';
+    backgroundObserver.disconnect();
+    for (const element of isolated) element.removeAttribute('inert');
+    isolated.clear();
+    document.body.style.setProperty('overflow', previousOverflow, previousOverflowPriority);
     hamburger.setAttribute('aria-expanded', 'false');
-    if (window.getComputedStyle(hamburger).display !== 'none') {
+    if (isMobile()) {
       hamburger.focus({ preventScroll: true });
     } else if (restoreFocus) {
       // The drawer became desktop navigation; the close button is now hidden.
       (qs('a[aria-current="page"]', nav) || qs('a[href]', nav))?.focus({ preventScroll: true });
     }
+    syncClosedNav();
     updateHeaderOffset();
   };
 
+  syncClosedNav();
   window.__ajseeCloseMenu = closeMenu;
   hamburger.addEventListener('click', openMenu);
   overlay.addEventListener('click', closeMenu);
@@ -124,7 +165,13 @@ function initMobileMenu() {
     if (event.key !== 'Tab' || !nav.classList.contains('open')) return;
 
     const focusable = qsa('button:not([disabled]), a[href], summary', nav)
-      .filter(element => element.getClientRects().length > 0);
+      .filter(element => {
+        const closedDetails = element.closest('details:not([open])');
+        return element.tabIndex >= 0
+          && (!closedDetails || element === closedDetails.querySelector('summary'))
+          && element.getClientRects().length > 0
+          && window.getComputedStyle(element).visibility !== 'hidden';
+      });
     const first = focusable[0];
     const last = focusable.at(-1);
     if (document.activeElement === (event.shiftKey ? first : last)) {
@@ -137,7 +184,8 @@ function initMobileMenu() {
     if (event.key === 'Escape' && !event.defaultPrevented) closeMenu();
   });
   window.addEventListener('resize', () => {
-    if (window.getComputedStyle(hamburger).display === 'none') closeMenu();
+    if (!isMobile()) closeMenu();
+    syncClosedNav();
   });
 }
 

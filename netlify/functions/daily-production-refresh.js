@@ -25,7 +25,10 @@ export function createDailyScheduler({
     const result=classifyPublication(publication.status,publication.deployId,now);
     if(result.state==='invalid')throw Error('Daily scheduler invalid refresh evidence; no hook submitted');
     if(['complete','degraded'].includes(result.state)){
-      log.info('[daily-scheduler] already refreshed',{slot:new Date(slot).toISOString(),...result});return;
+      const decision = result.coverage==='previous-release'
+        ? '[daily-scheduler] skip: complete previous release covers slot; no hook submitted'
+        : '[daily-scheduler] already refreshed';
+      log.info(decision,{slot:new Date(slot).toISOString(),...result});return;
     }
     const runId=newRunId();
     if(!validRunId(runId))throw Error('Invalid scheduler correlation ID');

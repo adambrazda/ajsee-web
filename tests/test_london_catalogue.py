@@ -112,5 +112,39 @@ class CatalogueTest(unittest.TestCase):
                 self.assertEqual(row['geography_candidate'], 'outside_london_candidate')
 
 
+    def test_media_inventory_is_draft_and_matches_priority_sources(self):
+        import hashlib
+        source = (ROOT / 'content/london/catalogue.snapshot.json').read_bytes()
+        snapshot = json.loads(source)
+        media = json.loads((ROOT / 'content/london/catalogue.media-draft.json').read_text(encoding='utf-8'))
+        blob_sha = hashlib.sha1(f'blob {len(source)}\0'.encode() + source).hexdigest()
+        self.assertEqual(media['sourceBlob'], blob_sha)
+        self.assertEqual(media['snapshotDate'], snapshot['snapshotDate'])
+        self.assertEqual(media['status'], 'draft_review_required')
+        priority = [p for p in snapshot['products'] if p['drive_match_status'] in
+                    ('title_exact_normalized', 'title_alias_candidate')]
+        self.assertEqual([r['todaytix_id'] for r in media['products']],
+                         [p['todaytix_id'] for p in priority])
+        for row, original in zip(media['products'], priority):
+            self.assertEqual(row['inventory_id'], original['drive_inventory_ids'])
+            self.assertEqual(row['folder_name'], original['drive_folder_names'])
+            self.assertEqual(row['drive_group'], original['drive_groups'])
+            self.assertEqual(row['folder_location_status'], 'unique_folder_name_match')
+            self.assertEqual(row['rights_status'], 'review_required')
+            self.assertEqual(row['visual_review_status'], 'not_inspected')
+            self.assertEqual(row['copy_review_status'], 'not_inspected')
+            self.assertIn(row['asset_metadata_status'], ('sampled', 'not_inspected'))
+            evidence = row['evidence']
+            self.assertEqual(evidence is not None, row['asset_metadata_status'] == 'sampled')
+            if evidence:
+                for key in ('artwork', 'production'):
+                    self.assertGreater(evidence[key]['imageCount'], 0)
+                    self.assertTrue(evidence[key]['folder'])
+                self.assertTrue(evidence['artwork']['poster'])
+                self.assertTrue(evidence['production']['example'])
+        self.assertNotIn('drive.google.com', json.dumps(media))
+        self.assertNotIn('resourcekey', json.dumps(media).lower())
+
+
 if __name__ == '__main__':
     unittest.main()

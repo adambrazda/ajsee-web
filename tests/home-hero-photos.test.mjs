@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import sharp from 'sharp';
 import { JSDOM } from 'jsdom';
-import { HOME_HERO_PHOTOS, selectHomeHeroPhoto, homeHeroPhotoText } from '../src/home-hero-photos.js';
-import { initHomeHeroPhoto } from '../src/home-hero.js';
+import { HOME_HERO_PHOTOS, homeHeroPhotoText } from '../src/home-hero-photos.js';
+import { initHomeHeroPhoto, heroPhotoSrcset, updateHomeHeroLabels } from '../src/home-hero.js';
 
 const home = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const createPage = () => new JSDOM(home, { url: 'https://ajsee.cz/' });
@@ -36,62 +36,84 @@ test('all ten photographs have valid responsive assets, distinct IDs, credits an
   }
 });
 
-test('random selection can reach every photograph and always excludes the previous one', () => {
-  for (let index = 0; index < HOME_HERO_PHOTOS.length; index++) {
-    assert.equal(selectHomeHeroPhoto(HOME_HERO_PHOTOS, null, () => (index + .5) / 10), HOME_HERO_PHOTOS[index]);
-  }
-  for (const previous of HOME_HERO_PHOTOS) {
-    const selected = Array.from({ length: 9 }, (_, index) => selectHomeHeroPhoto(HOME_HERO_PHOTOS, previous.id, () => (index + .5) / 9));
-    assert.equal(new Set(selected.map(photo => photo.id)).size, 9);
-    assert.ok(selected.every(photo => photo.id !== previous.id));
-  }
-  assert.equal(selectHomeHeroPhoto([], null), null);
-  assert.equal(selectHomeHeroPhoto([HOME_HERO_PHOTOS[0]], HOME_HERO_PHOTOS[0].id), HOME_HERO_PHOTOS[0]);
-});
-
-test('a refresh changes the photo while repeated initialization preserves the current one', () => {
-  let stored = null;
-  const storage = { getItem: () => stored, setItem: (key, value) => { stored = value; } };
-  const first = createPage();
-  initHomeHeroPhoto(first.window.document, { random: () => 0, storage });
-  assert.equal(stored, HOME_HERO_PHOTOS[0].id);
-  initHomeHeroPhoto(first.window.document, { random: () => .8, storage });
-  assert.equal(first.window.document.querySelector('[data-home-hero-photo]').dataset.photoId, HOME_HERO_PHOTOS[0].id);
-  const second = createPage();
-  initHomeHeroPhoto(second.window.document, { random: () => 0, storage });
-  assert.equal(stored, HOME_HERO_PHOTOS[1].id);
-  const source = second.window.document.querySelector('[data-home-hero-photo] source');
-  assert.equal(source.media, '(min-width: 761px)');
-  assert.match(source.srcset, /concert-gold-640.webp 640w, .*concert-gold-1200.webp 1200w/);
-  assert.ok(second.window.document.querySelector('[data-home-hero-photo] img').src.startsWith('data:'));
-  first.window.close(); second.window.close();
-});
-
-test('blocked storage does not break the hero and language changes keep the same photograph', async () => {
+test('source HTML provides a real desktop image and matching credit without JavaScript', () => {
   const page = createPage();
-  const doc = page.window.document;
-  const storage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-  initHomeHeroPhoto(doc, { random: () => .15, storage });
-  const figure = doc.querySelector('[data-home-hero-photo]');
-  const before = figure.querySelector('source').srcset;
-  doc.documentElement.lang = 'hu';
-  await Promise.resolve();
-  assert.equal(figure.dataset.photoId, 'concert-gold');
-  assert.equal(figure.querySelector('source').srcset, before);
-  assert.equal(figure.querySelector('img').alt, HOME_HERO_PHOTOS[1].alt.hu);
-  assert.match(figure.querySelector('[data-home-hero-credit]').textContent, /^Fotó: Nainoa Shizuru/);
+  const figure = page.window.document.querySelector('[data-home-hero-photo]');
+  const photo = HOME_HERO_PHOTOS[0];
+  assert.equal(figure.dataset.photoId, photo.id);
+  assert.equal(figure.querySelector('source').srcset, heroPhotoSrcset(photo));
+  assert.equal(figure.querySelector('source').media, '(min-width: 761px)');
+  assert.equal(figure.querySelector('img').alt, photo.alt.cs);
+  assert.equal(figure.querySelector('[data-home-hero-credit]').textContent, 'Foto: Oya Canli');
+  assert.equal(figure.querySelector('noscript'), null);
   page.window.close();
 });
 
-test('a failed selected image restores the original photo and its own matching credit', () => {
+test('each approved photo can render localized metadata, without changing its responsive candidates', () => {
+  const page = createPage();
+  const figure = page.window.document.querySelector('[data-home-hero-photo]');
+  for (const photo of HOME_HERO_PHOTOS) {
+    const source = figure.querySelector('source');
+    source.srcset = heroPhotoSrcset(photo);
+    for (const lang of ['cs','en','de','sk','pl','hu']) {
+      updateHomeHeroLabels(figure, photo, lang);
+      const text = homeHeroPhotoText(photo, lang);
+      assert.equal(figure.querySelector('img').alt, text.alt);
+      assert.equal(figure.querySelector('[data-home-hero-caption]').textContent, text.caption);
+      assert.equal(figure.querySelector('[data-home-hero-credit]').textContent, text.credit);
+      const link = figure.querySelector('[data-home-hero-credit] a');
+      assert.equal(link.getAttribute('href'), photo.source.startsWith('https://') || lang === 'cs' ? photo.source : '/' + lang + photo.source);
+      assert.equal(link.getAttribute('target'), photo.source.startsWith('https://') ? '_blank' : null);
+      assert.equal(source.srcset, heroPhotoSrcset(photo));
+    }
+  }
+  page.window.close();
+});
+
+test('runtime never rotates or touches storage, even after repeated initialization or reload', () => {
+  for (let i=0; i<2; i++) {
+    const page = createPage();
+    const doc = page.window.document;
+    const figure = doc.querySelector('[data-home-hero-photo]');
+    const before = figure.querySelector('source').srcset;
+    Object.defineProperty(page.window, 'sessionStorage', { get() { throw Error('storage must not be used'); } });
+    initHomeHeroPhoto(doc);
+    initHomeHeroPhoto(doc);
+    assert.equal(figure.dataset.photoId, HOME_HERO_PHOTOS[0].id);
+    assert.equal(figure.querySelector('source').srcset, before);
+    page.window.close();
+  }
+});
+
+test('language changes update the existing photo labels and localized credit link', async () => {
   const page = createPage();
   const doc = page.window.document;
-  initHomeHeroPhoto(doc, { random: () => .85 });
   const figure = doc.querySelector('[data-home-hero-photo]');
-  assert.equal(figure.dataset.photoId, 'sport-basketball');
+  initHomeHeroPhoto(doc);
+  const before = figure.querySelector('source').srcset;
+  doc.documentElement.lang = 'hu';
+  await Promise.resolve();
+  assert.equal(figure.querySelector('source').srcset, before);
+  assert.equal(figure.querySelector('img').alt, HOME_HERO_PHOTOS[0].alt.hu);
+  assert.equal(figure.querySelector('[data-home-hero-credit] a').getAttribute('href'), '/hu' + HOME_HERO_PHOTOS[0].source);
+  page.window.close();
+});
+
+test('a failed selected image restores the original approved photo and matching credit only once', () => {
+  const page = createPage();
+  const doc = page.window.document;
+  const figure = doc.querySelector('[data-home-hero-photo]');
+  const selected = HOME_HERO_PHOTOS[1];
+  figure.dataset.photoId = selected.id;
+  figure.querySelector('source').srcset = heroPhotoSrcset(selected);
+  updateHomeHeroLabels(figure, selected, 'cs');
+  initHomeHeroPhoto(doc);
   figure.querySelector('img').dispatchEvent(new page.window.Event('error'));
-  assert.equal(figure.dataset.photoId, 'jesus-christ-superstar');
+  assert.equal(figure.dataset.photoId, HOME_HERO_PHOTOS[0].id);
   assert.match(figure.querySelector('source').srcset, /standing-ovation-oya-canli.jpg$/);
   assert.equal(figure.querySelector('[data-home-hero-credit]').textContent, 'Foto: Oya Canli');
+  const before = figure.querySelector('source').srcset;
+  figure.querySelector('img').dispatchEvent(new page.window.Event('error'));
+  assert.equal(figure.querySelector('source').srcset, before);
   page.window.close();
 });

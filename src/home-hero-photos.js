@@ -1,7 +1,7 @@
 const localized = (cs, en, de, sk, pl, hu) => ({ cs, en, de, sk, pl, hu });
 
 // This is a curated set. Add each photograph together with its credit and
-// localized description; the hero never downloads the whole collection.
+// localized description; the build selects one photo for all languages.
 export const HOME_HERO_PHOTOS = [
   {
     id: 'jesus-christ-superstar', category: 'theatre', author: 'Oya Canli',

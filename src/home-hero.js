@@ -1,67 +1,53 @@
-import { HOME_HERO_PHOTOS, selectHomeHeroPhoto, homeHeroPhotoText } from './home-hero-photos.js';
+import { HOME_HERO_PHOTOS, homeHeroPhotoText } from './home-hero-photos.js';
+import { buildLocalizedPath } from './utils/localized-path.js';
 
-const LAST_PHOTO_KEY = 'ajsee.home.hero.last.v1';
+export function heroPhotoSrcset(photo) {
+  return `/images/home-hero/${photo.id}-640.webp 640w, /images/home-hero/${photo.id}-1200.webp 1200w`;
+}
 
-export function initHomeHeroPhoto(doc = document, options = {}) {
+export function updateHomeHeroLabels(figure, photo, language) {
+  const doc = figure.ownerDocument;
+  const text = homeHeroPhotoText(photo, language);
+  figure.querySelector('img').alt = text.alt;
+  figure.querySelector('[data-home-hero-caption]').textContent = text.caption;
+  const credit = figure.querySelector('[data-home-hero-credit]');
+  const link = doc.createElement('a');
+  const external = photo.source.startsWith('https://');
+  const lang = String(language || 'cs').toLowerCase().split(/[-_]/)[0];
+  link.href = external ? photo.source : buildLocalizedPath(photo.source, lang);
+  link.textContent = text.credit;
+  if (external) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  credit.replaceChildren(link);
+}
+
+export function initHomeHeroPhoto(doc = document) {
   const figure = doc.querySelector('[data-home-hero-photo]');
   if (!figure || figure.dataset.photoInitialized === 'true') return;
-  figure.dataset.photoInitialized = 'true';
   const image = figure.querySelector('img');
   const source = figure.querySelector('source');
-  const caption = figure.querySelector('[data-home-hero-caption]');
-  const credit = figure.querySelector('[data-home-hero-credit]');
-  const win = doc.defaultView;
-  let storage;
-  let previousId;
-  try {
-    storage = options.storage ?? win.sessionStorage;
-    previousId = storage.getItem(LAST_PHOTO_KEY);
-  } catch { /* Random selection also works when storage is unavailable. */ }
-
-  let activePhoto;
+  let activePhoto = HOME_HERO_PHOTOS.find(photo => photo.id === figure.dataset.photoId);
+  if (!activePhoto || !image || !source) return;
+  figure.dataset.photoInitialized = 'true';
   let usedOriginalFallback = false;
-
-  function updateLabels() {
-    const text = homeHeroPhotoText(activePhoto, doc.documentElement.lang);
-    image.alt = text.alt;
-    caption.textContent = text.caption;
-    const link = doc.createElement('a');
-    link.href = activePhoto.source;
-    link.textContent = text.credit;
-    if (activePhoto.source.startsWith('https://')) {
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    }
-    credit.replaceChildren(link);
-  }
-
-  function showPhoto(photo, originalFallback = false) {
-    activePhoto = photo;
-    figure.dataset.photoId = photo.id;
-    figure.classList.remove('is-photo-ready');
-    updateLabels();
-    try { storage?.setItem(LAST_PHOTO_KEY, photo.id); } catch { /* Nonessential preference. */ }
-    // The transparent img is the mobile fallback. Only this one selected
-    // source is fetched on screens where the approved hero includes a photo.
-    source.srcset = originalFallback
-      ? '/uploads/reviews/jesus-christ-superstar-london-2026/jesus-christ-superstar-standing-ovation-oya-canli.jpg'
-      : `/images/home-hero/${photo.id}-640.webp 640w, /images/home-hero/${photo.id}-1200.webp 1200w`;
-  }
-
-  image.addEventListener('load', () => {
-    if (image.currentSrc && !image.currentSrc.startsWith('data:')) figure.classList.add('is-photo-ready');
-  });
-  image.addEventListener('error', () => {
+  const updateLabels = () => updateHomeHeroLabels(figure, activePhoto, doc.documentElement.lang);
+  const recover = () => {
     if (usedOriginalFallback) return;
     usedOriginalFallback = true;
-    showPhoto(HOME_HERO_PHOTOS[0], true);
-  });
-  new win.MutationObserver(updateLabels).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
-
-  showPhoto(selectHomeHeroPhoto(HOME_HERO_PHOTOS, previousId, options.random));
+    activePhoto = HOME_HERO_PHOTOS[0];
+    figure.dataset.photoId = activePhoto.id;
+    updateLabels();
+    source.srcset = '/uploads/reviews/jesus-christ-superstar-london-2026/jesus-christ-superstar-standing-ovation-oya-canli.jpg';
+  };
+  image.addEventListener('error', recover);
+  // Handle an error that occurred before the module was evaluated.
+  if (image.complete && image.naturalWidth === 0 && image.currentSrc && !image.currentSrc.startsWith('data:')) recover();
+  new doc.defaultView.MutationObserver(updateLabels).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  // No image assignment, storage access, random selection or visibility gate on a normal load.
+  // Labels are already in the HTML; update only if the locale has changed.
+  if (image.alt !== homeHeroPhotoText(activePhoto, doc.documentElement.lang).alt) updateLabels();
 }
 
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initHomeHeroPhoto(), { once: true });
-  else initHomeHeroPhoto();
-}
+if (typeof document !== 'undefined') initHomeHeroPhoto();

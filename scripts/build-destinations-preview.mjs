@@ -1,6 +1,9 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { resolve } from 'node:path';
+import { build as viteBuild } from 'vite';
+import { validCalendarDay, isLocalEventDateAvailable, calendarDay } from '../src/event-calendar.js';
 import { reviewCards } from '../src/blog-content.js';
 
 // Isolated review surface. No production routes, sitemap entries, or analytics.
@@ -180,6 +183,180 @@ const cardHooks = {
     "hu": "Térj vissza a varázsvilágba a Potter család következő nemzedékével. Varázslat élőben a színpadon."
   }
 };
+const liveCopy = {
+  "cs": [
+    "Koncerty a sport v Londýně",
+    "Vyberte si konkrétní termín koncertu nebo sportovní události z nabídky Ticketmaster UK.",
+    "Koncerty",
+    "Sport",
+    "Načíst koncerty",
+    "Načíst sportovní události",
+    "Načítáme události…",
+    "V tomto výběru jsme nenašli žádné události s potvrzeným datem a místem konání.",
+    "Nabídku se nepodařilo načíst. Zkuste to později nebo otevřete přehled událostí.",
+    "Výběr událostí nemusí být úplný.",
+    "Vybrat vstupenky",
+    "Všechny koncerty v Londýně",
+    "Všechny sportovní události v Londýně",
+    "Termíny a dostupnost ověřte u Ticketmaster. Časy jsou místní.",
+    "Události se načítají až na vyžádání.",
+    "Výběr událostí",
+    "Termín byl změněn – ověřte u prodejce."
+  ],
+  "en": [
+    "Concerts and sport in London",
+    "Choose a dated concert or sporting event from Ticketmaster UK.",
+    "Concerts",
+    "Sport",
+    "Load concerts",
+    "Load sports events",
+    "Loading events…",
+    "No events with a confirmed date and venue were found in this selection.",
+    "Could not load events. Try later or open the event catalogue.",
+    "This selection may be incomplete.",
+    "View ticket options",
+    "All London concerts",
+    "All London sports events",
+    "Check dates and availability with Ticketmaster. Times are local.",
+    "Events are loaded only on request.",
+    "Event selection",
+    "Date changed – check with the seller."
+  ],
+  "de": [
+    "Konzerte und Sport in London",
+    "Entdecken Sie Konzerte und Sportveranstaltungen mit Termin von Ticketmaster UK.",
+    "Konzerte",
+    "Sport",
+    "Konzerte laden",
+    "Sportveranstaltungen laden",
+    "Veranstaltungen werden geladen…",
+    "In dieser Auswahl wurden keine Veranstaltungen mit bestätigtem Termin und Ort gefunden.",
+    "Veranstaltungen konnten nicht geladen werden. Versuchen Sie es später oder öffnen Sie den Veranstaltungskatalog.",
+    "Diese Auswahl ist möglicherweise unvollständig.",
+    "Tickets auswählen",
+    "Alle Konzerte in London",
+    "Alle Sportveranstaltungen in London",
+    "Termine und Verfügbarkeit bei Ticketmaster prüfen. Ortszeit.",
+    "Veranstaltungen werden erst auf Anfrage geladen.",
+    "Veranstaltungsauswahl",
+    "Termin geändert – beim Anbieter prüfen."
+  ],
+  "sk": [
+    "Koncerty a šport v Londýne",
+    "Vyberte si konkrétny termín koncertu alebo športového podujatia z ponuky Ticketmaster UK.",
+    "Koncerty",
+    "Šport",
+    "Načítať koncerty",
+    "Načítať športové podujatia",
+    "Načítavame podujatia…",
+    "V tomto výbere sme nenašli podujatia s potvrdeným dátumom a miestom konania.",
+    "Ponuku sa nepodarilo načítať. Skúste to neskôr alebo otvorte prehľad podujatí.",
+    "Výber podujatí nemusí byť úplný.",
+    "Vybrať vstupenky",
+    "Všetky koncerty v Londýne",
+    "Všetky športové podujatia v Londýne",
+    "Termíny a dostupnosť si overte u Ticketmaster. Časy sú miestne.",
+    "Podujatia sa načítavajú až na vyžiadanie.",
+    "Výber podujatí",
+    "Termín sa zmenil – overte u predajcu."
+  ],
+  "pl": [
+    "Koncerty i sport w Londynie",
+    "Wybierz koncert lub wydarzenie sportowe z konkretną datą z oferty Ticketmaster UK.",
+    "Koncerty",
+    "Sport",
+    "Wczytaj koncerty",
+    "Wczytaj wydarzenia sportowe",
+    "Wczytywanie wydarzeń…",
+    "W tym wyborze nie znaleziono wydarzeń z potwierdzoną datą i miejscem.",
+    "Nie udało się wczytać wydarzeń. Spróbuj później lub otwórz katalog.",
+    "Wybór może być niepełny.",
+    "Wybierz bilety",
+    "Wszystkie koncerty w Londynie",
+    "Wszystkie wydarzenia sportowe w Londynie",
+    "Sprawdź terminy i dostępność w Ticketmaster. Godziny lokalne.",
+    "Wydarzenia wczytują się na żądanie.",
+    "Wybór wydarzeń",
+    "Termin zmieniony – sprawdź u sprzedawcy."
+  ],
+  "hu": [
+    "Koncertek és sport Londonban",
+    "Válassz konkrét időponttal rendelkező koncertet vagy sporteseményt a Ticketmaster UK kínálatából.",
+    "Koncertek",
+    "Sport",
+    "Koncertek betöltése",
+    "Sportesemények betöltése",
+    "Események betöltése…",
+    "Ebben a válogatásban nincs megerősített dátummal és helyszínnel rendelkező esemény.",
+    "Az események nem tölthetők be. Próbáld később, vagy nyisd meg az eseménykatalógust.",
+    "A válogatás nem feltétlenül teljes.",
+    "Jegyek kiválasztása",
+    "Minden londoni koncert",
+    "Minden londoni sportesemény",
+    "Az időpontokat és a jegyek elérhetőségét a Ticketmasternél ellenőrizd. Helyi idő.",
+    "Az események kérésre töltődnek be.",
+    "Eseményválogatás",
+    "Az időpont megváltozott – ellenőrizd az értékesítőnél."
+  ]
+};
+const initLondonLive = function initLondonLive({fetchEvents,validCalendarDay,isLocalEventDateAvailable,calendarDay},doc=document){
+ const root=doc.querySelector('#london-live');if(!root)return;
+ const lang=doc.documentElement.lang;
+ const copy=JSON.parse(root.dataset.copy);
+ const list=root.querySelector('.live-events'),status=root.querySelector('.live-status'),buttons=[...root.querySelectorAll('[data-live-kind]')];
+ const cache=new Map();let busy=false,selected='';
+ const make=(tag,value,className)=>{const e=doc.createElement(tag);if(value)e.textContent=value;if(className)e.className=className;return e;};
+ function safeOutbound(event){
+  try{const u=new URL(event.tickets,doc.location.href);
+   if(u.origin!==doc.location.origin||u.pathname!=='/.netlify/functions/tmOutbound'||u.searchParams.get('cc')!=='GB'||!u.searchParams.get('eid')||!u.searchParams.get('to'))return '';
+   if(event.id!=='ticketmaster-'+u.searchParams.get('eid'))return '';
+   return u.pathname+u.search;
+  }catch{return '';}
+ }
+ function render(result,kind){
+  list.replaceChildren();let n=0;const seen=new Set();
+  for(const event of result.events){
+   const date=validCalendarDay(event.dateAvailability?.startLocalDate);
+   const name=event.title?.[lang]||event.title?.en;
+   const venue=event.venue?.name;
+   const href=safeOutbound(event);
+   const actualCategory=event.category;
+   const sale=String(event.saleStatus||'').toLowerCase();
+   if(!event.id||seen.has(event.id)||event.partner!=='ticketmaster'||event.location?.country!=='GB'||event.location?.city!=='London'||!event.location?.actualCity||!name||!venue||!href||!date||event.dateAvailability?.dateTBA||event.dateAvailability?.dateTBD||!isLocalEventDateAvailable(event)||['cancelled','canceled','postponed'].includes(sale)||!(kind==='sport'?actualCategory==='sport':['concert','festival'].includes(actualCategory)))continue;
+   seen.add(event.id);
+   const card=make('article','','live-card');
+   card.append(make('small',kind==='sport'?copy[3]:copy[2]),make('h3',name),make('p',venue,'live-venue'));
+   const day=new Intl.DateTimeFormat(lang,{dateStyle:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+   const time=event.dateAvailability?.startLocalTime;
+   const knownTime=typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time)&&!event.dateAvailability?.timeTBA&&!event.dateAvailability?.noSpecificTime;
+   card.append(make('p',day+(knownTime?' · '+time.slice(0,5):''),'live-date'));
+   if(sale==='rescheduled')card.append(make('p',copy[16],'live-note'));
+   const a=make('a',copy[10]+' · Ticketmaster ↗','live-ticket');a.href=href;a.target='_blank';a.rel='noopener noreferrer';card.append(a);list.append(card);if(++n===12)break;
+  }
+  status.textContent=n?copy[15]+': '+n+' · '+copy[9]:result.incomplete?copy[8]:copy[7];
+ }
+ async function load(kind){
+  if(busy||!['concert','sport'].includes(kind))return;
+  selected=kind;for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.liveKind===kind));
+  const hit=cache.get(kind);if(hit&&Date.now()-hit.at<60000){render(hit,kind);return;}
+  busy=true;for(const b of buttons)b.disabled=true;list.replaceChildren();status.textContent=copy[6];root.setAttribute('aria-busy','true');
+  try{
+   const events=await fetchEvents({locale:lang,filters:{city:'London',cityLabel:'London',cityCountryCode:'GB',countryCode:'GB',category:kind,size:12,sort:'nearest',dateFrom:calendarDay(new Date(),'Europe/London'),paginationMode:'cursor',providerDeadline:Date.now()+6000}});
+   if(!Array.isArray(events))throw new Error('Invalid event response');
+   const result={events,incomplete:!events.pageInfo||Boolean(events.pageInfo.interrupted||events.pageInfo.hasMore),at:Date.now()};
+   if(!result.incomplete||events.length)cache.set(kind,result);
+   render(result,kind);
+  }catch{status.textContent=copy[8];}
+  finally{busy=false;root.setAttribute('aria-busy','false');for(const b of buttons)b.disabled=false;}
+ }
+ for(const b of buttons)b.addEventListener('click',()=>load(b.dataset.liveKind));
+ return {load};
+};
+function liveMarkup(lang,eventsPath){
+ const l=liveCopy[lang];
+ const eventLink=kind=>{const url=new URL(eventsPath,'https://preview.invalid');assert.equal(url.origin,'https://preview.invalid');url.searchParams.set('city','London');url.searchParams.set('cityCc','GB');url.searchParams.set('countryCode','GB');url.searchParams.set('segment',kind);return url.pathname+url.search;};
+ return '<section class="wrap london-live" id="london-live" aria-labelledby="live-heading" data-copy="'+esc(JSON.stringify(l))+'"><h2 id="live-heading">'+esc(l[0])+'</h2><p>'+esc(l[1])+'</p><div class="live-actions"><button type="button" data-live-kind="concert" aria-pressed="false">'+esc(l[4])+'</button><button type="button" data-live-kind="sport" aria-pressed="false">'+esc(l[5])+'</button></div><p class="live-status" role="status">'+esc(l[14])+'</p><div class="live-events"></div><p class="live-note">'+esc(l[13])+'</p><div class="live-links"><a href="'+esc(eventLink('concert'))+'">'+esc(l[11])+' →</a><a href="'+esc(eventLink('sport'))+'">'+esc(l[12])+' →</a></div></section>';
+}
 const refs = [
   ['https://cdn.prod.website-files.com/625fe7fccc8e1d517ac37399/681b7c71588dff390cd8f27a_Circle%20of%20Life%20spread%20by%20Deen%20Van%20Meer%20%281%29.jpg','https://www.thelyceumtheatre.com/shows/disneys-the-lion-king','Lyceum Theatre · Deen Van Meer'],
   ['https://cdn-lnp.dataweavers.io/-/media/images/london/visit/whats-on/music/abba-voyage/abba-voyage-2023-images/dancing-queen-abba-voyage-abba-arena-london-1280x720-credit-johan-persson.jpg?h=360&hash=0AB329A8D2CD6B53799F26015FAB7CE0&rev=a88189c8b467480c82a1c1f2b9625c26&w=640','https://www.visitlondon.com/things-to-do/event/49130050-abba-voyage-at-the-abba-arena','Visit London · Johan Persson'],
@@ -1054,7 +1231,16 @@ await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".hero-top>.tile .visual{aspect-ratio:4/3;background:var(--hero);border:0}.hero .secondary .visual{background:var(--hero);border:0;border-radius:12px;aspect-ratio:16/9;width:100%}.hero .tile .visual img{object-fit:contain}.hero .tile .visual img:not([hidden]){border-radius:12px}.hero .secondary .tile .visual img{object-fit:cover;object-position:center;width:100%;height:100%}.hero .secondary .tile:nth-child(2) .visual img{object-position:center 45%}.catalogue .poster-error{font-size:12px;line-height:1.35;color:var(--muted);margin:5px 0 0}.catalogue .poster-error[hidden]{display:none}@media(min-width:851px){.hero-top{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px}}");
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".category-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:24px 0}.category-choice{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-align:left;line-height:1.35}.category-choice:hover{border-color:var(--accent)}.category-choice[aria-pressed=true]{border:2px solid var(--accent);padding:13px;background:var(--accent);color:var(--surface)}.category-icon{font-size:24px;line-height:1}.category-name{font-weight:650;font-size:14px;overflow-wrap:anywhere}.category-count{font-size:13px;margin-top:auto}.option-count{font-size:13px;color:var(--muted);font-weight:600}.ticket-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.ticket-option{padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px}.ticket-option h3{font-size:18px}.ticket-option .cta{margin-top:0;font-size:14px}#ticket-options{scroll-margin-top:20px}@media(max-width:850px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:540px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-options{grid-template-columns:1fr}}");
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .card[data-category]{align-items:stretch}.catalogue .card-hook{margin:2px 0 6px;font-size:15px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.catalogue .card-venue{color:var(--muted);font-size:14px;line-height:1.4}.catalogue-card-copy .ticket-link{margin-top:auto}.catalogue-card-copy .detail-link{margin-top:0}.catalogue .card[data-category] .catalogue-card-copy{height:auto}.catalogue .card[data-category] .ticket-link{max-width:100%;overflow-wrap:anywhere}@media(max-width:540px){.catalogue .card-hook{font-size:14px;line-height:1.5}.catalogue .card-venue{font-size:13px}}");
+await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".london-live{padding:0 0 48px}.london-live>p{margin:12px 0;color:var(--muted)}.live-actions,.live-links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.live-actions button{min-height:44px;padding:10px 18px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:var(--surface);font-weight:650}.live-actions button[aria-pressed=true]{background:var(--accent);color:var(--surface)}.live-actions button:disabled{opacity:.6;cursor:default}.live-events{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.live-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}.live-card h3{line-height:1.35;overflow-wrap:anywhere}.live-card small,.live-venue,.live-note{color:var(--muted);font-size:14px}.live-date{font-weight:650}.live-ticket{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--surface);background:var(--accent);padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:650;font-size:14px;overflow-wrap:anywhere}.live-links a{font-weight:650;color:var(--accent)}@media(max-width:850px){.live-events{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.live-events{grid-template-columns:1fr}}");
 await writeFile(root+'/pilot.js',js);
+const virtualEntry='virtual:ajsee-london-live';
+const virtualId='\0'+virtualEntry;
+const liveSource='import { fetchEvents } from '+JSON.stringify(resolve('src/adapters/ticketmaster.js'))+';\nimport { validCalendarDay,isLocalEventDateAvailable,calendarDay } from '+JSON.stringify(resolve('src/event-calendar.js'))+';\n('+initLondonLive.toString()+')({fetchEvents,validCalendarDay,isLocalEventDateAvailable,calendarDay});';
+const liveBuild=await viteBuild({configFile:false,publicDir:false,logLevel:'warn',plugins:[{name:'ajsee-london-live-preview',resolveId(id){if(id===virtualEntry)return virtualId;},load(id){if(id===virtualId)return liveSource;}}],build:{write:false,minify:false,target:'es2020',rollupOptions:{input:virtualEntry,output:{format:'es',inlineDynamicImports:true,entryFileNames:'london-live.js'}}}});
+const chunks=(Array.isArray(liveBuild)?liveBuild:[liveBuild]).flatMap(result=>result.output||[]);
+assert.equal(chunks.length,1);
+assert.equal(chunks[0].type,'chunk');
+await writeFile(root+'/london-live.js',chunks[0].code);
 const detailJs = String.raw`
 const gallery=document.querySelector('.gallery');
 const toggle=gallery.querySelector('.gallery-toggle'),img=gallery.querySelector('img'),placeholder=gallery.querySelector('.placeholder');
@@ -1130,7 +1316,7 @@ for(const [lang,c] of Object.entries(copy)){
  const readingCards=reviewCards(publishedReviews,lang);
  const readingItems=editorialSlugs.map(slug=>{const card=readingCards.find(item=>item.slug===slug);assert(card,'Missing published AJSEE editorial '+slug);assert(typeof card.href==='string'&&card.href.startsWith('/')&&!card.href.startsWith('//'));return card;});
  const reading='<section class="wrap editorial" aria-labelledby="reading-title"><h2 id="reading-title">'+esc(readingLabels[0])+'</h2><p>'+esc(readingLabels[1])+'</p><div class="cards">'+readingItems.map(card=>'<article class="card"><h3>'+esc(card.title)+'</h3><p>'+esc(card.lead)+'</p><a href="'+esc(card.href)+'">'+esc(readingLabels[2])+' →</a></article>').join('')+'</div></section>';
- const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="'+(lang==='cs'?'Jazyk':'Language')+'">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false" data-show="'+esc(galleryCopy[lang][10])+'" data-hide="'+esc(galleryCopy[lang][11])+'">'+esc(galleryCopy[lang][10])+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní fotografie (jen v tomto prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte současně rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+categoryGrid+filters+'<div class="cards">'+cards+'</div></section>'+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
+ const html='<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>'+esc(city)+' | AJSEE Destinations – '+(lang==='cs'?'pracovní náhled':'preview')+'</title><link rel="stylesheet" href="/fonts/inter.css"><link rel="stylesheet" href="/fonts/plus-jakarta-sans.css"><link rel="stylesheet" href="pilot.css"><script defer src="pilot.js"></script><script type="module" src="london-live.js"></script></head><body><header class="header"><nav class="wrap nav" aria-label="AJSEE"><a class="logo" href="'+prefix+'/"><img src="/images/logo-ajsee-header.png" alt="AJSEE" width="64" height="56"></a><a href="'+esc(urls[0])+'">'+esc(labels[4])+'</a><a class="current" href="'+lang+'.html" aria-current="page">'+esc(city)+'</a><a href="'+esc(urls[1])+'">'+esc(labels[5])+'</a><a href="'+esc(urls[2])+'">'+esc(labels[6])+'</a><div class="locale" aria-label="'+(lang==='cs'?'Jazyk':'Language')+'">'+locales+'</div></nav></header><aside class="review"><div class="wrap"><p>'+esc(note)+'</p><button id="references" type="button" aria-pressed="false" data-show="'+esc(galleryCopy[lang][10])+'" data-hide="'+esc(galleryCopy[lang][11])+'">'+esc(galleryCopy[lang][10])+'</button><details><summary>'+(lang==='cs'?'Vyzkoušet vlastní fotografie (jen v tomto prohlížeči)':'Try local files (browser only)')+'</summary><p>'+ (lang==='cs'?'Vyberte současně rozbalené soubory lion-king.webp, abba-voyage.webp, come-alive.webp a případně london-eye.webp. Soubory neopouštějí prohlížeč.':'Select the extracted files lion-king.webp, abba-voyage.webp, come-alive.webp and optionally london-eye.webp together. Files never leave your browser.')+'</p><label>'+(lang==='cs'?'Vybrat více fotografií':'Select multiple photos')+' <input id="local-batch" type="file" accept="image/*" multiple></label> <output id="local-count" aria-live="polite"></output><div class="files">'+names.map((n,i)=>'<label>'+esc(n)+'<input type="file" accept="image/*" data-file="'+i+'"></label>').join('')+'</div></details></div></aside><main><section class="hero"><div class="wrap"><div class="hero-top"><div><p class="eyebrow">AJSEE Destinations</p><h1>'+esc(city)+'</h1><p class="claim">'+esc(claim)+'</p><p class="intro">'+esc(intro)+'</p><a class="cta" href="#experiences">'+esc(cta)+' ↓</a></div>'+tile(0)+'</div><div class="secondary">'+[1,2,3].map(tile).join('')+'</div></div></section><section class="wrap catalogue" id="experiences"><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p>'+categoryGrid+filters+'<div class="cards">'+cards+'</div></section>'+liveMarkup(lang,urls[0])+reading+'</main><footer class="footer"><div class="wrap">AJSEE Destinations · '+esc(city)+' · '+(lang==='cs'?'pracovní náhled':'preview')+'</div></footer></body></html>';
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://preview.invalid/previews/destinations/'+lang+'.html'});
  const doc=dom.window.document;
  assert.equal(doc.querySelectorAll('h1').length,1);
@@ -1197,6 +1383,23 @@ for(const [lang,c] of Object.entries(copy)){
   assert.equal(link.getAttribute('href'),doc.querySelector('#show-'+ids[i]+' .detail-link').getAttribute('href'));
  }
  assert.equal(doc.querySelector('.hero .cta').getAttribute('href'),'#experiences');
+ const live=doc.querySelector('#london-live');
+ assert.equal(live.querySelectorAll('[data-live-kind]').length,2);
+ for(const [i,a] of [...live.querySelectorAll('.live-links a')].entries()){
+  const u=new URL(a.href);assert.equal(u.searchParams.get('city'),'London');assert.equal(u.searchParams.get('cityCc'),'GB');assert.equal(u.searchParams.get('segment'),i?'sport':'concert');
+ }
+ let liveRequests=0;
+ const today=calendarDay(new Date(),'Europe/London');
+ const testEvent={id:'ticketmaster-test',partner:'ticketmaster',title:{[lang]:'Test concert'},category:'concert',location:{city:'London',actualCity:'London',country:'GB'},venue:{name:'Test venue'},dateAvailability:{startLocalDate:today,timezone:'Europe/London'},tickets:'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.co.uk%2Fevent%2Ftest&eid=test&cc=GB',saleStatus:'onsale'};
+ const liveControl=initLondonLive({validCalendarDay,isLocalEventDateAvailable,calendarDay,fetchEvents:async({filters})=>{
+  liveRequests++;assert.equal(filters.city,'London');assert.equal(filters.cityCountryCode,'GB');assert.equal(filters.paginationMode,'cursor');
+  if(filters.category==='sport')throw new Error('test offline');
+  return [testEvent,{...testEvent,id:'ticketmaster-outside',location:{city:'Manchester',actualCity:'Manchester',country:'GB'}},{...testEvent,saleStatus:'cancelled'},{...testEvent,tickets:'https://example.com/'}];
+ }},doc);
+ assert.equal(liveRequests,0);
+ await liveControl.load('concert');assert.equal(liveRequests,1);assert.equal(live.querySelectorAll('.live-card').length,1);assert.equal(live.querySelector('.live-ticket').getAttribute('href'),testEvent.tickets);
+ await liveControl.load('concert');assert.equal(liveRequests,1);
+ await liveControl.load('sport');assert.equal(liveRequests,2);assert.equal(live.querySelectorAll('.live-card').length,0);assert.equal(live.querySelector('.live-status').textContent,liveCopy[lang][8]);
  dom.window.close();
  await writeFile(root+'/'+lang+'.html',html);
  if(lang==='cs')await writeFile(root+'/index.html',html);
@@ -1265,4 +1468,4 @@ for(const [lang,c] of Object.entries(copy)){
   await writeFile(root+'/'+detailFile(lang,id),page);
  }
 }
-console.log('[destinations] Six localized review pages; 18 experience cards with 21 ticket products; 60 localized editorial detail pages; search, practical information, published editorial, poster and gallery checks; opt-in reference images only.');
+console.log('[destinations] Six localized review pages; 18 experience cards with 21 ticket products; 60 localized editorial detail pages; search, practical information, published editorial, poster, gallery and London live-event checks; opt-in reference images only.');

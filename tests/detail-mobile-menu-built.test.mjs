@@ -80,7 +80,7 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
     // Preserve prior scroll state and isolate content inserted while open.
     d.body.style.overflow='scroll';
     button.click();button.click();
-    const late=d.createElement('section');d.body.appendChild(late);
+    const late=d.createElement('section');late.className='cookie-banner';d.body.appendChild(late);
     await new Promise(resolve=>w.requestAnimationFrame(resolve));
     assert.ok(late.hasAttribute('inert'));
     close.click();
@@ -112,4 +112,22 @@ test('shared drawer restores focus after Escape, close, overlay and navigation a
     dom.window.close();
     for(const [key,descriptor] of Object.entries(original))if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
   }
+});
+
+// Verify the actual shipped rule in page-specific CSS, including SSR shells.
+test('mobile navigation hides the undecided cookie banner in compiled page styles',()=>{
+  for(const file of ['index.html','events.html','londynske-muzikaly/index.html','accommodation.html','event-detail-assets/cs.txt']){
+    const dom=new JSDOM(fs.readFileSync('dist/'+file,'utf8'));
+    try{
+      const doc=dom.window.document;
+      const css=[...doc.querySelectorAll('link[rel="stylesheet"][href^="/assets/"]')]
+        .map(node=>fs.readFileSync('dist'+node.getAttribute('href'),'utf8')).join('\n');
+      assert.match(css,/body\.nav-open\s+\.cookie-banner\s*\{\s*display\s*:\s*none\s*;?\s*\}/,file);
+    }finally{dom.window.close();}
+  }
+});
+test('Netlify build pins the Python minor version required by the reviewed wheels',()=>{
+  const toml=fs.readFileSync('netlify.toml','utf8');
+  const env=toml.split('[build.environment]')[1]?.split(/\n\[/)[0]||'';
+  assert.match(env,/^\s*PYTHON_VERSION\s*=\s*"3\.14"\s*$/m);
 });

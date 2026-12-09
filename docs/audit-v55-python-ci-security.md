@@ -9,3 +9,6 @@ All existing old checkout/setup-node occurrences checked across three workflow f
 Acceptance: matching green PR workflows and Netlify preview, clean Python audit (no ignored findings), existing npm policy (0 critical, 0 production; Vite/esbuild remain open), and no font regression. First scheduled checks and external health alarm remain separate. No merge or deploy authorized in this step.
 
 CI runner follow-up: first preview installed Brotli 1.2.1 successfully and pip-audit found no known vulnerabilities, but setup-python could not locate 3.14.3 x64 on ubuntu-latest (26.04). Official actions/python-versions manifest lists 3.14.3 x64 for Ubuntu 24.04. Pin only the Python job to ubuntu-24.04 and retain exact version, hashes and all gates. Rerun on the new commit before merge.
+
+
+v57 follow-up: pin PYTHON_VERSION to 3.14 in Netlify build.environment, matching reviewed CPython wheel ABI while allowing security patch releases. Preview must verify actual selected version and clean dependency installation; no change to requirements hashes or CI gates. No production merge.

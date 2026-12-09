@@ -7,6 +7,8 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  # requirements.txt accepts reviewed CPython 3.14 wheels only.
+  PYTHON_VERSION = "3.14"
 
 [images]
   remote_images = ['https://www\.smsticket\.cz/cdn/events/.*']

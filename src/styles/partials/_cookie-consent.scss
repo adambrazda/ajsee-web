@@ -358,3 +358,10 @@
     transition: none;
   }
 }
+
+// The drawer owns focus and isolates background controls. Hide the banner
+// visually as well, without touching its own hidden/consent state. This
+// also applies if early consent mounts the banner while the drawer is open.
+body.nav-open .cookie-banner {
+  display: none;
+}

@@ -11,7 +11,9 @@ const bundle = await build({
   stdin: {
     contents: `import './src/identity-init.js';
       import { initCookieBanner } from './src/utils/cookie-banner.js';
-      window.testInitCookieBanner = initCookieBanner;`,
+      import { initNav } from './src/nav-core.js';
+      window.testInitCookieBanner = initCookieBanner;
+      window.testInitNav = initNav;`,
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -320,5 +322,49 @@ for (const page of ['home', 'events']) for (const [lang, title] of Object.entrie
       await new Promise(resolve => dom.window.setTimeout(resolve, 0));
       dom.window.close();
     }
+  });
+}
+
+// Actual consent UI and navigation in one window; compiled CSS is tested
+// separately. JSDOM cannot verify physical layout or touch hit testing.
+for (const template of ['index.html', 'londynske-muzikaly/index.html']) {
+  test(`${template}: opening the mobile drawer before a cookie decision preserves the undecided state`, async () => {
+    const dom = await page(template, 'cs');
+    try {
+      const win = dom.window, doc = win.document;
+      win.requestAnimationFrame = callback => win.setTimeout(callback, 0);
+      const button = doc.querySelector('.hamburger-btn');
+      const banner = doc.querySelector('#cookie-banner');
+      const close = doc.querySelector('.menu-close');
+      assert.ok(button && banner && close);
+      button.style.display = 'flex';
+      const source = fs.readFileSync(new URL('../src/styles/partials/_cookie-consent.scss', import.meta.url), 'utf8');
+      const rule = source.match(/body\.nav-open \.cookie-banner\s*\{[^}]+\}/)?.[0];
+      assert.ok(rule);
+      const style = doc.createElement('style'); style.textContent = rule; doc.head.appendChild(style);
+      win.testInitNav({ lang: 'cs' });
+      assert.notEqual(win.getComputedStyle(banner).display, 'none');
+      for (const dismiss of [() => close.click(), () => doc.querySelector('.menu-overlay-bg').click(), () => doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))]) {
+        button.click();
+        assert.ok(doc.body.classList.contains('nav-open'));
+        assert.ok(banner.hasAttribute('inert'));
+        assert.equal(win.getComputedStyle(banner).display, 'none');
+        assert.equal(banner.hidden, false, 'do not change consent-owned visibility');
+        assert.equal(win.localStorage.getItem(CONSENT_KEY), null);
+        assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+        dismiss();
+        assert.ok(!doc.body.classList.contains('nav-open'));
+        assert.equal(doc.querySelector('#cookie-banner'), banner);
+        assert.ok(!banner.hasAttribute('inert'));
+        assert.notEqual(win.getComputedStyle(banner).display, 'none');
+        assert.equal(win.localStorage.getItem(CONSENT_KEY), null);
+      }
+      banner.querySelector('[data-action="reject"]').click();
+      assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).analytics, false);
+      assert.equal(JSON.parse(win.localStorage.getItem(CONSENT_KEY)).marketing, false);
+      button.click(); close.click();
+      assert.equal(doc.querySelector('#cookie-banner'), null, 'do not resurrect a dismissed banner');
+      assert.equal(doc.querySelectorAll('script[src*="googletagmanager.com"]').length, 0);
+    } finally { dom.window.close(); }
   });
 }

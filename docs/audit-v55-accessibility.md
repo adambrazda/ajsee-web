@@ -5,3 +5,7 @@ Native first-body skip link in six languages, with focusable main (tabindex -1, 
 ## C5 — homepage photo caption and attribution contrast
 
 Target the auditor UX-01 hero caption, not a global recoloring. Reuse existing home-text token on home-bg in both themes instead of home-muted; retain font size, spacing, original image and localized attribution. Credit link is underlined at rest, with a thicker underline on hover and keyboard focus; existing keyboard outline remains. Calculated opaque token contrast: light 4.33 to 5.88:1; dark 9.35 to 10.80:1. Automated source test checks both palettes and link identification, existing photo tests retain all six locales and sources. Actual rendered contrast and layout at zoom remain manual verification; no site-wide WCAG claim. No new dependencies or production publication.
+
+## v57 release blocker — cookie banner and mobile drawer
+
+The cookie banner has higher stacking priority than the drawer and is inert while the drawer is open. Hide only the banner via the existing body.nav-open state; do not mutate its hidden property, mount/unmount it or save consent. This also covers late mounting and restores the undecided banner on close. Cookie preferences and consent handlers are unchanged. Tests exercise actual consent UI and nav in the same DOM, close/overlay/Escape, no tracking before choice, rejection and late insertion, plus actual built CSS. JSDOM does not verify physical overlap or touch hit testing: fresh private Safari and tablet/landscape verification remain release gates. No production merge.

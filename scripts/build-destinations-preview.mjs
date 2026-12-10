@@ -345,7 +345,7 @@ const initLondonLive = function initLondonLive({fetchEvents,validCalendarDay,isL
   const hit=cache.get(kind);if(hit&&Date.now()-hit.at<60000){render(hit,kind);return;}
   busy=true;for(const b of buttons)b.disabled=true;list.replaceChildren();status.textContent=copy[6];root.setAttribute('aria-busy','true');
   try{
-   const events=await fetchEvents({locale:lang,filters:{city:'London',cityLabel:'London',cityCountryCode:'GB',countryCode:'GB',category:kind,size:12,sort:'nearest',dateFrom:calendarDay(new Date(),'Europe/London'),paginationMode:'cursor',providerDeadline:Date.now()+6000}});
+   const events=await fetchEvents({locale:lang,filters:{city:'London',cityLabel:'London',cityCountryCode:'GB',countryCode:'GB',ticketmasterLocaleMode:'unrestricted',category:kind,size:12,sort:'nearest',dateFrom:calendarDay(new Date(),'Europe/London'),paginationMode:'cursor',providerDeadline:Date.now()+6000}});
    if(!Array.isArray(events))throw new Error('Invalid event response');
    const result={events,incomplete:!events.pageInfo||Boolean(events.pageInfo.interrupted||events.pageInfo.hasMore),at:Date.now()};
    if(!result.incomplete||events.length)cache.set(kind,result);

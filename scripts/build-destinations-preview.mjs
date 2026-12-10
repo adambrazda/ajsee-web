@@ -314,7 +314,7 @@ const initLondonLive = function initLondonLive({fetchEvents,validCalendarDay,isL
   }catch{return '';}
  }
  function render(result,kind){
-  list.replaceChildren();let n=0;const seen=new Set();
+  list.replaceChildren();let n=0;const seen=new Set();const rejected={};
   for(const event of result.events){
    const date=validCalendarDay(event.dateAvailability?.startLocalDate);
    const name=event.title?.[lang]||event.title?.en;
@@ -322,7 +322,8 @@ const initLondonLive = function initLondonLive({fetchEvents,validCalendarDay,isL
    const href=safeOutbound(event);
    const actualCategory=event.category;
    const sale=String(event.saleStatus||'').toLowerCase();
-   if(!event.id||seen.has(event.id)||event.partner!=='ticketmaster'||event.location?.country!=='GB'||event.location?.city!=='London'||!event.location?.actualCity||!name||!venue||!href||!date||event.dateAvailability?.dateTBA||event.dateAvailability?.dateTBD||!isLocalEventDateAvailable(event)||['cancelled','canceled','postponed'].includes(sale)||!(kind==='sport'?actualCategory==='sport':['concert','festival'].includes(actualCategory)))continue;
+   const reason=!event.id?'id':seen.has(event.id)?'duplicate':event.partner!=='ticketmaster'?'partner':event.location?.country!=='GB'?'country':event.location?.city!=='London'?'city':!event.location?.actualCity?'actualCity':!name?'name':!venue?'venue':!href?'outbound':!date?'date':event.dateAvailability?.dateTBA||event.dateAvailability?.dateTBD?'unconfirmedDate':!isLocalEventDateAvailable(event)?'unavailableDate':['cancelled','canceled','postponed'].includes(sale)?'saleStatus':!(kind==='sport'?actualCategory==='sport':['concert','festival'].includes(actualCategory))?'category':'';
+   if(reason){rejected[reason]=(rejected[reason]||0)+1;continue;}
    seen.add(event.id);
    const card=make('article','','live-card');
    card.append(make('small',kind==='sport'?copy[3]:copy[2]),make('h3',name),make('p',venue,'live-venue'));
@@ -333,7 +334,10 @@ const initLondonLive = function initLondonLive({fetchEvents,validCalendarDay,isL
    if(sale==='rescheduled')card.append(make('p',copy[16],'live-note'));
    const a=make('a',copy[10]+' · Ticketmaster ↗','live-ticket');a.href=href;a.target='_blank';a.rel='noopener noreferrer';card.append(a);list.append(card);if(++n===12)break;
   }
-  status.textContent=n?copy[15]+': '+n+' · '+copy[9]:result.incomplete?copy[8]:copy[7];
+  const diagnostic={kind,received:result.events.length,shown:n,rejected,incomplete:result.incomplete};
+  root.dataset.liveDiagnostic=JSON.stringify(diagnostic);
+  console.info('[AJSEE London live]',diagnostic);
+  status.textContent=n?copy[15]+': '+n+' · '+copy[9]:(result.incomplete||result.events.length>0)?copy[8]:copy[7];
  }
  async function load(kind){
   if(busy||!['concert','sport'].includes(kind))return;

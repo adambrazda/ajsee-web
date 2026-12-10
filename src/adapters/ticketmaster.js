@@ -1409,7 +1409,9 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   // Ticketmaster locale="*" exposes international results while all normal
   // city/country/default discovery keeps the existing market locale logic.
   const locales =
-    allowGlobalKeywordSearch
+    filters.ticketmasterLocaleMode === 'unrestricted'
+      ? ['*']
+      : allowGlobalKeywordSearch
       ? ['*']
       : makeLocaleList({
           marketLocale,

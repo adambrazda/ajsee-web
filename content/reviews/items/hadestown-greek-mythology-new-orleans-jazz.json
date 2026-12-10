@@ -18,9 +18,9 @@
   "rating": null,
   "genre": "Musical theatre",
   "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
-  "cover": "",
-  "coverAlt": "",
-  "coverCredit": "",
+  "cover": "/uploads/reviews/hadestown-greek-mythology-new-orleans-jazz/hadestown-134-brinkhoff-moegenburg.webp",
+  "coverAlt": "Nathan Sykes as Orpheus kneels and reaches for the hand of Fayth Ifil as Eurydice, seated on a chair in blue stage light.",
+  "coverCredit": "Photo: © Brinkhoff-Moegenburg",
   "gallery": [],
   "translations": {
     "en": {
@@ -32,11 +32,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Greek Mythology Meets New Orleans Jazz | AJSEE",
       "seoDescription": "Discover Hadestown, Anaïs Mitchell's award-winning musical, its Greek mythology, New Orleans jazz, journey to the West End and London ticket information.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes as Orpheus kneels and reaches for the hand of Fayth Ifil as Eurydice, seated on a chair in blue stage light.",
       "venue": "Lyric Theatre",
       "city": "London",
       "country": "United Kingdom",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley as Hades sits beside Danielle de Niese as Persephone, who stands on a balcony in a green dress.",
+        "Nathan Sykes plays guitar as the ensemble moves through blue spotlights and stage mist.",
+        "Malinda Parris as Hermes stands centre stage in a silver suit, surrounded by the Hadestown cast on different levels of the set.",
+        "Five ensemble performers stand in a line under warm spotlights on the Hadestown stage, with musicians visible behind them."
+      ]
     },
     "cs": {
       "title": "Hadestown: Když se řecká mytologie potkává s jazzem z New Orleans",
@@ -47,11 +53,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Řecká mytologie a jazz na West Endu | AJSEE",
       "seoDescription": "Objevte muzikál Hadestown, příběh Orfea a Eurydiky, hudbu Anaïs Mitchell i cestu na londýnský West End. Informace o muzikálu a vstupenkách.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes jako Orfeus klečí a natahuje ruku k Fayth Ifil v roli Eurydiky, která sedí na židli v modrém jevištním světle.",
       "venue": "Lyric Theatre",
       "city": "Londýn",
       "country": "Velká Británie",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley jako Hádés sedí vedle Danielle de Niese v roli Persefony, která stojí na balkoně v zelených šatech.",
+        "Nathan Sykes hraje na kytaru, zatímco se ansámbl pohybuje v modrých světelných kuželech a scénické mlze.",
+        "Malinda Parris jako Hermés stojí uprostřed jeviště ve stříbrném obleku, obklopená účinkujícími na různých úrovních scény.",
+        "Pět členů ansámblu stojí v řadě v teplém světle reflektorů na jevišti Hadestownu, za nimi jsou vidět hudebníci."
+      ]
     },
     "sk": {
       "title": "Hadestown: Keď sa grécka mytológia stretáva s jazzom z New Orleans",
@@ -62,11 +74,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Grécka mytológia a jazz na West Ende | AJSEE",
       "seoDescription": "Objavte muzikál Hadestown, príbeh Orfea a Eurydiky, hudbu Anaïs Mitchell a cestu na londýnsky West End. Informácie o muzikáli a vstupenkách.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes ako Orfeus kľačí a vystiera ruku k Fayth Ifil v úlohe Eurydiky, ktorá sedí na stoličke v modrom javiskovom svetle.",
       "venue": "Lyric Theatre",
       "city": "Londýn",
       "country": "Spojené kráľovstvo",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley ako Hádes sedí vedľa Danielle de Niese v úlohe Persefony, ktorá stojí na balkóne v zelených šatách.",
+        "Nathan Sykes hrá na gitare, zatiaľ čo sa ansámbel pohybuje v modrých svetelných kužeľoch a javiskovej hmle.",
+        "Malinda Parris ako Hermes stojí uprostred javiska v striebornom obleku, obklopená účinkujúcimi na rôznych úrovniach scény.",
+        "Päť členov ansámblu stojí v rade v teplom svetle reflektorov na javisku Hadestownu, za nimi vidno hudobníkov."
+      ]
     },
     "de": {
       "title": "Hadestown: Griechische Mythologie trifft auf New-Orleans-Jazz",
@@ -77,11 +95,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Griechische Mythologie und Jazz im West End | AJSEE",
       "seoDescription": "Entdecken Sie Hadestown, den Mythos von Orpheus und Eurydike, Anaïs Mitchells Musik und den Weg ins Londoner West End. Informationen zum Musical und zu Tickets.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes als Orpheus kniet im blauen Bühnenlicht und reicht Fayth Ifil als Eurydike, die auf einem Stuhl sitzt, die Hand.",
       "venue": "Lyric Theatre",
       "city": "London",
       "country": "Vereinigtes Königreich",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley als Hades sitzt neben Danielle de Niese als Persephone, die in einem grünen Kleid auf einem Balkon steht.",
+        "Nathan Sykes spielt Gitarre, während sich das Ensemble in blauen Lichtkegeln und Bühnennebel bewegt.",
+        "Malinda Parris als Hermes steht in einem silbernen Anzug in der Bühnenmitte, umgeben vom Ensemble auf verschiedenen Ebenen des Bühnenbilds.",
+        "Fünf Ensemblemitglieder stehen im warmen Scheinwerferlicht in einer Reihe auf der Hadestown-Bühne; dahinter sind Musiker zu sehen."
+      ]
     },
     "pl": {
       "title": "Hadestown: Grecka mitologia spotyka jazz z Nowego Orleanu",
@@ -92,11 +116,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Grecka mitologia i jazz na West Endzie | AJSEE",
       "seoDescription": "Poznaj musical Hadestown, historię Orfeusza i Eurydyki, muzykę Anaïs Mitchell oraz drogę na londyński West End. Informacje o musicalu i biletach.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes jako Orfeusz klęczy i wyciąga rękę do Fayth Ifil w roli Eurydyki, siedzącej na krześle w niebieskim świetle scenicznym.",
       "venue": "Lyric Theatre",
       "city": "Londyn",
       "country": "Wielka Brytania",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley jako Hades siedzi obok Danielle de Niese w roli Persefony, która stoi na balkonie w zielonej sukni.",
+        "Nathan Sykes gra na gitarze, a zespół porusza się w niebieskich snopach światła i scenicznej mgle.",
+        "Malinda Parris jako Hermes stoi na środku sceny w srebrnym garniturze, otoczona przez artystów na różnych poziomach scenografii.",
+        "Pięcioro członków zespołu stoi w szeregu w ciepłym świetle reflektorów na scenie Hadestown; za nimi widać muzyków."
+      ]
     },
     "hu": {
       "title": "Hadestown: A görög mitológia találkozása New Orleans jazzével",
@@ -107,11 +137,17 @@
       "ticketUrl": "https://ajsee.tixculture.com/london/shows/24465-hadestown?utm_source=ajsee&utm_medium=referral&utm_campaign=london_musicals",
       "seoTitle": "Hadestown: Görög mitológia és jazz a West Enden | AJSEE",
       "seoDescription": "Ismerje meg a Hadestown musicalt, Orpheusz és Eurüdiké történetét, Anaïs Mitchell zenéjét és a londoni West Endig vezető utat. Információk és jegyvásárlás.",
-      "coverAlt": "",
+      "coverAlt": "Nathan Sykes Orpheuszként térdel, és a kék színpadi fényben széken ülő Fayth Ifil, azaz Eurüdiké keze felé nyúl.",
       "venue": "Lyric Theatre",
       "city": "London",
       "country": "Egyesült Királyság",
-      "galleryAlts": []
+      "galleryAlts": [],
+      "inlineImageAlts": [
+        "Shaun Dooley Hádészként ül Danielle de Niese, azaz a zöld ruhában az erkélyen álló Perszephoné mellett.",
+        "Nathan Sykes gitározik, miközben az együttes kék fénycsóvák és színpadi köd között mozog.",
+        "Malinda Parris Hermészként ezüstszínű öltönyben áll a színpad közepén, körülötte a szereplők a díszlet különböző szintjein láthatók.",
+        "Az együttes öt tagja sorban áll a Hadestown színpadán a reflektorok meleg fényében, mögöttük zenészek láthatók."
+      ]
     }
   },
   "relatedSlugs": [
@@ -119,5 +155,39 @@
     "mary-poppins-from-film-to-west-end-stage",
     "10-west-end-musicals-worth-travelling-to-london-for"
   ],
-  "internalNotes": "EN master and all five CS, SK, DE, PL and HU localisations explicitly approved 2026-12-10; preserve exact wording. Store title, subtitle and author in existing CMS fields, body excludes duplicate heading/byline and CTA label rendered by existing template. Direct Hadestown-specific AJSEE white-label CTA confirmed by editor 2026-12-10; use for all languages. Official photography permission confirmed by editor; original assets, individual credits and exact localized alts pending; no invented image or credit. Do not merge or publish until explicit production approval, all six translations, asset verification, current practical details and QA. Draft only. Editor confirmed direct AJSEE white-label link https://ajsee.tixculture.com/london/shows/24465-hadestown works in manual check; updated shared and all four localized ticket URLs with existing London campaign parameters, and primary CTA wording. Existing renderer adds utm_content per language. All six localisations use the same verified show URL. Verify rendered links and analytics in preview before release."
+  "internalNotes": "EN master and all five CS, SK, DE, PL and HU localisations explicitly approved 2026-12-10; preserve exact wording. Store title, subtitle and author in existing CMS fields, body excludes duplicate heading/byline and CTA label rendered by existing template. Direct Hadestown-specific AJSEE white-label CTA confirmed by editor 2026-12-10; use for all languages. Official photography permission confirmed by editor. Five original September 2026 production photos supplied via TodayTix Drive, visually inspected, optimized WebP, credited © Brinkhoff-Moegenburg and localized alt text in all six languages. Cover #134 and inline #153, #321, #509, #40. No generative manipulation. See docs/hadestown-photography-plan.md. Do not merge or publish until explicit production approval, all six translations, asset verification, current practical details and QA. Draft only. Editor confirmed direct AJSEE white-label link https://ajsee.tixculture.com/london/shows/24465-hadestown works in manual check; updated shared and all four localized ticket URLs with existing London campaign parameters, and primary CTA wording. Existing renderer adds utm_content per language. All six localisations use the same verified show URL. Verify rendered links and analytics in preview before release.",
+  "inlineImages": [
+    {
+      "image": "/uploads/reviews/hadestown-greek-mythology-new-orleans-jazz/hadestown-153-brinkhoff-moegenburg.webp",
+      "width": 1280,
+      "height": 853,
+      "beforeHeading": 2,
+      "alt": "Shaun Dooley as Hades sits beside Danielle de Niese as Persephone, who stands on a balcony in a green dress.",
+      "credit": "Photo: © Brinkhoff-Moegenburg"
+    },
+    {
+      "image": "/uploads/reviews/hadestown-greek-mythology-new-orleans-jazz/hadestown-321-brinkhoff-moegenburg.webp",
+      "width": 1280,
+      "height": 854,
+      "beforeHeading": 3,
+      "alt": "Nathan Sykes plays guitar as the ensemble moves through blue spotlights and stage mist.",
+      "credit": "Photo: © Brinkhoff-Moegenburg"
+    },
+    {
+      "image": "/uploads/reviews/hadestown-greek-mythology-new-orleans-jazz/hadestown-509-brinkhoff-moegenburg.webp",
+      "width": 1280,
+      "height": 853,
+      "beforeHeading": 4,
+      "alt": "Malinda Parris as Hermes stands centre stage in a silver suit, surrounded by the Hadestown cast on different levels of the set.",
+      "credit": "Photo: © Brinkhoff-Moegenburg"
+    },
+    {
+      "image": "/uploads/reviews/hadestown-greek-mythology-new-orleans-jazz/hadestown-40-brinkhoff-moegenburg.webp",
+      "width": 1280,
+      "height": 853,
+      "beforeHeading": 5,
+      "alt": "Five ensemble performers stand in a line under warm spotlights on the Hadestown stage, with musicians visible behind them.",
+      "credit": "Photo: © Brinkhoff-Moegenburg"
+    }
+  ]
 }

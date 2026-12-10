@@ -1,29 +1,17 @@
-# Hadestown — editorial photography shortlist
+# Hadestown — photography integration
 
-Prepared 2026-12-10 for draft PR #359. The editor has confirmed permission to use official production photography. This document records candidates, not completed image integration. All six approved article texts remain unchanged.
+Draft PR #359, 10 December 2026. Editor confirmed permission and supplied the original TodayTix shared folder: https://drive.google.com/drive/folders/1G4UsxnSjSHUK5L0vFlHp_BU5jURQ7J1Y (September 2026 Prod Shots). Source files identify © Brinkhoff-Moegenburg. Six candidates downloaded and visually inspected at reduced viewing size from original JPEGs. Five selected. No generated, substituted or hotlinked photos. Source originals preserved unchanged.
 
-## Source and credit
+| Original number | Source | Placement | WebP dimensions | Bytes | Git blob SHA |
+|---|---|---|---|---:|---|
+| 134 | https://drive.google.com/file/d/1TUwtB4xrPGXxTpytQuJ8LXksEalQ9O79/view | Cover | 1600×1067 | 169806 | 2d0b9b75cd4a790b0971598a651b93dcd1e9e1ec |
+| 153 | https://drive.google.com/file/d/1M9GoVYnH9eze418eGR_yHyLkqh1tYaPh/view | Before H2 2 | 1280×853 | 199650 | 89e5c4abbe77c5e64fe5b068b44998a9bb00162b |
+| 321 | https://drive.google.com/file/d/1--NJGyArAxUSKszUgy1Oyn9BVOyNfbd0/view | Before H2 3 | 1280×854 | 87736 | 7b1babd3a5fab48a7aeab0cb5e81b6b3454cccac |
+| 509 | https://drive.google.com/file/d/1CFNZYY99BAzHscdqTGJtarHWMhjX8ZpO/view | Before H2 4 | 1280×853 | 178926 | 86bb1207531b2de17c0098d9152fbd26d90835f2 |
+| 40 | https://drive.google.com/file/d/1QEhhW5Xohvtd1EOy70CtXDDtw2o6haz5/view | Before H2 5 | 1280×853 | 175016 | 49baae3d779c8a35651b8d4b7cee66833eb5d7b5 |
 
-- Official gallery: https://uk.hadestown.com/gallery/ — select Cast Year 3.5 West End Photography, the September 2026 company.
-- Press reference, 24 September 2026: https://www.broadwayworld.com/westend/article/PhotosVideo-Nathan-Sykes-FaythIfil-and-More-in-HADESTOWN-in-London-20260924 (36 production photographs and captions; credit Brinkhoff-Moegenburg).
-- Corroboration: https://theatreweekly.com/first-look-new-cast-featured-in-fresh-production-images-for-hadestown-in-the-west-end/
-- Credit to confirm against supplied original files: Photo: Brinkhoff/Mögenburg (press credit also rendered Brinkhoff-Moegenburg).
-- Do not identify these photos as the incoming February 2027 company: https://uk.hadestown.com/new-west-end-cast-2027/ announces a change from 9 February 2027.
+#134: Orpheus and Eurydice, blue light. #153: Hades and Persephone, balcony. #321: Orpheus with guitar, cast and blue light. #509: Hermes in silver with cast. #40: five ensemble members, musicians behind. #705 inspected but not selected. No claim that any photograph illustrates a specific song unless confirmed by source. Four inline placements separate editorial chapters without modifying approved Markdown.
 
-## Shortlist
+Images resized with Lanczos, WebP quality 82, original aspect ratios retained, no crop or generative editing. Total 811134 bytes. Exact Git blob hashes checked against the locally optimized files. Cover uses existing eager-loading and dimension helper; inline images use existing lazy-loading, explicit width/height and visible localised credits. All 30 alt texts describe actual selected photographs. OG uses cover according to existing template; no separate OG crop added yet.
 
-1. Cover — Fayth Ifil and Nathan Sykes (Eurydice and Orpheus). Press gallery candidates #4, #6, #24; preferred composition is the blue-lit scene in which Orpheus kneels and reaches towards Eurydice (reference thumbnail: https://cloudimages2.broadwayworld.com/upload13/2458306/tn-500_fayth-ifil-nathan-sykes-in-hadestown.-134.jpg). Match the original photograph before assigning final alt text. Do not use the 500px press thumbnail as a production asset.
-2. Story / journey to the underworld — Nathan Sykes with ensemble (press gallery #13 or #20); prefer the swinging-lamp Wait for Me composition if confirmed by the original set. Do not label the song without visual/caption confirmation.
-3. Second love story — Shaun Dooley and Danielle de Niese (Hades and Persephone), press gallery #7; place after the plot chapter or before the history chapter.
-4. Music — Malinda Parris and ensemble, press gallery #14; alternative #15, broader cast image. Prefer a composition with actual onstage instruments visible, verified from the original.
-5. Broader themes — workers ensemble, press gallery #3 (Ollie Bingham, Michelle Andrews, Femi Akinfolarin, Gabriela Benedetti, Sebastian Lim Seet); place within or before the chapter on labour, inequality and freedom.
-
-Press numbering and captions are reference identifiers only. Except for the preferred cover thumbnail, individual images have not yet been visually inspected at original resolution. Acquire from the authorised official set, not from screenshots of editorial pages.
-
-## Integration gates
-
-- Original image download from the official website was unavailable in the current environment. No assets, placeholders or hotlinks were added. Await the authorised original JPEG/PNG files or ZIP.
-- Verify the original content, correct credit and dimensions for each selected photo. Preserve originals without generative alteration.
-- Optimise WebP cover up to 1600px and inline images up to 1280px, preserve aspect ratios; reserve intrinsic dimensions, lazy-load inline photos.
-- Populate cover, coverCredit, six coverAlt values and inlineImages plus six inlineImageAlts arrays via existing CMS conventions. Existing renderer places inline photos before numbered H2 headings; use that feature or the existing gallery rather than redesigning other reviews.
-- Verify actual article layout, six localized alt text sets, OG image and CTA in preview. Keep status draft, published false, publishedAt empty. No merge or production deployment without separate explicit authorisation.
+Release gates: inspect rendered preview for all six languages, image delivery and credit placement, mobile layout, canonical/hreflang/noindex and OG metadata, white-label CTA and GA4. Keep status draft, published false, publishedAt empty. No merge or production deployment without separate explicit authorisation.

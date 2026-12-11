@@ -1245,9 +1245,11 @@ function filter(){
  document.querySelector('#result-count').textContent=String(n);
  document.querySelector('#no-results').hidden=n!==0;
 }
+if(search && category){
 search.addEventListener('input',filter);
 category.addEventListener('change',filter);
 filter();
+}
 `;
 await mkdir(root,{recursive:true});
  // Use Vite's actual built catalogue assets, including hashed CSS and JS.
@@ -1439,8 +1441,23 @@ for(const [lang,c] of Object.entries(copy)){
  await liveControl.load('concert');assert.equal(liveRequests,1);
  await liveControl.load('sport');assert.equal(liveRequests,2);assert.equal(live.querySelectorAll('.live-card').length,0);assert.equal(live.querySelector('.live-status').textContent,liveCopy[lang][8]);
  dom.window.close();
- await writeFile(root+'/'+lang+'.html',html);
- if(lang==='cs')await writeFile(root+'/index.html',html);
+ // Preserve the editorial pilot and mount the canonical catalogue only once.
+ const integratedHtml=html
+  .replace('<link rel="stylesheet" href="pilot.css">','<script>window.__AJSEE_EVENTS_OWNS_FILTERS = true;</script>'+catalogueAssetMarkup+'<link rel="stylesheet" href="pilot.css">')
+  .replace('<script type="module" src="london-live.js"></script>','')
+  .replace('<body>','<body data-page="events">')
+  .replace(categoryGrid+filters,'')
+  .replace(liveMarkup(lang,urls[0]),'<div class="wrap destination-shared-catalogue">'+destinationCatalogueSection.outerHTML+'</div>')
+  .replace('</body>',catalogueModal.outerHTML+'</body>');
+ const integratedDoc=new JSDOM(integratedHtml).window.document;
+ assert.equal(integratedDoc.querySelectorAll('.tile').length,4);
+ assert.equal(integratedDoc.querySelectorAll('#experiences .card-hook').length,18);
+ assert.equal(integratedDoc.querySelectorAll('#events-filters-form').length,1);
+ assert.equal(integratedDoc.querySelectorAll('#eventModal').length,1);
+ assert.equal(integratedDoc.querySelectorAll('#catalogue-search,#london-live').length,0);
+ assert(integratedDoc.querySelector('#experiences').compareDocumentPosition(integratedDoc.querySelector('#upcoming-events')) & 4);
+ await writeFile(root+'/'+lang+'.html',integratedHtml);
+ if(lang==='cs')await writeFile(root+'/index.html',integratedHtml);
  const [moreLabel,back,about,why,venueLabel,tickets,bookingNote,sourceLabel,relatedLabel,variantLabel,photoLabel,reviewLabel]=detailLabels[lang];
  for(const id of detailIds){
   const entry=editorial[id],p=products.find(product=>product.todaytix_id===id);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fetchTicketmasterGuarded, QUOTA_SCRIPT, TOTAL_DAILY, PUBLIC_DAILY } from '../shared/ticketmaster-quota.js';
+import { fetchTicketmasterGuarded, checkTicketmasterClientRate, CLIENT_RATE_SCRIPT, CLIENT_LIMITS, QUOTA_SCRIPT, TOTAL_DAILY, PUBLIC_DAILY } from '../shared/ticketmaster-quota.js';
 import events, { legacyHandler as eventLegacy, config as eventConfig } from '../netlify/functions/ticketmasterEvents.js';
 import city, { legacyHandler as cityLegacy, config as cityConfig } from '../netlify/functions/ticketmasterCitySuggest.js';
 
@@ -11,16 +11,18 @@ const env = { AJSEE_TM_QUOTA_MODE: 'enforce', AJSEE_TM_QUOTA_REDIS_URL: 'https:/
 const result = (allow, reason, ms=0) => Response.json({ result: [allow, reason, ms] });
 const ok = () => Response.json({ page: { totalPages: 0 } });
 
-test('native endpoints expose literal rate config, not an exported Lambda handler', async () => {
+test('native endpoints preserve routes without exceeding the two AI platform rules', async () => {
   for (const [name, handler, legacy, config, limit] of [
     ['ticketmasterEvents',events,eventLegacy,eventConfig,60], ['ticketmasterCitySuggest',city,cityLegacy,cityConfig,30]]) {
     assert.equal(typeof legacy,'function');
     assert.equal(config.path,'/.netlify/functions/'+name);
-    assert.deepEqual(config.rateLimit,{action:'rate_limit',windowLimit:limit,windowSize:60,aggregateBy:['ip','domain']});
+    assert.equal(config.rateLimit,undefined);
+    assert.equal(CLIENT_LIMITS[name === 'ticketmasterEvents' ? 'events' : 'cities'],limit);
     const mod = await import('../netlify/functions/'+name+'.js');
     assert.equal(mod.handler,undefined);
     const source = readFileSync(new URL('../netlify/functions/'+name+'.js', import.meta.url),'utf8');
-    assert.match(source,/export default async function \(request\)/);
+    assert.match(source,/export default async function \(request, context\)/);
+    assert.match(source,/ip: context\?\.ip/);
     assert.equal((await handler(new Request('https://ajsee.cz'+config.path,{headers:{origin:'https://other.example'}}))).status,403);
     const options = await handler(new Request('https://ajsee.cz'+config.path,{method:'OPTIONS'}));
     assert.equal(options.status,204);
@@ -104,14 +106,20 @@ test('actual proxy quota denial is partial and local cities still work; no upstr
   Object.assign(globalThis.__ajsee_tm_events_rate_limit_state,{until:0,reason:'',rateLimit:{}});
   t.after(()=>{globalThis.fetch=old;names.forEach((n,i)=>saved[i]===undefined?delete process.env[n]:process.env[n]=saved[i]);
     globalThis.__tm_city_cache.clear();globalThis.__ajsee_tm_events_response_cache.clear();});
-  let calls=0;
-  globalThis.fetch=async input=>{assert.equal(String(input),'https://fixture.upstash.io');calls++;return result(0,'reserve',30000);};
-  const r=await events(new Request('https://ajsee.cz'+eventConfig.path+'?keyword=quota-fixture'));
+  let calls=0, clientCalls=0;
+  globalThis.fetch=async (input,init)=>{
+    assert.equal(String(input),'https://fixture.upstash.io');
+    const cmd=JSON.parse(init.body);
+    if(cmd[1]===CLIENT_RATE_SCRIPT){clientCalls++;return result(1,'granted',60000);}
+    calls++;return result(0,'reserve',30000);
+  };
+  const context={ip:'192.0.2.10'};
+  const r=await events(new Request('https://ajsee.cz'+eventConfig.path+'?keyword=quota-fixture'),context);
   assert.equal(r.status,503);assert.equal(r.headers.get('x-ajsee-cache'),'quota-denied');
-  const unknown=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=QuotaFixtureville'));
+  const unknown=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=QuotaFixtureville'),context);
   assert.equal(unknown.headers.get('x-ajsee-city-status'),'partial');
-  const known=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=London'));
-  assert.ok((await known.json()).items.length);assert.equal(calls,2);
+  const known=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=London'),context);
+  assert.ok((await known.json()).items.length);assert.equal(calls,2);assert.equal(clientCalls,3);
 });
 
 test('all audited direct Discovery paths use the shared gate and preview builds cannot claim maintenance reserve', () => {
@@ -123,4 +131,46 @@ test('all audited direct Discovery paths use the shared gate and preview builds 
   for(const path of ['../scripts/build-home-featured.mjs','../scripts/build-event-details.mjs']){
     assert.match(readFileSync(new URL(path,import.meta.url),'utf8'),/quotaLane: process\.env\.CONTEXT === 'production' \? 'maintenance' : 'public'/);
   }
+});
+
+test('application client rate shares endpoint counters, hashes trusted IPs, and separates clients', async () => {
+  const commands=[];
+  const quotaFetch=async(_u,init)=>{
+    const cmd=JSON.parse(init.body);commands.push(cmd);
+    assert.equal(cmd[1],CLIENT_RATE_SCRIPT);
+    assert.ok(!init.body.includes('192.0.2.'));
+    return result(1,'granted',60000);
+  };
+  for (const [endpoint,ip] of [['events','192.0.2.10'],['events','192.0.2.10'],['cities','192.0.2.10'],['events','192.0.2.11']])
+    assert.equal((await checkTicketmasterClientRate({endpoint,ip},{env,quotaFetch})).allowed,true);
+  assert.equal(commands[0][3],commands[1][3]);
+  assert.equal(new Set(commands.map(c=>c[3])).size,3);
+  assert.deepEqual(commands.map(c=>c[4]),['60','60','30','60']);
+  assert.deepEqual(await checkTicketmasterClientRate({endpoint:'events',ip:'192.0.2.10'},
+    {env,quotaFetch:async()=>result(0,'client',1234)}),{allowed:false,retryMs:1234});
+  await assert.rejects(checkTicketmasterClientRate({endpoint:'events',ip:'spoofed'},{env,quotaFetch:()=>assert.fail()}),{code:'TM_QUOTA_DENIED'});
+});
+
+test('native admission uses only trusted context and denies before provider or cache handler', async t => {
+  const old=globalThis.fetch, names=Object.keys(env), saved=names.map(n=>process.env[n]);
+  Object.assign(process.env,env);
+  t.after(()=>{globalThis.fetch=old;names.forEach((n,i)=>saved[i]===undefined?delete process.env[n]:process.env[n]=saved[i]);});
+  const commands=[];
+  globalThis.fetch=async(input,init)=>{
+    assert.equal(String(input),'https://fixture.upstash.io');
+    const cmd=JSON.parse(init.body);commands.push(cmd);
+    assert.equal(cmd[1],CLIENT_RATE_SCRIPT);
+    return result(0,'client',12500);
+  };
+  const path='https://ajsee.cz'+eventConfig.path+'?keyword=fixture';
+  const context={ip:'192.0.2.10'};
+  for(const forwarded of ['192.0.2.11','192.0.2.12']){
+    const r=await events(new Request(path,{headers:{'x-forwarded-for':forwarded}}),context);
+    assert.equal(r.status,429);assert.equal(r.headers.get('retry-after'),'13');
+  }
+  assert.equal(commands[0][3],commands[1][3]);
+  assert.equal((await events(new Request(path,{headers:{'x-forwarded-for':'192.0.2.10'}}))).status,503);
+  assert.equal((await events(new Request(path,{headers:{origin:'https://other.example'}}),context)).status,403);
+  assert.equal((await events(new Request(path+'&size=999'),context)).status,400);
+  assert.equal(commands.length,2);
 });

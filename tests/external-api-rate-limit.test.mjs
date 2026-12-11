@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { CLIENT_LIMITS } from '../shared/ticketmaster-quota.js';
+import { config as learningConfig } from '../netlify/functions/ai-search-learning.js';
 import assert from 'node:assert/strict';
 
 import aiHandler, {
@@ -81,16 +83,9 @@ test(
       'function'
     );
 
-    assertRateLimit(
-      ticketmasterEventsConfig,
-      {
-        path:
-          '/.netlify/functions/ticketmasterEvents',
-
-        limit:
-          60
-      }
-    );
+    assert.equal(ticketmasterEventsConfig.path, '/.netlify/functions/ticketmasterEvents');
+    assert.equal(ticketmasterEventsConfig.rateLimit, undefined);
+    assert.equal(CLIENT_LIMITS.events, 60);
   }
 );
 
@@ -107,15 +102,14 @@ test(
       'function'
     );
 
-    assertRateLimit(
-      ticketmasterCitySuggestConfig,
-      {
-        path:
-          '/.netlify/functions/ticketmasterCitySuggest',
-
-        limit:
-          30
-      }
-    );
+    assert.equal(ticketmasterCitySuggestConfig.path, '/.netlify/functions/ticketmasterCitySuggest');
+    assert.equal(ticketmasterCitySuggestConfig.rateLimit, undefined);
+    assert.equal(CLIENT_LIMITS.cities, 30);
   }
 );
+
+test('AI keeps both platform rules within the Personal plan limit', () => {
+  assert.equal(aiConfig.rateLimit.windowLimit, 6);
+  assert.equal(learningConfig.rateLimit.windowLimit, 60);
+  assert.equal([aiConfig, learningConfig, ticketmasterEventsConfig, ticketmasterCitySuggestConfig].filter(c=>c.rateLimit).length,2);
+});

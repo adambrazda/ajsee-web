@@ -686,27 +686,10 @@ return responseFromBody(200, text, {
   }
 };
 
-export default async function (request) {
-  return runTicketmasterRequest(request, legacyHandler);
+// The Personal plan permits only two platform rules; reserve those for AI.
+// This endpoint uses the shared application-level client and provider gates.
+export default async function (request, context) {
+  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip });
 }
 
-export const config = {
-  path:
-    '/.netlify/functions/ticketmasterEvents',
-
-  rateLimit: {
-    action:
-      'rate_limit',
-
-    windowLimit:
-      60,
-
-    windowSize:
-      60,
-
-    aggregateBy: [
-      'ip',
-      'domain'
-    ]
-  }
-};
+export const config = { path: '/.netlify/functions/ticketmasterEvents' };

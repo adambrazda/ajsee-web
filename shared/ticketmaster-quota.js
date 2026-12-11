@@ -1,10 +1,30 @@
 // Server only: one atomic quota per actual Ticketmaster credential.
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 import { withRequestDeadline } from '../src/provider-request.js';
 
 export const TOTAL_DAILY = 4200;
 export const PUBLIC_DAILY = 3500;
 export const REDIS_TIMEOUT_MS = 700;
+export const CLIENT_LIMITS = Object.freeze({ events: 60, cities: 30 });
+
+// A fixed 60-second window starts with the first accepted request. The key
+// expires automatically; rejected requests cannot extend the window.
+export const CLIENT_RATE_SCRIPT = `
+local count = redis.call('GET', KEYS[1])
+if not count then
+  redis.call('SET', KEYS[1], 1, 'PX', 60000)
+  return {1, 'granted', 60000}
+end
+local ttl = redis.call('PTTL', KEYS[1])
+if ttl < 0 or not tonumber(count) or tonumber(count) < 1 then
+  return redis.error_reply('invalid client counter')
+end
+if tonumber(count) >= tonumber(ARGV[1]) then return {0, 'client', ttl} end
+redis.call('INCR', KEYS[1])
+return {1, 'granted', ttl}
+`;
+
 
 // Redis owns the clock. Two most recent grants implement a rolling second.
 // A UTC-day rollover resets daily counts, not pacing or provider cooldown.
@@ -48,7 +68,7 @@ function checkAbort(signal) {
   if (signal?.aborted) throw new TicketmasterQuotaError();
 }
 
-async function redisCommand(config, key, args, { fetchImpl, signal }) {
+async function redisCommand(config, key, args, { fetchImpl, signal, script = QUOTA_SCRIPT }) {
   checkAbort(signal);
   try {
     const result = await withRequestDeadline(async deadlineSignal => {
@@ -56,7 +76,7 @@ async function redisCommand(config, key, args, { fetchImpl, signal }) {
       const response = await fetchImpl(config.url, {
         method: 'POST', redirect: 'error', signal: combined,
         headers: { authorization: 'Bearer ' + config.token, 'content-type': 'application/json' },
-        body: JSON.stringify(['EVAL', QUOTA_SCRIPT, 1, key, ...args.map(String)])
+        body: JSON.stringify(['EVAL', script, 1, key, ...args.map(String)])
       });
       if (!response.ok) throw new Error('quota storage unavailable');
       const body = await response.json();
@@ -66,11 +86,32 @@ async function redisCommand(config, key, args, { fetchImpl, signal }) {
     checkAbort(signal);
     if (!Array.isArray(result) || result.length !== 3 ||
         ![0, 1].includes(result[0]) || !Number.isSafeInteger(result[2]) || result[2] < 0 ||
-        !(result[0] === 1 ? ['granted', 'recorded'] : ['pace', 'cooldown', 'daily', 'reserve']).includes(result[1])) {
+        !(result[0] === 1 ? ['granted', 'recorded'] : ['pace', 'cooldown', 'daily', 'reserve', 'client']).includes(result[1])) {
       throw new Error('invalid quota response');
     }
     return result;
   } catch { throw new TicketmasterQuotaError(); }
+}
+
+// No raw IP or query enters Redis. Trust only Netlify context.ip, not headers.
+// Scope to endpoint, not hostname: preview/custom aliases share the limit.
+export async function checkTicketmasterClientRate({ endpoint, ip }, {
+  env = process.env, quotaFetch = globalThis.fetch, signal
+} = {}) {
+  const config = settings(env);
+  if (!config) return { allowed: true, retryMs: 0 };
+  if (!Object.hasOwn(CLIENT_LIMITS, endpoint) || typeof ip !== 'string' || !isIP(ip)) {
+    throw new TicketmasterQuotaError();
+  }
+  const digest = createHmac('sha256', config.token)
+    .update('ajsee-tm-client-v1:' + endpoint + ':' + ip.toLowerCase()).digest('hex');
+  const key = 'ajsee:tm:client:v1:' + endpoint + ':' + digest;
+  const [allowed, reason, retryMs] = await redisCommand(config, key, [CLIENT_LIMITS[endpoint]], {
+    fetchImpl: quotaFetch, signal, script: CLIENT_RATE_SCRIPT
+  });
+  if (allowed === 1 && reason === 'granted') return { allowed: true, retryMs };
+  if (allowed === 0 && reason === 'client') return { allowed: false, retryMs };
+  throw new TicketmasterQuotaError();
 }
 
 function cooldownDuration(response, now) {

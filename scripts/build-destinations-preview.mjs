@@ -10,6 +10,20 @@ import { reviewCards } from '../src/blog-content.js';
 // External reference photos are opt-in only; partner originals are not published.
 if (process.env.CONTEXT !== 'deploy-preview') process.exit(0);
 const root = 'dist/previews/destinations';
+ // Read the canonical catalogue DOM rather than maintaining a second template.
+ // Keep this contract check isolated to deploy previews until runtime integration.
+ const canonicalCatalogue = new JSDOM(await readFile('events.html', 'utf8')).window.document;
+ const catalogueSection = canonicalCatalogue.querySelector('#upcoming-events');
+ const catalogueModal = canonicalCatalogue.querySelector('#eventModal');
+ assert(catalogueSection && catalogueModal, 'Canonical catalogue markup missing');
+ for (const selector of ['#events-filters-form', '#events-upcoming-title', '#tm-status', '#tm-error', '#eventsList']) {
+   assert.equal(catalogueSection.querySelectorAll(selector).length, 1, 'Canonical catalogue contract: '+selector);
+ }
+ assert(catalogueModal.querySelector('#modalClose'), 'Canonical modal close control missing');
+ const destinationCatalogueSection = catalogueSection.cloneNode(true);
+ destinationCatalogueSection.setAttribute('data-catalogue-destination', 'london');
+ // Staging fixture only: never mount a second catalogue runtime on the pilot.
+
 const snapshot = JSON.parse(await readFile('content/london/catalogue.snapshot.json', 'utf8'));
 const ids = ['302','25118','22807','37379'];
 const catalogueCategories = new Map([
@@ -1236,6 +1250,8 @@ category.addEventListener('change',filter);
 filter();
 `;
 await mkdir(root,{recursive:true});
+ await writeFile(root+'/catalogue-contract.html', '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Catalogue integration fixture</title></head><body><main>'+destinationCatalogueSection.outerHTML+catalogueModal.outerHTML+'</main></body></html>');
+
 await writeFile(root+'/pilot.css',css+'\n.practical-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.practical-grid>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}.practical-grid dt{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:6px}.practical-grid dd{margin:0;overflow-wrap:anywhere}.practical-grid dd span{display:block}.practical-links{font-size:14px;color:var(--accent);line-height:1.9}.editorial{padding:0 0 48px}.editorial p{margin:12px 0;color:var(--muted)}.editorial .card a{display:block}.editorial .card h3{margin:0 0 8px}@media(max-width:850px){.practical-grid{grid-template-columns:1fr}}');
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".catalogue .cards{gap:18px}.catalogue .card[data-category]{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr);gap:18px;padding:14px;align-items:start}.catalogue .card[data-category][hidden]{display:none}.catalogue-poster{min-width:0}.poster-frame{aspect-ratio:2/3;background:#20313b;color:#e3efec;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}.poster-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.poster-frame img[hidden]{display:none}.poster-placeholder{text-align:center;padding:8px;font-size:clamp(12px,1.3vw,16px);font-weight:650;overflow-wrap:anywhere}.catalogue-poster figcaption{font-size:11px;color:var(--muted);line-height:1.35;margin-top:5px}.catalogue-card-copy{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;height:100%}.catalogue-card-copy h3{overflow-wrap:anywhere;font-size:clamp(18px,2vw,24px)}.catalogue-card-copy .detail-link{margin-top:4px}.catalogue-card-copy .ticket-link{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;background:var(--accent);color:var(--surface);padding:8px 12px;border-radius:8px;text-decoration:none;line-height:1.35}.catalogue-card-copy .ticket-link:hover{text-decoration:underline}.gallery h2{font-size:22px;margin-bottom:12px}.gallery .visual{aspect-ratio:16/10}.gallery-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.gallery-controls button{min-height:44px}.gallery-controls button:disabled{opacity:.55;cursor:default}.gallery-toggle{margin-right:auto}.gallery-count{font-variant-numeric:tabular-nums}.gallery-source[hidden],.gallery-credit[hidden]{display:none}.gallery-credit,.gallery-source,.gallery-note,.gallery-status,.gallery-local p{font-size:13px;color:var(--heroMuted)}.gallery-local{margin-top:12px}.gallery-local summary{cursor:pointer}.gallery-local input{max-width:100%;margin:8px 0}.gallery-note{margin-top:12px}.gallery-status:empty{display:none}@media(max-width:850px){.catalogue .cards{grid-template-columns:1fr}}@media(max-width:540px){.catalogue .card[data-category]{grid-template-columns:minmax(90px,34%) minmax(0,1fr);gap:12px;padding:12px}.catalogue-card-copy .ticket-link{font-size:14px}.gallery-controls .gallery-toggle{flex-basis:100%}}");
 await writeFile(root+'/pilot.css',(await readFile(root+'/pilot.css','utf8'))+'\n'+".hero-top>.tile .visual{aspect-ratio:4/3;background:var(--hero);border:0}.hero .secondary .visual{background:var(--hero);border:0;border-radius:12px;aspect-ratio:16/9;width:100%}.hero .tile .visual img{object-fit:contain}.hero .tile .visual img:not([hidden]){border-radius:12px}.hero .secondary .tile .visual img{object-fit:cover;object-position:center;width:100%;height:100%}.hero .secondary .tile:nth-child(2) .visual img{object-position:center 45%}.catalogue .poster-error{font-size:12px;line-height:1.35;color:var(--muted);margin:5px 0 0}.catalogue .poster-error[hidden]{display:none}@media(min-width:851px){.hero-top{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px}}");

@@ -28,6 +28,7 @@ import {
 import { fetchEvents as fetchTicketmasterEvents } from '../adapters/ticketmaster.js';
 import { fetchEvents as fetchSmsticketEvents } from '../adapters/smsticket.js';
 import { fetchEvents as fetchColosseumTicketEvents } from '../adapters/colosseumticket.js';
+import { fetchEvents as fetchTodayTixEvents } from '../adapters/todaytix.js';
 import { canonForInputCity, guessCountryCodeFromCity, matchesCityIdentity } from '../city/canonical.js';
 import { loadEventCityCatalog, countryCodeForEventCity, providerCoversCountry } from '../city/eventCityCatalog.js';
 import { matchesEventDiscoveryFilters } from '../taxonomy/event-filtering.js';
@@ -774,7 +775,8 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
     interrupted: pageInfo.interrupted === true || failures.length > 0,
     localListingThrough: localListingBoundaries.length ? Math.min(...localListingBoundaries) : null,
     geographyCoverage: colosseumticket.pageInfo?.geographyCoverage };
-  all = all.concat(ticketmaster, smsticket, colosseumticket);
+  const todaytix = fetchTodayTixEvents({ locale: loc, filters: ticketmasterFilters });
+  all = all.concat(ticketmaster, smsticket, colosseumticket, todaytix);
 
   // --- Demo zdroj v DEV ---
   if (isDev) {

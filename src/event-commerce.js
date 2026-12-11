@@ -1,4 +1,20 @@
-import { parsePriceAmount } from './event-price.js';
+import { parsePriceAmount, convertPrice, defaultPriceCurrencyForLocale } from './event-price.js';
+
+const APPROXIMATE_PRICE = {cs:'Přibližně',sk:'Približne',en:'Approx.',de:'Ca.',pl:'Około',hu:'Kb.'};
+
+// Pure presentation helper; never invent prices or exchange rates.
+export function eventConvertedPriceLabels(event, locale, rates, preferredCurrency = defaultPriceCurrencyForLocale(locale)) {
+  return eventPriceRanges(event).flatMap(p => {
+    if (p.currency === preferredCurrency) return [];
+    const min = convertPrice(p.min, p.currency, preferredCurrency, rates);
+    const max = p.max === null ? null : convertPrice(p.max, p.currency, preferredCurrency, rates);
+    if (!Number.isFinite(min) || (p.max !== null && !Number.isFinite(max))) return [];
+    const fmt = n => new Intl.NumberFormat(locale, {style:'currency',currency:preferredCurrency,maximumFractionDigits:2}).format(n);
+    const label = max !== null && max > min ? fmt(min)+' – '+fmt(max) : words(locale).from.replace('{price}',fmt(min));
+    return [(APPROXIMATE_PRICE[language(locale)] || APPROXIMATE_PRICE.en)+' '+label];
+  });
+}
+
 
 const TEXT = {
   cs: { from:'Od {price}', priceUnknown:'Cena u prodejce', priceNote:'Orientační cena od prodejce. Konečnou cenu včetně případných poplatků ověřte před nákupem.', unknown:'Ověřit dostupnost', unknownNote:'Prodejce nám neposkytuje aktuální počet volných vstupenek. Dostupnost ověřte u něj.', plentiful:'Dostatek volných míst', limited:'Omezená dostupnost', last:'Poslední volná místa', sold_out:'Vyprodáno u prodejce', available:'Vstupenky dostupné', unavailable:'Momentálně nedostupné', offsale:'Prodej není otevřen', canceled:'Akce zrušena', postponed:'Akce odložena', remaining:'Zbývá přibližně {count} vstupenek u prodejce.', checked:'Aktualizováno: {time}', stockNote:'Stav platí pro nabídku tohoto prodejce. Dostupnost se může změnit.', saleNote:'Stav prodeje nepotvrzuje počet volných míst ani vyprodání.' },
@@ -91,8 +107,9 @@ export function eventInventoryState(event = {}, now = Date.now()) {
   return {status:inv.status,tone:({plentiful:'green',limited:'orange',last:'red'})[inv.status] || 'neutral',remaining:count,observedAt:inv.observedAt};
 }
 
-export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now()} = {}) {
+export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now(), rates = null, preferredCurrency = defaultPriceCurrencyForLocale(locale)} = {}) {
   const t = words(locale), prices = eventPriceLabels(event,locale), stock = eventInventoryState(event,now);
+  const converted = rates ? eventConvertedPriceLabels(event, locale, rates, preferredCurrency) : [];
   const known = !!stock.observedAt;
   const countText = known && stock.remaining > 0 && stock.remaining < 100 ? t.remaining.replace('{count}',stock.remaining) : '';
   const updated = known ? t.checked.replace('{time}', new Date(stock.observedAt).toLocaleString(TEXT[language(locale)] ? locale : 'en')) : '';
@@ -104,6 +121,7 @@ export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, 
   const showPrice = detail || prices.length > 0;
   return `<div class="event-commerce${detail ? ' event-commerce--detail' : ''}${!known && !saleStatus ? ' event-commerce--price-only' : ''}">
     ${showPrice ? `<p class="event-price${prices.length ? '' : ' event-price--unknown'}"${priceNoteId ? ` aria-describedby="${priceNoteId}" title="${esc(t.priceNote)}"` : ''}>${esc(prices.join(' / ') || t.priceUnknown)}</p>` : ''}
+    ${converted.length ? `<p class="event-price-converted">${esc(converted.join(' / '))}</p>` : ''}
     ${known ? `<details class="event-stock" data-stock-tone="${stock.tone}" data-stock-status="${stock.status}">
       <summary aria-controls="${helpId}" aria-describedby="${helpId}" title="${esc(t[stock.status] + '. ' + explanation + (updated ? ' ' + updated : ''))}"><span class="event-stock-dot" aria-hidden="true"></span><span class="event-stock-label">${esc(t[stock.status])}</span><span class="event-stock-compact" aria-hidden="true">${esc((COMPACT_STOCK[language(locale)] || COMPACT_STOCK.en)[stock.status] || t[stock.status])}</span><span class="event-stock-info" aria-hidden="true">ⓘ</span></summary>
     </details>
@@ -134,6 +152,7 @@ export function ensureEventCommerceStyles(doc = globalThis.document) {
     }
     .event-commerce { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 4px 10px; margin: 4px 0 6px; color: var(--aj-event-text, #112b3f); min-width: 0; }
     .event-commerce .event-price { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .event-commerce .event-price-converted { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.4; color: var(--aj-event-muted, #526475); overflow-wrap: anywhere; }
     .event-commerce .event-price--unknown { font-size: 13px; font-weight: 500; color: var(--aj-event-muted, #526475); }
     .event-commerce--price-only { grid-template-columns: minmax(0, 1fr); }
     .event-commerce .event-sale-status { margin: 0; color: var(--aj-event-muted, #526475); font-size: 12px; line-height: 1.4; }

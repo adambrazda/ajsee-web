@@ -1,0 +1,14 @@
+# Audit v55 SEC-01 / MAINT-01 — Python and CI hardening
+
+Fix reported PYSEC-2026-4322 by upgrading build-only Brotli 1.2.0 to 1.2.1. FontTools stays 4.63.0. SHA-256 values copied from official PyPI release-file details https://pypi.org/project/brotli/1.2.1/ and https://pypi.org/project/fonttools/4.63.0/ on 2026-12-09. Hash checking and binary-only installation are mandatory; support is deliberately narrowed to the standard CPython 3.14 wheel platforms listed in requirements.txt, matching Netlify's observed 3.14.3. Never generate hashes at install time or permit unreviewed source builds. CI must demonstrate that the exact wheels install and pass the existing glyph and metrics checks; preview must demonstrate Netlify's dependency installation and existing full build regression.
+
+New independent Python job in Dependency verification, with pinned setup-python action, isolated build venv, pip check, exact version assertions, real font subset generation and original source byte comparison. Official PyPA pip-audit action pinned at reviewed commit; audit uses PyPI service and require-hashes, no ignored advisories. Separate audit venv avoids polluting build dependencies. Its own tooling dependency resolution is upstream-managed and not a fully locked audit-tool environment. Existing npm gates retained. Weekly Monday 05:23 UTC and manual trigger retained; PR triggers expanded to Python inputs and workflow changes.
+
+All existing old checkout/setup-node occurrences checked across three workflow files (actual occurrence count in diff); update to checkout v7.0.1 and setup-node v7.2.0, both verified node24 in upstream action.yml. Keep application Node version unchanged. No scheduler trigger, secrets, affiliate or billing changes. Do not execute manual emergency production refresh just to test checkout.
+
+Acceptance: matching green PR workflows and Netlify preview, clean Python audit (no ignored findings), existing npm policy (0 critical, 0 production; Vite/esbuild remain open), and no font regression. First scheduled checks and external health alarm remain separate. No merge or deploy authorized in this step.
+
+CI runner follow-up: first preview installed Brotli 1.2.1 successfully and pip-audit found no known vulnerabilities, but setup-python could not locate 3.14.3 x64 on ubuntu-latest (26.04). Official actions/python-versions manifest lists 3.14.3 x64 for Ubuntu 24.04. Pin only the Python job to ubuntu-24.04 and retain exact version, hashes and all gates. Rerun on the new commit before merge.
+
+
+v57 follow-up: pin PYTHON_VERSION to 3.14 in Netlify build.environment, matching reviewed CPython wheel ABI while allowing security patch releases. Preview must verify actual selected version and clean dependency installation; no change to requirements hashes or CI gates. No production merge.

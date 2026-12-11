@@ -1,0 +1,44 @@
+/* C3/C4: native skip navigation, keyboard-only focus, no JS required. */
+html body a.ajsee-skip-link {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 10050;
+  max-width: calc(100vw - 24px);
+  padding: 12px 16px;
+  background: #fff;
+  color: #123747;
+  border: 2px solid #123747;
+  border-radius: 8px;
+  font: 600 1rem/1.4 system-ui, sans-serif;
+  text-decoration: underline;
+  transform: translateY(calc(-100% - 24px));
+}
+html body a.ajsee-skip-link:focus {
+  transform: none;
+  outline: 3px solid #123747;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+main[data-ajsee-main] { scroll-margin-block-start: 112px; }
+/* General fallback for native controls. Existing stronger component styles remain. */
+:where(.site-header, main, .site-footer) :where(a[href],button,input:not([type="hidden"]),select,textarea,summary):focus-visible {
+  outline: 3px solid #123747;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+/* Stronger selectors for the audited filter and close controls. */
+html body:is([data-page="home"],[data-page="events"]) form#events-filters-form.events-filters.filter-dock :is(input.styled-input,select.styled-select,.date-combo .combo-button,.filters-sheet-close):focus-visible,
+html body #modalClose.event-modal-close:focus-visible {
+  outline: 3px solid #123747;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+@media (forced-colors: active) {
+  html body a.ajsee-skip-link:focus,
+  :where(.site-header,main,.site-footer) :where(a[href],button,input,select,textarea,summary):focus-visible,
+  html body:is([data-page="home"],[data-page="events"]) form#events-filters-form.events-filters.filter-dock :is(input.styled-input,select.styled-select,.date-combo .combo-button,.filters-sheet-close):focus-visible,
+  html body #modalClose.event-modal-close:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}

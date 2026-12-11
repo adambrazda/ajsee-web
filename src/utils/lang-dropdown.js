@@ -317,11 +317,16 @@ function isLanguageOptionTarget(target) {
 function closeDetailsDropdown(root) {
   if (!(root instanceof HTMLElement)) return;
 
+  const trigger = getTrigger(root);
   if (root.tagName.toLowerCase() === 'details') {
+    // Selecting an option hides it. Return focus to the visible trigger
+    // before closing, without stealing focus from an outside control.
+    if (root.hasAttribute('open') && trigger && root.contains(document.activeElement)
+        && document.activeElement !== trigger) {
+      trigger.focus({ preventScroll: true });
+    }
     root.removeAttribute('open');
   }
-
-  const trigger = getTrigger(root);
 
   if (trigger) {
     trigger.setAttribute('aria-expanded', 'false');
@@ -390,7 +395,9 @@ function focusCurrentOption(options) {
   const current = options.find((btn) => normalizeLang(btn.dataset.lang) === currentLang);
 
   window.requestAnimationFrame(() => {
-    (current || options[0])?.focus?.({ preventScroll: true });
+    const option = current || options[0];
+    const details = option?.closest('details');
+    if (!details || details.open) option?.focus?.({ preventScroll: true });
   });
 }
 

@@ -33,7 +33,7 @@ export function buildLocalizedPath(pathname = '/', lang = 'cs') {
 // downloads, data or other non-page routes.
 export function isTechnicalPath(pathname) {
   return /^\/(?:\.netlify|api|go|assets|images|fonts|data|locales|content|blog-data|uploads|admin)(?:\/|$)/i.test(pathname)
-    || /\.(?:js|css|map|json|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|txt|xml|pdf|zip)$/i.test(pathname);
+    || /\.(?:js|css|map|json|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|txt|xml|webmanifest|pdf|zip)$/i.test(pathname);
 }
 
 // Avoid rewriting query encoding on ordinary page arrival. Retain all

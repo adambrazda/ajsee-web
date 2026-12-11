@@ -4222,17 +4222,13 @@ function updateCityInlineControls(input = null) {
   if (isLondonCatalogue()) {
     liveInput.readOnly = true;
     liveInput.closest('.filter-group')?.querySelectorAll('button').forEach(button => { button.hidden = true; button.disabled = true; });
-    const host = liveInput.closest('.filter-group') || liveInput.parentElement;
-    if (host && !host.querySelector('.destination-lock-icon')) {
-      const lock = document.createElement('span');
-      lock.className = 'destination-lock-icon';
-      lock.setAttribute('aria-hidden', 'true');
-      host.style.position = 'relative';
-      liveInput.style.paddingInlineEnd = '28px';
-      lock.style.cssText = 'position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;color:currentColor;pointer-events:none;z-index:2';
-      lock.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-      host.appendChild(lock);
-    }
+    liveInput.setAttribute('aria-readonly', 'true');
+    // Keep the lock on the input itself, independent of responsive filter wrappers.
+    liveInput.style.setProperty('background-image', 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Crect x=%275%27 y=%2711%27 width=%2714%27 height=%2710%27 rx=%272%27/%3E%3Cpath d=%27M8 11V7a4 4 0 0 1 8 0v4%27/%3E%3C/svg%3E")', 'important');
+    liveInput.style.setProperty('background-repeat', 'no-repeat', 'important');
+    liveInput.style.setProperty('background-position', 'right 12px center', 'important');
+    liveInput.style.setProperty('background-size', '18px 18px', 'important');
+    liveInput.style.setProperty('padding-inline-end', '38px', 'important');
 
     return;
   }

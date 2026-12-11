@@ -1,7 +1,6 @@
 import { dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
 import { validDeployId } from '../../shared/published-deploy.js';
 
-export const HEARTBEAT_SCHEDULE = '27 4 * * *';
 const CHECK_OFFSET_MS = 50 * 60 * 1000;
 const GRACE_MS = 30 * 60 * 1000;
 const PING_PATTERN = /^https:\/\/hc-ping\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,4 +72,6 @@ export function createRefreshHeartbeat({
 }
 
 export default createRefreshHeartbeat();
-export const config = {schedule:HEARTBEAT_SCHEDULE};
+// Keep the cron literal in config for Netlify's build-time schedule discovery.
+export const config = {schedule:'27 4 * * *'};
+export const HEARTBEAT_SCHEDULE = config.schedule;

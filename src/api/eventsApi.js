@@ -775,7 +775,10 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
     interrupted: pageInfo.interrupted === true || failures.length > 0,
     localListingThrough: localListingBoundaries.length ? Math.min(...localListingBoundaries) : null,
     geographyCoverage: colosseumticket.pageInfo?.geographyCoverage };
-  const todaytix = fetchTodayTixEvents({ locale: loc, filters: ticketmasterFilters });
+  const todaytixFilters = shouldUseGlobalTicketmasterKeywordSearch
+    ? { ...upstreamFilters, countryCode: '' }
+    : upstreamFilters;
+  const todaytix = fetchTodayTixEvents({ locale: loc, filters: todaytixFilters });
   all = all.concat(ticketmaster, smsticket, colosseumticket, todaytix);
 
   // --- Demo zdroj v DEV ---

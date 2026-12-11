@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { renderHomeFeaturedMarkup } from '../src/home-featured.js';
 import { ensureSharedEventGridStyles } from '../src/event-card.js';
@@ -257,4 +258,27 @@ test('compact currency range is restricted to new homepage cards and never inven
     assert.match(css,/@container \(min-width: 250px\)/);
     assert.match(css,/data-home-tip-design\] \.event-card-footer \{ margin-top: auto; \}/);
   }finally{window.close();}
+});
+
+test('production and preview use the identical approved homepage design; legacy pilot is not injected', () => {
+  const renderer = readFileSync(new URL('../scripts/render-home-featured.mjs', import.meta.url), 'utf8');
+  const runtime = readFileSync(new URL('../src/home-entry.js', import.meta.url), 'utf8');
+  assert.match(renderer, /withDetailLinks: isHome, withEditorialReasons: isHome,\s*withHooks: isHome\s*\}/);
+  assert.match(renderer, /doc\.documentElement\.dataset\.homeTipDesign = 'v2';/);
+  assert.doesNotMatch(renderer, /homeTipVariantScript|home-tip-variant|process\.env\.CONTEXT/);
+  assert.match(runtime, /withHooks: document\.documentElement\.dataset\.homeTipDesign === 'v2'/);
+  const { markup } = renderHomeFeaturedMarkup(snapshot, 'cs', { now, withHooks: true });
+  const { window } = new JSDOM('<html lang="cs" data-home-tip-design="v2"><body data-page="home"><div id="eventsList">'+markup+'</div></body></html>', { url:'https://ajsee.cz',runScripts:'outside-only',pretendToBeVisual:true });
+  try {
+    const names=[];
+    window.gtag=(_,name)=>names.push(name);
+    window.localStorage.setItem(CONSENT_KEY,JSON.stringify({analytics:true}));
+    window.sessionStorage.setItem('ajsee.home-tip-variant.v1','control');
+    initPartnerOutboundTracking(window.document);
+    activate(window,window.document.querySelector('.js-partner-click'));
+    assert.deepEqual(names,['ajsee_partner_click']);
+    assert.equal(window.document.querySelectorAll('.event-featured-copy').length,events.length);
+    assert.equal(window.document.querySelector('[data-home-tip-pilot]'),null);
+    assert.equal(window.sessionStorage.getItem('ajsee.home-tip-variant.v1'),'control');
+  } finally { window.close(); }
 });

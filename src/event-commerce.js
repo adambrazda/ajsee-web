@@ -152,8 +152,11 @@ async function hydrateConvertedPrices(doc) {
 
 export function ensureEventCommerceStyles(doc = globalThis.document) {
   if (!doc?.head || doc.getElementById('ajsee-event-commerce-css')) return;
-  const observer = new MutationObserver(() => { void hydrateConvertedPrices(doc); });
-  observer.observe(doc.body || doc.documentElement, {childList:true,subtree:true});
+  const Observer = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
+  if (typeof Observer === 'function') {
+    const observer = new Observer(() => { void hydrateConvertedPrices(doc); });
+    observer.observe(doc.body || doc.documentElement, {childList:true,subtree:true});
+  }
   void hydrateConvertedPrices(doc);
   const style = doc.createElement('style');
   style.id = 'ajsee-event-commerce-css';

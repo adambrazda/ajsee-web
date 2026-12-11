@@ -1,4 +1,5 @@
 import { withLambda } from '@netlify/aws-lambda-compat';
+import { acceptsTicketmasterRequest, validTicketmasterCityQuery } from '../../shared/ticketmaster-api-security.js';
 
 // netlify/functions/ticketmasterCitySuggest.js
 // ---------------------------------------------------------
@@ -33,17 +34,10 @@ const cacheSet = (k, data, ttlMs = 30_000) => {
   CACHE.set(k, { exp: Date.now() + ttlMs, data });
 };
 
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET,OPTIONS',
-  'access-control-allow-headers': 'content-type,authorization'
-};
-
 function json(status, data, extraHeaders = {}) {
   return {
     statusCode: status,
     headers: {
-      ...CORS,
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
       ...extraHeaders
@@ -726,15 +720,16 @@ function mergeItems(countryItems = [], cityItems = [], size = 10) {
 
 export const handler = async (event) => {
   try {
+    if (!acceptsTicketmasterRequest(event)) return json(403, { items: [], error: 'Origin not allowed' });
     if (event?.httpMethod === 'OPTIONS') {
       return {
         statusCode: 204,
-        headers: { ...CORS, 'content-length': '0' },
+        headers: { 'content-length': '0' },
         body: ''
       };
     }
 
-    if (event?.httpMethod && event.httpMethod !== 'GET') {
+    if (event?.httpMethod !== 'GET') {
       return json(405, { items: [], error: 'Method not allowed' });
     }
 
@@ -749,6 +744,10 @@ export const handler = async (event) => {
       event?.rawUrl ||
       `http://local/?${new URLSearchParams(event?.queryStringParameters || {}).toString()}`
     );
+
+    if (!validTicketmasterCityQuery(Object.fromEntries(url.searchParams))) {
+      return json(400, { items: [], error: 'Invalid query parameters' });
+    }
 
     const uiLocaleRaw = (url.searchParams.get('locale') || 'en').trim();
     const uiLocale = uiLocaleRaw.toLowerCase();
@@ -907,14 +906,13 @@ export const handler = async (event) => {
         });
 
         if (!r.ok) {
-          const t = await r.text().catch(() => '');
-          console.warn(`[citySuggest] ${path} ${r.status} ${u.toString().replace(/apikey=[^&]+/, 'apikey=***')}`, t.slice(0, 140));
+          console.warn('[citySuggest] Upstream error', r.status);
           return null;
         }
 
         return await r.json();
       } catch (e) {
-        console.warn('[citySuggest] fetch failed', e);
+        console.warn('[citySuggest] fetch failed');
         return null;
       }
     };
@@ -1010,7 +1008,7 @@ export const handler = async (event) => {
     cacheSet(cacheKey, payload);
     return json(200, payload);
   } catch (err) {
-    console.error('ticketmasterCitySuggest crashed:', err);
+    console.error('[ticketmasterCitySuggest] Request failed');
     return json(200, { items: [] });
   }
 };

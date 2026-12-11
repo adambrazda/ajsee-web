@@ -95,14 +95,8 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
-# CORS pro Functions + no-store
-[[headers]]
-  for = "/.netlify/functions/*"
-  [headers.values]
-    Access-Control-Allow-Origin  = "*"
-    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
-    Access-Control-Allow-Headers = "Origin, X-Requested-With, Content-Type, Accept, Authorization"
-    Cache-Control                = "no-store"
+# Function response headers are defined by each handler (Netlify static
+# custom headers do not apply to responses served by Functions).
 
 # /api/geo z Edge: nikdy necacheovat
 [[headers]]

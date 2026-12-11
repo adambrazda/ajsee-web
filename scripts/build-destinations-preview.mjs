@@ -1331,7 +1331,7 @@ for(const [lang,c] of Object.entries(copy)){
  const lookup=(key,fallback)=>shell.window.document.querySelector('.main-nav a[data-i18n-key="'+key+'"]')?.getAttribute('href')||fallback;
  const urls=[lookup('nav-events',prefix+'/events'),lookup('nav-accommodation',prefix+'/accommodation.html'),lookup('nav-blog',prefix+'/blog.html')];
  shell.window.close();
- const locales=Object.keys(copy).map(l=>'<a href="'+l+'.html" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join('');
+ const locales=Object.keys(copy).map(l=>'<a href="/previews/destinations/'+l+'.html" data-destination-locale="'+l+'" lang="'+l+'"'+(l===lang?' aria-current="page"':'')+'>'+l.toUpperCase()+'</a>').join('');
  const names=['The Lion King','ABBA Voyage','London Eye','Come Alive!'];
  const [all,play,searchLabel,categoryLabel,resultLabel,empty,ticketLabel]=filterCopy[lang];
  const categoryNames={musical:labels[0],music:labels[1],attraction:labels[2],immersive:labels[3],play};
@@ -1443,13 +1443,14 @@ for(const [lang,c] of Object.entries(copy)){
  dom.window.close();
  // Preserve the editorial pilot and mount the canonical catalogue only once.
  const integratedHtml=html
-  .replace('<link rel="stylesheet" href="pilot.css">','<script>window.__AJSEE_EVENTS_OWNS_FILTERS = true;</script>'+catalogueAssetMarkup+'<link rel="stylesheet" href="pilot.css">')
+  .replace('<link rel="stylesheet" href="pilot.css">','<script>window.__AJSEE_EVENTS_OWNS_FILTERS = true;window.addEventListener("click",function(e){var a=e.target.closest("a[data-destination-locale]");if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation();location.assign("/previews/destinations/"+a.dataset.destinationLocale+".html");},true);</script>'+catalogueAssetMarkup+'<link rel="stylesheet" href="pilot.css">')
   .replace('<script type="module" src="london-live.js"></script>','')
   .replace('<body>','<body data-page="events">')
   .replace(categoryGrid+filters,'')
   .replace(liveMarkup(lang,urls[0]),'<div class="wrap destination-shared-catalogue">'+destinationCatalogueSection.outerHTML+'</div>')
   .replace('</body>',catalogueModal.outerHTML+'</body>');
  const integratedDoc=new JSDOM(integratedHtml).window.document;
+ for(const a of integratedDoc.querySelectorAll('[data-destination-locale]')) assert.equal(a.getAttribute('href'),'/previews/destinations/'+a.dataset.destinationLocale+'.html');
  assert.equal(integratedDoc.querySelectorAll('.tile').length,4);
  assert.equal(integratedDoc.querySelectorAll('#experiences .card-hook').length,18);
  assert.equal(integratedDoc.querySelectorAll('#events-filters-form').length,1);

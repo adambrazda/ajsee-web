@@ -218,6 +218,11 @@ function ajseeLocalizedUrlForLang(lang, href = window.location.href) {
 
   try {
     const url = new URL(href, window.location.origin);
+    if (/^\/previews\/destinations\/(?:index\.html|(?:cs|en|de|sk|pl|hu)\.html)?$/i.test(url.pathname)) {
+      clearLegacyLanguageQuery(url);
+      url.pathname = '/previews/destinations/' + targetLang + '.html';
+      return url.pathname + url.search + url.hash;
+    }
     clearLegacyLanguageQuery(url);
     url.pathname = ajseeBuildLocalizedPath(url.pathname, targetLang);
 
@@ -237,6 +242,8 @@ function ajseeLocalizeInternalHref(rawHref, lang) {
     const url = new URL(rawHref, window.location.origin);
     if (url.origin !== window.location.origin || isTechnicalPath(url.pathname)) return rawHref;
 
+    // Preview pages are already localized by filename; never rewrite their links.
+    if (/^\/previews\/destinations\//i.test(url.pathname)) return url.pathname + url.search + url.hash;
     clearLegacyLanguageQuery(url);
     url.pathname = ajseeBuildLocalizedPath(url.pathname, lang);
 

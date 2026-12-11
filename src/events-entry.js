@@ -4047,6 +4047,7 @@ function syncQuickNearMeButton() {
 }
 
 function bindQuickNearMeButton() {
+  if (isLondonCatalogue()) { document.getElementById('chipNearMe')?.remove(); return; }
   const quickNearBtn = document.getElementById('chipNearMe');
 
   if (!quickNearBtn) return;
@@ -4218,6 +4219,11 @@ function hasActiveCityInlineValue(input) {
 function updateCityInlineControls(input = null) {
   const liveInput = input || getCityInputEl();
   if (!liveInput) return;
+  if (isLondonCatalogue()) {
+    liveInput.readOnly = true;
+    liveInput.closest('.filter-group')?.querySelectorAll('button').forEach(button => { button.hidden = true; button.disabled = true; });
+    return;
+  }
 
   const host = liveInput.closest('.filter-group') || liveInput.parentElement;
   if (!host) return;
@@ -4689,6 +4695,14 @@ function rebuildCityInput(input) {
 function initCityTypeahead(locale, { rebuild = false } = {}) {
   let input = getCityInputEl();
   if (!input) return null;
+  if (isLondonCatalogue()) {
+    input.readOnly = true;
+    input.setAttribute('aria-readonly', 'true');
+    input.removeAttribute('aria-haspopup');
+    document.getElementById('chipNearMe')?.remove();
+    setFilterInputsFromState();
+    return input;
+  }
 
   if (rebuild || input.dataset.ajTypeaheadBound === '1') input = rebuildCityInput(input);
 

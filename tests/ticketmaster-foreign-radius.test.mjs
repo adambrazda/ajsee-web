@@ -58,7 +58,8 @@ test('foreign AI city radius passes adapter and real proxy without Czech market 
     if (url.pathname.endsWith('/event-cities.json')) return Response.json({ items: [] });
     throw new Error('Unexpected mocked route: ' + url.pathname);
   };
-  const expected = new Set(['ticketmaster-vienna','ticketmaster-neighbour','ticketmaster-border','ticketmaster-slovak']);
+  // Kittsee fixture is just outside 50 km; the Slovak fixture is inside.
+  const expected = new Set(['ticketmaster-vienna','ticketmaster-neighbour','ticketmaster-slovak']);
   for (const [locale, countryCode] of [['cs','CZ'], ['en','AT']]) {
     const session = createEventSearchSession({ locale, filters: { city: 'Vídeň', cityLabel: 'Vídeň',
       cityCountryCode: 'AT', countryCode, placeType: 'cityRadius', nearMeLat: 48.2082,
@@ -67,7 +68,7 @@ test('foreign AI city radius passes adapter and real proxy without Czech market 
     assert.deepEqual(new Set(result.events.map(x => x.id)), expected);
     assert.equal(result.incomplete, false);
     assert.equal(result.hasMore, false);
-    assert.ok(result.events.every(x => x.tickets && x.tickets === x.url));
+    assert.ok(result.events.every(x => x.tickets.includes('/.netlify/functions/tmOutbound?') && x.tickets === x.url));
   }
   assert.ok(requests.length >= 1);
 });

@@ -28,7 +28,6 @@ import {
 import { fetchEvents as fetchTicketmasterEvents } from '../adapters/ticketmaster.js';
 import { fetchEvents as fetchSmsticketEvents } from '../adapters/smsticket.js';
 import { fetchEvents as fetchColosseumTicketEvents } from '../adapters/colosseumticket.js';
-import { fetchEvents as fetchSeatPlanEvents } from '../adapters/seatplan.js';
 import { canonForInputCity, guessCountryCodeFromCity, matchesCityIdentity } from '../city/canonical.js';
 import { loadEventCityCatalog, countryCodeForEventCity, providerCoversCountry } from '../city/eventCityCatalog.js';
 import { matchesEventDiscoveryFilters } from '../taxonomy/event-filtering.js';
@@ -46,12 +45,6 @@ const isDev =
     /^(localhost|127\.|0\.0\.0\.0)/.test(window.location.hostname)) ||
   (typeof import.meta !== 'undefined' && import.meta?.env?.DEV);
 
-// AJSEE_SEATPLAN_DISABLED_TODAYTIX_EXCLUSIVE_v1
-// London theatre/musical ticket sales are now handled exclusively
-// through the AJSEE partner purchase page powered by TodayTix/Encore.
-// Keep the legacy adapter file in the repo, but do not load SeatPlan data,
-// do not render SeatPlan cards, and do not run SeatPlan-specific boosting.
-const ENABLE_SEATPLAN = false;
 
 // AJSEE_COLOSSEUM_PRODUCTION_ACTIVATION_v1
 // Czech ColosseumTicket inventory is active.
@@ -560,55 +553,6 @@ function shouldUseCountryOnlyClientFilter({
  *   fetchEvents({ locale, filters })
  */
 
-/* AJSEE_SEATPLAN_PILOT_BOOST_v1
-   ---------------------------------------------------------
-   SeatPlan is a London theatre affiliate source.
-   We only boost it for explicit GB/London/theatre/search intent,
-   so CZ/SK discovery stays unchanged.
-   --------------------------------------------------------- */
-function isSeatPlanEvent(ev = {}) {
-  const raw = String(
-    ev?.partner ||
-    ev?.source ||
-    ev?.bookingProvider ||
-    ev?.affiliate?.provider ||
-    ''
-  ).trim().toLowerCase();
-
-  return raw.includes('seatplan');
-}
-
-function hasSeatPlanPilotIntent(filters = {}) {
-  const cc = String(
-    filters.cityCountryCode ||
-    filters.cityCc ||
-    filters.countryCode ||
-    filters.country ||
-    ''
-  ).trim().toUpperCase();
-
-  const city = normalizeStr(filters.city || filters.cityLabel || filters.location || '');
-  const category = normalizeStr(filters.category || filters.segment || '');
-  const keyword = normalizeStr(filters.keyword || filters.q || filters.search || '');
-
-  if (cc === 'GB') return true;
-  if (city === 'london' || city === 'londyn') return true;
-
-  return (
-    category === 'theatre' ||
-    category === 'divadlo' ||
-    category === 'musical' ||
-    category === 'musicals' ||
-    keyword.includes('london') ||
-    keyword.includes('londyn') ||
-    keyword.includes('theatre') ||
-    keyword.includes('theater') ||
-    keyword.includes('musical') ||
-    keyword.includes('west end') ||
-    keyword.length >= 3
-  );
-}
-
 function eventSearchText(ev = {}, loc = 'en') {
   const title =
     ev?.title?.[loc] ??
@@ -642,16 +586,6 @@ function eventSearchText(ev = {}, loc = 'en') {
     ...(Array.isArray(ev?.categories) ? ev.categories : []),
     ...(Array.isArray(ev?.types) ? ev.types : [])
   ].filter(Boolean).join(' '));
-}
-
-function seatPlanBoostScore(ev = {}, filters = {}, loc = 'en') {
-  if (!isSeatPlanEvent(ev)) return 10;
-
-  const q = normalizeStr(filters.keyword || filters.q || filters.search || '');
-
-  if (q && matchesKeywordPrefix(eventSearchText(ev, loc), q)) return 0;
-
-  return 1;
 }
 
 export async function fetchEvents({ locale, filters = {} } = {}) {
@@ -819,7 +753,7 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
   // The SMS Ticket feed also contains foreign venues. Its adapter applies the
   // selected country to real event locations; seller nationality is no gate.
   const skipSms = localCity.includes('london') || localCity.includes('west end');
-  const [ticketmaster, smsticket, colosseumticket, seatplan] = await Promise.all([
+  const [ticketmaster, smsticket, colosseumticket] = await Promise.all([
     runProvider('ticketmaster', () => fetchTicketmasterEvents({ locale: loc, filters: ticketmasterFilters })),
     skipSms ? [] : runProvider('smsticket', async () => {
       // The small feed index avoids downloading the full SMS snapshot for a
@@ -831,8 +765,7 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
       }
       return fetchSmsticketEvents({ locale: loc, filters: localProviderFilters });
     }),
-    ENABLE_COLOSSEUMTICKET ? runProvider('colosseumticket', () => fetchColosseumTicketEvents({ locale: loc, filters: localProviderFilters })) : [],
-    ENABLE_SEATPLAN ? runProvider('seatplan', () => fetchSeatPlanEvents({ locale: loc, filters: localProviderFilters })) : []
+    ENABLE_COLOSSEUMTICKET ? runProvider('colosseumticket', () => fetchColosseumTicketEvents({ locale: loc, filters: localProviderFilters })) : []
   ]);
   const localListingBoundaries = [smsticket, colosseumticket]
     .map(events => events.pageInfo?.localListingThrough).filter(Number.isFinite);
@@ -841,7 +774,7 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
     interrupted: pageInfo.interrupted === true || failures.length > 0,
     localListingThrough: localListingBoundaries.length ? Math.min(...localListingBoundaries) : null,
     geographyCoverage: colosseumticket.pageInfo?.geographyCoverage };
-  all = all.concat(ticketmaster, smsticket, colosseumticket, seatplan);
+  all = all.concat(ticketmaster, smsticket, colosseumticket);
 
   // --- Demo zdroj v DEV ---
   if (isDev) {
@@ -1012,25 +945,6 @@ export async function fetchEvents({ locale, filters = {} } = {}) {
 
   if (hasAiRelevance(filters)) {
     return result(rankEventsByRelevance(all, filters));
-  }
-
-  if (ENABLE_SEATPLAN && hasSeatPlanPilotIntent(normalizedClientFilters)) {
-    all.sort((a, b) => {
-      const seatPlanDiff =
-        seatPlanBoostScore(a, normalizedClientFilters, loc) -
-        seatPlanBoostScore(b, normalizedClientFilters, loc);
-
-      if (seatPlanDiff !== 0) return seatPlanDiff;
-
-      const da = tsLocalMidday(a.datetime || a.date);
-      const db = tsLocalMidday(b.datetime || b.date);
-
-      if (!Number.isFinite(da) && !Number.isFinite(db)) return 0;
-      if (!Number.isFinite(da)) return 1;
-      if (!Number.isFinite(db)) return -1;
-
-      return sort === 'latest' ? db - da : da - db;
-    });
   }
 
   return result(all);

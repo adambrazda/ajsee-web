@@ -418,7 +418,11 @@ export const handler = async (event) => {
     url.searchParams.set('apikey', API_KEY);
 
     const rawLocale = String(q.locale || '').trim().toLowerCase();
-    if (rawLocale && LOCALE_WHITELIST.has(rawLocale)) url.searchParams.set('locale', rawLocale);
+    // Discovery supports wildcard locale for cross-market radius queries.
+    // Keep non-geographic locale behaviour unchanged in this patch.
+    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || (rawLocale === '*' && q.latlong))) {
+      url.searchParams.set('locale', rawLocale);
+    }
 
     const rawCountryStrategy = String(q.countryStrategy || '').trim().toLowerCase();
     const countryStrategy = ['local', 'upstream', 'both', 'none'].includes(rawCountryStrategy)
@@ -613,6 +617,7 @@ if (!resp.ok) {
     }
 
     const shouldApplyLocalCountryFilter =
+      !latlong &&
       effectiveCityParam &&
       countryCode &&
       (countryStrategy === 'local' || countryStrategy === 'both');

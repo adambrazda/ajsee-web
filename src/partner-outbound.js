@@ -26,7 +26,12 @@ function trackingConsent(win) {
 }
 
 // Serialized by the homepage build so a visitor's variant is known before the cards can paint.
-function assignHomeTipVariant(win, consentKey, variantKey) {
+function assignHomeTipVariant(win, consentKey, variantKey, preview) {
+  // A deterministic visual QA variant, never on a production hostname.
+  if (preview && /^deploy-preview-\d+--ajsee-demo\.netlify\.app$/.test(win.location.hostname)) {
+    win.document.documentElement.dataset.homeTipVariant = 'reason';
+    return;
+  }
   let saved;
   try {
     if (JSON.parse(win.localStorage.getItem(consentKey))?.analytics === true) {
@@ -40,8 +45,8 @@ function assignHomeTipVariant(win, consentKey, variantKey) {
     : (win.Math.random() < .5 ? 'control' : 'reason');
 }
 
-export function homeTipVariantScript() {
-  return `(${assignHomeTipVariant.toString()})(window, ${JSON.stringify(CONSENT_KEY)}, ${JSON.stringify(HOME_TIP_VARIANT_KEY)});`;
+export function homeTipVariantScript({ preview = false } = {}) {
+  return `(${assignHomeTipVariant.toString()})(window, ${JSON.stringify(CONSENT_KEY)}, ${JSON.stringify(HOME_TIP_VARIANT_KEY)}, ${preview === true});`;
 }
 
 function sendGa4Event(win, name, parameters) {

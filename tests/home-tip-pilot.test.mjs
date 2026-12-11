@@ -182,3 +182,44 @@ test('early home bootstrap tracks late parsed recommendation cards once, with co
     ]);
   } finally { window.close(); }
 });
+
+
+test('preview always exposes approved reasons, but production keeps its original random assignment', () => {
+  for (const lang of ['cs','en','de','sk','pl','hu']) {
+    const {window} = homepage({lang, origin:'https://deploy-preview-361--ajsee-demo.netlify.app'});
+    try {
+      ensureSharedEventGridStyles(window.document);
+      window.Math.random = () => .25;
+      window.localStorage.setItem(CONSENT_KEY, JSON.stringify({analytics:true}));
+      window.sessionStorage.setItem('ajsee.home-tip-variant.v1','control');
+      window.eval(homeTipVariantScript({preview:true}));
+      assert.equal(window.document.documentElement.dataset.homeTipVariant,'reason');
+      const reasons = [...window.document.querySelectorAll('.event-editorial-reason')];
+      assert.equal(reasons.length,3);
+      assert.ok(reasons.every(node=>window.getComputedStyle(node).display!=='none'));
+      assert.equal(window.sessionStorage.getItem('ajsee.home-tip-variant.v1'),'control');
+    } finally {window.close();}
+  }
+  const {window} = homepage();
+  try {
+    window.Math.random = () => .25;
+    window.eval(homeTipVariantScript({preview:true}));
+    assert.equal(window.document.documentElement.dataset.homeTipVariant,'control');
+  } finally {window.close();}
+});
+
+test('seller badges and commerce occupy fixed bottom-aligned grid tracks even without a price', () => {
+  const {window} = homepage();
+  try {
+    const doc = window.document;
+    ensureSharedEventGridStyles(doc);
+    const css = doc.getElementById('ajsee-shared-event-card-grid-v1-css').textContent;
+    assert.match(css,/\.event-commerce-row\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, max-content\)\s+minmax\(0, 1fr\);\s*align-items:\s*end;/);
+    assert.match(css,/\.event-commerce-row > \.event-partner-badge\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;[^}]*align-self:\s*end;/);
+    assert.match(css,/\.event-commerce-row > \.event-commerce\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;[^}]*align-self:\s*end;/);
+    for(const card of doc.querySelectorAll('.event-card')){
+      assert.ok(card.querySelector('.event-commerce-row > .event-partner-badge'));
+      assert.ok(card.querySelector('.event-card-footer a.ticket[href]'));
+    }
+  } finally {window.close();}
+});

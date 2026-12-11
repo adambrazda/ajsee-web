@@ -44,7 +44,7 @@ async function renderDirectory(directory) {
       list.dataset.homeStaticFeatured = '1';
       const pilot = doc.createElement('script');
       pilot.id = 'home-tip-variant';
-      pilot.textContent = homeTipVariantScript();
+      pilot.textContent = homeTipVariantScript({ preview: process.env.CONTEXT === 'deploy-preview' });
       doc.head.appendChild(pilot);
     }
     // Do not briefly show editorial cards as the results of a bookmarked search.

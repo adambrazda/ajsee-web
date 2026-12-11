@@ -827,18 +827,22 @@ export function ensureSharedEventGridStyles(
     }
 
     #eventsList .event-card .event-commerce-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
+      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+      align-items: end;
       gap: 5px 10px;
       min-height: 26px;
       margin-bottom: 8px;
     }
 
     #eventsList .event-card .event-commerce-row > .event-partner-badge {
+      min-width: 0;
       max-width: 100%;
       margin: 0;
       line-height: 1;
+      grid-column: 1;
+      grid-row: 1;
+      align-self: end;
     }
 
     #eventsList .event-card .event-commerce-row > .event-partner-badge span {
@@ -855,8 +859,16 @@ export function ensureSharedEventGridStyles(
 
     #eventsList .event-card .event-commerce-row > .event-commerce {
       min-width: 0;
-      margin: 0 0 0 auto;
+      max-width: 100%;
+      margin: 0;
       text-align: end;
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      align-self: end;
+    }
+    #eventsList .event-card .event-commerce-row > .event-commerce:only-child {
+      grid-column: 1 / -1;
     }
 
     body:is([data-page="home"], [data-page="events"]) #eventsList .event-buttons-group {

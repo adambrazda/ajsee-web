@@ -772,6 +772,15 @@ export function initAiEventSearch({
     };
   };
 
+  const londonCopy = {
+    cs: { label: 'Co byste chtěli v Londýně zažít?', helper: 'Napište, co vás láká a kdy chcete vyrazit. AJSEE AI vám pomůže najít zážitky v Londýně.', guidanceExample: 'Koncert v Londýně příští měsíc' },
+    en: { label: 'What would you like to experience in London?', helper: 'Tell us what you enjoy and when you want to go. AJSEE AI will help you discover experiences in London.', guidanceExample: 'A concert in London next month' },
+    de: { label: 'Was möchten Sie in London erleben?', helper: 'Schreiben Sie, was Sie interessiert und wann Sie etwas erleben möchten. AJSEE AI hilft Ihnen, Erlebnisse in London zu finden.', guidanceExample: 'Ein Konzert in London nächsten Monat' },
+    sk: { label: 'Čo by ste chceli v Londýne zažiť?', helper: 'Napíšte, čo vás láka a kedy chcete vyraziť. AJSEE AI vám pomôže nájsť zážitky v Londýne.', guidanceExample: 'Koncert v Londýne budúci mesiac' },
+    pl: { label: 'Czego chcesz doświadczyć w Londynie?', helper: 'Napisz, co Cię interesuje i kiedy chcesz się wybrać. AJSEE AI pomoże Ci znaleźć atrakcje i wydarzenia w Londynie.', guidanceExample: 'Koncert w Londynie w przyszłym miesiącu' },
+    hu: { label: 'Mit szeretnél átélni Londonban?', helper: 'Írd meg, mi érdekel és mikor szeretnél menni. Az AJSEE AI segít londoni élményeket találni.', guidanceExample: 'Koncert Londonban a következő hónapban' }
+  };
+
   const refreshCopy = () => {
     const {
       locale,
@@ -788,16 +797,16 @@ export function initAiEventSearch({
       locale
     );
 
-    label.textContent =
-      copy.label;
+    const destinationCopy = destination === 'London' ? (londonCopy[String(locale).toLowerCase().split('-')[0]] || londonCopy.en) : copy;
+    label.textContent = destinationCopy.label;
 
     helper.textContent =
-      pendingClarification?.originalQuery || copy.helper;
+      pendingClarification?.originalQuery || destinationCopy.helper;
 
     badge.textContent =
       copy.badge;
     manualButton.textContent = copy.manualFallback;
-    guidanceExample.textContent = copy.guidanceExample;
+    guidanceExample.textContent = destinationCopy.guidanceExample;
 
     input.placeholder =
       pendingClarification

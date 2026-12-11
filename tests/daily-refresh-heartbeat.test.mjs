@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SOURCE_KEYS } from '../shared/daily-refresh.js';
-import { createRefreshHeartbeat, config } from '../netlify/functions/daily-refresh-heartbeat.js';
+import { createRefreshHeartbeat, config, HEARTBEAT_SCHEDULE } from '../netlify/functions/daily-refresh-heartbeat.js';
 
 const now = Date.parse('2026-12-10T04:27:00Z');
 const id = 'a'.repeat(24);
@@ -21,6 +22,11 @@ function fixture(overrides={}) {
   });
   return {handler,calls,logs};
 }
+test('heartbeat schedule is declared as a literal in the exported Netlify config',()=>{
+  const source = readFileSync(new URL('../netlify/functions/daily-refresh-heartbeat.js', import.meta.url), 'utf8');
+  assert.match(source, /export\s+const\s+config\s*=\s*\{\s*schedule\s*:\s*['"]27 4 \* \* \*['"]\s*\}\s*;/);
+  assert.equal(HEARTBEAT_SCHEDULE, config.schedule);
+});
 test('heartbeat schedule is fixed UTC; complete hook, ordinary and qualifying evening releases send one empty ping',async()=>{
   assert.equal(config.schedule,'27 4 * * *');
   for(const [p,coverage] of [[publication(undefined,'b'.repeat(32)),'daily-slot'],[publication(),'daily-slot'],[publication('2026-12-09T17:00:00.000Z'),'previous-release']]){

@@ -333,6 +333,12 @@ function getUILang() {
   const pathMatch = location.pathname.match(/^\/(cs|en|de|sk|pl|hu)(?:\/|$)/i);
   const fromPath = normalize(pathMatch && pathMatch[1]);
 
+  // Destination review pages use language filenames rather than canonical prefixes.
+  // Their document language is generated server-side and must survive filter URL updates.
+  if (/^\/previews\/destinations\/(?:index\.html|(?:cs|en|de|sk|pl|hu)\.html)?$/i.test(location.pathname)) {
+    return normalize(document.documentElement.lang) || 'cs';
+  }
+
   // Canonical rule: URL/query decides language. Non-prefixed pages are always Czech.
   return fromUrl || fromPath || 'cs';
 }

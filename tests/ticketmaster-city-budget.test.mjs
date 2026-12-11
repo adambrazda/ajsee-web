@@ -84,11 +84,27 @@ test('per-instance unique concurrent work is capped and overflow returns partial
     return venues(venue(new URL(input).searchParams.get('city')));
   });
   const pending = Array.from({ length: CITY_MAX_IN_FLIGHT }, (_, i) => city(req('Loadville'+i, { size: '1' })));
-  const overflow = await city(req('Overflowville', { size: '1' }));
-  assert.equal(overflow.headers['x-ajsee-city-status'], 'partial');
-  assert.equal(calls, CITY_MAX_IN_FLIGHT);
-  release();
-  await Promise.all(pending);
+  let settled;
+  try {
+    // The handler reserves its in-flight slot synchronously, but starts fetch
+    // through nested microtasks (collect and withRequestDeadline).
+    // Let all scheduled transport starts execute before asserting the count.
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, CITY_MAX_IN_FLIGHT);
+    const overflow = await city(req('Overflowville', { size: '1' }));
+    assert.equal(overflow.headers['x-ajsee-city-status'], 'partial');
+    assert.equal(calls, CITY_MAX_IN_FLIGHT, 'overflow must not call upstream');
+  } finally {
+    // Always drain outstanding work before fixture teardown, even if an
+    // assertion fails. Otherwise the next test inherits occupied slots.
+    release();
+    settled = await Promise.allSettled(pending);
+  }
+  for (const [i, result] of settled.entries()) {
+    assert.equal(result.status, 'fulfilled');
+    assert.equal(result.value.headers['x-ajsee-city-status'], 'complete');
+    assert.equal(items(result.value)[0].city, 'Loadville'+i);
+  }
 });
 
 test('stalled response body is bounded, aborts, and incomplete lookup can recover', async t => {

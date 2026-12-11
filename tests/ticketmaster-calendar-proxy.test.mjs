@@ -10,7 +10,7 @@ test('real proxy uses local interval overlap and retains explicit absolute-time 
     return new Response(JSON.stringify({ page: { totalPages: 0 } }));
   };
   try {
-    const { handler } = await import('../netlify/functions/ticketmasterEvents.js');
+    const { legacyHandler: handler } = await import('../netlify/functions/ticketmasterEvents.js');
     const query = { countryCode: 'CZ', dateFrom: '2099-06-15', dateTo: '2099-06-15', paginationMode: 'cursor' };
     await handler({ httpMethod: 'GET', headers: {}, queryStringParameters: query });
     assert.equal(requests[0].searchParams.get('localStartEndDateTime'), '2099-06-15T00:00:00,2099-06-16T00:00:00');

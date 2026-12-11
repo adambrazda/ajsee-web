@@ -14,7 +14,7 @@ test('cursor requests do not reuse legacy filtered totals from the proxy cache',
     })) }, page: { totalPages: 2, totalElements: 100, number: 0, size: 50 } }));
   };
   try {
-    const { handler } = await import('../netlify/functions/ticketmasterEvents.js');
+    const { legacyHandler: handler } = await import('../netlify/functions/ticketmasterEvents.js');
     const request = { httpMethod: 'GET', headers: {}, queryStringParameters: {
       city: 'Praha', countryCode: 'CZ', countryStrategy: 'both', size: '50', page: '0'
     } };

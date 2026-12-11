@@ -6,12 +6,12 @@ import aiHandler, {
 } from '../netlify/functions/ai-event-search.js';
 
 import ticketmasterEventsDefault, {
-  handler as ticketmasterEventsHandler,
+  legacyHandler as ticketmasterEventsHandler,
   config as ticketmasterEventsConfig
 } from '../netlify/functions/ticketmasterEvents.js';
 
 import ticketmasterCitySuggestDefault, {
-  handler as ticketmasterCitySuggestHandler,
+  legacyHandler as ticketmasterCitySuggestHandler,
   config as ticketmasterCitySuggestConfig
 } from '../netlify/functions/ticketmasterCitySuggest.js';
 

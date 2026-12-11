@@ -10,7 +10,7 @@ async function withProxyRequests(run) {
     return new Response(JSON.stringify({ page: { totalPages: 0 } }));
   };
   try {
-    const { handler } = await import('../netlify/functions/ticketmasterEvents.js');
+    const { legacyHandler: handler } = await import('../netlify/functions/ticketmasterEvents.js');
     await run(async (radius, unit) => {
       const before = requests.length;
       const response = await handler({ httpMethod: 'GET', headers: {}, queryStringParameters: {

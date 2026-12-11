@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchEvents } from '../src/api/eventsApi.js';
 import { createEventSearchSession } from '../src/event-search-session.js';
-import { handler } from '../netlify/functions/ticketmasterEvents.js';
+import { legacyHandler as handler } from '../netlify/functions/ticketmasterEvents.js';
 import { mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
 import { eventCoordinates } from '../shared/geo/coordinates.js';
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler as city, CITY_MAX_CALLS, CITY_MAX_IN_FLIGHT, CITY_CACHE_ENTRIES, CITY_CACHE_BYTES } from '../netlify/functions/ticketmasterCitySuggest.js';
-import { handler as events, EVENTS_CACHE_ENTRIES, EVENTS_CACHE_BYTES } from '../netlify/functions/ticketmasterEvents.js';
+import { legacyHandler as city, CITY_MAX_CALLS, CITY_MAX_IN_FLIGHT, CITY_CACHE_ENTRIES, CITY_CACHE_BYTES } from '../netlify/functions/ticketmasterCitySuggest.js';
+import { legacyHandler as events, EVENTS_CACHE_ENTRIES, EVENTS_CACHE_BYTES } from '../netlify/functions/ticketmasterEvents.js';
 import { storeBoundedCache, touchCache } from '../shared/bounded-ticketmaster-cache.js';
 import { suggestCities } from '../src/city/suggestClient.js';
 

@@ -18,7 +18,8 @@ for (const partner of ['smsticket', 'colosseumticket']) {
   try { localFeeds[partner] = JSON.parse(await readFile(`public/data/${partner}-events.json`, 'utf8')); } catch { /* Fetch directly if the build has no local feed. */ }
 }
 const now = new Date();
-const snapshot = await collectEventDetails(pilot.events, { localFeeds, apiKey: process.env.TM_API_KEY || process.env.TICKETMASTER_API_KEY || '', now });
+const snapshot = await collectEventDetails(pilot.events, { localFeeds, apiKey: process.env.TM_API_KEY || process.env.TICKETMASTER_API_KEY || '', now,
+  quotaLane: process.env.CONTEXT === 'production' ? 'maintenance' : 'public' });
 const publishedHome = prepareHomeFeaturedPublication(JSON.parse(await readFile('public/data/home-featured-events.json', 'utf8')));
 const allPages = [...pilot.events, ...publishedHome.pages];
 const featuredIds = new Set(publishedHome.snapshot.recommendedIds);

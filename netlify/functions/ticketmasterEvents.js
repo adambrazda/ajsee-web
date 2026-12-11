@@ -1,4 +1,5 @@
-import { withLambda } from '@netlify/aws-lambda-compat';
+import { fetchTicketmasterGuarded } from '../../shared/ticketmaster-quota.js';
+import { runTicketmasterRequest } from '../../shared/ticketmaster-native-request.js';
 import { touchCache, storeBoundedCache } from '../../shared/bounded-ticketmaster-cache.js';
 import { ticketmasterPageInfo } from '../../src/event-pagination.js';
 import { ticketmasterCalendarRange } from '../../src/event-calendar.js';
@@ -389,7 +390,7 @@ function makeCacheKey(finalUrl) {
   return String(finalUrl || '').replace(/apikey=[^&]+/, 'apikey=***');
 }
 
-export const handler = async (event) => {
+export const legacyHandler = async (event) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { error: 'Origin not allowed' });
     if (event.httpMethod === 'OPTIONS') {
@@ -548,12 +549,20 @@ if (serverRateLimit.active) {
 
     let resp;
     try {
-      resp = await safeFetch(finalUrl, {
+      resp = await fetchTicketmasterGuarded(finalUrl, {
         headers: {
           accept: 'application/json',
           'user-agent': 'AJSEE/NetlifyFunction'
         },
         signal: controller.signal
+      }, { fetchImpl: safeFetch });
+    } catch (error) {
+      if (error?.code !== 'TM_QUOTA_DENIED') throw error;
+      // A budget/pacing/storage denial is partial availability, not a confirmed
+      // empty provider result or an upstream 429.
+      return json(503, { error: 'Ticketmaster temporarily unavailable' }, {
+        'retry-after': String(Math.max(1, Math.ceil((error.retryMs || 1000) / 1000))),
+        'x-ajsee-cache': 'quota-denied'
       });
     } finally {
       clearTimeout(timeout);
@@ -677,9 +686,9 @@ return responseFromBody(200, text, {
   }
 };
 
-export default withLambda(
-  handler
-);
+export default async function (request) {
+  return runTicketmasterRequest(request, legacyHandler);
+}
 
 export const config = {
   path:

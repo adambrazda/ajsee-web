@@ -1,4 +1,5 @@
-import { withLambda } from '@netlify/aws-lambda-compat';
+import { fetchTicketmasterGuarded } from '../../shared/ticketmaster-quota.js';
+import { runTicketmasterRequest } from '../../shared/ticketmaster-native-request.js';
 import { withRequestDeadline } from '../../src/provider-request.js';
 import { touchCache, storeBoundedCache } from '../../shared/bounded-ticketmaster-cache.js';
 import { acceptsTicketmasterRequest, validTicketmasterCityQuery } from '../../shared/ticketmaster-api-security.js';
@@ -745,7 +746,7 @@ function mergeItems(countryItems = [], cityItems = [], size = 10) {
   return out.slice(0, size);
 }
 
-export const handler = async (event) => {
+export const legacyHandler = async (event) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { items: [], error: 'Origin not allowed' });
     if (event?.httpMethod === 'OPTIONS') {
@@ -761,8 +762,8 @@ export const handler = async (event) => {
     }
 
     const API_KEY =
-      process.env.TICKETMASTER_API_KEY ||
-      process.env.TM_API_KEY;
+      process.env.TM_API_KEY ||
+      process.env.TICKETMASTER_API_KEY;
 
     const BASE =
       (process.env.TM_BASE_URL || 'https://app.ticketmaster.com/discovery/v2').replace(/\/+$/, '');
@@ -943,7 +944,7 @@ export const handler = async (event) => {
           // The deadline covers headers AND the response body. A transport
           // ignoring AbortSignal still cannot hold the caller indefinitely.
           const result = await withRequestDeadline(async signal => {
-            const response = await fetch(u.toString(), { headers: { accept: 'application/json' }, signal });
+            const response = await fetchTicketmasterGuarded(u.toString(), { headers: { accept: 'application/json' }, signal }, { maxWaitMs: 0 });
             if (response.status === 429) startCooldown(response);
             if (!response.ok) return null;
             return await response.json();
@@ -981,9 +982,9 @@ export const handler = async (event) => {
   }
 };
 
-export default withLambda(
-  handler
-);
+export default async function (request) {
+  return runTicketmasterRequest(request, legacyHandler);
+}
 
 export const config = {
   path:

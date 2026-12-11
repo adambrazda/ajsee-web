@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { handler as events } from '../netlify/functions/ticketmasterEvents.js';
-import { handler as city } from '../netlify/functions/ticketmasterCitySuggest.js';
+import { legacyHandler as events } from '../netlify/functions/ticketmasterEvents.js';
+import { legacyHandler as city } from '../netlify/functions/ticketmasterCitySuggest.js';
 import { validTicketmasterEventsQuery, validTicketmasterCityQuery } from '../shared/ticketmaster-api-security.js';
 
 const key = 'fixture-private-key-for-api-security';

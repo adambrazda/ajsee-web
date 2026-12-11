@@ -2,15 +2,19 @@ import { parseColosseumXml, normalizeColosseumFeed, readColosseumResponseTextWit
 import { buildSmsticketPayload } from '../../scripts/sync-smsticket-events.mjs';
 import { mapTicketmasterEvent } from '../../src/adapters/ticketmaster.js';
 import { advanceOccurrence, freshTimestamp } from './state.js';
+import { fetchTicketmasterGuarded } from '../ticketmaster-quota.js';
 
-async function fetchSource(url, fetchImpl, xml = false) {
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(15000), headers: { Accept: xml ? 'application/xml' : 'application/json' } });
+async function fetchSource(url, fetchImpl, xml = false, quotaLane = 'maintenance') {
+  const init = { signal: AbortSignal.timeout(15000), headers: { Accept: xml ? 'application/xml' : 'application/json' } };
+  const response = new URL(url).hostname === 'app.ticketmaster.com'
+    ? await fetchTicketmasterGuarded(url, init, { fetchImpl, lane: quotaLane })
+    : await fetchImpl(url, init);
   if (!response.ok) throw new Error('Provider unavailable');
   return xml ? readColosseumResponseTextWithLimit(response, 30 * 1024 * 1024) : response.json();
 }
 
 export async function collectEventDetails(events, { previous, localFeeds = {}, fetchImpl = fetch,
-  apiKey = '', affiliateBox = '', now = new Date(), origin = 'https://ajsee.cz' } = {}) {
+  apiKey = '', affiliateBox = '', now = new Date(), origin = 'https://ajsee.cz', quotaLane = 'maintenance' } = {}) {
   const sources = {}, records = new Map();
   await Promise.all(['smsticket', 'colosseumticket'].map(async partner => {
     try {
@@ -45,7 +49,7 @@ export async function collectEventDetails(events, { previous, localFeeds = {}, f
         : new URL('/.netlify/functions/ticketmasterEvents', origin);
       if (apiKey) { url.searchParams.set('apikey', apiKey); url.searchParams.set('locale', '*'); }
       else { url.searchParams.set('keyword', event.title); url.searchParams.set('countryCode', event.venue.country); url.searchParams.set('size', '50'); }
-      const data = await fetchSource(url, fetchImpl);
+      const data = await fetchSource(url, fetchImpl, false, quotaLane);
       if (data?._ajseeProxy?.upstreamStatus === 429) throw new Error('Rate limited');
       const raw = data.id === id ? data : data?._embedded?.events?.find(item => item.id === id);
       if (raw) {

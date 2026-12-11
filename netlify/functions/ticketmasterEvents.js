@@ -1,4 +1,5 @@
 import { withLambda } from '@netlify/aws-lambda-compat';
+import { touchCache, storeBoundedCache } from '../../shared/bounded-ticketmaster-cache.js';
 import { ticketmasterPageInfo } from '../../src/event-pagination.js';
 import { ticketmasterCalendarRange } from '../../src/event-calendar.js';
 import { acceptsTicketmasterRequest, validTicketmasterEventsQuery, safeTicketmasterError } from '../../shared/ticketmaster-api-security.js';
@@ -19,6 +20,8 @@ const RESPONSE_CACHE = globalThis.__ajsee_tm_events_response_cache ||
 
 const FRESH_TTL_MS = 5 * 60 * 1000;
 const STALE_TTL_MS = 45 * 60 * 1000;
+export const EVENTS_CACHE_ENTRIES = 128;
+export const EVENTS_CACHE_BYTES = 16 * 1024 * 1024;
 const RATE_LIMIT_FALLBACK_COOLDOWN_MS = 15 * 60 * 1000;
 const RATE_LIMIT_GUARD_SAFETY_MS = 5 * 1000;
 
@@ -195,20 +198,22 @@ function cacheGet(key, { allowStale = false } = {}) {
   if (!hit) return null;
 
   const age = Date.now() - hit.ts;
-  if (age <= FRESH_TTL_MS) return { ...hit, cacheState: 'fresh' };
-  if (allowStale && age <= STALE_TTL_MS) return { ...hit, cacheState: 'stale' };
+  if (age <= FRESH_TTL_MS || (allowStale && age <= STALE_TTL_MS)) {
+    touchCache(RESPONSE_CACHE, key, hit);
+    return { ...hit, cacheState: age <= FRESH_TTL_MS ? 'fresh' : 'stale' };
+  }
 
-  RESPONSE_CACHE.delete(key);
+  // A fresh miss must not destroy the still-usable stale fallback.
+  if (age > STALE_TTL_MS) RESPONSE_CACHE.delete(key);
   return null;
 }
 
 function cacheSet(key, body, statusCode = 200) {
   if (!key || !body || statusCode !== 200) return;
 
-  RESPONSE_CACHE.set(key, {
-    ts: Date.now(),
-    body,
-    statusCode
+  storeBoundedCache(RESPONSE_CACHE, key, { ts: Date.now(), body, statusCode }, {
+    maxEntries: EVENTS_CACHE_ENTRIES, maxBytes: EVENTS_CACHE_BYTES,
+    expired: item => Date.now() - item.ts > STALE_TTL_MS
   });
 }
 

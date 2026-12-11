@@ -1,4 +1,5 @@
 import { parsePriceAmount, convertPrice, defaultPriceCurrencyForLocale } from './event-price.js';
+import { getEventPriceRates } from './event-price-rates.js';
 
 const APPROXIMATE_PRICE = {cs:'Přibližně',sk:'Približne',en:'Approx.',de:'Ca.',pl:'Około',hu:'Kb.'};
 
@@ -110,6 +111,9 @@ export function eventInventoryState(event = {}, now = Date.now()) {
 export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now(), rates = null, preferredCurrency = defaultPriceCurrencyForLocale(locale)} = {}) {
   const t = words(locale), prices = eventPriceLabels(event,locale), stock = eventInventoryState(event,now);
   const converted = rates ? eventConvertedPriceLabels(event, locale, rates, preferredCurrency) : [];
+  const pendingConversion = !rates && eventPriceRanges(event).some(p => p.currency !== preferredCurrency);
+  const conversionData = pendingConversion ? esc(JSON.stringify({priceRanges:eventPriceRanges(event)})) : '';
+
   const known = !!stock.observedAt;
   const countText = known && stock.remaining > 0 && stock.remaining < 100 ? t.remaining.replace('{count}',stock.remaining) : '';
   const updated = known ? t.checked.replace('{time}', new Date(stock.observedAt).toLocaleString(TEXT[language(locale)] ? locale : 'en')) : '';
@@ -121,7 +125,7 @@ export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, 
   const showPrice = detail || prices.length > 0;
   return `<div class="event-commerce${detail ? ' event-commerce--detail' : ''}${!known && !saleStatus ? ' event-commerce--price-only' : ''}">
     ${showPrice ? `<p class="event-price${prices.length ? '' : ' event-price--unknown'}"${priceNoteId ? ` aria-describedby="${priceNoteId}" title="${esc(t.priceNote)}"` : ''}>${esc(prices.join(' / ') || t.priceUnknown)}</p>` : ''}
-    ${converted.length ? `<p class="event-price-converted">${esc(converted.join(' / '))}</p>` : ''}
+    ${converted.length ? `<p class="event-price-converted">${esc(converted.join(' / '))}</p>` : pendingConversion ? `<p class="event-price-converted" hidden data-price-conversion="${conversionData}" data-price-locale="${esc(locale)}" data-price-currency="${esc(preferredCurrency)}"></p>` : ''}
     ${known ? `<details class="event-stock" data-stock-tone="${stock.tone}" data-stock-status="${stock.status}">
       <summary aria-controls="${helpId}" aria-describedby="${helpId}" title="${esc(t[stock.status] + '. ' + explanation + (updated ? ' ' + updated : ''))}"><span class="event-stock-dot" aria-hidden="true"></span><span class="event-stock-label">${esc(t[stock.status])}</span><span class="event-stock-compact" aria-hidden="true">${esc((COMPACT_STOCK[language(locale)] || COMPACT_STOCK.en)[stock.status] || t[stock.status])}</span><span class="event-stock-info" aria-hidden="true">ⓘ</span></summary>
     </details>
@@ -131,8 +135,26 @@ export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, 
   </div>`;
 }
 
+const conversionPending = new WeakSet();
+async function hydrateConvertedPrices(doc) {
+  const nodes = [...doc.querySelectorAll('[data-price-conversion]')].filter(node => !conversionPending.has(node));
+  if (!nodes.length) return;
+  nodes.forEach(node => conversionPending.add(node));
+  try {
+    const rates = await getEventPriceRates();
+    for (const node of nodes) {
+      if (!node.isConnected) continue;
+      const labels = eventConvertedPriceLabels(JSON.parse(node.dataset.priceConversion), node.dataset.priceLocale, rates, node.dataset.priceCurrency);
+      if (labels.length) { node.textContent = labels.join(' / '); node.hidden = false; }
+    }
+  } catch { /* Original seller prices remain visible. */ }
+}
+
 export function ensureEventCommerceStyles(doc = globalThis.document) {
   if (!doc?.head || doc.getElementById('ajsee-event-commerce-css')) return;
+  const observer = new MutationObserver(() => { void hydrateConvertedPrices(doc); });
+  observer.observe(doc.body || doc.documentElement, {childList:true,subtree:true});
+  void hydrateConvertedPrices(doc);
   const style = doc.createElement('style');
   style.id = 'ajsee-event-commerce-css';
   style.textContent = `

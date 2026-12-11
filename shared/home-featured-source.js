@@ -35,7 +35,7 @@ export function compactHomeFeaturedEvent(event) {
 export async function fetchHomeFeaturedJson(url, { fetchImpl = fetch, timeoutMs = 12000, quotaLane = 'maintenance' } = {}) {
   const init = { signal: AbortSignal.timeout(timeoutMs) };
   const response = new URL(url).hostname === 'app.ticketmaster.com'
-    ? await fetchTicketmasterGuarded(url, init, { fetchImpl, lane: quotaLane })
+    ? await fetchTicketmasterGuarded(url, init, { fetchImpl, lane: quotaLane, maxWaitMs: 3500 })
     : await fetchImpl(url, init);
   if (!response.ok) throw new Error('Recommendation source unavailable');
   return response.json();
@@ -54,7 +54,9 @@ export async function collectHomeFeaturedSources({ localFeeds = {}, apiKey = '',
       sources[provider] = { state: 'unavailable' };
     }
   }));
-  await Promise.all(['CZ', 'SK', 'AT'].map(async market => {
+  // Background collection does not need three simultaneous reservations.
+  // Preview keeps the public daily budget but can wait longer for pacing.
+  for (const market of ['CZ', 'SK', 'AT']) {
     try {
       const url = apiKey ? new URL('https://app.ticketmaster.com/discovery/v2/events.json')
         : new URL('/.netlify/functions/ticketmasterEvents', origin);
@@ -72,11 +74,18 @@ export async function collectHomeFeaturedSources({ localFeeds = {}, apiKey = '',
         ...(apiKey ? { providerRelevance: 1 - index / Math.max(1, raw.length) } : {})
       } })));
       sources[`ticketmaster-${market}`] = { state: 'ok', count: raw.length, observedAt: now.toISOString(), ranking: apiKey ? 'provider-relevance' : 'date' };
+      // Only the real default transport can attest a successful guarded fetch.
+      if (apiKey && fetchJson === fetchHomeFeaturedJson && process.env.AJSEE_TM_QUOTA_MODE === 'enforce') {
+        console.log(`[home tips] ticketmaster-${market}: guarded fetch succeeded`);
+      }
     } catch (error) {
       sources[`ticketmaster-${market}`] = { state: 'unavailable', reason: error.name === 'TimeoutError' ? 'timeout' : error.message === 'Recommendation source unavailable' ? 'http-error' : error.name };
-      console.warn(`[home tips] ticketmaster-${market}: ${error.name}`);
+      const reason = error?.code === 'TM_QUOTA_DENIED' &&
+        ['pace', 'cooldown', 'daily', 'reserve', 'unavailable'].includes(error.reason)
+        ? ` (${error.reason})` : '';
+      console.warn(`[home tips] ticketmaster-${market}: ${error.name}${reason}`);
     }
-  }));
+  }
   return { events, sources };
 }
 

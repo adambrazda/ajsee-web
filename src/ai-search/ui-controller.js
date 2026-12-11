@@ -418,6 +418,7 @@ export function initAiEventSearch({
   onCatalogueSearch = null,
   onFallback = null,
   initialQuery = '',
+  destination = '',
   initialRefinement = null
 } = {}) {
   const clientConfig =
@@ -802,7 +803,7 @@ export function initAiEventSearch({
       pendingClarification
         ? clarificationCopy
             .placeholder
-        : copy.placeholder;
+        : destination === 'London' ? ({cs:'Např. muzikál v Londýně tento víkend',en:'E.g. a musical in London this weekend',de:'Z. B. ein Musical in London am Wochenende',sk:'Napr. muzikál v Londýne tento víkend',pl:'Np. musical w Londynie w ten weekend',hu:'Pl. musical Londonban ezen a hétvégén'}[String(getLocale()).split('-')[0]] || 'London') : copy.placeholder;
 
     if (clarificationYes) {
       clarificationYes.textContent =
@@ -1033,7 +1034,7 @@ export function initAiEventSearch({
 
                 body:
                   JSON.stringify({
-                    query,
+                    query: destination === 'London' ? query + '\nDestination context: London, United Kingdom. Search only in London.' : query,
                     locale,
                     now:
                       formatLocalIsoWithOffset(

@@ -3026,6 +3026,7 @@ function bindDatePopoverGlue() {
 
 /* ───────── form sync / URL sync ───────── */
 function setFilterInputsFromState() {
+  enforceLondonCatalogue();
   const cat =
     qs('#filter-category') ||
     qs('#events-category-filter');
@@ -3382,12 +3383,23 @@ function syncFiltersFromForm() {
 let catalogueTransfer = null;
 
 function syncURLFromFilters(hash = location.hash) {
+  enforceLondonCatalogue();
   const url = new URL(location.href);
   url.hash = hash;
   syncCatalogueFilterParams(url.searchParams, currentFilters);
   catalogueTransfer = catalogueHistoryRecord(url, currentFilters, catalogueTransfer);
   const state = catalogueTransfer ? { ...history.state, catalogueSearch: catalogueTransfer } : history.state;
   history.replaceState(state, '', url.href);
+}
+
+function isLondonCatalogue() {
+  return Boolean(document.querySelector('[data-catalogue-destination="london"]'));
+}
+
+function enforceLondonCatalogue() {
+  if (!isLondonCatalogue()) return;
+  setCityPlace('London', 'GB');
+  syncLocalizedCityLabelFromCurrentState();
 }
 
 function initFiltersFromURL() {
@@ -3399,7 +3411,8 @@ function initFiltersFromURL() {
   // Destination defaults are opt-in and never override explicit location filters.
   // The standard events page has no destination marker.
   const destination = document.querySelector('[data-catalogue-destination="london"]');
-  if (destination && !['city', 'cityCc', 'country', 'countryCode', 'placeType', 'lat', 'lon', 'latlong'].some(key => sp.has(key))) {
+  if (destination) {
+    for (const key of ['country','placeType','lat','lon','latlong','radius','radiusKm']) sp.delete(key);
     sp.set('city', 'London');
     sp.set('cityCc', 'GB');
     sp.set('countryCode', 'GB');
@@ -5027,6 +5040,7 @@ function updateEventsPagerControls() {
 }
 
 function buildApiFilters(filters) {
+  if (isLondonCatalogue()) return {...filters, placeType:'city', city:'London', cityLabel:'London', cityCountryCode:'GB', countryCode:'GB', nearMeLat:null, nearMeLon:null, ticketmasterLocaleMode:'unrestricted'};
   const countryFromPlace =
     countryCodeFromInput(
       filters.cityLabel
@@ -5811,6 +5825,7 @@ async function bootstrapMain() {
   const aiSearchReady = initAiEventSearch({
     form: formEl,
     getLocale: () => currentLang,
+    destination: isLondonCatalogue() ? 'London' : '',
     onIntent: applyAiEventSearchIntent,
     onFallback: applyCatalogueAiFallback,
     initialQuery: catalogueTransfer?.query || '',

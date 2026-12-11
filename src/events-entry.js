@@ -3396,6 +3396,15 @@ function initFiltersFromURL() {
       location.search
     );
 
+  // Destination defaults are opt-in and never override explicit location filters.
+  // The standard events page has no destination marker.
+  const destination = document.querySelector('[data-catalogue-destination="london"]');
+  if (destination && !['city', 'cityCc', 'country', 'countryCode', 'placeType', 'lat', 'lon', 'latlong'].some(key => sp.has(key))) {
+    sp.set('city', 'London');
+    sp.set('cityCc', 'GB');
+    sp.set('countryCode', 'GB');
+  }
+
   const geoPlace =
     readGeoPlaceFromSearchParams(
       sp

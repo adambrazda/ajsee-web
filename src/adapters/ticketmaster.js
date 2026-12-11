@@ -577,6 +577,21 @@ function mapSegmentToCategory(ev) {
   return 'other';
 }
 
+// London theatre inventory is distributed exclusively through TodayTix.
+export function isLondonTicketmasterTheatre(event) {
+  const venues = event?._embedded?.venues || [];
+  const london = venues.some(venue =>
+    String(venue?.country?.countryCode || '').toUpperCase() === 'GB' &&
+    isSameCityOrMetro(venue?.city?.name || '', 'London', 'GB')
+  );
+  if (!london) return false;
+  const classifications = (event?.classifications || []).map(cls =>
+    normClassification([cls?.segment?.name, cls?.genre?.name, cls?.subGenre?.name].filter(Boolean).join(' '))
+  ).join(' ');
+  return mapSegmentToCategory(event) === 'theatre' ||
+    /arts and theatre|arts theatre|musical|theatre|theater|opera|ballet/.test(classifications);
+}
+
 function pickDate(ev) {
   const dt = ev?.dates?.start || {};
   if (dt.dateTBA || dt.dateTBD) return '';
@@ -1686,7 +1701,7 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
 
       if (!strictRawList.length) continue;
       const discoverableRawList = strictRawList.filter(
-        (event) => !isTicketmasterAncillaryEvent(event)
+        (event) => !isTicketmasterAncillaryEvent(event) && !isLondonTicketmasterTheatre(event)
       );
       if (!discoverableRawList.length) continue;
       collectedRaw.push(...discoverableRawList);

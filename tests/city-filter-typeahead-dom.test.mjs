@@ -129,3 +129,29 @@ for (const locale of ['cs', 'sk', 'en', 'de', 'pl', 'hu']) {
     assert.ok(!dom.window.document.body.classList.contains('city-picker-open'));
   });
 }
+
+
+test('desktop selects Salzburg with correct country even when it is absent from both feeds and remote suggestions', async () => {
+  remote = async () => { throw new Error('unavailable'); };
+  bind(); input.focus(); type(input, 'Salzburg');
+  await until(() => options().some(text => text.includes('Salzburg')));
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].city, 'Salzburg');
+  assert.equal(selected[0].countryCode, 'AT');
+  assert.ok(Number.isFinite(selected[0].lat) && Number.isFinite(selected[0].lon));
+});
+
+test('mobile accepts the Czech alias Salcburk and retains Salzburg AT identity', async () => {
+  mobile = true;
+  remote = async () => { throw new Error('unavailable'); };
+  bind('cs'); input.click();
+  const search = dom.window.document.querySelector('.city-sheet__search');
+  type(search, 'Salcburk');
+  const choices = () => [...dom.window.document.querySelectorAll('.city-sheet__option')];
+  await until(() => choices().some(option => option.textContent.includes('Salzburg')));
+  choices().find(option => option.textContent.includes('Salzburg')).click();
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].city, 'Salzburg');
+  assert.equal(selected[0].countryCode, 'AT');
+});

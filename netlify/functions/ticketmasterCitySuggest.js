@@ -1,3 +1,4 @@
+import { SALZBURG_GEOGRAPHY } from '../../shared/city/canonical.js';
 import { fetchTicketmasterGuarded } from '../../shared/ticketmaster-quota.js';
 import { runTicketmasterRequest } from '../../shared/ticketmaster-native-request.js';
 import { withRequestDeadline } from '../../src/provider-request.js';
@@ -557,6 +558,7 @@ const SYNS = {
   prague: ['praha', 'prague', 'prag', 'praga', 'prága'],
   brno: ['brno', 'brünn'],
   vienna: ['wien', 'vienna', 'vídeň', 'viden', 'viedeň', 'wiedeń', 'bécs'],
+  salzburg: SALZBURG_GEOGRAPHY.aliases,
   bratislava: ['bratislava', 'pressburg', 'pozsony'],
   berlin: ['berlin', 'berlín'],
 
@@ -581,6 +583,7 @@ const LOCAL_CITY_FALLBACKS = {
   ostrava: { name: 'Ostrava', countryCode: 'CZ', lat: 49.8209, lon: 18.2625 },
 
   vienna: { name: 'Vienna', countryCode: 'AT', lat: 48.2082, lon: 16.3738 },
+  salzburg: SALZBURG_GEOGRAPHY,
   berlin: { name: 'Berlin', countryCode: 'DE', lat: 52.52, lon: 13.405 },
   munich: { name: 'Munich', countryCode: 'DE', lat: 48.1351, lon: 11.582 },
 

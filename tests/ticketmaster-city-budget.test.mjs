@@ -33,13 +33,14 @@ function fixture(t, fetcher) {
 test('known cities and exact countries use zero upstream requests and preserve coordinates and market', async t => {
   let calls = 0;
   fixture(t, async () => { calls++; return venues(); });
-  for (const [keyword, cc] of [['Londýn','GB'], ['Vídeň','AT'], ['Paříž','FR'], ['Praha','CZ'], ['Warszawa','PL']]) {
+  for (const [keyword, cc] of [['Londýn','GB'], ['Vídeň','AT'], ['Paříž','FR'], ['Praha','CZ'], ['Warszawa','PL'], ['Salzburg','AT'], ['Salcburk','AT']]) {
     const r = await city(req(keyword, { locale: 'cs', countryCode: cc }));
     assert.equal(r.statusCode, 200);
     assert.ok(items(r).some(x => x.type === 'city' && x.countryCode === cc && Number.isFinite(x.lat) && Number.isFinite(x.lon)));
   }
   assert.equal(items(await city(req('France')))[0].type, 'country');
   assert.equal(items(await city(req('London', { countryCode: 'CZ' }))).length, 0);
+  assert.equal(items(await city(req('Salzburg', { countryCode: 'CZ' }))).length, 0);
   assert.equal(calls, 0);
 });
 

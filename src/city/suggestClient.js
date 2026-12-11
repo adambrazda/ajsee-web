@@ -32,7 +32,8 @@
 import {
   canonForInputCity,
   labelForCanon,
-  guessCountryCodeFromCity
+  guessCountryCodeFromCity,
+  SALZBURG_GEOGRAPHY
 } from './canonical.js';
 import { loadEventCityCatalog, getEventCitySuggestions } from './eventCityCatalog.js';
 
@@ -781,6 +782,19 @@ export async function suggestCities({
   const knownRule = countryFallback.length ? null : getKnownCityRule(q, lang);
   const cityFallback = localCityFallback(q, lang, countryCodes, knownRule);
   const exactCountryCode = countryCodeFromInput(q);
+
+  // The known city does not require the event-feed index or an upstream
+  // request. This is a geographic filter, not an availability assertion.
+  const staticCity = SALZBURG_GEOGRAPHY;
+  const exactStatic = staticCity.aliases.some(alias => compactNorm(alias) === compactNorm(q));
+  if (exactStatic) {
+    if (!isCountryAllowed(staticCity.countryCode, countryCodes)) return [];
+    return [normalizeSuggestionItem({
+      type: 'city', city: staticCity.name, countryCode: staticCity.countryCode,
+      lat: staticCity.lat, lon: staticCity.lon, aliases: staticCity.aliases,
+      score: 10000, source: 'local-city'
+    })];
+  }
   if (!exactCountryCode) await loadEventCityCatalog();
   const feedFallback = exactCountryCode ? [] : getEventCitySuggestions(q, { locale: lang, countryCodes, size: limit });
 

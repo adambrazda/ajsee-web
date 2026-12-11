@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "personalReasonKeys": [
+    "colosseumticket-5470841"
+  ],
+  "hooks": [
+    {
+      "provider": "ticketmaster",
+      "titlePrefix": "five finger death punch",
+      "copy": {
+        "cs": "Dvacet let na scéně. Jeden pořádně hlasitý večer.",
+        "en": "Twenty years on stage, one seriously loud night.",
+        "de": "Zwanzig Jahre auf der Bühne, ein richtig lauter Abend.",
+        "sk": "Dvadsať rokov na scéne, jeden poriadne hlasný večer.",
+        "pl": "Dwadzieścia lat na scenie, jeden naprawdę głośny wieczór.",
+        "hu": "Húsz év a színpadon, egy igazán hangos este."
+      },
+      "requiredTitleToken": "20th"
+    },
+    {
+      "provider": "ticketmaster",
+      "titlePrefix": "nothing but thieves",
+      "copy": {
+        "cs": "Britský alternativní rock, který patří na velká pódia.",
+        "en": "British alternative rock made for the big stage.",
+        "de": "Britischer Alternative Rock für die große Bühne.",
+        "sk": "Britský alternatívny rock, ktorý patrí na veľké pódiá.",
+        "pl": "Brytyjski rock alternatywny stworzony na wielką scenę.",
+        "hu": "Brit alternatív rock, amely nagy színpadra kívánkozik."
+      }
+    },
+    {
+      "provider": "colosseumticket",
+      "titlePrefix": "shrek jr",
+      "copy": {
+        "cs": "Do pohádkového světa tentokrát přímo na jevišti.",
+        "en": "Step into a fairy-tale world, this time on stage.",
+        "de": "Eine märchenhafte Welt, diesmal auf der Bühne.",
+        "sk": "Do rozprávkového sveta tentoraz priamo na javisku.",
+        "pl": "Bajkowy świat, tym razem prosto na scenie.",
+        "hu": "Mesebeli világ, ezúttal a színpadon."
+      }
+    },
+    {
+      "provider": "ticketmaster",
+      "titlePrefix": "fmx gladiator games",
+      "copy": {
+        "cs": "Večer, kdy gravitace přestává určovat pravidla.",
+        "en": "A night when gravity no longer makes the rules.",
+        "de": "Ein Abend, an dem die Schwerkraft nicht mehr das Sagen hat.",
+        "sk": "Večer, keď gravitácia prestáva určovať pravidlá.",
+        "pl": "Wieczór, w którym grawitacja przestaje dyktować zasady.",
+        "hu": "Egy este, amikor nem a gravitáció diktálja a szabályokat."
+      }
+    },
+    {
+      "provider": "smsticket",
+      "titlePrefix": "evil death festival",
+      "copy": {
+        "cs": "Večer pro fanoušky nekompromisního metalu.",
+        "en": "A night for fans of uncompromising metal.",
+        "de": "Ein Abend für Fans von kompromisslosem Metal.",
+        "sk": "Večer pre fanúšikov nekompromisného metalu.",
+        "pl": "Wieczór dla fanów bezkompromisowego metalu.",
+        "hu": "Egy este a kompromisszummentes metal rajongóinak."
+      }
+    }
+  ]
+}

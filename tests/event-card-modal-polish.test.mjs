@@ -169,18 +169,14 @@ test('event modal never creates or styles a provider badge over the image', () =
 });
 
 
-test('the seller and price share a responsive, bottom-aligned footer grid', () => {
+test('the seller and price share a responsive footer row', () => {
   assert.match(
     sharedCardSource,
-    /\.event-commerce-row\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, max-content\)\s+minmax\(0, 1fr\);[^}]*align-items:\s*end;/
+    /\.event-commerce-row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/
   );
 
   assert.match(
     sharedCardSource,
-    /\.event-commerce-row > \.event-partner-badge\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;[^}]*align-self:\s*end;/
-  );
-  assert.match(
-    sharedCardSource,
-    /\.event-commerce-row > \.event-commerce\s*\{[^}]*min-width:\s*0;[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;[^}]*justify-self:\s*end;[^}]*align-self:\s*end;/
+    /\.event-commerce-row > \.event-commerce\s*\{[^}]*margin:\s*0 0 0 auto;/
   );
 });

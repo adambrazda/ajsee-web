@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { renderHomeFeaturedMarkup } from '../src/home-featured.js';
 import { ensureSharedEventGridStyles } from '../src/event-card.js';
+import { eventPriceLabels } from '../src/event-commerce.js';
+import { homeTipCopy } from '../src/home-tip-copy.js';
 import { homeTipVariantScript, initPartnerOutboundTracking } from '../src/partner-outbound.js';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 import policy from '../content/home/featured.json' with { type: 'json' };
@@ -208,18 +210,51 @@ test('preview always exposes approved reasons, but production keeps its original
   } finally {window.close();}
 });
 
-test('seller badges and commerce occupy fixed bottom-aligned grid tracks even without a price', () => {
-  const {window} = homepage();
-  try {
-    const doc = window.document;
-    ensureSharedEventGridStyles(doc);
-    const css = doc.getElementById('ajsee-shared-event-card-grid-v1-css').textContent;
-    assert.match(css,/\.event-commerce-row\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, max-content\)\s+minmax\(0, 1fr\);\s*align-items:\s*end;/);
-    assert.match(css,/\.event-commerce-row > \.event-partner-badge\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;[^}]*align-self:\s*end;/);
-    assert.match(css,/\.event-commerce-row > \.event-commerce\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;[^}]*align-self:\s*end;/);
-    for(const card of doc.querySelectorAll('.event-card')){
-      assert.ok(card.querySelector('.event-commerce-row > .event-partner-badge'));
-      assert.ok(card.querySelector('.event-card-footer a.ticket[href]'));
-    }
-  } finally {window.close();}
+test('new design renders exactly one authentic or editorial hook per featured card in six languages, with no legacy pilot tracking', () => {
+  for (const lang of ['cs','en','de','sk','pl','hu']) {
+    const { markup } = renderHomeFeaturedMarkup(snapshot,lang,{now,withHooks:true});
+    const {window}=new JSDOM(markup);
+    try {
+      const cards=[...window.document.querySelectorAll('.event-card')];
+      assert.equal(cards.length,4);
+      assert.ok(cards.every(card=>card.hasAttribute('data-home-tip-design')));
+      assert.equal(cards[0].querySelector('.event-featured-copy').dataset.copyKind,'personal');
+      assert.equal(cards[0].querySelector('.event-featured-copy').textContent,policy.editorialReasons['colosseumticket-5470841'][lang]);
+      for(const card of cards.slice(1))assert.equal(card.querySelector('.event-featured-copy').dataset.copyKind,'hook');
+      for(const card of cards){
+        assert.equal(card.querySelectorAll('.event-featured-copy').length,1);
+        assert.ok(card.querySelector('.event-featured-copy').textContent.trim());
+        assert.ok(card.querySelector('.event-card-footer a.ticket[href]'));
+        assert.equal(card.hasAttribute('data-home-tip-pilot'),false);
+      }
+    } finally {window.close();}
+    const catalogue=renderHomeFeaturedMarkup(snapshot,lang,{now,withEditorialReasons:false,withHooks:true});
+    assert.doesNotMatch(catalogue.markup,/data-home-tip-design|event-featured-copy|data-home-tip-pilot/);
+  }
+});
+
+test('named hook matching is provider-scoped and unrelated rotated events use taxonomy fallback', () => {
+  const named={...concert,id:'new',title:'Five Finger Death Punch: 20th Anniversary'};
+  assert.match(homeTipCopy(named,'cs').text,/Dvacet let/);
+  assert.doesNotMatch(homeTipCopy({...named,title:'Five Finger Death Punch tribute'},'cs').text,/Dvacet let/);
+  assert.doesNotMatch(homeTipCopy({...named,partner:'smsticket'},'cs').text,/Dvacet let/);
+  assert.equal(homeTipCopy({...other,title:'New production'},'cs').kind,'hook');
+  assert.equal(homeTipCopy(musical,'cs').kind,'personal');
+});
+
+test('compact currency range is restricted to new homepage cards and never invents prices', () => {
+  const event={...musical,priceRanges:[{min:680,max:760,currency:'CZK'}]};
+  const price = (event,opts)=>eventPriceLabels(event,'cs',opts).join(' ').replace(/\s+/g,' ');
+  assert.equal(price(event,{compact:true}),'680–760 Kč');
+  assert.equal(price(event,{}),'680 Kč – 760 Kč');
+  assert.equal(price({...event,priceRanges:[],priceFrom:null},{compact:true}),'');
+  const fixture={...snapshot,events:[event],recommendedIds:[event.id]};
+  const {window}=new JSDOM(renderHomeFeaturedMarkup(fixture,'cs',{now,withHooks:true}).markup);
+  try{
+    assert.equal(window.document.querySelector('.event-price').textContent.replace(/\s+/g,' '),'680–760 Kč');
+    ensureSharedEventGridStyles(window.document);
+    const css=window.document.getElementById('ajsee-shared-event-card-grid-v1-css').textContent;
+    assert.match(css,/@container \(min-width: 250px\)/);
+    assert.match(css,/data-home-tip-design\] \.event-card-footer \{ margin-top: auto; \}/);
+  }finally{window.close();}
 });

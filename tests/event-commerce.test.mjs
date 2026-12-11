@@ -88,9 +88,7 @@ test('card exposes a touch/keyboard-native expandable explanation and a hover ti
 
 test('the footer adapts to wider seller names and prices without moving the seller badge',()=>{
  const source=readFileSync(new URL('../src/event-card.js',import.meta.url),'utf8');
- assert.match(source,/\.event-commerce-row\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, max-content\)\s+minmax\(0, 1fr\);[^}]*align-items:\s*end;/);
- assert.match(source,/\.event-commerce-row > \.event-partner-badge\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;/);
- assert.match(source,/\.event-commerce-row > \.event-commerce\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/);
+ assert.match(source,/\.event-commerce-row\s*\{[^}]*flex-wrap:\s*wrap/);
  assert.doesNotMatch(source,/max-width:\s*104px/);
  for(const locale of ['cs','en','de','sk','pl','hu']){
   for(const [partner,priceFrom] of [['colosseumticket','680–760 Kč'],['smsticket','450 Kč'],['ticketmaster',null]]){

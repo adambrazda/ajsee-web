@@ -1,5 +1,5 @@
 import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
-import { renderEventCommerce, ensureEventCommerceStyles, eventInventoryState, eventStockLabel } from './event-commerce.js';
+import { renderEventCommerce, ensureEventCommerceStyles, eventInventoryState, eventStockLabel, eventPriceLabels } from './event-commerce.js';
 import { EVENT_TICKET_ARROW } from './event-ticket-ui.js';
 import { formatEventVenueLine } from './event-location.js';
 
@@ -436,6 +436,7 @@ export function renderSharedEventCard({
   venueLineHtml = null,
   eventCityAttrHtml = null,
   editorialReason = '',
+  featuredCopy = null,
   resultPosition = null
 } = {}) {
   const resolvedProvider =
@@ -517,6 +518,10 @@ export function renderSharedEventCard({
   const soldOut = eventInventoryState(event).status === 'sold_out';
   const soldOutLabel = escapeHtml(eventStockLabel('sold_out', locale));
   const safeEditorialReason = typeof editorialReason === 'string' ? escapeHtml(editorialReason.trim()) : '';
+  const safeFeaturedCopy = typeof featuredCopy?.text === 'string' ? escapeHtml(featuredCopy.text.trim()) : '';
+  const featuredKind = featuredCopy?.kind === 'personal' ? 'personal' : 'hook';
+  const featuredPrices = safeFeaturedCopy ? eventPriceLabels(event, locale, { compact: true }) : [];
+  const widePrice = featuredPrices.length > 1 || featuredPrices.some(label => label.length > 14);
 
   const numericResultPosition =
     Number(resultPosition);
@@ -538,6 +543,8 @@ export function renderSharedEventCard({
       data-event-provider="${safeProvider}"
       data-result-position="${safeResultPosition}"
       ${safeEditorialReason ? 'data-home-tip-pilot' : ''}
+      ${safeFeaturedCopy ? 'data-home-tip-design' : ''}
+      ${widePrice ? 'data-home-tip-wide-price' : ''}
     >
       <div
         class="event-image-frame"
@@ -568,11 +575,12 @@ export function renderSharedEventCard({
 
         ${resolvedVenueLine}
         ${safeEditorialReason ? `<p class="event-editorial-reason">${safeEditorialReason}</p>` : ''}
+        ${safeFeaturedCopy ? `<p class="event-featured-copy" data-copy-kind="${featuredKind}">${safeFeaturedCopy}</p>` : ''}
 
         <div class="event-card-footer">
           <div class="event-commerce-row">
             ${resolvedProviderBadge}
-            ${renderEventCommerce(event, locale)}
+            ${renderEventCommerce(event, locale, { compact: Boolean(safeFeaturedCopy) })}
           </div>
           <div class="event-buttons-group">
 
@@ -827,22 +835,18 @@ export function ensureSharedEventGridStyles(
     }
 
     #eventsList .event-card .event-commerce-row {
-      display: grid;
-      grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-      align-items: end;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 5px 10px;
       min-height: 26px;
       margin-bottom: 8px;
     }
 
     #eventsList .event-card .event-commerce-row > .event-partner-badge {
-      min-width: 0;
       max-width: 100%;
       margin: 0;
       line-height: 1;
-      grid-column: 1;
-      grid-row: 1;
-      align-self: end;
     }
 
     #eventsList .event-card .event-commerce-row > .event-partner-badge span {
@@ -859,16 +863,8 @@ export function ensureSharedEventGridStyles(
 
     #eventsList .event-card .event-commerce-row > .event-commerce {
       min-width: 0;
-      max-width: 100%;
-      margin: 0;
+      margin: 0 0 0 auto;
       text-align: end;
-      grid-column: 2;
-      grid-row: 1;
-      justify-self: end;
-      align-self: end;
-    }
-    #eventsList .event-card .event-commerce-row > .event-commerce:only-child {
-      grid-column: 1 / -1;
     }
 
     body:is([data-page="home"], [data-page="events"]) #eventsList .event-buttons-group {
@@ -1006,6 +1002,89 @@ export function ensureSharedEventGridStyles(
       }
       #eventsList .event-card .event-sold-badge { bottom: 3px; inset-inline-end: 3px; max-width: calc(100% - 6px); font-size: 11px; padding: 3px 5px; }
     }
+
+    /* New homepage tip layout is opt-in. Ordinary search and the old pilot
+       retain their exact shared layout. Container size, not viewport, decides
+       when the seller and price can safely share a line. */
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] {
+      container-type: inline-size;
+      align-self: stretch;
+      min-width: 0;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-featured-copy {
+      margin: 6px 0 8px;
+      padding: 3px 0;
+      color: var(--aj-event-muted);
+      font-size: .8125rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-featured-copy[data-copy-kind="personal"] {
+      border-inline-start: 2px solid var(--home-accent, var(--aj-event-cta));
+      padding-inline-start: 7px;
+      color: var(--aj-event-text);
+      font-weight: 600;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-commerce-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(19px, auto) auto;
+      align-items: end;
+      gap: 3px 6px;
+      min-height: 0;
+      margin-bottom: 7px;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-commerce-row > .event-partner-badge {
+      grid-column: 1;
+      grid-row: 2;
+      align-self: end;
+      margin: 0;
+      min-width: 0;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-commerce-row > .event-partner-badge span {
+      min-height: 22px;
+      padding: 3px 7px;
+      font-size: 10px;
+      overflow: visible;
+      white-space: normal;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-commerce-row > .event-commerce {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      text-align: end;
+    }
+    body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-commerce-row .event-price {
+      font-size: .9375rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    @container (min-width: 250px) {
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design]:not([data-home-tip-wide-price]) .event-commerce-row {
+        grid-template-columns: minmax(0, 1fr) max-content;
+        grid-template-rows: auto;
+      }
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design]:not([data-home-tip-wide-price]) .event-commerce-row > .event-partner-badge {
+        grid-row: 1;
+      }
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design]:not([data-home-tip-wide-price]) .event-commerce-row > .event-commerce {
+        grid-column: 2;
+        width: auto;
+      }
+    }
+    @media (min-width: 600px) {
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-content { padding: 12px 12px 13px; }
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-title { font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-card-footer { margin-top: auto; }
+    }
+    @media (max-width: 599px) {
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-featured-copy { grid-column: 1 / -1; grid-row: 4; margin: 0; }
+      body[data-page="home"] #eventsList > .event-card[data-home-tip-design] .event-card-footer { grid-row: 5; margin-top: 0; }
+    }
+
     @media (prefers-reduced-motion: reduce) { body:is([data-page="home"], [data-page="events"]) #eventsList .event-card { transition: none; } }
 
   `;

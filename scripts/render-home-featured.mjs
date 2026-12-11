@@ -28,7 +28,8 @@ async function renderDirectory(directory) {
     const translations = locales.get(language) || locales.get('cs');
     const { markup } = renderHomeFeaturedMarkup(snapshot, language, {
       translate: (key, fallback) => translations[key] || fallback,
-      withDetailLinks: isHome, withEditorialReasons: isHome
+      withDetailLinks: isHome, withEditorialReasons: isHome,
+      withHooks: isHome && process.env.CONTEXT === 'deploy-preview'
     });
     if (isEvents) {
       list.innerHTML = '<div data-events-static><p class="events-static-note">' + STATIC_NOTE[language] + '</p><div class="events-list">' + markup + '</div></div>';
@@ -42,6 +43,7 @@ async function renderDirectory(directory) {
     } else {
       list.innerHTML = markup;
       list.dataset.homeStaticFeatured = '1';
+      if (process.env.CONTEXT === 'deploy-preview') doc.documentElement.dataset.homeTipDesign = 'v2';
       const pilot = doc.createElement('script');
       pilot.id = 'home-tip-variant';
       pilot.textContent = homeTipVariantScript({ preview: process.env.CONTEXT === 'deploy-preview' });

@@ -1,0 +1,7 @@
+# SEC-02D — phase 1 (draft only)
+
+Base: f83f2e4. D1: Redis round-trip timings per command (fixed operation/outcome, duration only). D3: exact-key fresh/stale event cache on unavailable admission or provider quota storage; original 5/45 min TTL and bounded cache retained. City endpoint uses its existing fresh cache and verified local suggestions only; incomplete remote data is not invented. No upstream calls in cache-only mode. Explicit client denial remains 429. D4 (partial): bounded per-instance memo of confirmed client denials, never grants; global shared quotas unchanged. This mitigates repeated rejected requests on one instance, not distributed abuse or monthly limit exhaustion.
+
+D2 deferred until a separate preview experiment can prove CDN origin/header/query isolation (including duplicate parameters), no personalized search/coordinates retained in shared cache, and no loss of quota protection. Existing no-store policy unchanged. No paid services, new environment values, UI, partner routing or production deploy. D4 monitoring alerts and D5 /go/ and COMMENTS_HASH_SALT review remain pending. Upstash dashboard baseline 671 commands, zero cost, operator-provided.
+
+Acceptance: mocked Redis failure, exact query isolation, expiry, rejected clients, known cities, no upstream, timing log privacy, regression suites. Preview: normal search, Salzburg, affiliate navigation; verify timing logs, no credential data. No live abuse/load test and do not disable real Redis for failure simulation. Build/CI evidence required before release.

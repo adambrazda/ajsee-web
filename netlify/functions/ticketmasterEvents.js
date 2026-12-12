@@ -390,7 +390,7 @@ function makeCacheKey(finalUrl) {
   return String(finalUrl || '').replace(/apikey=[^&]+/, 'apikey=***');
 }
 
-export const legacyHandler = async (event) => {
+export const legacyHandler = async (event, { cacheOnly = false } = {}) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { error: 'Origin not allowed' });
     if (event.httpMethod === 'OPTIONS') {
@@ -514,6 +514,22 @@ export const legacyHandler = async (event) => {
     const finalUrl = url.toString();
 // Include local post-processing inputs, not just the upstream URL.
 const cacheKey = JSON.stringify([makeCacheKey(finalUrl), countryCode, countryStrategy, q.paginationMode || '']);
+// Storage failure can serve only an already validated response for this exact
+// normalized query. No request parameter can enable this internal mode.
+function quotaUnavailableCache() {
+  const hit = cacheGet(cacheKey, { allowStale: true });
+  if (!hit) return null;
+  return responseFromBody(200, hit.body, {
+    'x-ajsee-cache': hit.cacheState === 'fresh' ? 'fresh-if-quota-unavailable' : 'stale-if-quota-unavailable',
+    'x-ajsee-quota-status': 'unavailable',
+    'x-ajsee-data-age-seconds': String(Math.max(0, Math.floor((Date.now() - hit.ts) / 1000)))
+  });
+}
+if (cacheOnly) {
+  return quotaUnavailableCache() || json(503, { error: 'Ticketmaster temporarily unavailable' }, {
+    'retry-after': '1', 'x-ajsee-cache': 'quota-denied'
+  });
+}
 // Public diagnostics never bypass cache or cooldown.
 const serverRateLimit = getServerRateLimitState();
 
@@ -558,6 +574,10 @@ if (serverRateLimit.active) {
       }, { fetchImpl: safeFetch });
     } catch (error) {
       if (error?.code !== 'TM_QUOTA_DENIED') throw error;
+      if (error.reason === 'unavailable') {
+        const saved = quotaUnavailableCache();
+        if (saved) return saved;
+      }
       // A budget/pacing/storage denial is partial availability, not a confirmed
       // empty provider result or an upstream 429.
       return json(503, { error: 'Ticketmaster temporarily unavailable' }, {

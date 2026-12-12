@@ -8,6 +8,20 @@ export const PUBLIC_DAILY = 3500;
 export const REDIS_TIMEOUT_MS = 700;
 export const CLIENT_LIMITS = Object.freeze({ events: 60, cities: 30 });
 
+// Only remember confirmed denials, never grants. This reduces repeated Redis
+// calls from an already throttled client without relaxing the shared limit.
+const CLIENT_DENIALS = new Map();
+const MAX_CLIENT_DENIALS = 2048;
+function rememberClientDenial(key, retryMs) {
+  const now = Date.now();
+  for (const [k, until] of CLIENT_DENIALS) if (until <= now) CLIENT_DENIALS.delete(k);
+  CLIENT_DENIALS.delete(key);
+  while (CLIENT_DENIALS.size >= MAX_CLIENT_DENIALS) {
+    CLIENT_DENIALS.delete(CLIENT_DENIALS.keys().next().value);
+  }
+  CLIENT_DENIALS.set(key, now + Math.min(60000, Math.max(0, retryMs)));
+}
+
 // A fixed 60-second window starts with the first accepted request. The key
 // expires automatically; rejected requests cannot extend the window.
 export const CLIENT_RATE_SCRIPT = `
@@ -70,6 +84,8 @@ function checkAbort(signal) {
 
 async function redisCommand(config, key, args, { fetchImpl, signal, script = QUOTA_SCRIPT }) {
   checkAbort(signal);
+  const started = performance.now();
+  let outcome = 'unavailable';
   try {
     const result = await withRequestDeadline(async deadlineSignal => {
       const combined = signal ? AbortSignal.any([signal, deadlineSignal]) : deadlineSignal;
@@ -89,8 +105,16 @@ async function redisCommand(config, key, args, { fetchImpl, signal, script = QUO
         !(result[0] === 1 ? ['granted', 'recorded'] : ['pace', 'cooldown', 'daily', 'reserve', 'client']).includes(result[1])) {
       throw new Error('invalid quota response');
     }
+    outcome = result[1];
     return result;
   } catch { throw new TicketmasterQuotaError(); }
+  finally {
+    // Fixed labels only: never emit keys, IPs, URLs, credentials or queries.
+    console.info('[ticketmaster-quota] redis timing', {
+      operation: script === CLIENT_RATE_SCRIPT ? 'client' : args[0] === 'cooldown' ? 'cooldown' : 'provider',
+      outcome, durationMs: Math.round(performance.now() - started)
+    });
+  }
 }
 
 // No raw IP or query enters Redis. Trust only Netlify context.ip, not headers.
@@ -106,11 +130,19 @@ export async function checkTicketmasterClientRate({ endpoint, ip }, {
   const digest = createHmac('sha256', config.token)
     .update('ajsee-tm-client-v1:' + endpoint + ':' + ip.toLowerCase()).digest('hex');
   const key = 'ajsee:tm:client:v1:' + endpoint + ':' + digest;
+  checkAbort(signal);
+  const memoKey = config.url + '|' + key;
+  const remaining = (CLIENT_DENIALS.get(memoKey) || 0) - Date.now();
+  if (remaining > 0) return { allowed: false, retryMs: remaining };
+  CLIENT_DENIALS.delete(memoKey);
   const [allowed, reason, retryMs] = await redisCommand(config, key, [CLIENT_LIMITS[endpoint]], {
     fetchImpl: quotaFetch, signal, script: CLIENT_RATE_SCRIPT
   });
   if (allowed === 1 && reason === 'granted') return { allowed: true, retryMs };
-  if (allowed === 0 && reason === 'client') return { allowed: false, retryMs };
+  if (allowed === 0 && reason === 'client') {
+    rememberClientDenial(memoKey, retryMs);
+    return { allowed: false, retryMs };
+  }
   throw new TicketmasterQuotaError();
 }
 

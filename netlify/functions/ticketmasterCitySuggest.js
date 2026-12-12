@@ -749,7 +749,7 @@ function mergeItems(countryItems = [], cityItems = [], size = 10) {
   return out.slice(0, size);
 }
 
-export const legacyHandler = async (event) => {
+export const legacyHandler = async (event, { cacheOnly = false } = {}) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { items: [], error: 'Origin not allowed' });
     if (event?.httpMethod === 'OPTIONS') {
@@ -920,6 +920,17 @@ export const legacyHandler = async (event) => {
       const payload = currentPayload();
       cacheSet(cacheKey, payload);
       return reply({ payload, status: 'complete' });
+    }
+
+    // On admission storage failure never join or start remote work. Known
+    // local places and fresh saved results above remain available.
+    if (cacheOnly) {
+      const payload = currentPayload();
+      return payload.items.length
+        ? reply({ payload, status: 'partial' })
+        : json(503, { items: [], error: 'Ticketmaster temporarily unavailable' }, {
+            'retry-after': '1', 'x-ajsee-city-status': 'partial'
+          });
     }
 
     const pending = IN_FLIGHT.get(cacheKey);

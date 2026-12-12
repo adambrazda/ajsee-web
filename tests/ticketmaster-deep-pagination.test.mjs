@@ -131,7 +131,7 @@ test('the proxy forwards date-window uncertainty options and preserves raw bound
     upstream = new URL(input);
     return new Response(JSON.stringify({ _embedded: { events: rows }, page: { totalPages: 30 } }));
   };
-  const { handler } = await import('../netlify/functions/ticketmasterEvents.js');
+  const { legacyHandler: handler } = await import('../netlify/functions/ticketmasterEvents.js');
   const result = await handler({ httpMethod: 'GET', headers: {}, queryStringParameters: {
     city: 'Coverage-Berlin', countryCode: 'DE', countryStrategy: 'both', paginationMode: 'cursor',
     startDateTime: '2099-01-01T18:00:00Z', includeTBA: 'yes', includeTBD: 'yes', size: '50', page: '19',

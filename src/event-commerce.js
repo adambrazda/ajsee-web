@@ -64,10 +64,20 @@ export function eventPriceRanges(event = {}) {
   return [...grouped.values()];
 }
 
-export function eventPriceLabels(event = {}, locale = 'cs') {
+export function eventPriceLabels(event = {}, locale = 'cs', { compact = false } = {}) {
   return eventPriceRanges(event).map(p => {
     const fmt = n => new Intl.NumberFormat(TEXT[language(locale)] ? locale : 'en', {style:'currency',currency:p.currency,minimumFractionDigits:Number.isInteger(n) ? 0 : 2,maximumFractionDigits:2}).format(n);
-    return p.max !== null && p.max > p.min ? `${fmt(p.min)} – ${fmt(p.max)}` : words(locale).from.replace('{price}',fmt(p.min));
+    if (p.max !== null && p.max > p.min) {
+      if (compact) {
+        const formatter = new Intl.NumberFormat(TEXT[language(locale)] ? locale : 'en', {
+          style: 'currency', currency: p.currency, minimumFractionDigits: 0, maximumFractionDigits: 2
+        });
+        if (typeof formatter.formatRange === 'function') return formatter.formatRange(p.min, p.max);
+        // Older engines: preserve both bounds and currency even if compact formatting is unavailable.
+      }
+      return `${fmt(p.min)} – ${fmt(p.max)}`;
+    }
+    return words(locale).from.replace('{price}',fmt(p.min));
   });
 }
 
@@ -91,8 +101,8 @@ export function eventInventoryState(event = {}, now = Date.now()) {
   return {status:inv.status,tone:({plentiful:'green',limited:'orange',last:'red'})[inv.status] || 'neutral',remaining:count,observedAt:inv.observedAt};
 }
 
-export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now()} = {}) {
-  const t = words(locale), prices = eventPriceLabels(event,locale), stock = eventInventoryState(event,now);
+export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now(), compact = false} = {}) {
+  const t = words(locale), prices = eventPriceLabels(event,locale,{compact}), stock = eventInventoryState(event,now);
   const known = !!stock.observedAt;
   const countText = known && stock.remaining > 0 && stock.remaining < 100 ? t.remaining.replace('{count}',stock.remaining) : '';
   const updated = known ? t.checked.replace('{time}', new Date(stock.observedAt).toLocaleString(TEXT[language(locale)] ? locale : 'en')) : '';

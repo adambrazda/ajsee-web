@@ -1,6 +1,9 @@
-import { withLambda } from '@netlify/aws-lambda-compat';
+import { fetchTicketmasterGuarded } from '../../shared/ticketmaster-quota.js';
+import { runTicketmasterRequest } from '../../shared/ticketmaster-native-request.js';
+import { touchCache, storeBoundedCache } from '../../shared/bounded-ticketmaster-cache.js';
 import { ticketmasterPageInfo } from '../../src/event-pagination.js';
 import { ticketmasterCalendarRange } from '../../src/event-calendar.js';
+import { acceptsTicketmasterRequest, validTicketmasterEventsQuery, safeTicketmasterError } from '../../shared/ticketmaster-api-security.js';
 
 // /netlify/functions/ticketmasterEvents.js
 // ---------------------------------------------------------
@@ -10,7 +13,7 @@ import { ticketmasterCalendarRange } from '../../src/event-calendar.js';
 // - server-side in-memory cache pro úspěšné odpovědi,
 // - stale cache fallback při 429 / upstream chybě,
 // - při 429 bez cache vrací bezpečný prázdný TM-like payload se status 200,
-// - zachovává CORS, country/city interpretaci, debug režim a lokální country filtr.
+// - same-origin browser policy, country/city interpretation and local country filter.
 // ---------------------------------------------------------
 
 const RESPONSE_CACHE = globalThis.__ajsee_tm_events_response_cache ||
@@ -18,6 +21,8 @@ const RESPONSE_CACHE = globalThis.__ajsee_tm_events_response_cache ||
 
 const FRESH_TTL_MS = 5 * 60 * 1000;
 const STALE_TTL_MS = 45 * 60 * 1000;
+export const EVENTS_CACHE_ENTRIES = 128;
+export const EVENTS_CACHE_BYTES = 16 * 1024 * 1024;
 const RATE_LIMIT_FALLBACK_COOLDOWN_MS = 15 * 60 * 1000;
 const RATE_LIMIT_GUARD_SAFETY_MS = 5 * 1000;
 
@@ -194,20 +199,22 @@ function cacheGet(key, { allowStale = false } = {}) {
   if (!hit) return null;
 
   const age = Date.now() - hit.ts;
-  if (age <= FRESH_TTL_MS) return { ...hit, cacheState: 'fresh' };
-  if (allowStale && age <= STALE_TTL_MS) return { ...hit, cacheState: 'stale' };
+  if (age <= FRESH_TTL_MS || (allowStale && age <= STALE_TTL_MS)) {
+    touchCache(RESPONSE_CACHE, key, hit);
+    return { ...hit, cacheState: age <= FRESH_TTL_MS ? 'fresh' : 'stale' };
+  }
 
-  RESPONSE_CACHE.delete(key);
+  // A fresh miss must not destroy the still-usable stale fallback.
+  if (age > STALE_TTL_MS) RESPONSE_CACHE.delete(key);
   return null;
 }
 
 function cacheSet(key, body, statusCode = 200) {
   if (!key || !body || statusCode !== 200) return;
 
-  RESPONSE_CACHE.set(key, {
-    ts: Date.now(),
-    body,
-    statusCode
+  storeBoundedCache(RESPONSE_CACHE, key, { ts: Date.now(), body, statusCode }, {
+    maxEntries: EVENTS_CACHE_ENTRIES, maxBytes: EVENTS_CACHE_BYTES,
+    expired: item => Date.now() - item.ts > STALE_TTL_MS
   });
 }
 
@@ -218,12 +225,6 @@ function toTmSort(s) {
   if (s === 'date,asc' || s === 'date,desc') return s;
   return 'date,asc';
 }
-
-const CORS_HEADERS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'Origin, X-Requested-With, Content-Type, Accept, Authorization'
-};
 
 const LOCALE_WHITELIST = new Set([
   'en', 'en-us', 'en-gb',
@@ -307,7 +308,6 @@ async function safeFetch(input, init) {
 
 function headers(extra = {}) {
   return {
-    ...CORS_HEADERS,
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
     ...extra
@@ -386,84 +386,17 @@ function getCountryFromVenue(ev) {
   return byName[countryName] || '';
 }
 
-function getHostFromUrl(rawUrl) {
-  try {
-    return rawUrl ? new URL(rawUrl).hostname.replace(/^www\./, '') : '';
-  } catch {
-    return '';
-  }
-}
-
-function buildDebugPayload({
-  parsed,
-  countryStrategy,
-  finalUrl,
-  rawLocale,
-  originalCityParam,
-  effectiveCityParam,
-  cityInputCountryCode,
-  countryParam,
-  countryParamCountryCode,
-  countryCode,
-  latlong,
-  q
-}) {
-  const rawEvents = parsed?._embedded?.events;
-  const events = Array.isArray(rawEvents) ? rawEvents : [];
-
-  return {
-    countryStrategy,
-    interpretedInput: {
-      originalCity: originalCityParam || '',
-      effectiveCity: effectiveCityParam || '',
-      cityWasInterpretedAsCountry: Boolean(originalCityParam && cityInputCountryCode),
-      cityInputCountryCode: cityInputCountryCode || '',
-      countryParam: countryParam || '',
-      countryParamCountryCode: countryParamCountryCode || '',
-      finalCountryCode: countryCode || ''
-    },
-    requested: {
-      city: effectiveCityParam || '',
-      originalCity: originalCityParam || '',
-      countryCode: countryCode || '',
-      locale: rawLocale || '',
-      segmentName: q.segmentName || '',
-      classificationName: q.classificationName || '',
-      keyword: q.keyword || '',
-      dateFrom: q.dateFrom || '',
-      dateTo: q.dateTo || '',
-      startDateTime: q.startDateTime || '',
-      endDateTime: q.endDateTime || '',
-      latlong: latlong || ''
-    },
-    upstreamUrl: finalUrl.replace(/apikey=[^&]+/, 'apikey=***'),
-    rawCountOnPage: events.length,
-    rawPage: parsed?.page || null,
-    samples: events.slice(0, 12).map((ev) => {
-      const venue = ev?._embedded?.venues?.[0] || {};
-      return {
-        name: ev?.name || '',
-        eventId: ev?.id || '',
-        city: venue?.city?.name || '',
-        countryCode: getCountryFromVenue(ev),
-        host: getHostFromUrl(ev?.url || ''),
-        url: ev?.url || ''
-      };
-    })
-  };
-}
-
 function makeCacheKey(finalUrl) {
   return String(finalUrl || '').replace(/apikey=[^&]+/, 'apikey=***');
 }
 
-export const handler = async (event) => {
+export const legacyHandler = async (event) => {
   try {
+    if (!acceptsTicketmasterRequest(event)) return json(403, { error: 'Origin not allowed' });
     if (event.httpMethod === 'OPTIONS') {
       return {
         statusCode: 204,
         headers: {
-          ...CORS_HEADERS,
           'content-length': '0'
         },
         body: ''
@@ -473,11 +406,12 @@ export const handler = async (event) => {
     if (event.httpMethod !== 'GET') return json(405, { error: 'Method not allowed' });
 
     const q = event?.queryStringParameters || {};
+    if (!validTicketmasterEventsQuery(q)) return json(400, { error: 'Invalid query parameters' });
 
     const API_KEY = process.env.TM_API_KEY || process.env.TICKETMASTER_API_KEY;
     if (!API_KEY) {
       console.error('[ticketmasterEvents] Missing API key');
-      return json(500, { error: 'Missing TM_API_KEY/TICKETMASTER_API_KEY' });
+      return json(500, { error: 'Ticketmaster unavailable' });
     }
 
     const BASE = (process.env.TM_BASE_URL || 'https://app.ticketmaster.com/discovery/v2').replace(/\/+$/, '');
@@ -485,14 +419,16 @@ export const handler = async (event) => {
     url.searchParams.set('apikey', API_KEY);
 
     const rawLocale = String(q.locale || '').trim().toLowerCase();
-    if (rawLocale && LOCALE_WHITELIST.has(rawLocale)) url.searchParams.set('locale', rawLocale);
+    // Discovery supports wildcard locale for cross-market radius queries.
+    // Keep non-geographic locale behaviour unchanged in this patch.
+    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || (rawLocale === '*' && q.latlong))) {
+      url.searchParams.set('locale', rawLocale);
+    }
 
     const rawCountryStrategy = String(q.countryStrategy || '').trim().toLowerCase();
     const countryStrategy = ['local', 'upstream', 'both', 'none'].includes(rawCountryStrategy)
       ? rawCountryStrategy
       : 'local';
-
-    const debugMode = q.debug === '1' || q.ajseeDebug === '1';
 
     const latlong = String(q.latlong || '').trim();
     const originalCityParam = String(q.city || '').trim();
@@ -576,18 +512,12 @@ export const handler = async (event) => {
     if (!url.searchParams.has('size')) url.searchParams.set('size', '50');
 
     const finalUrl = url.toString();
-const cacheKey = makeCacheKey(finalUrl) + (q.paginationMode === 'cursor' ? '|cursor-v2' : '');
-
-// debug=1 uz nesmi automaticky vypinat cache.
-// Primy upstream test pouzij jen vedome pres forceUpstream=1.
-const forceUpstream =
-  q.forceUpstream === '1' ||
-  q.bypassCache === '1' ||
-  q.noCache === '1';
-
+// Include local post-processing inputs, not just the upstream URL.
+const cacheKey = JSON.stringify([makeCacheKey(finalUrl), countryCode, countryStrategy, q.paginationMode || '']);
+// Public diagnostics never bypass cache or cooldown.
 const serverRateLimit = getServerRateLimitState();
 
-if (serverRateLimit.active && !forceUpstream) {
+if (serverRateLimit.active) {
   const stale = cacheGet(cacheKey, { allowStale: true });
 
   if (stale) {
@@ -603,7 +533,7 @@ if (serverRateLimit.active && !forceUpstream) {
   });
 }
 
-if (!forceUpstream) {
+{
   const fresh = cacheGet(cacheKey);
 
   if (fresh) {
@@ -614,21 +544,25 @@ if (!forceUpstream) {
   }
 }
 
-if (debugMode) {
-  console.log('[ticketmasterEvents] →', finalUrl.replace(/apikey=[^&]+/, 'apikey=***'));
-}
-
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
 
     let resp;
     try {
-      resp = await safeFetch(finalUrl, {
+      resp = await fetchTicketmasterGuarded(finalUrl, {
         headers: {
           accept: 'application/json',
           'user-agent': 'AJSEE/NetlifyFunction'
         },
         signal: controller.signal
+      }, { fetchImpl: safeFetch });
+    } catch (error) {
+      if (error?.code !== 'TM_QUOTA_DENIED') throw error;
+      // A budget/pacing/storage denial is partial availability, not a confirmed
+      // empty provider result or an upstream 429.
+      return json(503, { error: 'Ticketmaster temporarily unavailable' }, {
+        'retry-after': String(Math.max(1, Math.ceil((error.retryMs || 1000) / 1000))),
+        'x-ajsee-cache': 'quota-denied'
       });
     } finally {
       clearTimeout(timeout);
@@ -638,12 +572,12 @@ if (debugMode) {
     const responseRateLimitHeaders = readRateLimitHeaders(resp);
 
 if (!resp.ok) {
-  console.error('[ticketmasterEvents] Upstream error', resp.status, text.slice(0, 500));
+  console.error('[ticketmasterEvents] Upstream error', resp.status);
 
   if (resp.status === 429) {
     const state = setServerRateLimit(responseRateLimitHeaders, 'ticketmaster_rate_limited');
 
-    const stale = !forceUpstream ? cacheGet(cacheKey, { allowStale: true }) : null;
+    const stale = cacheGet(cacheKey, { allowStale: true });
 
     if (stale) {
       return responseFromBody(200, stale.body, {
@@ -656,7 +590,7 @@ if (!resp.ok) {
     return rateLimitedEmptyResponse(q, state);
   }
 
-  const stale = !forceUpstream ? cacheGet(cacheKey, { allowStale: true }) : null;
+  const stale = cacheGet(cacheKey, { allowStale: true });
 
   if (stale) {
     return responseFromBody(200, stale.body, {
@@ -672,7 +606,7 @@ if (!resp.ok) {
     });
   }
 
-  return responseFromBody(resp.status, text, {
+  return json(resp.status, safeTicketmasterError(resp.status, text), {
     'x-ajsee-upstream-status': String(resp.status),
     ...buildAjseeRateLimitHeaders({
       active: false,
@@ -684,44 +618,15 @@ if (!resp.ok) {
   });
 }
 
-    let ajseeDebug = null;
-
-    if (text && debugMode) {
-      try {
-        const parsedForDebug = JSON.parse(text);
-        ajseeDebug = buildDebugPayload({
-          parsed: parsedForDebug,
-          countryStrategy,
-          finalUrl,
-          rawLocale,
-          originalCityParam,
-          effectiveCityParam,
-          cityInputCountryCode,
-          countryParam,
-          countryParamCountryCode,
-          countryCode,
-          latlong,
-          q
-        });
-      } catch (e) {
-        ajseeDebug = {
-          countryStrategy,
-          debugParseError: e?.message || String(e),
-          upstreamUrl: finalUrl.replace(/apikey=[^&]+/, 'apikey=***'),
-          interpretedInput: {
-            originalCity: originalCityParam || '',
-            effectiveCity: effectiveCityParam || '',
-            cityWasInterpretedAsCountry: Boolean(originalCityParam && cityInputCountryCode),
-            cityInputCountryCode: cityInputCountryCode || '',
-            countryParam: countryParam || '',
-            countryParamCountryCode: countryParamCountryCode || '',
-            finalCountryCode: countryCode || ''
-          }
-        };
-      }
+    // Do not publish an upstream response that echoes the credential.
+    if (text.includes(API_KEY) || text.includes(encodeURIComponent(API_KEY)) ||
+        text.includes(new URLSearchParams({ key: API_KEY }).toString().slice(4))) {
+      console.warn('[ticketmasterEvents] Rejected credential-bearing response');
+      return json(502, { error: 'Ticketmaster unavailable' });
     }
 
     const shouldApplyLocalCountryFilter =
+      !latlong &&
       effectiveCityParam &&
       countryCode &&
       (countryStrategy === 'local' || countryStrategy === 'both');
@@ -733,8 +638,6 @@ if (!resp.ok) {
 
         if (Array.isArray(events)) {
           const filtered = events.filter((ev) => getCountryFromVenue(ev) === countryCode);
-
-          if (ajseeDebug) ajseeDebug.afterLocalCountryFilterCount = filtered.length;
 
           if (filtered.length !== events.length) {
             if (q.paginationMode === 'cursor') {
@@ -753,37 +656,17 @@ if (!resp.ok) {
             }
           }
 
-          if (debugMode && ajseeDebug) {
-            parsed._ajseeDebug = {
-              ...ajseeDebug,
-              afterLocalCountryFilterCount: filtered.length
-            };
-          }
-
           text = JSON.stringify(parsed);
         }
       } catch (e) {
-        console.warn('[ticketmasterEvents] country filter parse fail:', e?.message || e);
+        console.warn('[ticketmasterEvents] country filter parse failed');
       }
     }
 
-    if (debugMode && ajseeDebug && text) {
-      try {
-        const parsed = JSON.parse(text);
-
-        if (!parsed._ajseeDebug) {
-          parsed._ajseeDebug = ajseeDebug;
-          text = JSON.stringify(parsed);
-        }
-      } catch (e) {
-        console.warn('[ticketmasterEvents] debug attach fail:', e?.message || e);
-      }
-    }
-
-if (!debugMode && !forceUpstream) cacheSet(cacheKey, text, 200);
+    cacheSet(cacheKey, text, 200);
 
 return responseFromBody(200, text, {
-  'x-ajsee-cache': forceUpstream ? 'miss-force-upstream' : 'miss',
+  'x-ajsee-cache': 'miss',
   ...buildAjseeRateLimitHeaders({
     active: false,
     until: 0,
@@ -794,36 +677,19 @@ return responseFromBody(200, text, {
 });
   } catch (err) {
     const isAbort = err?.name === 'AbortError';
-    console.error('[ticketmasterEvents] Error:', err);
+    console.error('[ticketmasterEvents] Request failed', isAbort ? 'timeout' : 'internal');
 
     return json(
       isAbort ? 504 : 500,
-      { error: isAbort ? 'Upstream timeout' : (err?.message || String(err)) }
+      { error: isAbort ? 'Upstream timeout' : 'Ticketmaster unavailable' }
     );
   }
 };
 
-export default withLambda(
-  handler
-);
+// The Personal plan permits only two platform rules; reserve those for AI.
+// This endpoint uses the shared application-level client and provider gates.
+export default async function (request, context) {
+  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip });
+}
 
-export const config = {
-  path:
-    '/.netlify/functions/ticketmasterEvents',
-
-  rateLimit: {
-    action:
-      'rate_limit',
-
-    windowLimit:
-      60,
-
-    windowSize:
-      60,
-
-    aggregateBy: [
-      'ip',
-      'domain'
-    ]
-  }
-};
+export const config = { path: '/.netlify/functions/ticketmasterEvents' };

@@ -3,6 +3,7 @@ import { formatEventDateTime } from './event-date-time.js';
 import { renderSharedEventCard } from './event-card.js';
 import { eventDetailHref } from './event-detail-routes.js';
 import featuredPolicy from '../content/home/featured.json' with { type: 'json' };
+import { homeTipCopy } from './home-tip-copy.js';
 
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 let snapshotPromise;
@@ -22,6 +23,7 @@ export function renderHomeFeaturedMarkup(snapshot, locale = 'cs', {
   translate = (key, fallback) => fallback,
   withDetailLinks = true,
   withEditorialReasons = true,
+  withHooks = false,
 } = {}) {
   // Keep the server's published selection until the next refresh. The lead
   // time is applied on entry; an already published tip can run until it starts.
@@ -33,7 +35,8 @@ export function renderHomeFeaturedMarkup(snapshot, locale = 'cs', {
   const markup = events.map((event, index) => {
     const title = featuredEventTitle(event);
     const reasonKey = event.providerEventId ? `${event.partner}-${event.providerEventId}` : event.id;
-    const editorialReason = withEditorialReasons ? featuredPolicy.editorialReasons?.[reasonKey]?.[locale] : '';
+    const editorialReason = withEditorialReasons && !withHooks ? featuredPolicy.editorialReasons?.[reasonKey]?.[locale] : '';
+    const featuredCopy = withEditorialReasons && withHooks ? homeTipCopy(event, locale) : null;
     event.__ajseeTicketsHref = homeFeaturedTicketsHref(event, locale);
     event.__ajseeDetailHref = withDetailLinks ? eventDetailHref(event, locale, snapshot.detailSlugs?.[event.id]) : '';
     event.__ajseeModalId = event.id;
@@ -41,7 +44,7 @@ export function renderHomeFeaturedMarkup(snapshot, locale = 'cs', {
     return renderSharedEventCard({ event, locale, modalId: event.id, resultPosition: index + 1,
       titleRaw: title, titleHtml: escapeHtml(title), dateHtml: escapeHtml(formatEventDateTime(event, locale)),
       ticketsHref: event.__ajseeTicketsHref, detailHref: event.__ajseeDetailHref, detailLabelHtml: escapeHtml(translate('event-details', 'Detail')),
-      ticketLabelHtml: escapeHtml(translate('event-tickets', 'Vstupenky')), editorialReason });
+      ticketLabelHtml: escapeHtml(translate('event-tickets', 'Vstupenky')), editorialReason, featuredCopy });
   }).join('');
   return { events, markup };
 }

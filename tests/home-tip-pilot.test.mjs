@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { renderHomeFeaturedMarkup } from '../src/home-featured.js';
 import { ensureSharedEventGridStyles } from '../src/event-card.js';
+import { eventPriceLabels } from '../src/event-commerce.js';
+import { homeTipCopy } from '../src/home-tip-copy.js';
 import { homeTipVariantScript, initPartnerOutboundTracking } from '../src/partner-outbound.js';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 import policy from '../content/home/featured.json' with { type: 'json' };
@@ -180,5 +183,102 @@ test('early home bootstrap tracks late parsed recommendation cards once, with co
     assert.deepEqual(commands.map(command => command[1]), [
       'ajsee_home_tip_view_control', 'ajsee_partner_click', 'ajsee_home_tip_ticket_control'
     ]);
+  } finally { window.close(); }
+});
+
+
+test('preview always exposes approved reasons, but production keeps its original random assignment', () => {
+  for (const lang of ['cs','en','de','sk','pl','hu']) {
+    const {window} = homepage({lang, origin:'https://deploy-preview-361--ajsee-demo.netlify.app'});
+    try {
+      ensureSharedEventGridStyles(window.document);
+      window.Math.random = () => .25;
+      window.localStorage.setItem(CONSENT_KEY, JSON.stringify({analytics:true}));
+      window.sessionStorage.setItem('ajsee.home-tip-variant.v1','control');
+      window.eval(homeTipVariantScript({preview:true}));
+      assert.equal(window.document.documentElement.dataset.homeTipVariant,'reason');
+      const reasons = [...window.document.querySelectorAll('.event-editorial-reason')];
+      assert.equal(reasons.length,3);
+      assert.ok(reasons.every(node=>window.getComputedStyle(node).display!=='none'));
+      assert.equal(window.sessionStorage.getItem('ajsee.home-tip-variant.v1'),'control');
+    } finally {window.close();}
+  }
+  const {window} = homepage();
+  try {
+    window.Math.random = () => .25;
+    window.eval(homeTipVariantScript({preview:true}));
+    assert.equal(window.document.documentElement.dataset.homeTipVariant,'control');
+  } finally {window.close();}
+});
+
+test('new design renders exactly one authentic or editorial hook per featured card in six languages, with no legacy pilot tracking', () => {
+  for (const lang of ['cs','en','de','sk','pl','hu']) {
+    const { markup } = renderHomeFeaturedMarkup(snapshot,lang,{now,withHooks:true});
+    const {window}=new JSDOM(markup);
+    try {
+      const cards=[...window.document.querySelectorAll('.event-card')];
+      assert.equal(cards.length,4);
+      assert.ok(cards.every(card=>card.hasAttribute('data-home-tip-design')));
+      assert.equal(cards[0].querySelector('.event-featured-copy').dataset.copyKind,'personal');
+      assert.equal(cards[0].querySelector('.event-featured-copy').textContent,policy.editorialReasons['colosseumticket-5470841'][lang]);
+      for(const card of cards.slice(1))assert.equal(card.querySelector('.event-featured-copy').dataset.copyKind,'hook');
+      for(const card of cards){
+        assert.equal(card.querySelectorAll('.event-featured-copy').length,1);
+        assert.ok(card.querySelector('.event-featured-copy').textContent.trim());
+        assert.ok(card.querySelector('.event-card-footer a.ticket[href]'));
+        assert.equal(card.hasAttribute('data-home-tip-pilot'),false);
+      }
+    } finally {window.close();}
+    const catalogue=renderHomeFeaturedMarkup(snapshot,lang,{now,withEditorialReasons:false,withHooks:true});
+    assert.doesNotMatch(catalogue.markup,/data-home-tip-design|event-featured-copy|data-home-tip-pilot/);
+  }
+});
+
+test('named hook matching is provider-scoped and unrelated rotated events use taxonomy fallback', () => {
+  const named={...concert,id:'new',title:'Five Finger Death Punch: 20th Anniversary'};
+  assert.match(homeTipCopy(named,'cs').text,/Dvacet let/);
+  assert.doesNotMatch(homeTipCopy({...named,title:'Five Finger Death Punch tribute'},'cs').text,/Dvacet let/);
+  assert.doesNotMatch(homeTipCopy({...named,partner:'smsticket'},'cs').text,/Dvacet let/);
+  assert.equal(homeTipCopy({...other,title:'New production'},'cs').kind,'hook');
+  assert.equal(homeTipCopy(musical,'cs').kind,'personal');
+});
+
+test('compact currency range is restricted to new homepage cards and never invents prices', () => {
+  const event={...musical,priceRanges:[{min:680,max:760,currency:'CZK'}]};
+  const price = (event,opts)=>eventPriceLabels(event,'cs',opts).join(' ').replace(/\s+/g,' ');
+  assert.equal(price(event,{compact:true}),'680–760 Kč');
+  assert.equal(price(event,{}),'680 Kč – 760 Kč');
+  assert.equal(price({...event,priceRanges:[],priceFrom:null},{compact:true}),'');
+  const fixture={...snapshot,events:[event],recommendedIds:[event.id]};
+  const {window}=new JSDOM(renderHomeFeaturedMarkup(fixture,'cs',{now,withHooks:true}).markup);
+  try{
+    assert.equal(window.document.querySelector('.event-price').textContent.replace(/\s+/g,' '),'680–760 Kč');
+    ensureSharedEventGridStyles(window.document);
+    const css=window.document.getElementById('ajsee-shared-event-card-grid-v1-css').textContent;
+    assert.match(css,/@container \(min-width: 250px\)/);
+    assert.match(css,/data-home-tip-design\] \.event-card-footer \{ margin-top: auto; \}/);
+  }finally{window.close();}
+});
+
+test('production and preview use the identical approved homepage design; legacy pilot is not injected', () => {
+  const renderer = readFileSync(new URL('../scripts/render-home-featured.mjs', import.meta.url), 'utf8');
+  const runtime = readFileSync(new URL('../src/home-entry.js', import.meta.url), 'utf8');
+  assert.match(renderer, /withDetailLinks: isHome, withEditorialReasons: isHome,\s*withHooks: isHome\s*\}/);
+  assert.match(renderer, /doc\.documentElement\.dataset\.homeTipDesign = 'v2';/);
+  assert.doesNotMatch(renderer, /homeTipVariantScript|home-tip-variant|process\.env\.CONTEXT/);
+  assert.match(runtime, /withHooks: document\.documentElement\.dataset\.homeTipDesign === 'v2'/);
+  const { markup } = renderHomeFeaturedMarkup(snapshot, 'cs', { now, withHooks: true });
+  const { window } = new JSDOM('<html lang="cs" data-home-tip-design="v2"><body data-page="home"><div id="eventsList">'+markup+'</div></body></html>', { url:'https://ajsee.cz',runScripts:'outside-only',pretendToBeVisual:true });
+  try {
+    const names=[];
+    window.gtag=(_,name)=>names.push(name);
+    window.localStorage.setItem(CONSENT_KEY,JSON.stringify({analytics:true}));
+    window.sessionStorage.setItem('ajsee.home-tip-variant.v1','control');
+    initPartnerOutboundTracking(window.document);
+    activate(window,window.document.querySelector('.js-partner-click'));
+    assert.deepEqual(names,['ajsee_partner_click']);
+    assert.equal(window.document.querySelectorAll('.event-featured-copy').length,events.length);
+    assert.equal(window.document.querySelector('[data-home-tip-pilot]'),null);
+    assert.equal(window.sessionStorage.getItem('ajsee.home-tip-variant.v1'),'control');
   } finally { window.close(); }
 });

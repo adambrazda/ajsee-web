@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { entryFunction } from './helpers/entry-function.mjs';
 import { isHomeDiscovery } from '../src/home-discovery.js';
 import { selectHomeFeaturedEvents, buildHomeFeaturedPool, isHomeFeaturedEligible, homeFeaturedBucket } from '../src/home-featured-selection.js';
-import { collectHomeFeaturedSources, createHomeFeaturedSnapshot, normalizeHomeFeaturedLocalEvent } from '../shared/home-featured-source.js';
+import { collectHomeFeaturedSources, createHomeFeaturedSnapshot, normalizeHomeFeaturedLocalEvent, fetchHomeFeaturedJson } from '../shared/home-featured-source.js';
 import { renderHomeFeaturedMarkup, loadHomeFeaturedSnapshot } from '../src/home-featured.js';
 import { createHomeFeaturedHandler } from '../netlify/functions/home-featured.js';
 import { createHomeFeaturedRefresh } from '../netlify/functions/home-featured-refresh.js';
@@ -203,4 +203,52 @@ test('editorial home tips exclude balls, workshops, non-spectator sport and tick
   assert.equal(homeFeaturedBucket(make('box','sport',{title:'BOX Lucerna',taxonomy:{domains:['sport'],eventTypes:[]}})),'sport');
   assert.equal(homeFeaturedBucket(make('fmx','sport',{title:'FMX Gladiator Games',taxonomy:{domains:['sport'],eventTypes:['show']}})),'sport');
   assert.equal(homeFeaturedBucket(make('match','sport',{title:'HC Sparta Praha – Kladno',taxonomy:{domains:['sport'],eventTypes:['competition']}})),'sport');
+});
+
+
+test('featured market collection is sequential and preserves the preview public lane', async () => {
+  const calls = [];
+  let active = 0;
+  const r = await collectHomeFeaturedSources({
+    apiKey: 'fixture-key', quotaLane: 'public',
+    fetchJson: async (url, opts) => {
+      const u = new URL(url);
+      if (u.hostname !== 'app.ticketmaster.com') return { events: [] };
+      assert.equal(opts.quotaLane, 'public');
+      assert.equal(active, 0);
+      active++;
+      calls.push(u.searchParams.get('countryCode'));
+      await new Promise(resolve => setImmediate(resolve));
+      active--;
+      return { _embedded: { events: [] } };
+    }
+  });
+  assert.deepEqual(calls, ['CZ','SK','AT']);
+  for (const cc of calls) assert.equal(r.sources['ticketmaster-'+cc].state,'ok');
+});
+
+test('preview featured transport can wait through repeated explicit pace denials without claiming maintenance reserve', async t => {
+  const old = globalThis.fetch;
+  const env = { AJSEE_TM_QUOTA_MODE: 'enforce', AJSEE_TM_QUOTA_REDIS_URL: 'https://fixture.upstash.io',
+    AJSEE_TM_QUOTA_REDIS_TOKEN: 'fixture-only-not-secret' };
+  const names = Object.keys(env), saved = names.map(k => process.env[k]);
+  Object.assign(process.env, env);
+  t.after(() => {
+    globalThis.fetch = old;
+    names.forEach((k,i) => saved[i] === undefined ? delete process.env[k] : process.env[k] = saved[i]);
+  });
+  let grants = 0, upstream = 0;
+  globalThis.fetch = async (input, init) => {
+    assert.equal(String(input), 'https://fixture.upstash.io');
+    const cmd = JSON.parse(init.body);
+    assert.equal(cmd[4], 'public');
+    return Response.json({ result: ++grants <= 2 ? [0,'pace',650] : [1,'granted',0] });
+  };
+  const response = await fetchHomeFeaturedJson('https://app.ticketmaster.com/discovery/v2/events.json?apikey=fixture-key', {
+    quotaLane: 'public',
+    fetchImpl: async () => { upstream++; return Response.json({ page: { totalPages: 0 } }); }
+  });
+  assert.equal(response.page.totalPages,0);
+  assert.equal(grants,3);
+  assert.equal(upstream,1);
 });

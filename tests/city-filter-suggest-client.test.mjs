@@ -40,3 +40,25 @@ test('catalog failure can recover; an empty autocomplete answer does not stay ca
     suggestCities.__cache?.clear();
   }
 });
+
+
+test('Salzburg and Salcburk are selectable in every locale without a feed or upstream request', async () => {
+  const previousFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('offline'); };
+  try {
+    for (const locale of ['cs','en','de','sk','pl','hu']) {
+      for (const keyword of ['Salzburg','Salcburk']) {
+        const result = await suggestCities({ locale, keyword, countryCodes: ['AT'] });
+        assert.equal(result.length, 1);
+        assert.equal(result[0].city, 'Salzburg');
+        assert.equal(result[0].countryCode, 'AT');
+        assert.equal(result[0].type, 'city');
+        assert.ok(Number.isFinite(result[0].lat) && Number.isFinite(result[0].lon));
+        assert.ok(result[0].aliases.includes('Salcburk'));
+      }
+    }
+    assert.deepEqual(await suggestCities({keyword:'Salzburg',countryCodes:['CZ']}), []);
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = previousFetch; }
+});

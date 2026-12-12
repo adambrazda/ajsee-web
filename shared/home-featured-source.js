@@ -2,6 +2,7 @@ import { buildSmsticketTaxonomy, buildColosseumTicketTaxonomy, deriveLegacyCateg
 import { withProviderDateRange } from '../src/provider-event-dates.js';
 import { mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
 import { buildHomeFeaturedPool } from '../src/home-featured-selection.js';
+import { fetchTicketmasterGuarded } from './ticketmaster-quota.js';
 
 export function normalizeHomeFeaturedLocalEvent(source) {
   const event = withProviderDateRange(source);
@@ -31,14 +32,17 @@ export function compactHomeFeaturedEvent(event) {
   return result;
 }
 
-export async function fetchHomeFeaturedJson(url, { fetchImpl = fetch, timeoutMs = 12000 } = {}) {
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+export async function fetchHomeFeaturedJson(url, { fetchImpl = fetch, timeoutMs = 12000, quotaLane = 'maintenance' } = {}) {
+  const init = { signal: AbortSignal.timeout(timeoutMs) };
+  const response = new URL(url).hostname === 'app.ticketmaster.com'
+    ? await fetchTicketmasterGuarded(url, init, { fetchImpl, lane: quotaLane, maxWaitMs: 3500 })
+    : await fetchImpl(url, init);
   if (!response.ok) throw new Error('Recommendation source unavailable');
   return response.json();
 }
 
 export async function collectHomeFeaturedSources({ localFeeds = {}, apiKey = '', fetchJson = fetchHomeFeaturedJson,
-  now = new Date(), origin = 'https://ajsee.cz' } = {}) {
+  now = new Date(), origin = 'https://ajsee.cz', quotaLane = 'maintenance' } = {}) {
   const sources = {}, events = [];
   await Promise.all(['smsticket', 'colosseumticket'].map(async provider => {
     try {
@@ -50,7 +54,9 @@ export async function collectHomeFeaturedSources({ localFeeds = {}, apiKey = '',
       sources[provider] = { state: 'unavailable' };
     }
   }));
-  await Promise.all(['CZ', 'SK', 'AT'].map(async market => {
+  // Background collection does not need three simultaneous reservations.
+  // Preview keeps the public daily budget but can wait longer for pacing.
+  for (const market of ['CZ', 'SK', 'AT']) {
     try {
       const url = apiKey ? new URL('https://app.ticketmaster.com/discovery/v2/events.json')
         : new URL('/.netlify/functions/ticketmasterEvents', origin);
@@ -61,18 +67,25 @@ export async function collectHomeFeaturedSources({ localFeeds = {}, apiKey = '',
       url.searchParams.set('sort', apiKey ? 'relevance,desc' : 'date,asc');
       url.searchParams.set('startDateTime', new Date(+now + 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z'));
       url.searchParams.set('endDateTime', new Date(+now + 180 * 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z'));
-      const feed = await fetchJson(url);
+      const feed = await fetchJson(url, { quotaLane });
       if (feed?._ajseeProxy?.upstreamStatus === 429) throw new Error('Rate limited');
       const raw = feed?._embedded?.events || [];
       events.push(...raw.map((event, index) => ({ ...mapTicketmasterEvent(event, 'cs'), homeFeatured: {
         ...(apiKey ? { providerRelevance: 1 - index / Math.max(1, raw.length) } : {})
       } })));
       sources[`ticketmaster-${market}`] = { state: 'ok', count: raw.length, observedAt: now.toISOString(), ranking: apiKey ? 'provider-relevance' : 'date' };
+      // Only the real default transport can attest a successful guarded fetch.
+      if (apiKey && fetchJson === fetchHomeFeaturedJson && process.env.AJSEE_TM_QUOTA_MODE === 'enforce') {
+        console.log(`[home tips] ticketmaster-${market}: guarded fetch succeeded`);
+      }
     } catch (error) {
       sources[`ticketmaster-${market}`] = { state: 'unavailable', reason: error.name === 'TimeoutError' ? 'timeout' : error.message === 'Recommendation source unavailable' ? 'http-error' : error.name };
-      console.warn(`[home tips] ticketmaster-${market}: ${error.name}`);
+      const reason = error?.code === 'TM_QUOTA_DENIED' &&
+        ['pace', 'cooldown', 'daily', 'reserve', 'unavailable'].includes(error.reason)
+        ? ` (${error.reason})` : '';
+      console.warn(`[home tips] ticketmaster-${market}: ${error.name}${reason}`);
     }
-  }));
+  }
   return { events, sources };
 }
 

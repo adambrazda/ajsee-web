@@ -86,10 +86,25 @@ test('card exposes a touch/keyboard-native expandable explanation and a hover ti
  dom.window.close();
 });
 
-test('the footer adapts to wider seller names and prices',()=>{
+test('the footer adapts to wider seller names and prices without moving the seller badge',()=>{
  const source=readFileSync(new URL('../src/event-card.js',import.meta.url),'utf8');
  assert.match(source,/\.event-commerce-row\s*\{[^}]*flex-wrap:\s*wrap/);
  assert.doesNotMatch(source,/max-width:\s*104px/);
+ for(const locale of ['cs','en','de','sk','pl','hu']){
+  for(const [partner,priceFrom] of [['colosseumticket','680–760 Kč'],['smsticket','450 Kč'],['ticketmaster',null]]){
+   const event={partner,priceFrom};
+   const dom=new JSDOM(renderSharedEventCard({event,locale,ticketsHref:'https://example.test/event'}));
+   try{
+    const doc=dom.window.document;
+    const row=doc.querySelector('.event-commerce-row');
+    assert.equal(row.firstElementChild.className,'event-partner-badge');
+    assert.equal(row.querySelectorAll('.event-partner-badge').length,1);
+    const labels=eventPriceLabels(event,locale);
+    assert.deepEqual([...row.querySelectorAll('.event-price')].map(node=>node.textContent.trim()),labels);
+    assert.ok(doc.querySelector('.event-card-footer a.ticket[href]'));
+   }finally{dom.window.close();}
+  }
+ }
 });
 
 test('one seller badge sits next to the price above the purchase link',()=>{

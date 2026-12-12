@@ -1,22 +1,18 @@
 // /src/ticketmaster-test.js
 
-import fetch from 'node-fetch';
+import { fetchTicketmasterGuarded } from '../shared/ticketmaster-quota.js';
 
-const API_KEY = 'H7xX6YI5hvXf7agA7ACEjg9aT6iAFmwz';
+const API_KEY = process.env.TM_API_KEY || process.env.TICKETMASTER_API_KEY;
 const BASE_URL = 'https://app.ticketmaster.com/discovery/v2/events.json';
 
 async function loadEvents() {
-  const url = `${BASE_URL}?countryCode=CZ&locale=cs&apikey=${API_KEY}`;
+  if (!API_KEY) throw new Error('Ticketmaster API key is not configured');
+  const url = new URL(BASE_URL);
+  url.search = new URLSearchParams({ countryCode: 'CZ', locale: 'cs', apikey: API_KEY });
   try {
-    const res = await fetch(url);
+    const res = await fetchTicketmasterGuarded(url);
     if (!res.ok) {
-      const text = await res.text();
-      throw new Error(
-        'Chyba při načítání dat z Ticketmaster API\nStatus: ' +
-          res.status +
-          '\n' +
-          text
-      );
+      throw new Error('Ticketmaster request failed');
     }
     const data = await res.json();
 
@@ -29,8 +25,8 @@ async function loadEvents() {
       console.log('Žádné akce nenalezeny.');
     }
   } catch (e) {
-    console.error(e);
+    console.error('Ticketmaster diagnostic request failed');
   }
 }
 
-loadEvents();
+loadEvents().catch(() => { console.error('Ticketmaster diagnostic configuration missing'); process.exitCode = 1; });

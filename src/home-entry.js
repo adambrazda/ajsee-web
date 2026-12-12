@@ -4628,7 +4628,7 @@ async function renderEvents(locale = 'cs', filters = currentFilters) {
       _lastFetchSig = '';
       document.getElementById('eventsResultsCount')?.remove();
       const snapshot = await loadHomeFeaturedSnapshot(document);
-      const { events: featured, markup } = renderHomeFeaturedMarkup(snapshot, locale, { translate: t });
+      const { events: featured, markup } = renderHomeFeaturedMarkup(snapshot, locale, { translate: t, withHooks: document.documentElement.dataset.homeTipDesign === 'v2' });
       ensureSharedEventGridStyles();
       list.innerHTML = markup || `<p>${esc(t('home.events.empty', 'Další tipy najdete v přehledu událostí.'))}</p>`;
       delete list.dataset.homeStaticFeatured;

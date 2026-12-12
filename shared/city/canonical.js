@@ -151,6 +151,13 @@ export function countryCodeFromInput(input) {
 /* ---------------------------------------------------------
    Databáze aliasů (EU + významná světová města)
 --------------------------------------------------------- */
+// Geographic identity is independent of the presence of upcoming events.
+// City-centre coordinates, not a seller's venue or inventory claim.
+export const SALZBURG_GEOGRAPHY = Object.freeze({
+  name: 'Salzburg', countryCode: 'AT', lat: 47.8095, lon: 13.0550,
+  aliases: Object.freeze(['Salzburg', 'Salcburk'])
+});
+
 const CITY_ALIASES = {
   // CZ / SK / PL / HU (výběr)
   'Prague': ['Praha', 'Prag', 'Praga', 'Prága', 'Prague'],
@@ -161,6 +168,7 @@ const CITY_ALIASES = {
 
   'Bratislava': ['Bratislava', 'Pressburg', 'Pozsony'],
   'Vienna': ['Wien', 'Vídeň', 'Viedeň', 'Wiedeń', 'Bécs', 'Vienna'],
+  [SALZBURG_GEOGRAPHY.name]: SALZBURG_GEOGRAPHY.aliases,
 
   'Warsaw': ['Warszawa', 'Warschau', 'Varšava', 'Varsava', 'Warsaw'],
   'Kraków': ['Krakow', 'Kraków', 'Krakau', 'Krakov'],
@@ -584,6 +592,7 @@ const CITY_TO_CC = {
   'Budapest': 'HU', 'Debrecen': 'HU', 'Szeged': 'HU', 'Miskolc': 'HU', 'Pécs': 'HU', 'Győr': 'HU',
   // AT
   'Vienna': 'AT',
+  [SALZBURG_GEOGRAPHY.name]: SALZBURG_GEOGRAPHY.countryCode,
   // PL
   'Kraków': 'PL', 'Warsaw': 'PL', 'Wroclaw': 'PL', 'Gdansk': 'PL', 'Poznan': 'PL', 'Lodz': 'PL',
   // DE

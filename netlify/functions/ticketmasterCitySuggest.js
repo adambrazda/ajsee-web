@@ -1,4 +1,9 @@
-import { withLambda } from '@netlify/aws-lambda-compat';
+import { SALZBURG_GEOGRAPHY } from '../../shared/city/canonical.js';
+import { fetchTicketmasterGuarded } from '../../shared/ticketmaster-quota.js';
+import { runTicketmasterRequest } from '../../shared/ticketmaster-native-request.js';
+import { withRequestDeadline } from '../../src/provider-request.js';
+import { touchCache, storeBoundedCache } from '../../shared/bounded-ticketmaster-cache.js';
+import { acceptsTicketmasterRequest, validTicketmasterCityQuery } from '../../shared/ticketmaster-api-security.js';
 
 // netlify/functions/ticketmasterCitySuggest.js
 // ---------------------------------------------------------
@@ -24,26 +29,43 @@ import { withLambda } from '@netlify/aws-lambda-compat';
 
 const CACHE = globalThis.__tm_city_cache || (globalThis.__tm_city_cache = new Map());
 
+export const CITY_MAX_CALLS = 4;
+export const CITY_TOTAL_MS = 1400;
+export const CITY_ATTEMPT_MS = 500;
+export const CITY_MAX_IN_FLIGHT = 8;
+export const CITY_CACHE_ENTRIES = 512;
+export const CITY_CACHE_BYTES = 2 * 1024 * 1024;
+const IN_FLIGHT = new Map();
+let cooldownUntil = 0;
+
 const cacheGet = (k) => {
   const e = CACHE.get(k);
-  return e && e.exp > Date.now() ? e.data : null;
+  if (!e) return null;
+  if (e.exp <= Date.now()) { CACHE.delete(k); return null; }
+  touchCache(CACHE, k, e);
+  return e.data;
 };
 
 const cacheSet = (k, data, ttlMs = 30_000) => {
-  CACHE.set(k, { exp: Date.now() + ttlMs, data });
+  if (!data.items.length) return;
+  storeBoundedCache(CACHE, k, { exp: Date.now() + ttlMs, data }, {
+    maxEntries: CITY_CACHE_ENTRIES, maxBytes: CITY_CACHE_BYTES,
+    expired: item => item.exp <= Date.now()
+  });
 };
 
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET,OPTIONS',
-  'access-control-allow-headers': 'content-type,authorization'
-};
+function startCooldown(response) {
+  const raw = response.headers?.get('Retry-After') || '';
+  const seconds = /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - Date.now();
+  const delay = Number.isFinite(seconds) && seconds > 0 ? seconds : 15 * 60_000;
+  cooldownUntil = Math.max(cooldownUntil, Date.now() + Math.min(delay, 24 * 60 * 60_000));
+}
+
 
 function json(status, data, extraHeaders = {}) {
   return {
     statusCode: status,
     headers: {
-      ...CORS,
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
       ...extraHeaders
@@ -93,7 +115,8 @@ function hasUsableCoords(lat, lon) {
   const la = Number(lat);
   const lo = Number(lon);
 
-  if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+  if (lat == null || lon == null || String(lat).trim() === '' || String(lon).trim() === '' ||
+      !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return false;
 
   // TM occasionally returns 0/0 for noisy synthetic venue labels.
   if (Math.abs(la) < 0.0001 && Math.abs(lo) < 0.0001) return false;
@@ -535,6 +558,7 @@ const SYNS = {
   prague: ['praha', 'prague', 'prag', 'praga', 'prága'],
   brno: ['brno', 'brünn'],
   vienna: ['wien', 'vienna', 'vídeň', 'viden', 'viedeň', 'wiedeń', 'bécs'],
+  salzburg: SALZBURG_GEOGRAPHY.aliases,
   bratislava: ['bratislava', 'pressburg', 'pozsony'],
   berlin: ['berlin', 'berlín'],
 
@@ -559,6 +583,7 @@ const LOCAL_CITY_FALLBACKS = {
   ostrava: { name: 'Ostrava', countryCode: 'CZ', lat: 49.8209, lon: 18.2625 },
 
   vienna: { name: 'Vienna', countryCode: 'AT', lat: 48.2082, lon: 16.3738 },
+  salzburg: SALZBURG_GEOGRAPHY,
   berlin: { name: 'Berlin', countryCode: 'DE', lat: 52.52, lon: 13.405 },
   munich: { name: 'Munich', countryCode: 'DE', lat: 48.1351, lon: 11.582 },
 
@@ -724,23 +749,24 @@ function mergeItems(countryItems = [], cityItems = [], size = 10) {
   return out.slice(0, size);
 }
 
-export const handler = async (event) => {
+export const legacyHandler = async (event) => {
   try {
+    if (!acceptsTicketmasterRequest(event)) return json(403, { items: [], error: 'Origin not allowed' });
     if (event?.httpMethod === 'OPTIONS') {
       return {
         statusCode: 204,
-        headers: { ...CORS, 'content-length': '0' },
+        headers: { 'content-length': '0' },
         body: ''
       };
     }
 
-    if (event?.httpMethod && event.httpMethod !== 'GET') {
+    if (event?.httpMethod !== 'GET') {
       return json(405, { items: [], error: 'Method not allowed' });
     }
 
     const API_KEY =
-      process.env.TICKETMASTER_API_KEY ||
-      process.env.TM_API_KEY;
+      process.env.TM_API_KEY ||
+      process.env.TICKETMASTER_API_KEY;
 
     const BASE =
       (process.env.TM_BASE_URL || 'https://app.ticketmaster.com/discovery/v2').replace(/\/+$/, '');
@@ -749,6 +775,10 @@ export const handler = async (event) => {
       event?.rawUrl ||
       `http://local/?${new URLSearchParams(event?.queryStringParameters || {}).toString()}`
     );
+
+    if (!validTicketmasterCityQuery(Object.fromEntries(url.searchParams))) {
+      return json(400, { items: [], error: 'Invalid query parameters' });
+    }
 
     const uiLocaleRaw = (url.searchParams.get('locale') || 'en').trim();
     const uiLocale = uiLocaleRaw.toLowerCase();
@@ -770,15 +800,15 @@ export const handler = async (event) => {
     const cacheKey = JSON.stringify({
       l: tmLocale,
       ui: uiLocale,
-      q: qn,
-      cc: Array.from(allowedSet.values()).join(','),
+      q: qRaw.normalize('NFC').toLowerCase(),
+      cc: Array.from(allowedSet.values()).sort().join(','),
       s: size,
       strictCity: ctx.isStrictKnownCity ? `${ctx.queryKey}|${ctx.primaryCountry}` : '',
       exactCountry: exactCountryCodeForKeyword(qRaw, isAllowedCC) || ''
     });
 
     const cached = cacheGet(cacheKey);
-    if (cached) return json(200, cached);
+    if (cached) return json(200, cached, { 'x-ajsee-city-status': 'complete' });
 
     // Exact country query should not be mixed with noisy TM city results.
     // Example: France -> only country FR, not city "France" GB/IE.
@@ -828,8 +858,10 @@ export const handler = async (event) => {
 
       cur.score += w;
 
-      if (hasUsableCoords(lat, lon) && !cur.lat) cur.lat = Number(lat);
-      if (hasUsableCoords(lat, lon) && !cur.lon) cur.lon = Number(lon);
+      if (hasUsableCoords(lat, lon) && !hasUsableCoords(cur.lat, cur.lon)) {
+        cur.lat = Number(lat);
+        cur.lon = Number(lon);
+      }
 
       const bestNow = stripDiacritics(cur.namePref);
       const candN = stripDiacritics(base);
@@ -874,168 +906,89 @@ export const handler = async (event) => {
 
     addLocalFallbacks();
 
-    if (!API_KEY) {
-      console.warn('[ticketmasterCitySuggest] Missing Ticketmaster API key');
-
-      const cityItems = makeCityListFromBucket(bucket, {
-        qn,
-        queryKey: ctx.queryKey,
-        size
-      });
-
-      const payload = { items: mergeItems(countryItems, cityItems, size) };
-      cacheSet(cacheKey, payload);
-      return json(200, payload);
-    }
-
-    const tm = async (path, params, { locale } = {}) => {
-      try {
-        const u = new URL(`${BASE}${path}`);
-
-        u.searchParams.set('apikey', API_KEY);
-
-        if (locale) u.searchParams.set('locale', locale);
-
-        for (const [k, v] of Object.entries(params || {})) {
-          if (v !== undefined && v !== null && `${v}` !== '') {
-            u.searchParams.set(k, v);
-          }
-        }
-
-        const r = await fetch(u.toString(), {
-          headers: { accept: 'application/json' }
-        });
-
-        if (!r.ok) {
-          const t = await r.text().catch(() => '');
-          console.warn(`[citySuggest] ${path} ${r.status} ${u.toString().replace(/apikey=[^&]+/, 'apikey=***')}`, t.slice(0, 140));
-          return null;
-        }
-
-        return await r.json();
-      } catch (e) {
-        console.warn('[citySuggest] fetch failed', e);
-        return null;
-      }
-    };
-
-    const LOCALES = Array.from(new Set([tmLocale, 'en-gb', 'en'].filter(Boolean)));
-
-    const wantMore = () => bucket.size < size;
-
-    const CITY_CANDIDATES = Array.from(
-      new Set([ctx.canonFromExonym, ...ctx.querySynonyms, qRaw, qn].filter(Boolean))
-    );
-
-    const KEYWORD_CANDIDATES = CITY_CANDIDATES;
-
-    for (const loc of LOCALES) {
-      for (const val of CITY_CANDIDATES) {
-        if (!wantMore()) break;
-
-        const vCity = await tm(
-          '/venues.json',
-          { city: val, size: Math.min(size * 2, 100) },
-          { locale: loc }
-        );
-
-        for (const v of vCity?._embedded?.venues ?? []) {
-          add(
-            v?.city?.name,
-            v?.country?.countryCode || v?.country?.name,
-            v?.location?.latitude,
-            v?.location?.longitude,
-            3
-          );
-        }
-      }
-
-      if (!wantMore()) break;
-
-      for (const val of KEYWORD_CANDIDATES) {
-        if (!wantMore()) break;
-
-        const vKey = await tm(
-          '/venues.json',
-          { keyword: val, size: Math.min(size * 3, 200) },
-          { locale: loc }
-        );
-
-        for (const v of vKey?._embedded?.venues ?? []) {
-          add(
-            v?.city?.name,
-            v?.country?.countryCode || v?.country?.name,
-            v?.location?.latitude,
-            v?.location?.longitude,
-            1
-          );
-        }
-      }
-
-      if (!wantMore()) break;
-
-      for (const val of KEYWORD_CANDIDATES) {
-        if (!wantMore()) break;
-
-        const evs = await tm(
-          '/events.json',
-          { keyword: val, size: Math.min(size * 2, 100) },
-          { locale: loc }
-        );
-
-        for (const e of evs?._embedded?.events ?? []) {
-          for (const v of e?._embedded?.venues ?? []) {
-            add(
-              v?.city?.name,
-              v?.country?.countryCode || v?.country?.name,
-              v?.location?.latitude,
-              v?.location?.longitude,
-              1
-            );
-          }
-        }
-      }
-    }
-
-    const cityItems = makeCityListFromBucket(bucket, {
-      qn,
-      queryKey: ctx.queryKey,
-      size
+    const currentPayload = () => ({
+      items: mergeItems(countryItems, makeCityListFromBucket(bucket, {
+        qn, queryKey: ctx.queryKey, size
+      }), size)
     });
+    const partial = () => ({ payload: currentPayload(), status: 'partial' });
+    const reply = result => json(200, result.payload, { 'x-ajsee-city-status': result.status });
 
-    const payload = {
-      items: mergeItems(countryItems, cityItems, size)
+    // A strict known city already has an established local coordinate pair and
+    // remote alternatives cannot improve its identity. Do not query upstream.
+    if (ctx.isStrictKnownCity || bucket.size >= size) {
+      const payload = currentPayload();
+      cacheSet(cacheKey, payload);
+      return reply({ payload, status: 'complete' });
+    }
+
+    const pending = IN_FLIGHT.get(cacheKey);
+    if (pending) return reply(await pending);
+    if (!API_KEY || cooldownUntil > Date.now() || IN_FLIGHT.size >= CITY_MAX_IN_FLIGHT) {
+      return reply(partial());
+    }
+
+    const collect = async () => {
+      const deadline = performance.now() + CITY_TOTAL_MS;
+      // Preserve direct city, keyword and event fallback before another locale.
+      const plan = [
+        ['/venues.json', { city: qRaw, size: Math.min(size * 2, 100) }, tmLocale],
+        ['/venues.json', { keyword: qRaw, size: Math.min(size * 3, 100) }, tmLocale],
+        ['/events.json', { keyword: qRaw, size: Math.min(size * 2, 100) }, tmLocale],
+        ['/venues.json', { city: qn, size: Math.min(size * 2, 100) }, tmLocale === 'en-gb' ? 'en' : 'en-gb']
+      ];
+      for (const [path, params, locale] of plan.slice(0, CITY_MAX_CALLS)) {
+        if (bucket.size >= size) break;
+        const remaining = Math.floor(deadline - performance.now());
+        if (remaining <= 0 || cooldownUntil > Date.now()) return partial();
+        try {
+          const u = new URL(BASE + path);
+          u.search = new URLSearchParams({ apikey: API_KEY, locale, ...params });
+          // The deadline covers headers AND the response body. A transport
+          // ignoring AbortSignal still cannot hold the caller indefinitely.
+          const result = await withRequestDeadline(async signal => {
+            const response = await fetchTicketmasterGuarded(u.toString(), { headers: { accept: 'application/json' }, signal }, { maxWaitMs: 0 });
+            if (response.status === 429) startCooldown(response);
+            if (!response.ok) return null;
+            return await response.json();
+          }, Math.min(CITY_ATTEMPT_MS, remaining));
+          if (!result || typeof result !== 'object' || Array.isArray(result)) return partial();
+          const venues = path === '/events.json'
+            ? (result._embedded?.events || []).flatMap(e => e?._embedded?.venues || [])
+            : result._embedded?.venues || [];
+          for (const v of venues) {
+            add(v?.city?.name, v?.country?.countryCode || v?.country?.name,
+              v?.location?.latitude, v?.location?.longitude, params.city ? 3 : 1);
+          }
+        } catch {
+          console.warn('[citySuggest] Bounded upstream request failed');
+          return partial();
+        }
+      }
+      const payload = currentPayload();
+      cacheSet(cacheKey, payload);
+      return { payload, status: 'complete' };
     };
 
-    cacheSet(cacheKey, payload);
-    return json(200, payload);
+    // Register before any asynchronous transport starts; share only identical
+    // locale, original query, country scope and size.
+    const job = Promise.resolve().then(collect);
+    IN_FLIGHT.set(cacheKey, job);
+    try {
+      return reply(await job);
+    } finally {
+      if (IN_FLIGHT.get(cacheKey) === job) IN_FLIGHT.delete(cacheKey);
+    }
   } catch (err) {
-    console.error('ticketmasterCitySuggest crashed:', err);
-    return json(200, { items: [] });
+    console.error('[ticketmasterCitySuggest] Request failed');
+    return json(200, { items: [] }, { 'x-ajsee-city-status': 'partial' });
   }
 };
 
-export default withLambda(
-  handler
-);
+// The Personal plan permits only two platform rules; reserve those for AI.
+// This endpoint uses the shared application-level client and provider gates.
+export default async function (request, context) {
+  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'cities', ip: context?.ip });
+}
 
-export const config = {
-  path:
-    '/.netlify/functions/ticketmasterCitySuggest',
-
-  rateLimit: {
-    action:
-      'rate_limit',
-
-    windowLimit:
-      30,
-
-    windowSize:
-      60,
-
-    aggregateBy: [
-      'ip',
-      'domain'
-    ]
-  }
-};
+export const config = { path: '/.netlify/functions/ticketmasterCitySuggest' };

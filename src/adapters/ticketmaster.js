@@ -17,6 +17,7 @@
 import { canonForInputCity, guessCountryCodeFromCity } from '../city/canonical.js';
 import { withEventPageInfo, ticketmasterPageInfo } from '../event-pagination.js';
 import { withRequestDeadline } from '../provider-request.js';
+import { validCoordinates } from '../../shared/geo/coordinates.js';
 import { advanceTicketmasterStream, applyTicketmasterWindow, isTicketmasterPagingLimit } from '../ticketmaster-continuation.js';
 
 import {
@@ -718,8 +719,9 @@ export function mapTicketmasterEvent(
 
   const latRaw = venue?.location?.latitude ?? venue?.location?.lat ?? '';
   const lonRaw = venue?.location?.longitude ?? venue?.location?.lon ?? '';
-  const lat = Number.isFinite(+latRaw) ? +latRaw : undefined;
-  const lon = Number.isFinite(+lonRaw) ? +lonRaw : undefined;
+  const coordinatesVerified = validCoordinates(latRaw, lonRaw);
+  const lat = coordinatesVerified ? Number(latRaw) : undefined;
+  const lon = coordinatesVerified ? Number(lonRaw) : undefined;
 
   const desc = [ev?.info, ev?.pleaseNote].filter(Boolean).join(' — ');
 
@@ -1332,7 +1334,9 @@ function shouldSkipCzSkCityBroadFallback({ city = '', countryCode = '', filters 
 }
 
 export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
-  const rawCity = String(filters.city || '').trim();
+  const hasGeo = Boolean(filters.latlong || (filters.nearMeLat != null && filters.nearMeLon != null));
+  // Geographic searches use a circle, not the UI's default market or city.
+  const rawCity = hasGeo ? '' : String(filters.city || '').trim();
 
   const cityInputCountry = countryCodeFromInput(rawCity);
   const isCountrySearchFromCityField = Boolean(rawCity && cityInputCountry);
@@ -1388,7 +1392,7 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
     '';
 
   const targetCountryForLocale = selectedCityCountry || countrySearchCode || explicitCountry || '';
-  const targetCountryForMarketFilter = selectedCityCountry || countrySearchCode || explicitCountry || '';
+  const targetCountryForMarketFilter = hasGeo ? '' : selectedCityCountry || countrySearchCode || explicitCountry || '';
   const marketLocale = targetCountryForLocale ? MARKET_LOCALE_BY_COUNTRY[targetCountryForLocale] : '';
 
   const sort = toTmSort(filters.sort);
@@ -1409,7 +1413,7 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   // Ticketmaster locale="*" exposes international results while all normal
   // city/country/default discovery keeps the existing market locale logic.
   const locales =
-    allowGlobalKeywordSearch
+    (hasGeo || allowGlobalKeywordSearch)
       ? ['*']
       : makeLocaleList({
           marketLocale,
@@ -1488,7 +1492,9 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
 
   });
 
-  if (tmCity) {
+  if (hasGeo) {
+    attempts.push({ mode: 'geo', countryCode: '', strictCity: '', strictCountry: '', countryStrategy: '' });
+  } else if (tmCity) {
     if (selectedCityCountry) {
       attempts.push({
         mode: 'city',
@@ -1580,7 +1586,6 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   });
 
   const hasForcedAttempts = uniqAttempts.some((a) => !!a.force);
-  const hasGeo = Boolean(filters.latlong || (filters.nearMeLat != null && filters.nearMeLon != null));
   const collectedRaw = [];
   let rateLimited = false;
   const cursorMode = filters.paginationMode === 'cursor';
@@ -1735,7 +1740,11 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   let dedupedRaw = dedupeRawEvents(collectedRaw);
   if (!dedupedRaw.length && !cursorMode) return [];
 
-  dedupedRaw = filterObviouslyWrongMarketUrls(dedupedRaw, targetCountryForMarketFilter);
+  // Keep the existing seller/market safeguard for each venue, not the
+  // selected center country (or the default Czech UI market).
+  dedupedRaw = hasGeo
+    ? dedupedRaw.filter(ev => getUrlMarketScore(ev?.url || '', ev?._embedded?.venues?.[0]?.country?.countryCode || '').allowed)
+    : filterObviouslyWrongMarketUrls(dedupedRaw, targetCountryForMarketFilter);
   dedupedRaw = sortRawEvents(dedupedRaw, sort, targetCountryForMarketFilter);
 
   const mapped = dedupedRaw.map((ev) => mapTicketmasterEvent(ev, locale, {

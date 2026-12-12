@@ -32,7 +32,8 @@
 import {
   canonForInputCity,
   labelForCanon,
-  guessCountryCodeFromCity
+  guessCountryCodeFromCity,
+  SALZBURG_GEOGRAPHY
 } from './canonical.js';
 import { loadEventCityCatalog, getEventCitySuggestions } from './eventCityCatalog.js';
 
@@ -781,6 +782,19 @@ export async function suggestCities({
   const knownRule = countryFallback.length ? null : getKnownCityRule(q, lang);
   const cityFallback = localCityFallback(q, lang, countryCodes, knownRule);
   const exactCountryCode = countryCodeFromInput(q);
+
+  // The known city does not require the event-feed index or an upstream
+  // request. This is a geographic filter, not an availability assertion.
+  const staticCity = SALZBURG_GEOGRAPHY;
+  const exactStatic = staticCity.aliases.some(alias => compactNorm(alias) === compactNorm(q));
+  if (exactStatic) {
+    if (!isCountryAllowed(staticCity.countryCode, countryCodes)) return [];
+    return [normalizeSuggestionItem({
+      type: 'city', city: staticCity.name, countryCode: staticCity.countryCode,
+      lat: staticCity.lat, lon: staticCity.lon, aliases: staticCity.aliases,
+      score: 10000, source: 'local-city'
+    })];
+  }
   if (!exactCountryCode) await loadEventCityCatalog();
   const feedFallback = exactCountryCode ? [] : getEventCitySuggestions(q, { locale: lang, countryCodes, size: limit });
 
@@ -808,7 +822,6 @@ export async function suggestCities({
   // Pokud je dotaz jednoznačně země, nemusíme vůbec volat TM city suggest.
   // Šetříme request a zabráníme tomu, aby se k FR/HU přimíchala náhodná města.
   if (exactCountryCode && localFallback.length) {
-    cache.set(cacheKey, localFallback);
     return localFallback;
   }
 
@@ -832,8 +845,11 @@ export async function suggestCities({
 
   const cached = cache.get(cacheKey);
   if (cached?.expiresAt > Date.now()) {
+    cache.delete(cacheKey);
+    cache.set(cacheKey, cached);
     return mergeSuggestionLists(localFallback, cached.items, knownRule, countryCodes).slice(0, limit);
   }
+  cache.delete(cacheKey);
 
 
   let list = [];
@@ -944,7 +960,12 @@ export async function suggestCities({
       countryCodes
     ).slice(0, limit);
 
-    cache.set(cacheKey, { items: list, expiresAt: Date.now() + 60_000 });
+    // Never freeze a partial or empty remote result after a temporary outage.
+    if (list.length && r.headers?.get?.('x-ajsee-city-status') !== 'partial') {
+      for (const [key, entry] of cache) if (entry.expiresAt <= Date.now()) cache.delete(key);
+      while (cache.size >= 256) cache.delete(cache.keys().next().value);
+      cache.set(cacheKey, { items: list, expiresAt: Date.now() + 60_000 });
+    }
     return finalList;
   } catch {
     return localFallback;

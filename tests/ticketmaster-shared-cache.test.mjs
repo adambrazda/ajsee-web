@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import events, {config} from '../netlify/functions/ticketmasterEvents.js';
 import {sharedEventCacheKey,validSharedEventBody,SHARED_CACHE_MAX_BYTES} from '../shared/ticketmaster-shared-cache.js';
-import {CLIENT_RATE_SCRIPT,CLIENT_RATE_CACHE_SCRIPT,QUOTA_SCRIPT} from '../shared/ticketmaster-quota.js';
+import {CLIENT_RATE_SCRIPT,CLIENT_RATE_CACHE_SCRIPT,QUOTA_SCRIPT,writeTicketmasterSharedCache} from '../shared/ticketmaster-quota.js';
 
 const env = {AJSEE_TM_QUOTA_MODE:'enforce',AJSEE_TM_QUOTA_REDIS_URL:'https://fixture.upstash.io',
   AJSEE_TM_QUOTA_REDIS_TOKEN:'fixture-token-not-secret',TM_API_KEY:'fixture-discovery-key'};
@@ -97,4 +97,36 @@ test('native shared cache preserves admission, no-store, exact keys, and provide
   r=await get();assert.equal(r.status,200);assert.equal(stored.size,0);
   assert.equal(commands.length-start,2);
   assert.ok(commands.every(c=>!JSON.stringify(c).includes('192.0.2.')&&!JSON.stringify(c).includes('private-search')));
+});
+
+test('shared write diagnostics distinguish bounded failures without leaking Redis or catalogue contents',async()=>{
+  const original=console.info,logs=[];
+  console.info=(...args)=>logs.push(args);
+  const secret='private-response-never-log';
+  const cases=[
+    [async()=>Response.json({result:'OK'}),'stored','none'],
+    [async()=>Response.json({result:null}),'already-present','none'],
+    [async()=>new Response(secret,{status:503}),'unavailable','http'],
+    [async()=>Response.json({error:secret}),'unavailable','redis-error'],
+    [async()=>new Response(secret),'unavailable','invalid-json'],
+    [async()=>Response.json({result:secret}),'unavailable','invalid-response'],
+    [async()=>{throw Error(secret)},'unavailable','transport'],
+    [async()=>new Promise(()=>{}),'unavailable','timeout']
+  ];
+  try {
+    for(const [quotaFetch,outcome,reason] of cases){
+      let calls=0;
+      await writeTicketmasterSharedCache(cacheKey(),body,{env,quotaFetch:async(...args)=>{calls++;return quotaFetch(...args);}});
+      const [label,details]=logs.at(-1);
+      assert.equal(label,'[ticketmaster-shared-cache] write');
+      assert.equal(details.outcome,outcome);
+      assert.equal(details.reason,reason);
+      assert.ok(Number.isFinite(details.durationMs)&&details.durationMs>=0);
+      assert.equal(details.bytes,Buffer.byteLength(body,'utf8'));
+      assert.equal(details.httpStatus,reason==='http'?503:undefined);
+      assert.equal(calls,1);
+    }
+    const serialized=JSON.stringify(logs);
+    for(const value of [secret,env.AJSEE_TM_QUOTA_REDIS_TOKEN,env.TM_API_KEY,cacheKey(),body]) assert.ok(!serialized.includes(value));
+  } finally {console.info=original;}
 });

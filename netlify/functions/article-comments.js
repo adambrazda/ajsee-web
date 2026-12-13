@@ -1,7 +1,8 @@
 import {
-  createHash,
+  createHmac,
   randomUUID
 } from 'node:crypto';
+import { isIP } from 'node:net';
 
 import {
   getStore
@@ -475,45 +476,18 @@ function validateFormTiming(
   }
 }
 
-function getClientFingerprint(
-  request
-) {
-  const forwardedFor =
-    request.headers
-      .get('x-forwarded-for')
-      ?.split(',')[0]
-      ?.trim() || '';
+// Use only the platform-provided IP. Bucket scoping prevents linking
+// the same client across rate-limit windows or comment stores.
+function getClientFingerprint(context, env, scope, now) {
+  const secret = env.COMMENTS_HASH_SALT || '';
+  const ip = context?.ip;
+  if (typeof secret !== 'string' || secret.trim().length < 32 ||
+      typeof ip !== 'string' || !isIP(ip)) {
+    throw createHttpError(503, 'comments-configuration-unavailable');
+  }
 
-  const clientIp =
-    request.headers.get(
-      'x-nf-client-connection-ip'
-    ) ||
-    forwardedFor ||
-    'unknown';
-
-  const userAgent =
-    request.headers.get(
-      'user-agent'
-    ) || '';
-
-  const language =
-    request.headers.get(
-      'accept-language'
-    ) || '';
-
-  const salt =
-    process.env.COMMENTS_HASH_SALT ||
-    'ajsee-comments-v1';
-
-  return createHash('sha256')
-    .update(
-      [
-        salt,
-        clientIp,
-        userAgent,
-        language
-      ].join('|')
-    )
+  return createHmac('sha256', secret)
+    .update(JSON.stringify(['article-comments-rate-v2', scope, Math.floor(now / 60_000), ip]))
     .digest('hex');
 }
 
@@ -626,14 +600,11 @@ async function applyRateLimit({
       }
     );
 
-  if (
-    result &&
-    result.modified === false
-  ) {
-    throw createHttpError(
-      429,
-      'rate-limit-exceeded'
-    );
+  if (result?.modified === false) {
+    throw createHttpError(429, 'rate-limit-exceeded');
+  }
+  if (result?.modified !== true) {
+    throw createHttpError(503, 'comments-rate-limiter-unavailable');
   }
 }
 
@@ -714,11 +685,13 @@ function toPublicComment(
 
 export function createArticleCommentsHandler({
   getStoreFn = getStore,
+  env = process.env,
   nowFn = () => Date.now(),
   randomUUIDFn = randomUUID
 } = {}) {
   return async function articleCommentsHandler(
-    request
+    request,
+    context
   ) {
     const method =
       String(
@@ -762,18 +735,10 @@ export function createArticleCommentsHandler({
     }
 
     try {
-      const store =
-        getStoreFn({
-          name:
-            resolveCommentStoreName(
-              request
-            ),
-
-          consistency:
-            'strong'
-        });
+      const scope = resolveCommentStoreName(request);
 
       if (method === 'GET') {
+        const store = getStoreFn({ name: scope, consistency: 'strong' });
         const url =
           new URL(request.url);
 
@@ -895,10 +860,8 @@ export function createArticleCommentsHandler({
           body.comment
         );
 
-      const clientHash =
-        getClientFingerprint(
-          request
-        );
+      const clientHash = getClientFingerprint(context, env, scope, now);
+      const store = getStoreFn({ name: scope, consistency: 'strong' });
 
       await applyRateLimit({
         store,
@@ -996,17 +959,14 @@ export function createArticleCommentsHandler({
           ? error.status
           : 500;
 
-      const code =
-        typeof error?.code ===
-        'string'
-          ? error.code
-          : 'comments-api-error';
+      const code = status >= 500
+        ? (['comments-configuration-unavailable', 'comments-rate-limiter-unavailable'].includes(error?.code)
+          ? error.code : 'comments-api-error')
+        : (typeof error?.code === 'string' ? error.code : 'comments-api-error');
 
       if (status >= 500) {
-        console.error(
-          'Article comments API error:',
-          error
-        );
+        // Do not log storage errors that could contain a fingerprint or PII.
+        console.warn('[article-comments] request failed', { status });
       }
 
       return jsonResponse(

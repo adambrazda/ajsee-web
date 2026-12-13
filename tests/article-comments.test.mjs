@@ -3,9 +3,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  createArticleCommentsHandler,
+  createArticleCommentsHandler as createRawHandler,
   resolveCommentStoreName
 } from '../netlify/functions/article-comments.js';
+
+const TEST_ENV = { COMMENTS_HASH_SALT: 'test-only-comments-secret-0123456789abcdef' };
+const TEST_CONTEXT = { ip: '203.0.113.10' };
+
+function createArticleCommentsHandler(options = {}) {
+  const handler = createRawHandler({ env: TEST_ENV, ...options });
+  return request => handler(request, TEST_CONTEXT);
+}
 
 function createMemoryStore() {
   const values =
@@ -661,3 +669,75 @@ test(
     );
   }
 );
+
+test('missing or weak server secret and missing or invalid context IP fail closed before storage', async () => {
+  const now = Date.UTC(2026, 11, 13, 12);
+  for (const [env, context] of [
+    [{}, TEST_CONTEXT],
+    [{ COMMENTS_HASH_SALT: 'ajsee-comments-v1' }, TEST_CONTEXT],
+    [TEST_ENV, {}],
+    [TEST_ENV, { ip: 'not-an-ip' }]
+  ]) {
+    const handler = createRawHandler({
+      env, nowFn: () => now,
+      getStoreFn: () => assert.fail('storage must not be accessed')
+    });
+    const response = await handler(createPostRequest(validCommentBody(now)), context);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: 'comments-configuration-unavailable' });
+  }
+});
+
+test('changing spoofed headers cannot evade the same trusted IP rate limit', async () => {
+  const now = Date.UTC(2026, 11, 13, 12);
+  const store = createMemoryStore();
+  const handler = createRawHandler({ env: TEST_ENV, nowFn: () => now, getStoreFn: () => store });
+  const first = createPostRequest(validCommentBody(now), { ip: '198.51.100.1' });
+  const second = createPostRequest(validCommentBody(now), { ip: '198.51.100.2' });
+  second.headers.set('x-forwarded-for', '198.51.100.3');
+  second.headers.set('user-agent', 'changed');
+  second.headers.set('accept-language', 'en');
+  assert.equal((await handler(first, TEST_CONTEXT)).status, 202);
+  assert.equal((await handler(second, TEST_CONTEXT)).status, 429);
+  assert.equal((await handler(createPostRequest(validCommentBody(now)), { ip: '203.0.113.11' })).status, 202);
+  const keys = [...store.values.keys()].filter(k => k.startsWith('rate/'));
+  assert.equal(keys.length, 2);
+  assert.ok(keys.every(k => /^rate\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{64}\/\d+$/.test(k)));
+  assert.ok(keys.every(k => !k.includes(TEST_CONTEXT.ip) && !k.includes(TEST_ENV.COMMENTS_HASH_SALT)));
+});
+
+test('HMAC is distinct across minute and store, and conditional writes permit only one concurrent submit', async () => {
+  let now = Date.UTC(2026, 11, 13, 12);
+  const stores = new Map();
+  const handler = createRawHandler({
+    env: TEST_ENV, nowFn: () => now,
+    getStoreFn: ({name}) => {
+      if (!stores.has(name)) stores.set(name, createMemoryStore());
+      return stores.get(name);
+    }
+  });
+  const post = (hostname) => handler(createPostRequest(validCommentBody(now), {hostname}), TEST_CONTEXT);
+  const results = await Promise.all([post('https://ajsee.cz'), post('https://ajsee.cz')]);
+  assert.deepEqual(results.map(r => r.status).sort(), [202, 429]);
+  assert.equal((await post('https://deploy-preview-42--ajsee.netlify.app')).status, 202);
+  now += 60_000;
+  assert.equal((await post('https://ajsee.cz')).status, 202);
+  const hashes = [...stores.values()].flatMap(s => [...s.values.keys()]
+    .filter(k => k.startsWith('rate/')).map(k => k.split('/')[2]));
+  assert.equal(hashes.length, 3);
+  assert.equal(new Set(hashes).size, 3);
+});
+
+test('missing secret does not block public reads or honeypot, and ambiguous rate storage fails closed', async () => {
+  const now = Date.UTC(2026, 11, 13, 12);
+  const store = createMemoryStore();
+  const handler = createRawHandler({ env: {}, nowFn: () => now, getStoreFn: () => store });
+  const response = await handler(createGetRequest({ postType: 'review', postId: 'test', lang: 'cs' }));
+  assert.equal(response.status, 200);
+  assert.equal((await handler(createPostRequest({...validCommentBody(now), company: 'bot'}))).status, 202);
+  assert.equal(store.values.size, 0);
+  store.setJSON = async () => undefined;
+  const guarded = createRawHandler({ env: TEST_ENV, nowFn: () => now, getStoreFn: () => store });
+  assert.equal((await guarded(createPostRequest(validCommentBody(now)), TEST_CONTEXT)).status, 503);
+  assert.equal(store.values.size, 0);
+});

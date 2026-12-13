@@ -566,42 +566,100 @@ test('default and legacy enabled modes use standard browser routing; legacy disa
   }
 });
 
-test('shortlink redirects through standard outbound without a server-side Impact request', async () => {
+// Expected snapshot of the 20 active legacy routes on 2026-12-13.
+// Do not replace these assertions with a loop over the implementation's own data.
+const legacyRoutes = [
+  ["eros-ramazzotti","https://www.ticketmaster.cz/event/eros-ramazzotti-una-storia-importante-tickets/1671836439","Z698xZu0Z16v_sOU8y","CZ","ig_story","story_link"],
+  ["night-of-the-jumps-freestyle-mx-world-championship","https://www.ticketmaster.de/event/night-of-the-jumps-freestyle-mx-world-championship-tickets/1130441386","1130441386","DE","ig_story","story_link"],
+  ["event-Z698xZu0Z1kfbOyZv","https://www.ticketmaster.cz/event/eric-johnson-texaphonic-europe-tour-2026-vstupenky/518839001","Z698xZu0Z1kfbOyZv","CZ","ig_story","story_link"],
+  ["event-518839001","https://www.ticketmaster.cz/event/eric-johnson-texaphonic-europe-tour-2026-vstupenky/518839001","518839001","CZ","ig_story","story_link"],
+  ["cirque-du-soleil-alize","https://www.ticketmaster.de/event/cirque-du-soleil-alize-tickets/1649065315","1649065315","DE","ig_story","story_link"],
+  ["event-1734180958","https://www.ticketmaster.cz/event/zz-top-vstupenky/1734180958","1734180958","CZ","ig_story","story_link"],
+  ["1gy5a-mamma-mia-the-party","https://theatre.ticketmaster.co.uk/book/1GY5A-mamma-mia-the-party/","1GY5A-mamma-mia-the-party","GB","ig_story","story_link"],
+  ["event-1439307617","https://www.ticketmaster.cz/event/judas-priest-vstupenky/1439307617","1439307617","CZ","ig_story","story_link"],
+  ["event-57481343","https://www.ticketmaster.cz/event/prague-lions-vs-nordic-storm--americky-fotbal-a-fanzona-v-praze-vstupenky/57481343","57481343","CZ","ig_story","story_link"],
+  ["event-1773640902","https://www.ticketmaster.cz/event/tattoo-convention-prague-2026-nedele-2452026--vstupenky/1773640902","1773640902","CZ","ig_story","story_link"],
+  ["event-1143445342","https://www.ticketmaster.cz/event/ne-yo--akon-nights-like-this-tour-2026-vstupenky/1143445342","1143445342","CZ","ig_story","story_link"],
+  ["event-929622841","https://www.ticketmaster.cz/event/diana-ross-in-motion-tour-vstupenky/929622841","929622841","CZ","ig_story","story_link"],
+  ["event-970934490","https://www.ticketmaster.cz/event/andre-rieu-in-prague-2026-vstupenky/970934490","970934490","CZ","ig_story","story_link"],
+  ["event-1773906550","https://www.ticketmaster.cz/event/metalfest-open-air-2026-celofestivalova-vstupenka-5-762026-vstupenky/1773906550","1773906550","CZ","ig_story","story_link"],
+  ["event-1298739589","https://www.ticketmaster.cz/event/bryan-adams-bare-bones-vstupenky/1298739589","1298739589","CZ","ig_story","story_link"],
+  ["event-856557635","https://www.ticketmaster.cz/event/1000mods-vstupenky/856557635","856557635","CZ","ig_story","story_link"],
+  ["event-741921284","https://www.ticketmaster.cz/event/new-model-army-vstupenky/741921284","741921284","CZ","ig_story","story_link"],
+  ["event-1900670727","https://www.ticketmaster.cz/event/emeli-sande-live-in-prague-vstupenky/1900670727","1900670727","CZ","ig_story","story_link"],
+  ["haevn-terra-nova-tour","https://www.ticketmaster.at/event/haevn-terra-nova-tour-tickets/1156236490","1156236490","AT","ig_story","story_link"],
+  ["cirque-du-soleil-alize-2","https://www.ticketmaster.de/event/cirque-du-soleil-alize-tickets/458185163","458185163","DE","ig_story","story_link"],
+];
+
+test('all 20 legacy shortlinks retain their destinations and use standard browser routing without any upstream fetch', async () => {
   const priorMode = process.env.TM_IMPACT_TRACKING_MODE;
   const priorLegacy = process.env.TM_IMPACT_TRACKING_ENABLED;
   const priorFetch = globalThis.fetch;
-  const destination = 'https://www.ticketmaster.cz/event/example/123';
-  const original = 'https://ticketmaster.evyy.net/c/7218577/2038768/23901?u=' +
-    encodeURIComponent(destination) + '&utm_medium=affiliate';
-  const calls = [];
+  let calls = 0;
   try {
     delete process.env.TM_IMPACT_TRACKING_MODE;
     delete process.env.TM_IMPACT_TRACKING_ENABLED;
-    globalThis.fetch = async (url) => {
-      calls.push(String(url));
-      assert.equal(new URL(url).hostname, 'docs.google.com');
-      return { ok: true, text: async () =>
-        'slug,to,eid,cc,source,placement,active,note\n' +
-        'fixture,' + original + ',123,CZ,ig_story,shortlink,true,fixture\n' };
+    globalThis.fetch = async () => {
+      calls++;
+      throw new Error('Legacy shortlinks and standard outbound must not fetch upstream');
     };
     const go = await import('../netlify/functions/go.js');
-    const { handler } = await import(`${moduleUrl.href}?release=shortlink`);
-    const first = await go.handler({ httpMethod: 'GET', path: '/go/fixture', queryStringParameters: { slug: 'fixture' } });
-    assert.equal(first.statusCode, 302);
-    const outbound = new URL(first.headers.Location, 'https://preview.example');
-    assert.equal(outbound.pathname, '/.netlify/functions/tmOutbound');
-    assert.equal(outbound.searchParams.get('source'), 'ig_story');
-    assert.equal(outbound.searchParams.get('placement'), 'shortlink');
-    assert.equal(outbound.searchParams.get('eid'), '123');
-    const second = await handler({ httpMethod: 'GET', queryStringParameters: Object.fromEntries(outbound.searchParams) });
-    assert.equal(second.statusCode, 302);
-    assert.equal(second.headers.Location, original.replace('/2038768/', '/1958979/'));
-    assert.equal(calls.length, 1);
+    const { handler } = await import(`${moduleUrl.href}?release=static-shortlinks`);
+    const markets = {
+      CZ: '1958979/23901', DE: '2038753/23890',
+      GB: '2038758/24023', AT: '2038762/23895'
+    };
+    assert.equal(legacyRoutes.length, 20);
+    for (const [slug, to, eid, cc, source, placement] of legacyRoutes) {
+      const first = await go.handler({
+        httpMethod: 'GET', path: '/go/' + slug,
+        queryStringParameters: { slug, to: 'https://example.com/', cc: 'US' }
+      });
+      assert.equal(first.statusCode, 302, slug);
+      assert.equal(first.headers['Cache-Control'], 'no-store');
+      const outbound = new URL(first.headers.Location, 'https://preview.example');
+      assert.equal(outbound.origin, 'https://preview.example');
+      assert.equal(outbound.pathname, '/.netlify/functions/tmOutbound');
+      assert.deepEqual(Object.fromEntries(outbound.searchParams), { to, eid, cc, source, placement }, slug);
+      const second = await handler({
+        httpMethod: 'GET', queryStringParameters: Object.fromEntries(outbound.searchParams)
+      });
+      assert.equal(second.statusCode, 302, slug);
+      const affiliate = new URL(second.headers.Location);
+      assert.equal(affiliate.origin, 'https://ticketmaster.evyy.net', slug);
+      assert.equal(affiliate.pathname, '/c/7218577/' + markets[cc], slug);
+      assert.equal(affiliate.searchParams.get('u'), to, slug);
+    }
+    assert.equal(calls, 0);
   } finally {
     globalThis.fetch = priorFetch;
     if (priorMode === undefined) delete process.env.TM_IMPACT_TRACKING_MODE;
     else process.env.TM_IMPACT_TRACKING_MODE = priorMode;
     if (priorLegacy === undefined) delete process.env.TM_IMPACT_TRACKING_ENABLED;
     else process.env.TM_IMPACT_TRACKING_ENABLED = priorLegacy;
+  }
+});
+
+test('legacy shortlink normalization, unknown slugs and unsupported methods retain safe behavior', async () => {
+  const { handler } = await import('../netlify/functions/go.js');
+  const priorFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => { calls++; throw new Error('No network'); };
+    const first = await handler({ httpMethod: 'GET', path: '/go/EROS-RAMAZZOTTI' });
+    assert.equal(first.statusCode, 302);
+    assert.equal(new URL(first.headers.Location, 'https://preview.example').searchParams.get('eid'), 'Z698xZu0Z16v_sOU8y');
+    for (const slug of ['missing-slug', '__proto__', 'constructor', '']) {
+      const response = await handler({ httpMethod: 'GET', path: '/go/' + slug, queryStringParameters: { slug, to: 'https://example.com/' } });
+      assert.equal(response.statusCode, 302);
+      assert.equal(response.headers.Location, 'https://ajsee.cz/events');
+      assert.equal(response.headers['Cache-Control'], 'no-store');
+    }
+    const post = await handler({ httpMethod: 'POST', path: '/go/eros-ramazzotti' });
+    assert.equal(post.statusCode, 405);
+    assert.equal(JSON.parse(post.body).error, 'Method not allowed');
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = priorFetch;
   }
 });

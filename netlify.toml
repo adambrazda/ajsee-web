@@ -229,7 +229,7 @@
   to = "/.netlify/functions/review-publication-admin"
   status = 200
 
-# Shortlink manager:
+# Frozen legacy shortlinks (no new links):
 # /go/:slug → Netlify function go.js
 [[redirects]]
   from = "/go/:slug"

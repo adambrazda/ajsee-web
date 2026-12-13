@@ -419,9 +419,11 @@ export const legacyHandler = async (event, { cacheOnly = false } = {}) => {
     url.searchParams.set('apikey', API_KEY);
 
     const rawLocale = String(q.locale || '').trim().toLowerCase();
-    // Discovery supports wildcard locale for cross-market radius queries.
-    // Keep non-geographic locale behaviour unchanged in this patch.
-    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || (rawLocale === '*' && q.latlong))) {
+    // Allow documented wildcard locale for radius or explicitly single-country
+    // searches. The city/country, category, cache key and quota gates stay intact.
+    // Unscoped/global requests keep their existing behavior in this patch.
+    const scopedWildcard = rawLocale === '*' && (q.latlong || /^[a-z]{2}$/i.test(String(q.countryCode || '').trim()));
+    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || scopedWildcard)) {
       url.searchParams.set('locale', rawLocale);
     }
 

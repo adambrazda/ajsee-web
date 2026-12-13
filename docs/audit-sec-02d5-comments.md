@@ -1,0 +1,11 @@
+# SEC-02D5 — comment rate-limit privacy
+
+Base e27cee5 (PR #363 production). Separate from draft #362; no Ticketmaster, Redis, UI or affiliate changes.
+
+Findings: article-comments used a public fallback salt, client-controlled forwarding and browser headers, stable SHA-256 fingerprints, and indefinitely retained minute keys. Existing comment tests were not in prebuild.
+
+Changes: require a server-only COMMENTS_HASH_SALT (at least 32 non-whitespace characters after trimming; use 32 cryptographically random bytes encoded as hex), use HMAC-SHA256 scoped to the comment store and minute with Netlify context.ip only. No raw IP, browser headers or secret in rate storage/logs. Same IP shares one submission per minute (including shared NAT); a fixed minute window is not a distributed abuse defense. Conditional Blob creation must explicitly succeed. Missing configuration or invalid IP rejects real POST (503); public GET, moderation and honeypot remain available. Existing comment records, schema, store names and moderation unchanged. No conversion/affiliate effect.
+
+Retention: published production scheduler hourly at :35 UTC, scans only known comment stores and deletes well-formed rate keys whose minute ended over 24 hours ago, including old legacy hashes. Normal retention roughly 24–25 hours; this is scheduled cleanup, not guaranteed TTL during outage. No comment records or unknown keys deleted. Pagination, bounded deletion concurrency, generic failure log. Production scheduler may clean old preview/local rate keys in the same site, never comment content. Initial backlog size and execution duration unknown; verify first run. Legacy minute rate counters may reset within the cutover minute. No new service or dependency.
+
+Release gate: configure FUNCTIONS-scoped COMMENTS_HASH_SALT in Deploy Previews and Production before release; do not paste secret into chat or commit it. Existing strong key can be retained; do not replace without need. Verify preview build and actual preview GET/POST (pending, no email in public list), same-IP repeat 429, admin approval/rejection on synthetic preview comments; inspect scheduler after production publication. Tests mock storage, not real Netlify scheduler. Explicit production approval required. No deletion of actual comments and no production environment edits in this PR.

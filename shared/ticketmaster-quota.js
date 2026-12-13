@@ -2,6 +2,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { withRequestDeadline } from '../src/provider-request.js';
+import { SHARED_CACHE_MAX_BYTES, SHARED_CACHE_TTL_SECONDS } from './ticketmaster-shared-cache.js';
 
 export const TOTAL_DAILY = 4200;
 export const PUBLIC_DAILY = 3500;
@@ -39,6 +40,17 @@ redis.call('INCR', KEYS[1])
 return {1, 'granted', ttl}
 `;
 
+
+// Keep admission atomic; a shared result is read only after a grant. A bad
+// cache entry cannot undo or bypass the existing per-client counter.
+export const CLIENT_RATE_CACHE_SCRIPT = `
+local function cached()
+  local value = redis.pcall('GET', KEYS[2])
+  if type(value) ~= 'string' or string.len(value) > ${SHARED_CACHE_MAX_BYTES} then return '' end
+  return value
+end
+` + CLIENT_RATE_SCRIPT.replace("return {1, 'granted', 60000}", "return {1, 'granted', 60000, cached()}")
+  .replace("return {1, 'granted', ttl}", "return {1, 'granted', ttl, cached()}");
 
 // Redis owns the clock. Two most recent grants implement a rolling second.
 // A UTC-day rollover resets daily counts, not pacing or provider cooldown.
@@ -82,7 +94,7 @@ function checkAbort(signal) {
   if (signal?.aborted) throw new TicketmasterQuotaError();
 }
 
-async function redisCommand(config, key, args, { fetchImpl, signal, script = QUOTA_SCRIPT }) {
+async function redisCommand(config, key, args, { fetchImpl, signal, script = QUOTA_SCRIPT, cacheKey = '' }) {
   checkAbort(signal);
   const started = performance.now();
   let outcome = 'unavailable';
@@ -92,7 +104,7 @@ async function redisCommand(config, key, args, { fetchImpl, signal, script = QUO
       const response = await fetchImpl(config.url, {
         method: 'POST', redirect: 'error', signal: combined,
         headers: { authorization: 'Bearer ' + config.token, 'content-type': 'application/json' },
-        body: JSON.stringify(['EVAL', script, 1, key, ...args.map(String)])
+        body: JSON.stringify(['EVAL', script, cacheKey ? 2 : 1, key, ...(cacheKey ? [cacheKey] : []), ...args.map(String)])
       });
       if (!response.ok) throw new Error('quota storage unavailable');
       const body = await response.json();
@@ -100,7 +112,9 @@ async function redisCommand(config, key, args, { fetchImpl, signal, script = QUO
       return body.result;
     }, REDIS_TIMEOUT_MS);
     checkAbort(signal);
-    if (!Array.isArray(result) || result.length !== 3 ||
+    const expectedLength = cacheKey && result?.[0] === 1 ? 4 : 3;
+    if (!Array.isArray(result) || result.length !== expectedLength ||
+        (expectedLength === 4 && (typeof result[3] !== 'string' || Buffer.byteLength(result[3],'utf8') > SHARED_CACHE_MAX_BYTES)) ||
         ![0, 1].includes(result[0]) || !Number.isSafeInteger(result[2]) || result[2] < 0 ||
         !(result[0] === 1 ? ['granted', 'recorded'] : ['pace', 'cooldown', 'daily', 'reserve', 'client']).includes(result[1])) {
       throw new Error('invalid quota response');
@@ -111,7 +125,7 @@ async function redisCommand(config, key, args, { fetchImpl, signal, script = QUO
   finally {
     // Fixed labels only: never emit keys, IPs, URLs, credentials or queries.
     console.info('[ticketmaster-quota] redis timing', {
-      operation: script === CLIENT_RATE_SCRIPT ? 'client' : args[0] === 'cooldown' ? 'cooldown' : 'provider',
+      operation: (script === CLIENT_RATE_SCRIPT || script === CLIENT_RATE_CACHE_SCRIPT) ? 'client' : args[0] === 'cooldown' ? 'cooldown' : 'provider',
       outcome, durationMs: Math.round(performance.now() - started)
     });
   }
@@ -120,7 +134,7 @@ async function redisCommand(config, key, args, { fetchImpl, signal, script = QUO
 // No raw IP or query enters Redis. Trust only Netlify context.ip, not headers.
 // Scope to endpoint, not hostname: preview/custom aliases share the limit.
 export async function checkTicketmasterClientRate({ endpoint, ip }, {
-  env = process.env, quotaFetch = globalThis.fetch, signal
+  env = process.env, quotaFetch = globalThis.fetch, signal, cacheKey = ''
 } = {}) {
   const config = settings(env);
   if (!config) return { allowed: true, retryMs: 0 };
@@ -135,15 +149,43 @@ export async function checkTicketmasterClientRate({ endpoint, ip }, {
   const remaining = (CLIENT_DENIALS.get(memoKey) || 0) - Date.now();
   if (remaining > 0) return { allowed: false, retryMs: remaining };
   CLIENT_DENIALS.delete(memoKey);
-  const [allowed, reason, retryMs] = await redisCommand(config, key, [CLIENT_LIMITS[endpoint]], {
-    fetchImpl: quotaFetch, signal, script: CLIENT_RATE_SCRIPT
+  if (cacheKey && (endpoint !== 'events' || !/^ajsee:tm:catalogue:v1:[a-f0-9]{64}$/.test(cacheKey))) throw new TicketmasterQuotaError();
+  const [allowed, reason, retryMs, cachedBody] = await redisCommand(config, key, [CLIENT_LIMITS[endpoint]], {
+    fetchImpl: quotaFetch, signal, script: cacheKey ? CLIENT_RATE_CACHE_SCRIPT : CLIENT_RATE_SCRIPT, cacheKey
   });
-  if (allowed === 1 && reason === 'granted') return { allowed: true, retryMs };
+  if (allowed === 1 && reason === 'granted') return { allowed: true, retryMs, ...(cacheKey ? {cachedBody} : {}) };
   if (allowed === 0 && reason === 'client') {
     rememberClientDenial(memoKey, retryMs);
     return { allowed: false, retryMs };
   }
   throw new TicketmasterQuotaError();
+}
+
+// Best-effort bounded write, never a quota reservation and never retried.
+// NX preserves the original 120-second expiry under concurrent misses.
+export async function writeTicketmasterSharedCache(key, body, {
+  env = process.env, quotaFetch = globalThis.fetch, signal
+} = {}) {
+  let outcome = 'skipped';
+  try {
+    const config = settings(env);
+    if (!config || !/^ajsee:tm:catalogue:v1:[a-f0-9]{64}$/.test(key) ||
+        typeof body !== 'string' || Buffer.byteLength(body,'utf8') > SHARED_CACHE_MAX_BYTES || signal?.aborted) return;
+    const value = await withRequestDeadline(async deadlineSignal => {
+      const response = await quotaFetch(config.url, {
+        method: 'POST', redirect: 'error',
+        signal: signal ? AbortSignal.any([signal,deadlineSignal]) : deadlineSignal,
+        headers: {authorization: 'Bearer '+config.token, 'content-type':'application/json'},
+        body: JSON.stringify(['SET',key,body,'EX',SHARED_CACHE_TTL_SECONDS,'NX'])
+      });
+      if (!response.ok) throw Error('shared cache write unavailable');
+      const payload = await response.json();
+      if (payload.error || ![null,'OK'].includes(payload.result)) throw Error('shared cache write unavailable');
+      return payload.result;
+    },350);
+    outcome = value === 'OK' ? 'stored' : 'already-present';
+  } catch { outcome = 'unavailable'; }
+  finally { console.info('[ticketmaster-shared-cache] write', {outcome}); }
 }
 
 function cooldownDuration(response, now) {

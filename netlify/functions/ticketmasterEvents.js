@@ -390,7 +390,7 @@ function makeCacheKey(finalUrl) {
   return String(finalUrl || '').replace(/apikey=[^&]+/, 'apikey=***');
 }
 
-export const legacyHandler = async (event, { cacheOnly = false } = {}) => {
+export const legacyHandler = async (event, { cacheOnly = false, sharedBody = '' } = {}) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { error: 'Origin not allowed' });
     if (event.httpMethod === 'OPTIONS') {
@@ -562,6 +562,14 @@ if (serverRateLimit.active) {
   }
 }
 
+    // Only the native wrapper can supply a validated shared result after
+    // client admission. Local cooldown/fresh cache still take precedence.
+    // Do not copy into the local cache: that would restart the shared TTL.
+    if (sharedBody) return responseFromBody(200, sharedBody, {
+      'x-ajsee-cache': 'shared-fresh',
+      ...buildAjseeRateLimitHeaders(getServerRateLimitState())
+    });
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
 
@@ -711,7 +719,7 @@ return responseFromBody(200, text, {
 // The Personal plan permits only two platform rules; reserve those for AI.
 // This endpoint uses the shared application-level client and provider gates.
 export default async function (request, context) {
-  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip });
+  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip, deploy: context?.deploy });
 }
 
 export const config = { path: '/.netlify/functions/ticketmasterEvents' };

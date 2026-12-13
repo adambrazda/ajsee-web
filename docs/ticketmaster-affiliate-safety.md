@@ -58,7 +58,7 @@ Required build guard: npm run ticketmaster:safety.
 Behavioral tests: node --test tests/tm-outbound.test.mjs, included in prebuild.
 Tests cover default and explicit standard modes, legacy flags, no upstream fetch,
 mapped markets, CZ replacement, hostile/mismatched destinations, UK theatre
-subdomain and mocked /go/ routing. Legacy server behavior remains separately tested.
+subdomain and all frozen legacy /go/ routes without upstream fetch. Legacy server behavior remains separately tested.
 Mocked tests are not evidence of live attribution.
 
 Before merge: confirm preview build and explicit approval; record the known
@@ -74,3 +74,20 @@ References:
 - https://help.impact.com/partner/what-would-you-like-to-learn-about/platform-features/tracking/tracking-links/create-and-manage-links/add-reporting-information-to-your-tracking-links
 
 Do not weaken these protections in unrelated changes.
+
+## Legacy shortlinks retirement (2026-12-13)
+
+Stop creating new `/go/` links. Use the canonical event detail or the existing
+validated outbound link; never reuse final seller URLs containing historical
+click IDs. The 20 active records in AJSEE Shortlinks (tab gid 0) were frozen in
+`netlify/functions/go.js` on 2026-12-13 using only slug, to, eid, cc, source
+and placement. Existing normalization, uncached 302, unknown-slug fallback,
+Netlify routing and robots exclusions remain unchanged. The Google Sheets
+runtime dependency is removed; the original sheet is retained as an archive.
+Standard mode still uses the approved affiliate mapping and does not add Sub IDs.
+
+Before merge: confirm preview build, check the frozen records against the
+source, and verify redirect headers without following live Impact links.
+A passing redirect test does not establish order or commission attribution.
+Do not delete or unpublish the archive before release verification.
+Rollback is the isolated PR revert.

@@ -166,26 +166,47 @@ export async function checkTicketmasterClientRate({ endpoint, ip }, {
 export async function writeTicketmasterSharedCache(key, body, {
   env = process.env, quotaFetch = globalThis.fetch, signal
 } = {}) {
+  const started = Date.now();
+  const bytes = typeof body === 'string' ? Buffer.byteLength(body,'utf8') : 0;
   let outcome = 'skipped';
+  let reason = 'validation';
+  let stage = 'configuration';
+  let httpStatus;
   try {
     const config = settings(env);
     if (!config || !/^ajsee:tm:catalogue:v1:[a-f0-9]{64}$/.test(key) ||
-        typeof body !== 'string' || Buffer.byteLength(body,'utf8') > SHARED_CACHE_MAX_BYTES || signal?.aborted) return;
+        typeof body !== 'string' || bytes > SHARED_CACHE_MAX_BYTES || signal?.aborted) return;
     const value = await withRequestDeadline(async deadlineSignal => {
+      stage = 'transport';
       const response = await quotaFetch(config.url, {
         method: 'POST', redirect: 'error',
         signal: signal ? AbortSignal.any([signal,deadlineSignal]) : deadlineSignal,
         headers: {authorization: 'Bearer '+config.token, 'content-type':'application/json'},
         body: JSON.stringify(['SET',key,body,'EX',SHARED_CACHE_TTL_SECONDS,'NX'])
       });
-      if (!response.ok) throw Error('shared cache write unavailable');
+      if (!response.ok) {
+        stage = 'http';
+        if (Number.isInteger(response.status) && response.status >= 100 && response.status <= 599) httpStatus = response.status;
+        throw Error('shared cache write unavailable');
+      }
+      stage = 'invalid-json';
       const payload = await response.json();
-      if (payload.error || ![null,'OK'].includes(payload.result)) throw Error('shared cache write unavailable');
+      stage = 'invalid-response';
+      if (payload?.error) { stage = 'redis-error'; throw Error('shared cache write unavailable'); }
+      if (!payload || ![null,'OK'].includes(payload.result)) throw Error('shared cache write unavailable');
       return payload.result;
     },350);
     outcome = value === 'OK' ? 'stored' : 'already-present';
-  } catch { outcome = 'unavailable'; }
-  finally { console.info('[ticketmaster-shared-cache] write', {outcome}); }
+    reason = 'none';
+  } catch (error) {
+    outcome = 'unavailable';
+    reason = error?.code === 'PROVIDER_TIMEOUT' ? 'timeout' : signal?.aborted ? 'caller-aborted' : stage;
+  } finally {
+    console.info('[ticketmaster-shared-cache] write', {
+      outcome, reason, durationMs: Math.max(0, Date.now() - started), bytes,
+      ...(httpStatus !== undefined ? { httpStatus } : {})
+    });
+  }
 }
 
 function cooldownDuration(response, now) {

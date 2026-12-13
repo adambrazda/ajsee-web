@@ -170,7 +170,9 @@ const MARKET_LOCALE_BY_COUNTRY = {
   AT: 'de-at',
   CH: 'de-ch',
 
-  GB: 'en-gb',
+  // Production probe 2026-12-13: London + GB + Music returned zero with
+  // en-gb, but 2357 with en. Keep the market, use the working provider locale.
+  GB: 'en',
   IE: 'en-gb',
 
   FR: 'fr-fr',

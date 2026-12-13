@@ -1,19 +1,28 @@
-// netlify/functions/go.js
-// ---------------------------------------------------------
-// AJSEE shortlinks from published Google Sheets CSV
-//
-// Usage:
-//   /go/eros-ramazzotti
-//
-// Reads public CSV with columns:
-// slug,to,eid,cc,source,placement,active,note
-//
-// Redirects to:
-//   /.netlify/functions/tmOutbound?to=...&eid=...&cc=...&source=...&placement=...
-// ---------------------------------------------------------
-
-const CSV_URL =
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vSoZ0lZ2Ru14L8vCWupU9PW2a4s0tu_Rue0tyWwqxQdAtoehZs9YfapBNvmoZ7Iv_NZx1MtbHRWYat5/pub?gid=0&single=true&output=csv';
+// Historical AJSEE /go/ routes only. Frozen from the active rows of
+// AJSEE Shortlinks (tab gid 0) on 2026-12-13. Do not generate new shortlinks.
+// Keep routing through tmOutbound; do not copy raw URLs or historical click IDs.
+const LEGACY_SHORTLINKS = [
+  {"slug":"eros-ramazzotti","to":"https://www.ticketmaster.cz/event/eros-ramazzotti-una-storia-importante-tickets/1671836439","eid":"Z698xZu0Z16v_sOU8y","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"night-of-the-jumps-freestyle-mx-world-championship","to":"https://www.ticketmaster.de/event/night-of-the-jumps-freestyle-mx-world-championship-tickets/1130441386","eid":"1130441386","cc":"DE","source":"ig_story","placement":"story_link"},
+  {"slug":"event-Z698xZu0Z1kfbOyZv","to":"https://www.ticketmaster.cz/event/eric-johnson-texaphonic-europe-tour-2026-vstupenky/518839001","eid":"Z698xZu0Z1kfbOyZv","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-518839001","to":"https://www.ticketmaster.cz/event/eric-johnson-texaphonic-europe-tour-2026-vstupenky/518839001","eid":"518839001","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"cirque-du-soleil-alize","to":"https://www.ticketmaster.de/event/cirque-du-soleil-alize-tickets/1649065315","eid":"1649065315","cc":"DE","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1734180958","to":"https://www.ticketmaster.cz/event/zz-top-vstupenky/1734180958","eid":"1734180958","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"1gy5a-mamma-mia-the-party","to":"https://theatre.ticketmaster.co.uk/book/1GY5A-mamma-mia-the-party/","eid":"1GY5A-mamma-mia-the-party","cc":"GB","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1439307617","to":"https://www.ticketmaster.cz/event/judas-priest-vstupenky/1439307617","eid":"1439307617","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-57481343","to":"https://www.ticketmaster.cz/event/prague-lions-vs-nordic-storm--americky-fotbal-a-fanzona-v-praze-vstupenky/57481343","eid":"57481343","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1773640902","to":"https://www.ticketmaster.cz/event/tattoo-convention-prague-2026-nedele-2452026--vstupenky/1773640902","eid":"1773640902","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1143445342","to":"https://www.ticketmaster.cz/event/ne-yo--akon-nights-like-this-tour-2026-vstupenky/1143445342","eid":"1143445342","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-929622841","to":"https://www.ticketmaster.cz/event/diana-ross-in-motion-tour-vstupenky/929622841","eid":"929622841","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-970934490","to":"https://www.ticketmaster.cz/event/andre-rieu-in-prague-2026-vstupenky/970934490","eid":"970934490","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1773906550","to":"https://www.ticketmaster.cz/event/metalfest-open-air-2026-celofestivalova-vstupenka-5-762026-vstupenky/1773906550","eid":"1773906550","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1298739589","to":"https://www.ticketmaster.cz/event/bryan-adams-bare-bones-vstupenky/1298739589","eid":"1298739589","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-856557635","to":"https://www.ticketmaster.cz/event/1000mods-vstupenky/856557635","eid":"856557635","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-741921284","to":"https://www.ticketmaster.cz/event/new-model-army-vstupenky/741921284","eid":"741921284","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"event-1900670727","to":"https://www.ticketmaster.cz/event/emeli-sande-live-in-prague-vstupenky/1900670727","eid":"1900670727","cc":"CZ","source":"ig_story","placement":"story_link"},
+  {"slug":"haevn-terra-nova-tour","to":"https://www.ticketmaster.at/event/haevn-terra-nova-tour-tickets/1156236490","eid":"1156236490","cc":"AT","source":"ig_story","placement":"story_link"},
+  {"slug":"cirque-du-soleil-alize-2","to":"https://www.ticketmaster.de/event/cirque-du-soleil-alize-tickets/458185163","eid":"458185163","cc":"DE","source":"ig_story","placement":"story_link"},
+];
 
 const FALLBACK_URL = 'https://ajsee.cz/events';
 
@@ -49,93 +58,6 @@ function cleanSlug(value = '') {
     .replace(/[^a-z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 120);
-}
-
-function isActive(value = '') {
-  const v = String(value || '').trim().toLowerCase();
-  return ['true', '1', 'yes', 'ano', 'active', 'aktivni', 'aktivní'].includes(v);
-}
-
-// Simple CSV parser supporting quoted commas.
-function parseCsv(text = '') {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    const next = text[i + 1];
-
-    if (char === '"' && inQuotes && next === '"') {
-      cell += '"';
-      i += 1;
-      continue;
-    }
-
-    if (char === '"') {
-      inQuotes = !inQuotes;
-      continue;
-    }
-
-    if (char === ',' && !inQuotes) {
-      row.push(cell);
-      cell = '';
-      continue;
-    }
-
-    if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (char === '\r' && next === '\n') i += 1;
-
-      row.push(cell);
-      cell = '';
-
-      if (row.some((v) => String(v || '').trim() !== '')) {
-        rows.push(row);
-      }
-
-      row = [];
-      continue;
-    }
-
-    cell += char;
-  }
-
-  row.push(cell);
-
-  if (row.some((v) => String(v || '').trim() !== '')) {
-    rows.push(row);
-  }
-
-  if (!rows.length) return [];
-
-  const headers = rows[0].map((h) => String(h || '').trim());
-
-  return rows.slice(1).map((values) => {
-    const item = {};
-
-    headers.forEach((header, index) => {
-      item[header] = String(values[index] || '').trim();
-    });
-
-    return item;
-  });
-}
-
-async function loadRows() {
-  const res = await fetch(`${CSV_URL}&cacheBust=${Date.now()}`, {
-    headers: {
-      Accept: 'text/csv,text/plain,*/*',
-      'User-Agent': 'AJSEE Shortlinks',
-    },
-  });
-
-  if (!res.ok) {
-    throw new Error(`CSV fetch failed: ${res.status}`);
-  }
-
-  const text = await res.text();
-  return parseCsv(text);
 }
 
 function buildOutboundUrl(row) {
@@ -184,11 +106,7 @@ export const handler = async (event) => {
   }
 
   try {
-    const rows = await loadRows();
-
-    const row = rows.find((item) => {
-      return cleanSlug(item.slug) === slug && isActive(item.active);
-    });
+    const row = LEGACY_SHORTLINKS.find((item) => cleanSlug(item.slug) === slug);
 
     if (!row) {
       return redirect(FALLBACK_URL);

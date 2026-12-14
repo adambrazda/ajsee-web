@@ -75,3 +75,49 @@ for (const lang of langs) {
     } finally { dom.window.close(); }
   });
 }
+
+// IDX-03A: inspect the final generated HTML, not just the source templates.
+test('all 18 Bing-reported home, catalogue and About pages retain explicit image alternatives', () => {
+  for (const lang of langs) {
+    const prefix = lang === 'cs' ? '' : lang + '/';
+    const files = [prefix + 'index.html', lang === 'cs' ? 'events.html' : prefix + 'events/index.html', lang === 'cs' ? 'about.html' : prefix + 'about/index.html'];
+    for (const file of files) {
+      const dom = load(file);
+      try {
+        const doc = dom.window.document;
+        const images = [...doc.querySelectorAll('img')];
+        assert.ok(images.length > 0, file);
+        const missing = images.filter(img => !img.hasAttribute('alt')).map(img => img.getAttribute('src') || img.outerHTML.slice(0,120));
+        assert.deepEqual(missing, [], file + ': images missing alt');
+        for (const img of doc.querySelectorAll('.logo, .lang-current-flag, .about-founder-photo')) assert.ok(img.getAttribute('alt').trim(), file);
+        for (const img of doc.querySelectorAll('.about-eye, .events-hero-eye')) assert.equal(img.getAttribute('alt'), '', file);
+        for (const img of doc.querySelectorAll('[data-home-hero-photo] img')) assert.ok(img.getAttribute('alt').trim(), file);
+      } finally { dom.window.close(); }
+    }
+  }
+});
+
+test('all six festival detail pages expose compact localized SEO titles without changing the official name', () => {
+  const event = readJson('content/event-detail-pilot.json').events.find(item => item.id === 'smsticket-68785');
+  const copy = readJson('content/event-detail-copy.json');
+  for (const lang of langs) {
+    const prefix = lang === 'cs' ? '' : lang + '/';
+    const route = prefix + 'udalosti/' + event.slug + '/';
+    const dom = load(route + 'index.html');
+    try {
+      const doc = dom.window.document;
+      const graph = [...doc.querySelectorAll('script[type="application/ld+json"]')].flatMap(script => { const data = JSON.parse(script.textContent); return data['@graph'] || [data]; });
+      const node = graph.find(node => node['@type'] === 'Event');
+      const year = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric'}).format(new Date(doc.querySelector('time').dateTime));
+      const expected = copy[lang].events[event.id].seoTitle + ' – ' + doc.querySelector('.detail-eyebrow').textContent.split('·').at(-1).trim() + ' ' + year + ' | AJSEE';
+      assert.equal(doc.title,expected,route);
+      assert.ok([...doc.title].length <= 65,route);
+      assert.equal(meta(doc,'meta[property="og:title"]'),doc.title,route);
+      assert.equal(meta(doc,'meta[name="twitter:title"]'),doc.title,route);
+      assert.equal(doc.querySelector('h1').textContent.replaceAll('\u00a0', ' ').trim(),event.title,route);
+      if(node)assert.equal(node.name,event.title,route);
+      assert.equal(doc.querySelector('link[rel=canonical]').href,'https://ajsee.cz/'+route,route);
+      assert.equal(doc.querySelectorAll('link[hreflang]').length,7,route);
+    } finally { dom.window.close(); }
+  }
+});

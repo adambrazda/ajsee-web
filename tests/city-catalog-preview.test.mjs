@@ -44,3 +44,17 @@ test('city HTML exposes actual links and filters, no canonical or index permissi
   assert.equal((cityNavigation(cities).match(/<h3>/g)||[]).length,6);
   dom.window.close();
 });
+
+test('Slovak Colosseum seller links are eligible only in the verified Slovak market and diagnostics distinguish selection',()=>{
+  const a=row('sk','Bratislava','SK','colosseumticket');
+  a.tickets='https://colosseumticket.sk/event?a_box=test';
+  a.price={min:25,max:30,currency:'EUR'};
+  const b=row('cz','Praha','CZ','colosseumticket');
+  b.tickets=a.tickets;
+  const cities=selectCityCatalog({colosseumticket:col([a,b])},{now});
+  assert.equal(cities[5].items[0].tickets,a.tickets);
+  assert.equal(cities[5].eligibleByProviderCategory.colosseumticket.concert,1);
+  assert.equal(cities[5].items[0].price.currency,'EUR');
+  assert.equal(cities[0].items.length,0);
+  assert.equal(cities[0].rejectedByProvider.colosseumticket.eventOrAffiliateEligibility,1);
+});

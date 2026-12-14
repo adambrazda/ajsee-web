@@ -44,7 +44,7 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
         { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>`;
   const names = { cs: 'Čeština', en: 'English', de: 'Deutsch', sk: 'Slovenčina', pl: 'Polski', hu: 'Magyar' };
   const languages = `<details class="detail-languages"><summary aria-label="${e(COPY[lang].labels.languages)}">${names[lang]}</summary><ul>${LANGUAGES.map(language => `<li><a href="${detailPath(event.slug, language)}" lang="${language}" hreflang="${language}"${lang === language ? ' aria-current="true"' : ''}>${names[language]}</a></li>`).join('')}</ul></details>`;
-  const html = shell.replace(HEAD_TOKEN, head).replace('</header>', (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, renderEventDetail(event, { now, lang, includeSkipLink:false, catalog }))
+  const html = shell.replace(HEAD_TOKEN, () => head).replace('</header>', () => (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, () => renderEventDetail(event, { now, lang, includeSkipLink:false, catalog }))
     .replace(/<body\b[^>]*>/i, tag => tag + skipLinkMarkup(lang));
   return catalog ? html : appendEventContextualLinks(html, event, lang, contextualLinks);
 }

@@ -65,3 +65,23 @@ test('GET and HEAD return real 410 for expired or withdrawn known routes, unknow
   }
   assert.equal((await handler(manifest,{version:1,records:[held]},new Date(end))(new Request(url))).status,200);
 });
+
+test('static publication writes archive HTML but never a misleading 200 file for a gone URL',async()=>{
+  const {mkdtemp,mkdir,writeFile,readFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {writeCityDetailPublication}=await import('../scripts/build-city-publication.mjs');
+  const root=await mkdtemp(join(tmpdir(),'ajsee-city-lifecycle-'));
+  try{
+    await mkdir(join(root,'events'));
+    for(const file of ['events.html','events/index.html'])await writeFile(join(root,file),'<html><body><main></main></body></html>');
+    const snapshot={version:1,records:[held]};
+    await writeCityDetailPublication(root,shell,manifest,snapshot,late);
+    await assert.rejects(readFile(join(root,'udalosti',slug,'index.html')), {code:'ENOENT'});
+    await writeCityDetailPublication(root,shell,manifest,snapshot,new Date(end));
+    const html=await readFile(join(root,'udalosti',slug,'index.html'),'utf8');
+    assert.match(html,/noindex, follow/);
+    assert.ok(!html.includes('detail-cta'));
+    assert.ok(!(await readFile(join(root,'events.html'),'utf8')).includes(slug));
+  }finally{await rm(root,{recursive:true,force:true});}
+});

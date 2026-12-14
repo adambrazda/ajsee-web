@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { previewSeed, renderCatalogPreview, reviewFlags, PREVIEW_ROOT } from '../scripts/build-catalog-detail-preview.mjs';
+import { previewSeed, renderCatalogPreview, reviewFlags, PREVIEW_ROOT, fixedPreviewEntry } from '../scripts/build-catalog-detail-preview.mjs';
 import { HEAD_TOKEN, BODY_TOKEN } from '../shared/event-details/page.js';
 
 const now = new Date('2026-12-14T20:00:00Z');
@@ -37,4 +37,28 @@ test('rejects invalid seller, mismatched id and stale observation; flags questio
   assert.ok(reviewFlags({...candidate, title:'Wired Up – výroba bonsaje z drátů'}).length);
   assert.ok(reviewFlags({...candidate, title:'Prague International Chess Festival 2027 – Round 1', category:'festival'}).length);
   assert.ok(!reviewFlags(candidate).length);
+});
+
+test('fixed preview retains the registered route but suppresses unverified or changed ticket offers',()=>{
+  const seed = previewSeed(candidate,row,now.toISOString(),now);
+  const entry={id:candidate.id,provider:candidate.provider,slug:seed.slug,baseline:candidate,current:candidate,observedAt:now.toISOString(),state:'unchanged'};
+  const ok=fixedPreviewEntry(shell,entry,row,now);
+  assert.equal(ok.detail,true);
+  assert.ok(ok.html.includes(row.tickets));
+  for (const state of ['missing','source-unverified','changed','cancelled','postponed','sale-review','past','duplicate-id']) {
+    const result=fixedPreviewEntry(shell,{...entry,state},undefined,now);
+    const doc=new JSDOM(result.html).window.document;
+    assert.equal(result.detail,false);
+    assert.equal(result.state,state);
+    assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, nofollow');
+    assert.equal(doc.querySelectorAll('a').length,1);
+    assert.equal(doc.querySelector('a').getAttribute('href'),PREVIEW_ROOT);
+    assert.equal(doc.querySelector('script[type="application/ld+json"]'),null);
+    assert.ok(!result.html.includes(row.tickets));
+    assert.equal(doc.querySelector('h1').textContent,candidate.title);
+    doc.defaultView.close();
+  }
+  const past=fixedPreviewEntry(shell,entry,row,new Date('2027-01-10T18:01:00Z'));
+  assert.equal(past.state,'started');
+  assert.equal(past.detail,false);
 });

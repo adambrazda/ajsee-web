@@ -183,7 +183,7 @@ function eventTitle(
 
 
 export function exactCrossProviderOccurrenceKey(
-  event = {}
+  event = {}, { includeTicketmaster = false } = {}
 ) {
   const provider =
     crossProviderEventProvider(
@@ -193,7 +193,7 @@ export function exactCrossProviderOccurrenceKey(
   if (
     !SUPPORTED_CROSS_PROVIDER_SET.has(
       provider
-    )
+    ) && !(includeTicketmaster && event.partner === 'ticketmaster')
   ) {
     return '';
   }

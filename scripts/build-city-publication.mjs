@@ -7,6 +7,8 @@ import { CITIES,selectCityCatalog,cityNavigation,renderCityPage } from './build-
 import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
 import { isHomeFeaturedTicketUrl } from '../src/home-featured-selection.js';
 import { catalogCurrent,catalogApprovalForSlug,validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
+import { buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
+import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath,freshTimestamp } from '../shared/event-details/state.js';
 
 const providers=['smsticket','colosseumticket','ticketmaster'];
@@ -45,6 +47,38 @@ export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=
     }
   }
   return {enabled:true,cities,approvedDetails};
+}
+export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now){
+  validateCatalogApprovals(manifest);
+  if(!manifest.enabled||manifest.version!==2)throw Error('City detail publication not enabled');
+  const active=[];
+  for(const record of snapshot.records){
+    const approval=catalogApprovalForSlug(manifest,record.slug);
+    const page=renderCatalogRecord(shell,record,approval,now);
+    const dir=join(dist,'udalosti',record.slug);
+    await mkdir(dir,{recursive:true});
+    await writeFile(join(dir,'index.html'),page.html);
+    if(page.indexable)active.push(record);
+  }
+  // Approved occurrences remain discoverable even after rotating off the city top 50.
+  for(const file of ['events.html','events/index.html']){
+    const path=join(dist,file),dom=new JSDOM(await readFile(path,'utf8'));
+    try{
+      const doc=dom.window.document;
+      if(active.length){
+        const section=doc.createElement('section');section.className='event-detail-links';section.dataset.cityDetailLinks='';
+        const heading=doc.createElement('h2');heading.textContent='Podrobnosti událostí';section.append(heading);
+        const list=doc.createElement('ul');
+        for(const record of active){
+          const li=doc.createElement('li'),a=doc.createElement('a');
+          a.href=detailPath(record.slug);a.textContent=record.baseline.title;
+          li.append(a,doc.createTextNode(' · '+record.baseline.city+' · '+record.baseline.date));list.append(li);
+        }
+        section.append(list);doc.querySelector('main').append(section);
+        await writeFile(path,dom.serialize());
+      }
+    }finally{dom.window.close();}
+  }
 }
 export async function writeCityPublication(dist,shell,plan){
   if(!plan.enabled)return;
@@ -113,12 +147,20 @@ async function main(){
     console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config)));
     return;
   }
-  if(!config.enabled){console.log('[city publication] disabled; no public city routes');return;}
+  const detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
+  if(!config.enabled){if(detailManifest.enabled&&detailManifest.version===2)throw Error('City detail publication requires city publication');console.log('[city publication] disabled; no public city routes');return;}
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
-  const plan=prepareCityPublication(config,feeds,await json('content/catalog-publication.json'),await json('dist/event-detail-assets/catalog.json'),now);
-  await writeCityPublication('dist',await readFile('dist/event-detail-assets/cs.txt','utf8'),plan);
+  const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
+  let snapshot=await json('dist/event-detail-assets/catalog.json');
+  if(detailManifest.version===2&&detailManifest.enabled){
+    snapshot=buildCityDetailRecords(detailManifest,selectCityCatalog(feeds,{now,includeInventory:true}),now);
+    await writeCityDetailPublication('dist',shell,detailManifest,snapshot,now);
+    await writeFile('dist/event-detail-assets/catalog.json',JSON.stringify(snapshot));
+  }
+  const plan=prepareCityPublication(config,feeds,detailManifest,snapshot,now);
+  await writeCityPublication('dist',shell,plan);
   console.log('[city publication] '+JSON.stringify({enabled:true,cities:plan.cities.length,items:plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
+import { compile } from 'sass-embedded';
+import postcss from 'postcss';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 import { renderSiteFooter } from '../scripts/render-site-footer.mjs';
 
@@ -378,5 +380,39 @@ for (const template of ['index.html', 'londynske-muzikaly/index.html']) {
       await new Promise(resolve => dom.window.setTimeout(resolve, 0));
       dom.window.close();
     }
+  });
+}
+
+function mobileDrawerDeclarations(styles, selector) {
+  const root = postcss.parse(styles);
+  const declarations = {};
+  root.walkRules(selector, rule => {
+    if (rule.selector !== selector ||
+        rule.parent.type !== 'atrule' || rule.parent.name !== 'media' ||
+        rule.parent.params !== '(max-width: 1100px)') return;
+    rule.walkDecls(declaration => {
+      declarations[declaration.prop] = declaration.value;
+    });
+  });
+  return declarations;
+}
+
+for (const stylesheet of ['partials/header.scss', 'pages/accommodation.scss']) {
+  test(`${stylesheet}: closed mobile navigation stays within the viewport and cannot intercept consent controls`, () => {
+    const css = compile(fileURLToPath(new URL('../src/styles/' + stylesheet, import.meta.url))).css;
+    const closed = mobileDrawerDeclarations(css, '.main-nav');
+    const opened = mobileDrawerDeclarations(css, '.main-nav.open');
+    assert.equal(closed.position, 'fixed');
+    assert.equal(closed.right, '0');
+    assert.equal(closed.transform, 'none');
+    assert.equal(closed.opacity, '0');
+    assert.equal(closed.visibility, 'hidden');
+    assert.equal(closed['pointer-events'], 'none');
+    assert.doesNotMatch(closed.transition, /transform/);
+    assert.equal(opened.opacity, '1');
+    assert.equal(opened.visibility, 'visible');
+    assert.equal(opened['pointer-events'], 'auto');
+    assert.equal(opened['transition-property'], 'opacity');
+    assert.ok(!opened.transform || opened.transform === 'none');
   });
 }

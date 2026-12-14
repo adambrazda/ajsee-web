@@ -1,6 +1,7 @@
 // Check the actual final static sitemap and catalogue HTML, not a proposal.
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
+import { cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { validateCatalogApprovals,catalogApprovalForSlug,catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath } from '../shared/event-details/state.js';
@@ -19,7 +20,7 @@ const records=new Map(snapshot.records.map(record=>[record.id,record]));
 const now=new Date();
 let indexed=0;
 for(const item of manifest.version===2?manifest.entries:cohort.entries){
-  const slug=manifest.version===2?records.get(item.id)?.slug:catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
+  const slug=manifest.version===2?cityDetailSlug(item.id):catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
   const record=records.get(item.id);
   const approval=catalogApprovalForSlug(manifest,slug);
   const expected=catalogCurrent(record,approval,now);
@@ -36,6 +37,7 @@ for(const item of manifest.version===2?manifest.entries:cohort.entries){
   }finally{dom.window.close();}
   if(expected)indexed++;
 }
+if([...locs].some(url=>/^https:\/\/ajsee\.cz\/(?:en|de|sk|pl|hu)\/udalosti\/akce-[0-9a-f]{24}\/?$/.test(url)))throw Error('Unexpected translated city detail');
 if([...locs].filter(url=>cityNamespace.test(url)).length!==(manifest.version===2?indexed:0))throw Error('Unapproved city detail in sitemap');
 for(const file of ['dist/events.html','dist/events/index.html']){
   const dom=new JSDOM(await readFile(file,'utf8'));

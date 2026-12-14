@@ -107,9 +107,9 @@ const timeText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { time
 const dayText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', weekday: 'long' }).format(new Date(iso)) + (iso.includes('T') ? ' · ' + timeText(iso, lang) : '');
 const dateOnlyText = (date, lang) => dateText(date + 'T12:00:00Z', lang);
 
-export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true } = {}) {
+export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true, catalog = false } = {}) {
   event = localizeEvent(event, lang);
-  const e = escapeHtml, text = lang === 'cs' ? czechText : escapeHtml, partner = PARTNERS[event.partner];
+  const e = escapeHtml, text = lang === 'cs' ? czechText : escapeHtml, partner = catalog && event.partner === 'smsticket' ? 'Ticket.cz' : PARTNERS[event.partner];
   const labels = (COPY[lang] || COPY.cs).labels;
   const t = (key, values = {}) => Object.entries(values).reduce((value, [name, replacement]) => value.replaceAll('{' + name + '}', replacement), labels[key]);
   const eventsHref = lang === 'cs' ? '/events' : '/' + lang + '/events/';
@@ -131,7 +131,7 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
     </header>
     ${stateCopy ? `<p class="detail-status" role="status">${text(stateCopy)}</p>` : ''}
     <div class="detail-layout">
-        <figure class="detail-artwork"><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(event.image.alt)}" width="1200" height="800" decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(t('source', { partner }))}</figcaption></figure>
+        <figure class="detail-artwork"><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(event.image.alt)}" width="1200" height="800" decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(catalog ? 'Ilustrační grafika AJSEE – nikoli fotografie této akce.' : t('source', { partner }))}</figcaption></figure>
       <aside class="detail-panel" aria-labelledby="ticket-heading"><h2 id="ticket-heading">${text(t(purchasable ? 'plan' : 'facts'))}</h2>
         <dl class="detail-facts"><div class="detail-fact"><dt>${icon('calendar')}${text(t('when'))}</dt><dd><time datetime="${e(event.startDate)}">${text(dateLabel)}${event.endDate ? '' : `<span>${text(dayText(event.startDate, lang))}</span>`}</time></dd></div>
           <div class="detail-fact"><dt>${icon('location')}${text(t('where'))}</dt><dd>${text(event.venue.name)}${placeExtra ? `<span>${text(placeExtra)}</span>` : ''}</dd></div></dl>

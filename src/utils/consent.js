@@ -467,12 +467,12 @@ function loadGTM() {
   return runtime().gtmLoadingPromise;
 }
 
-// Delete only GA analytics cookies; leave necessary and marketing choices
-// intact. GA uses root-path cookies; also cover visible legacy path variants.
-function clearAnalyticsCookies() {
+// Delete only cookies in the denied category, using visible names and known
+// root/current path variants. Cannot access third-party or HttpOnly cookies.
+function clearVisibleCookies(pattern) {
   try {
     const names = new Set(document.cookie.split(';').map(part => part.trim().split('=')[0])
-      .filter(name => /^_ga(?:_[A-Za-z0-9]+)?$/.test(name)));
+      .filter(name => pattern.test(name)));
     if (!names.size) return;
     const host = location.hostname;
     const domains = ['', '; Domain=' + host];
@@ -528,7 +528,8 @@ function applyConsent(consent) {
   setGoogleConsent(consent);
   // Synchronous cleanup before the cookie UI reloads the document on withdrawal.
   // Also removes residual cookies on a returning visitor's saved rejection.
-  if (!consent.analytics) clearAnalyticsCookies();
+  if (!consent.analytics) clearVisibleCookies(/^_ga(?:_[A-Za-z0-9]+)?$/);
+  if (consent.marketing !== true) clearVisibleCookies(/^_gcl_[A-Za-z0-9_]+$/);
 
   const analyticsLoad = consent.analytics ? loadGA4Direct() : Promise.resolve(false);
   const gtmLoad = loadGTM();

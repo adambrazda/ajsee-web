@@ -498,9 +498,13 @@
 
     box-shadow: -8px 0 32px rgba(0, 40, 80, 0.14);
 
-    transform: translateX(120%);
+    // Keep the hidden drawer inside the viewport. An off-screen transform
+    // enlarges mobile layout viewports on pages without root overflow clipping.
+    transform: none;
+    opacity: 0;
     visibility: hidden;
-    transition: transform 0.26s ease-in-out, visibility 0.26s;
+    pointer-events: none;
+    transition: opacity 0.26s ease-in-out, visibility 0.26s;
     padding: 1rem 1.5rem 1.6rem;
     padding-bottom: max(1.6rem, env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
@@ -508,9 +512,10 @@
   }
 
   .main-nav.open{
-    transform: translateX(0%);
+    opacity: 1;
     visibility: visible;
-    transition-property: transform;
+    pointer-events: auto;
+    transition-property: opacity;
   }
 
   /* ✅ reset the desktop “rail” UL completely (fixes clipping/empty menu) */

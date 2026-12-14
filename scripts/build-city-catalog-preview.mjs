@@ -67,29 +67,31 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
     ids.set(row.id,(ids.get(row.id)||0)+1);
     rows.push(row);
   }
-  const inventory=[];
+  const inventory=[], rejected={};
+  const reject=(city,provider,reason)=>{const entry=(rejected[city.slug]??={});const counts=(entry[provider]??={});counts[reason]=(counts[reason]||0)+1;};
   for(const row of rows){
     if(ids.get(row.id)!==1)continue;
     const event=row.partner==='ticketmaster'?row:normalizeHomeFeaturedLocalEvent(row);
     const {actualCity,country,venueName}=resolveEventLocation(event);
     const city=CITIES.find(c=>c.country===country&&matchesCityIdentity(actualCity,c.name));
-    if(!city||!venueName)continue;
+    if(!city)continue;
+    if(!venueName){reject(city,row.partner,'missingVenue');continue;}
     const observedAt=observation(feeds[row.partner],row.partner,city.country,now,city.slug);
-    if(!observedAt||(row.partner==='colosseumticket'&&row.sourceMarket!==country))continue;
+    if(!observedAt||(row.partner==='colosseumticket'&&row.sourceMarket!==country)){reject(city,row.partner,'sourceMarketOrFreshness');continue;}
     const sale=String(row.saleStatus||'').toLowerCase();
-    if(['offsale','soldout','sold-out','sold_out','unavailable'].includes(sale))continue;
-    if(!isHomeFeaturedEligible(event,{now,leadHours:0,horizonDays:180}))continue;
+    if(['offsale','soldout','sold-out','sold_out','unavailable'].includes(sale)){reject(city,row.partner,'saleStatus');continue;}
+    if(!isHomeFeaturedEligible(event,{now,leadHours:0,horizonDays:180,allowSlovakColosseum:country==='SK'})){reject(city,row.partner,'eventOrAffiliateEligibility');continue;}
     const category=cityCategory(event),title=featuredEventTitle(event);
     const {date,time}=eventLocalStart(event),bounds=eventDateBounds(event);
     const festival=category==='concert'&&event.taxonomy?.eventTypes?.includes('festival');
     const startDate=date&&(time?localDateTime(date+'T'+time+':00'):(festival?date:null));
     const deadline=startDate&&(time?Date.parse(startDate):Date.parse(localDateTime(date+'T00:00:00')));
     if(!category||!title||!startDate||!Number.isFinite(deadline)||deadline<=+now||bounds.uncertain||
-      (!festival&&bounds.end&&bounds.end!==bounds.start))continue;
+      (!festival&&bounds.end&&bounds.end!==bounds.start)){reject(city,row.partner,'categoryOrDate');continue;}
     const endDate=festival&&bounds.end>date?bounds.end:undefined;
     const exact=time?exactCrossProviderOccurrenceKey({...event,datetime:date+'T'+time,location:{city:city.name}},{includeTicketmaster:true}):
       'date-only|'+fold(title)+'|'+date+'|'+city.slug;
-    if(!exact)continue;
+    if(!exact){reject(city,row.partner,'occurrenceIdentity');continue;}
     const currency=country==='CZ'?'CZK':'EUR';
     const range=eventPriceRanges(event).find(r=>r.currency===currency&&Number.isFinite(r.min)&&r.min>0);
     inventory.push({id:row.id,provider:row.partner,slug:catalogSlug(row.id),city:city.slug,country,title,venue:venueName,actualCity,
@@ -116,7 +118,7 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
     for(const x of candidates)add(x);
     selected.sort(compare);
     const sources=Object.fromEntries(PROVIDERS.map(p=>[p,observation(feeds[p],p,city.country,now,city.slug)]));
-    return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
+    return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
       counts:Object.fromEntries(Object.keys(TARGETS).map(k=>[k,selected.filter(x=>x.category===k).length])),items:selected};
   });
 }

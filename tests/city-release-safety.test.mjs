@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCityRouteBaseline } from '../shared/city-release-safety.js';
+import { resolveCityRouteBaseline,assertCityHistoryProjection } from '../shared/city-release-safety.js';
 import { cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { nextHistory } from '../shared/sitemap-history.js';
 import { createCatalogHttpPreview } from '../netlify/functions/catalog-http-preview.js';
@@ -49,4 +49,14 @@ test('HTTP fixture invokes real handler for archive, gone, withdrawn, unknown, a
   }
   const post=await handle(new Request(origin+'/previews/catalog-http/archive/',{method:'POST'}));
   assert.equal(post.status,405);
+});
+
+test('late sitemap fallback or mismatched tombstones cannot pass release verification',()=>{
+  const projection={deployId:'next',baselineDeployId:'published',activation:{mode:'history',floorDeployId:'published',storedFloorDeployId:'published'}};
+  const input={previous:baseline,approval:disabled,projection,snapshot:{retiredSlugs:[slug]}};
+  assert.doesNotThrow(()=>assertCityHistoryProjection(input,env));
+  assert.throws(()=>assertCityHistoryProjection({...input,projection:{...projection,activation:{...projection.activation,mode:'live-floor'}}},env));
+  assert.throws(()=>assertCityHistoryProjection({...input,projection:{...projection,baselineDeployId:'other'}},env));
+  assert.throws(()=>assertCityHistoryProjection({...input,snapshot:{}},env));
+  assert.throws(()=>assertCityHistoryProjection({...input,previous:null},env));
 });

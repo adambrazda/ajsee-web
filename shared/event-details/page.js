@@ -2,7 +2,7 @@ import { appendEventContextualLinks } from './contextual.js';
 import { skipLinkMarkup } from '../page-accessibility.js';
 import COPY from '../../content/event-detail-copy.json' with { type: 'json' };
 import { escapeHtml, renderEventDetail, buildEventSchema, dateText, localizeEvent, eventState } from '../../scripts/event-detail-pilot.mjs';
-import { ORIGIN, detailPath, LANGUAGES, resolveEvent } from './state.js';
+import { ORIGIN, detailPath, LANGUAGES, resolveEvent, localeCode } from './state.js';
 
 export const HEAD_TOKEN = '<!--AJSEE_EVENT_HEAD-->';
 export const BODY_TOKEN = '<!--AJSEE_EVENT_BODY-->';
@@ -17,7 +17,12 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
   if (!LANGUAGES.includes(lang) || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Incomplete event page shell');
   const event = resolveEvent(seed, snapshot, now), copy = localizeEvent(event, lang);
   const canonical = ORIGIN + detailPath(event.slug, lang);
-  const title = `${event.title} – ${event.venue.city}, ${dateText(event.startDate, lang)} | AJSEE`;
+  // Optional curated localized SEO label; preserve the official name in H1 and Event schema.
+  // Use the resolved occurrence's city and year rather than a hard-coded date.
+  const shortLabel = !event.featured && typeof copy.seoTitle === 'string' ? copy.seoTitle.trim() : '';
+  const title = shortLabel
+    ? `${shortLabel} – ${event.venue.city} ${new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', year: 'numeric' }).format(new Date(event.startDate))} | AJSEE`
+    : `${event.title} – ${event.venue.city}, ${dateText(event.startDate, lang)} | AJSEE`;
   const e = escapeHtml;
   const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
   const state = eventState(event, now);

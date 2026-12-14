@@ -75,15 +75,20 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
     if(!isHomeFeaturedEligible(event,{now,leadHours:0,horizonDays:180}))continue;
     const category=cityCategory(event),title=featuredEventTitle(event);
     const {date,time}=eventLocalStart(event),bounds=eventDateBounds(event);
-    const startDate=date&&time&&localDateTime(date+'T'+time+':00');
-    if(!category||!title||!startDate||Date.parse(startDate)<=+now||bounds.uncertain||(bounds.end&&bounds.end!==bounds.start))continue;
-    const exact=exactCrossProviderOccurrenceKey({...event,datetime:date+'T'+time,location:{city:city.name}});
+    const festival=category==='concert'&&event.taxonomy?.eventTypes?.includes('festival');
+    const startDate=date&&(time?localDateTime(date+'T'+time+':00'):(festival?date:null));
+    const deadline=startDate&&(time?Date.parse(startDate):Date.parse(localDateTime(date+'T00:00:00')));
+    if(!category||!title||!startDate||!Number.isFinite(deadline)||deadline<=+now||bounds.uncertain||
+      (!festival&&bounds.end&&bounds.end!==bounds.start))continue;
+    const endDate=festival&&bounds.end>date?bounds.end:undefined;
+    const exact=time?exactCrossProviderOccurrenceKey({...event,datetime:date+'T'+time,location:{city:city.name}}):
+      'date-only|'+fold(title)+'|'+date+'|'+city.slug;
     if(!exact)continue;
     const currency=country==='CZ'?'CZK':'EUR';
     const range=eventPriceRanges(event).find(r=>r.currency===currency&&Number.isFinite(r.min)&&r.min>0);
     inventory.push({id:row.id,provider:row.partner,slug:catalogSlug(row.id),city:city.slug,country,title,venue:venueName,actualCity,
       street:typeof row.venue?.address?.street==='string'?row.venue.address.street:'',
-      category,date,time,startDate,observedAt,expiresAt:Math.min(Date.parse(startDate),Date.parse(observedAt)+86400000),
+      category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,Date.parse(observedAt)+86400000),
       tickets:row.tickets||row.url,price:range?{minimum:range.min,currency,observedAt,checkedAt:pragueEventDate(new Date(observedAt))}:null,
       exact:country+'|'+exact,production:fold(title)});
   }
@@ -93,7 +98,7 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
   // This is a conservative review signal, not proof of equivalent inventory.
   const possibleDuplicates=inventory.filter(x=>groups.get(x.exact).length>1);
   const unique=inventory.filter(x=>groups.get(x.exact).length===1);
-  const compare=(a,b)=>Date.parse(a.startDate)-Date.parse(b.startDate)||a.id.localeCompare(b.id);
+  const compare=(a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.id.localeCompare(b.id);
   return CITIES.map(city=>{
     const candidates=unique.filter(x=>x.city===city.slug).sort(compare);
     const selected=[],productions=new Map(),seen=new Set();
@@ -145,13 +150,13 @@ export function renderCityPage(shell,city){
   const search='/events?'+new URLSearchParams({city:city.name,cityCc:city.country});
   const cards=city.items.map(x=>{
     const price=x.price?'Od '+new Intl.NumberFormat('cs-CZ',{style:'currency',currency:x.price.currency,maximumFractionDigits:2}).format(x.price.minimum):'Cena u prodejce';
-    return '<article class="detail-related-card" data-city-category="'+x.category+'" data-landing-expires="'+x.expiresAt+'"><p>'+e(LABELS[x.category])+'</p><h3><a href="'+detailHref(x)+'">'+e(x.title)+'</a></h3><p><time datetime="'+e(x.startDate)+'">'+e(dateText(x.startDate,'cs')+' · '+x.time)+'</time><br>'+e(x.venue)+'</p><p>'+e(price)+'</p><a class="detail-text-link" href="'+detailHref(x)+'">Detail události</a></article>';
+    return '<article class="detail-related-card" data-city-category="'+x.category+'" data-landing-expires="'+x.expiresAt+'"><p>'+e(LABELS[x.category])+'</p><h3><a href="'+detailHref(x)+'">'+e(x.title)+'</a></h3><p><time datetime="'+e(x.startDate)+'">'+e(dateText(x.startDate,'cs')+(x.endDate?' – '+dateText(x.endDate,'cs'):'')+(x.time?' · '+x.time:''))+'</time><br>'+e(x.venue)+'</p><p>'+e(price)+'</p><a class="detail-text-link" href="'+detailHref(x)+'">Detail události</a></article>';
   }).join('');
   const buttons=[['all','Vše'],...Object.entries(LABELS)].map(([key,label])=>'<button type="button" data-category="'+key+'" aria-pressed="'+(key==='all')+'">'+e(label)+' ('+(key==='all'?city.items.length:city.counts[key])+')</button>').join('');
   return shellPage(shell,'Co zažít v '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+ROOT+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít v '+e(city.where)+'</h1><p class="detail-lead">Koncerty, festivaly, divadelní představení a sportovní události.</p></header><p>Testovací výběr – neindexovat. '+(Object.values(city.sources).every(Boolean)?'':'Některé partnerské zdroje nejsou ověřeny; nabídka může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><div class="city-filters" data-city-filters role="group" aria-label="Kategorie událostí" hidden>'+buttons+'</div><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p><p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku v '+e(city.where)+'</a></p></section><script>('+installCityFilters.toString()+')(document);('+installLandingExpiry.toString()+')(document);</script></div></main>');
 }
 export function renderCityDetail(shell,x,city,now){
-  const seed={id:x.id,slug:x.slug,featured:true,title:x.title,category:x.category,startDate:x.startDate,partner:x.provider,tickets:x.tickets,
+  const seed={id:x.id,slug:x.slug,featured:true,title:x.title,category:x.category,startDate:x.startDate,...(x.endDate?{endDate:x.endDate}:{}),partner:x.provider,tickets:x.tickets,
     venue:{name:x.venue,city:x.actualCity,country:x.country,street:x.street},image:{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},
     descriptions:{cs:x.title+' · '+x.venue+' · '+dateText(x.startDate,'cs')+'.'},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
   const dom=new JSDOM(renderCatalogPreview(shell,seed,[],now));

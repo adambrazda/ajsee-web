@@ -9,8 +9,10 @@ import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { CITIES } from './build-city-catalog-preview.mjs';
-import { prepareCityPublication,writeCityPublication,verifyCityPublication } from './build-city-publication.mjs';
+import { reviewCityDetails,buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
+import { validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
+import { CITIES,selectCityCatalog } from './build-city-catalog-preview.mjs';
+import { prepareCityPublication,writeCityPublication,verifyCityPublication,writeCityDetailPublication } from './build-city-publication.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { ORIGIN } from '../shared/indexnow.js';
 
@@ -57,15 +59,20 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
   assert.equal(cityGate.enabled,false);assert.equal(detailGate.enabled,false);
   await verifyCityPublication(join(repo,'dist'),cityGate);
   const baseline=urls(originals.get('dist/sitemap.xml').toString('utf8'));
-  const expected=[...baseline,...cityUrls].sort();
+  const review=reviewCityDetails(selectCityCatalog(feeds,{now}));
+  const mock=validateCatalogApprovals({version:2,enabled:true,entries:review.map(x=>({id:x.id,baseline:x.baseline,approvedAt:now.toISOString(),rightsRef:'REHEARSAL-ONLY-NOT-A-LICENSE',editorialApproved:true,rightsConfirmed:true,identityReviewed:true,description:('Izolovaný integrační test – syntetický redakční text pro ověření technické publikace '+x.id+'. ').repeat(4).trim()}))});
+  const details=buildCityDetailRecords(mock,selectCityCatalog(feeds,{now,includeInventory:true}),now);
+  assert.ok(details.records.every(r=>r.state==='current'));
+  const detailUrls=details.records.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
+  const expected=[...baseline,...cityUrls,...detailUrls].sort();
   // Synthetic approval exists in this call only and is never written to disk.
   const fixture={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{
     factualListingsConfirmed:true,rightsRef:'REHEARSAL-ONLY-NOT-A-LICENSE',approvedAt:now.toISOString()
   }]))};
   const snapshot=await readJson(join(repo,'dist/event-detail-assets/catalog.json'));
-  const plan=prepareCityPublication(fixture,feeds,detailGate,snapshot,now);
+  const plan=prepareCityPublication(fixture,feeds,mock,details,now);
   assert.equal(plan.cities.length,6);
-  assert.equal(plan.approvedDetails.size,0);
+  assert.equal(plan.approvedDetails.size,details.records.length);
   assert.throws(()=>prepareCityPublication(fixture,feeds,detailGate,snapshot,new Date(+now+2*3600000+1)),/source unavailable/);
   const root=await mkdtemp(join(tmpdir(),'ajsee-city-indexing-'));
   let report;
@@ -81,10 +88,12 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
       await mkdir(dirname(dest),{recursive:true});
       await cp(join(repo,'content',input),dest,{recursive:true});
     }
-    await writeCityPublication(dist,await readFile(join(dist,'event-detail-assets/cs.txt'),'utf8'),plan);
+    const shell=await readFile(join(dist,'event-detail-assets/cs.txt'),'utf8');
+    await writeCityDetailPublication(dist,shell,mock,details,now);
+    await writeCityPublication(dist,shell,plan);
     for(const name of ['finalize-seo.mjs','inline-local-fonts.mjs','generate-sitemap.cjs','build-contextual-links.mjs','build-indexnow.mjs','build-sitemap-history.mjs'])await runStage(root,name);
     const result=await verifyCityPublication(dist,fixture);
-    assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly six city URLs');
+    assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly six city URLs and approved rehearsal details');
     const index=await readJson(join(root,'generated/indexnow/manifest.json'));
     assert.deepEqual(Object.keys(index.pages).sort(),expected,'IndexNow must match sitemap');
     const history=await readJson(join(root,'generated/sitemap-history/manifest.json'));
@@ -106,9 +115,9 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
         assert.equal(cards.length,city.items.length);
         for(const [i,card] of cards.entries()){
           const link=card.querySelector('.detail-text-link');
-          assert.equal(link.getAttribute('href'),city.items[i].tickets);
-          assert.equal(link.dataset.partner,city.items[i].provider);
-          assert.ok(link.rel.split(/\s+/).includes('sponsored'));
+          const item=city.items[i],target=plan.approvedDetails.get(item.id);
+          assert.equal(link.getAttribute('href'),target||item.tickets);
+          if(!target){assert.equal(link.dataset.partner,item.provider);assert.ok(link.rel.split(/\s+/).includes('sponsored'));}
         }
         listings+=cards.length;
         // The delivered HTML initially exposes real links; once observation
@@ -122,8 +131,16 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
       }finally{dom.window.close();}
     }
     assert.equal(titles.size,6);assert.equal(descriptions.size,6);
+    for(const record of details.records){
+      const dom=new JSDOM(await readFile(join(dist,'udalosti',record.slug,'index.html'),'utf8'));
+      try{const doc=dom.window.document;
+        assert.equal(doc.querySelector('link[rel=canonical]').href,ORIGIN+'/udalosti/'+record.slug+'/');
+        assert.equal(doc.querySelector('meta[name=robots]'),null);assert.equal(doc.querySelectorAll('link[hreflang]').length,0);
+        assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
+      }finally{dom.window.close();}
+    }
     report={mode:'isolated-rehearsal',baseline:baseline.length,indexedCities:result.indexedCities,sitemapCount:result.sitemapCount,
-      added:cityUrls,removed:0,listingCount:listings,newEventDetails:0,indexNowCount:Object.keys(index.pages).length,
+      added:cityUrls,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
       historyCandidateCount:Object.keys(history.pages).length,staleBuildRejected:true,expiredOffersRemoved:true,extraTicketmasterRequests:0,realApproval:false};
   }finally{
     await rm(root,{recursive:true,force:true});

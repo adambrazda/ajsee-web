@@ -1,4 +1,5 @@
 import { validatePages } from './indexnow.js';
+import { knownCityRoutes,validateCityRouteHistory } from './city-route-history.js';
 
 export const HISTORY_STORE = 'sitemap-history-v1';
 export const HISTORY_KEY = 'published';
@@ -36,6 +37,7 @@ export function omitAutomaticDate(url) {
 export function validateHistory(state) {
   if (!state || ![1,2].includes(state.version) || typeof state.deployId !== 'string' ||
       !state.deployId || typeof state.publishedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(state.publishedAt)) throw Error('Invalid stored history');
+  if(state.cityDetailRoutes!==undefined)validateCityRouteHistory(state.cityDetailRoutes);
   const day = pragueDay(state.publishedAt);
   validateEntries(state.pages, day);
   if (state.version === 2) {
@@ -119,6 +121,8 @@ export function nextHistory(previous, manifest, { id, publishedAt }) {
     if (Date.parse(manifest.observedAt) < Date.parse(previous.publishedAt)) throw Error('History build predates latest recorded publication');
   }
   const { pages, retired, counts } = projectHistory(previous, manifest.pages, manifest.observedAt);
+  const cityDetailRoutes=knownCityRoutes(previous,pages);
+  const routeHistory=cityDetailRoutes.length?{cityDetailRoutes}:{};
   if(manifest.activation){
     // Persist the dates actually shipped in the immutable public file, not
     // a later recomputation against a potentially different Blob baseline.
@@ -138,7 +142,7 @@ export function nextHistory(previous, manifest, { id, publishedAt }) {
          (!omitAutomaticDate(url)&&[previous?.pages[url]?.date,previous?.retired?.[url]?.date,manifest.pages[url].date].some(date=>date&&(!actual.date||actual.date<date)))) throw Error('Published sitemap date or fingerprint mismatch: '+url);
       if(mode==='history'&&manifest.baselineDeployId===previous?.deployId&&entry.date&&(!actual.date||actual.date<entry.date)) throw Error('Published sitemap predates verified projection: '+url);
     }
-    return {state:{version:2,deployId:id,publishedAt,pages:manifest.proposed,retired,activation:{mode,baselineMatched:manifest.baselineDeployId===(previous?.deployId||null)}},counts};
+    return {state:{version:2,deployId:id,publishedAt,pages:manifest.proposed,retired,...routeHistory,activation:{mode,baselineMatched:manifest.baselineDeployId===(previous?.deployId||null)}},counts};
   }
-  return { state: { version:2, deployId:id, publishedAt, pages, retired }, counts };
+  return { state: { version:2, deployId:id, publishedAt, pages, retired, ...routeHistory }, counts };
 }

@@ -226,6 +226,9 @@ async function build(){
   const now=new Date(),shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   const feeds=Object.fromEntries(await Promise.all(LOCAL_PROVIDERS.map(async p=>[p,JSON.parse(await readFile('public/data/'+p+'-events.json','utf8'))])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now});
+  // Rehearse on a private copy before adding any review-only navigation to dist.
+  const {rehearseCityIndexing}=await import('./rehearse-city-indexing.mjs');
+  await rehearseCityIndexing(feeds,{now});
   const cities=selectCityCatalog(feeds,{now});
   const write=async(path,html)=>{await mkdir('dist'+path,{recursive:true});await writeFile('dist'+path+'index.html',html);};
   await write(ROOT,shellPage(shell,'Kam vyrazíte za zážitky','<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><h1 class="detail-title">Akce podle města</h1><p>Testovací katalog – bez veřejné indexace.</p>'+cityNavigation(cities)+'</div></main>'));

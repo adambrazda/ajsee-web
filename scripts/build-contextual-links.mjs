@@ -136,7 +136,7 @@ export async function buildContextualLinks(directory = 'dist') {
   // Build once from the same canonical allow-list as the other contextual links.
   // The function can reuse category-level links for rotated tips not in the sitemap.
   const manifest = Object.fromEntries(LANGS.map(lang => [lang, {
-    heading: COPY[lang][0], lead: COPY[lang][1],
+    heading: COPY[lang][0],
     guides: Object.fromEntries(guides.flatMap(g => {
       const href = guide(lang, g.slug), label = guideTitles.get(href);
       return allowed.has(href) && label ? [[g.slug, { href, label }]] : [];

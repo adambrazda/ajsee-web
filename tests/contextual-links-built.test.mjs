@@ -23,6 +23,9 @@ test('contextual links are visible canonical same-language anchors in initial HT
       assert.ok(section&&!section.hidden,route);
       assert.equal(doc.querySelectorAll('[data-contextual-links]').length,1,route);
       assert.equal(section.dataset.contextualLinks,doc.documentElement.lang,route);
+      if (!/^\/(?:[a-z]{2}\/)?udalosti\//.test(route)) {
+        assert.ok(section.querySelector('p')?.textContent.trim(), route);
+      }
       const seen=new Set();
       for(const a of section.querySelectorAll('a[data-contextual-link]')){
         assert.ok(a.textContent.trim(),route);
@@ -89,6 +92,8 @@ test('real event-detail function serves the same contextual links as static HTML
     try {
       const doc = dom.window.document, section = doc.querySelector('main [data-contextual-links]');
       assert.ok(section && !section.hidden, url);
+      assert.deepEqual([...section.children].map(node => node.tagName), ['H2', 'UL'], url);
+      assert.ok(section.querySelector('h2').textContent.trim(), url);
       assert.equal(doc.querySelectorAll('[data-contextual-links]').length, 1, url);
       assert.equal(doc.querySelectorAll('#ajsee-contextual-style').length, 1, url);
       assert.equal(doc.querySelectorAll('#ajsee-contextual-runtime').length, 0, url);
@@ -139,6 +144,7 @@ test('rotated and past event details retain useful navigation without reviving t
       assert.ok(doc.querySelector('.detail-status'));
       assert.equal(doc.querySelector('.detail-cta'), null);
       const section = doc.querySelector('[data-contextual-links]');
+      assert.deepEqual([...section.children].map(node => node.tagName), ['H2', 'UL'], url);
       assert.ok(section.querySelector('a[href="' + (lang === 'cs' ? '' : '/' + lang) + '/microguides/set-times-merch/"]'));
       assert.ok(doc.querySelector('main a[href="' + (lang === 'cs' ? '/events' : '/' + lang + '/events/') + '"]'));
       assert.equal(Boolean(section.querySelector('a[href="/akce/koncerty-praha/"]')), lang === 'cs');

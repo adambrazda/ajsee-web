@@ -40,3 +40,17 @@ test('Ticketmaster duplicate screening does not change legacy local merging sema
   const stale={...feed,coverage:{bratislava:{state:'ok',observedAt:'2026-12-13T10:00:00Z'}}};
   assert.equal(selectCityCatalog({ticketmaster:stale,smsticket:sms},{now})[5].items[0].provider,'smsticket');
 });
+
+test('Prague geographic query stays within the six-request budget and excludes other cities and markets',async()=>{
+  const prague={...raw,id:'prague-district',_embedded:{venues:[{name:'Arena',city:{name:'Praha 9'},country:{countryCode:'CZ'}}]}};
+  const other={...raw,id:'nearby-town',_embedded:{venues:[{name:'Arena',city:{name:'Kladno'},country:{countryCode:'CZ'}}]}};
+  const feed=await collectCityTicketmaster(CITIES,{env,now,fetchGuarded:async(url)=>{
+    if(url.searchParams.has('latlong')){
+      assert.equal(url.searchParams.get('countryCode'),'CZ');assert.equal(url.searchParams.get('radius'),'30');
+      assert.equal(url.searchParams.has('city'),false);return response([prague,other,raw]);
+    }
+    return response([]);
+  }});
+  assert.equal(feed.requests,6);assert.equal(feed.events.length,1);assert.equal(feed.events[0].id,'ticketmaster-prague-district');
+  assert.equal(feed.coverage.praha.rawReceived,3);assert.equal(feed.coverage.praha.received,1);
+});

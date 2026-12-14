@@ -20,7 +20,7 @@ export function validateCatalogApprovals(manifest) {
     if (!text(a?.id) || !(manifest.version===2?/^(smsticket|colosseumticket|ticketmaster)-[a-zA-Z0-9_-]+$/:/^(smsticket|colosseumticket)-[a-zA-Z0-9_-]+$/).test(a.id) || ids.has(a.id) ||
         !text(a.description) || a.description.length < 200 || a.description.length > 2000 ||
         !text(a.rightsRef) || a.rightsRef.length > 160 || !Number.isFinite(Date.parse(a.approvedAt)) ||
-        a.editorialApproved !== true || a.rightsConfirmed !== true || a.identityReviewed !== true || (manifest.version===2&&(!cityApprovalValid(a)||a.description===a.baseline.title||a.description.includes('Testovací náhled')))) throw Error('Invalid catalogue approval');
+        a.editorialApproved !== true || a.rightsConfirmed !== true || a.identityReviewed !== true || (manifest.version===1&&a.baseline!==undefined) || (manifest.version===2&&(!cityApprovalValid(a)||a.description===a.baseline.title||a.description.includes('Testovací náhled')))) throw Error('Invalid catalogue approval');
     ids.add(a.id);
   }
   return manifest;

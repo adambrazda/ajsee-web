@@ -7,30 +7,33 @@ import { skipLinkMarkup } from '../page-accessibility.js';
 import { escapeHtml as e } from '../../scripts/event-detail-pilot.mjs';
 import { isHomeFeaturedTicketUrl } from '../../src/home-featured-selection.js';
 
+import { cityDetailSlug,cityApprovalValid,cityDetailCurrent,cityDeadline } from './city-detail-publication.js';
+
 const TTL = 24 * 60 * 60 * 1000;
 const slugFor = id => 'tip-' + createHash('sha256').update(id).digest('hex').slice(0,20);
 const text = s => typeof s === 'string' && s.trim() === s && !!s && !/[<>]/.test(s);
 export function validateCatalogApprovals(manifest) {
-  if (manifest?.version !== 1 || typeof manifest.enabled !== 'boolean' || !Array.isArray(manifest.entries) || manifest.entries.length > 50 ||
+  if (![1,2].includes(manifest?.version) || typeof manifest.enabled !== 'boolean' || !Array.isArray(manifest.entries) || manifest.entries.length > (manifest.version===2?5000:50) ||
       (!manifest.enabled && manifest.entries.length)) throw Error('Invalid catalogue publication manifest');
   const ids = new Set();
   for (const a of manifest.entries) {
-    if (!text(a?.id) || !/^(smsticket|colosseumticket)-[a-zA-Z0-9_-]+$/.test(a.id) || ids.has(a.id) ||
+    if (!text(a?.id) || !(manifest.version===2?/^(smsticket|colosseumticket|ticketmaster)-[a-zA-Z0-9_-]+$/:/^(smsticket|colosseumticket)-[a-zA-Z0-9_-]+$/).test(a.id) || ids.has(a.id) ||
         !text(a.description) || a.description.length < 200 || a.description.length > 2000 ||
         !text(a.rightsRef) || a.rightsRef.length > 160 || !Number.isFinite(Date.parse(a.approvedAt)) ||
-        a.editorialApproved !== true || a.rightsConfirmed !== true || a.identityReviewed !== true) throw Error('Invalid catalogue approval');
+        a.editorialApproved !== true || a.rightsConfirmed !== true || a.identityReviewed !== true || (manifest.version===2&&(!cityApprovalValid(a)||a.description===a.baseline.title||a.description.includes('Testovací náhled')))) throw Error('Invalid catalogue approval');
     ids.add(a.id);
   }
   return manifest;
 }
 export function catalogApprovalForSlug(manifest, slug) {
   validateCatalogApprovals(manifest);
-  return manifest.enabled ? manifest.entries.find(a => slugFor(a.id) === slug) : undefined;
+  return manifest.enabled ? manifest.entries.find(a => (manifest.version===2?cityDetailSlug(a.id):slugFor(a.id)) === slug) : undefined;
 }
 
 export function buildCatalogRecords(manifest, cohort, report, plan, seeds, now = new Date()) {
   validateCatalogApprovals(manifest);
   if (!manifest.enabled) return {version:1,records:[]};
+  if(manifest.version!==1)throw Error('City details use the city publication builder');
   const known = new Map(cohort.entries.map(x=>[x.id,x]));
   const checked = new Map(report.entries.map(x=>[x.id,x]));
   const eligible = new Set(plan.candidates.map(x=>x.id));
@@ -50,6 +53,7 @@ export function buildCatalogRecords(manifest, cohort, report, plan, seeds, now =
 }
 
 export function catalogCurrent(record, approval, now = new Date()) {
+  if(approval?.baseline)return cityDetailCurrent(record,approval,now);
   const event = record?.event, b = record?.baseline;
   return !!(approval && record?.id === approval.id && record.slug === slugFor(approval.id) &&
     record.approvedAt === approval.approvedAt && Date.parse(approval.approvedAt) <= +now &&
@@ -63,13 +67,13 @@ export function catalogCurrent(record, approval, now = new Date()) {
     isHomeFeaturedTicketUrl(event));
 }
 export function renderCatalogRecord(shell, record, approval, now = new Date()) {
-  if (!approval || record?.id !== approval.id || record.slug !== slugFor(approval.id) ||
+  if (!approval || record?.id !== approval.id || record.slug !== (approval.baseline?cityDetailSlug(approval.id):slugFor(approval.id)) ||
       !record.baseline || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw Error('Invalid catalogue route');
   const indexable = catalogCurrent(record,approval,now);
   if (indexable) {
     const event=record.event;
     const html=renderEventPage(shell,event,null,{lang:'cs',now,catalog:true});
-    const seconds=Math.max(0,Math.min(pageCacheSeconds(event,now),Math.floor((Date.parse(event.startDate)-+now)/1000),
+    const seconds=Math.max(0,Math.min(pageCacheSeconds(event,now),Math.floor(((approval.baseline?cityDeadline(approval.baseline):Date.parse(event.startDate))-+now)/1000),
       Math.floor((Date.parse(record.observedAt)+TTL-+now)/1000)));
     return {html,indexable,seconds};
   }

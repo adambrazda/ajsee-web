@@ -107,6 +107,11 @@ export function verifyDiscoverySitemap(xml,report) {
 }
 
 async function build() {
+  const publication=JSON.parse(await readFile('content/catalog-publication.json','utf8'));
+  if(publication.enabled) {
+    console.log('[catalog discovery] review-only rehearsal skipped for explicitly enabled publication; real integration verified separately');
+    return;
+  }
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.map(async p=>[p,JSON.parse(await readFile('public/data/'+p+'-events.json','utf8'))])));
   const cohort=JSON.parse(await readFile('content/catalog-review-cohort.json','utf8'));

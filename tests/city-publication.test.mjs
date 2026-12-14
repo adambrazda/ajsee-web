@@ -54,7 +54,7 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
     await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
     assert.equal((await verifyCityPublication(dist,config)).indexedCities,6);
     const html=await readFile(join(dist,'events.html'),'utf8');
-    assert.match(html,/\\/akce\\/koncerty-praha\\//);
+    assert.ok(html.includes('/akce/koncerty-praha/'), 'Existing thematic link must remain');
     await assert.rejects(verifyCityPublication(dist,committed),/sitemap permission mismatch/);
   }finally{await rm(dist,{recursive:true,force:true});}
 });

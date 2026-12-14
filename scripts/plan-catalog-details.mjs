@@ -13,7 +13,17 @@ import { freshTimestamp, localDateTime } from '../shared/event-details/state.js'
 const PROVIDERS = ['smsticket', 'colosseumticket'];
 const LIMIT = 50;
 const DAY = 86400000;
+const MIN_LEAD_DAYS = 14;
+const MAX_PER_PRODUCTION = 2;
+const CATEGORY_TARGETS = { stage: 20, concert: 20, festival: 5, sport: 5 };
 const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// Remove only a clearly separated suffix equal to the verified city.
+// This is a diversity key, not an assertion of event identity or canonical equivalence.
+function productionKey(title, city) {
+  const match = title.match(/^(.*)\s+[|I–—-]\s+(.+)$/u);
+  return fold(match && fold(match[2]) === fold(city) ? match[1] : title);
+}
 
 function realImage(value) {
   try {
@@ -65,7 +75,7 @@ export function planCatalogCandidates(feeds, { now = new Date() } = {}) {
         const description = clean(row.description?.cs);
         if (!title || description.length < 200) { increment('insufficientCzechContent'); continue; }
         if (!realImage(row.image)) { increment('missingImage'); continue; }
-        if (!isHomeFeaturedEligible(event, { now, leadHours: 24, horizonDays: 180 })) { increment('eventOrAffiliateEligibility'); continue; }
+        if (!isHomeFeaturedEligible(event, { now, leadHours: MIN_LEAD_DAYS * 24, horizonDays: 180 })) { increment('eventOrAffiliateEligibility'); continue; }
         const { date, time } = eventLocalStart(event);
         const bounds = eventDateBounds(event);
         if (!date || !time || (bounds.end && bounds.end !== bounds.start) || !localDateTime(date + 'T' + time + ':00')) { increment('notSingleTimedOccurrence'); continue; }
@@ -74,35 +84,53 @@ export function planCatalogCandidates(feeds, { now = new Date() } = {}) {
         if (!fold(title) || !fold(actualCity || city) || !Number.isFinite(starts)) { increment('invalidIdentity'); continue; }
         candidates.push({ id: row.id, provider, title, city: actualCity || city, venue: venueName,
           date, time, category: homeFeaturedBucket(event), descriptionLength: description.length,
-          group, starts, score: homeFeaturedScore(event, {}, now) });
+          group, production: productionKey(title, actualCity || city), starts, score: homeFeaturedScore(event, {}, now) });
       }
     }
   } finally { dom.window.close(); }
   // One title/city group for both providers; never assert that similar rows are the same event.
   // Prefer higher-scoring, closer occurrences with deterministic ID tie-breaking.
   candidates.sort((a, b) => b.score - a.score || a.starts - b.starts || a.id.localeCompare(b.id, 'en'));
-  const selected = [], groups = new Set();
+  const selected = [], groups = new Set(), productions = new Map();
+  const byCategory = Object.fromEntries(Object.keys(CATEGORY_TARGETS).map(key => [key, 0]));
+  const byProvider = Object.fromEntries(PROVIDERS.map(provider => [provider, 0]));
+  const canAdd = candidate => !groups.has(candidate.group) &&
+    (productions.get(candidate.production) || 0) < MAX_PER_PRODUCTION;
   const add = candidate => {
-    if (selected.length >= LIMIT || groups.has(candidate.group)) return false;
     selected.push(candidate);
     groups.add(candidate.group);
-    return true;
+    productions.set(candidate.production, (productions.get(candidate.production) || 0) + 1);
+    byCategory[candidate.category]++;
+    byProvider[candidate.provider]++;
   };
-  // Alternate providers for balanced manual review; fill shortages from the remaining pool.
+  // Balance available categories within each provider turn. The targets are soft;
+  // never invent a candidate or relax the per-production cap to fill the limit.
+  const nextFor = provider => {
+    const pool = candidates.filter(row => row.provider === provider && canAdd(row));
+    const buckets = Object.keys(CATEGORY_TARGETS)
+      .filter(key => byCategory[key] < CATEGORY_TARGETS[key])
+      .sort((a, b) => byCategory[a] / CATEGORY_TARGETS[a] - byCategory[b] / CATEGORY_TARGETS[b]);
+    for (const bucket of buckets) {
+      const row = pool.find(candidate => candidate.category === bucket);
+      if (row) return row;
+    }
+    return pool[0];
+  };
   while (selected.length < LIMIT) {
     let added = false;
     for (const provider of PROVIDERS) {
-      const next = candidates.find(row => row.provider === provider && !groups.has(row.group));
-      if (next && add(next)) added = true;
+      if (selected.length >= LIMIT) break;
+      const next = nextFor(provider);
+      if (next) { add(next); added = true; }
     }
     if (!added) break;
   }
-  const byProvider = Object.fromEntries(PROVIDERS.map(provider => [provider, selected.filter(row => row.provider === provider).length]));
   return {
     version: 1, mode: 'review-only', generatedAt: now.toISOString(), sources,
     limit: LIMIT, eligibleOccurrences: candidates.length, eligibleTitleCityGroups: new Set(candidates.map(row => row.group)).size,
-    rejected, selectedCount: selected.length, byProvider,
-    candidates: selected.map(({ group, starts, score, ...row }) => row),
+    rejected, selectedCount: selected.length, byProvider, byCategory,
+    policy: { minLeadDays: MIN_LEAD_DAYS, maxPerProduction: MAX_PER_PRODUCTION, categoryTargets: CATEGORY_TARGETS },
+    candidates: selected.map(({ group, production, starts, score, ...row }) => row),
     publicationApproved: false
   };
 }

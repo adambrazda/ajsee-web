@@ -21,12 +21,24 @@ import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
 
 export const ROOT='/previews/catalog-cities/';
 export const CITIES=[
-  {slug:'praha',name:'Praha',where:'Praze',country:'CZ'},
-  {slug:'brno',name:'Brno',where:'Brně',country:'CZ'},
-  {slug:'ostrava',name:'Ostrava',where:'Ostravě',country:'CZ'},
-  {slug:'plzen',name:'Plzeň',where:'Plzni',country:'CZ'},
-  {slug:'zlin',name:'Zlín',where:'Zlíně',country:'CZ'},
-  {slug:'bratislava',name:'Bratislava',where:'Bratislavě',country:'SK'}
+  {slug:'praha',name:'Praha',where:'v Praze',country:'CZ',
+    teaser:'Velké koncerty, slavné divadelní scény a večery v historickém centru.',
+    introduction:'Od koncertů v O2 areně po večer v Národním divadle – v Praze můžete zažít kulturu v mnoha podobách. Spojte návštěvu představení s procházkou historickým centrem.'},
+  {slug:'brno',name:'Brno',where:'v Brně',country:'CZ',
+    teaser:'Živá hudba, opera v Janáčkově divadle a atmosféra brněnských klubů.',
+    introduction:'Vyrazte za živou hudbou, operou do Janáčkova divadla nebo za atmosférou hokejových zápasů. Po představení si užijte večer v centru Brna.'},
+  {slug:'ostrava',name:'Ostrava',where:'v Ostravě',country:'CZ',
+    teaser:'Muzikály, industriální kulisy a nezaměnitelná festivalová atmosféra.',
+    introduction:'Muzikály Národního divadla moravskoslezského, festivaly v industriálních kulisách Dolních Vítkovic i sportovní zápasy dávají Ostravě osobitý charakter. Za kulturou sem stojí za to vyrazit i na celý víkend.'},
+  {slug:'plzen',name:'Plzeň',where:'v Plzni',country:'CZ',
+    teaser:'Divadlo J. K. Tyla, koncerty a fotbal v městě proslulém pivem.',
+    introduction:'Plzeň nabízí mnohem víc než pivo: divadelní večery v Divadle J. K. Tyla, koncerty i fotbalovou atmosféru. Výlet za zážitkem můžete spojit s návštěvou historického centra.'},
+  {slug:'zlin',name:'Zlín',where:'ve Zlíně',country:'CZ',
+    teaser:'Divadlo, hudba a jedinečná baťovská architektura.',
+    introduction:'Ve Zlíně můžete spojit koncert nebo návštěvu Městského divadla s objevováním baťovské architektury. Funkcionalistické město obklopené zelení nabízí příjemnou změnu od velkých metropolí.'},
+  {slug:'bratislava',name:'Bratislava',where:'v Bratislavě',country:'SK',
+    teaser:'Divadelní večery, koncerty a procházky podél Dunaje.',
+    introduction:'Vyrazte za představením Slovenského národního divadla, na koncert nebo na hokej. Bratislava láká na spojení kulturního večera s procházkou historickým centrem a podél Dunaje.'}
 ];
 const TARGETS={concert:20,stage:20,sport:10};
 const LABELS={concert:'Koncerty a festivaly',stage:'Divadlo',sport:'Sport'};
@@ -125,33 +137,53 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
 const detailHref=x=>ROOT+'detail/'+x.slug+'/';
 const cityHref=x=>ROOT+x.slug+'/';
 export function cityNavigation(cities){
-  return '<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid">'+cities.map(c=>'<article class="detail-related-card"><h3><a class="detail-text-link" href="'+cityHref(c)+'">'+e(c.name)+'</a></h3><p>'+c.items.length+' vybraných termínů</p></article>').join('')+'</div></section>';
+  return '<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid">'+cities.map(c=>'<article class="detail-related-card"><h3><a class="detail-text-link" href="'+cityHref(c)+'">'+e(c.name)+'</a></h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p></article>').join('')+'</div></section>';
 }
+// Native radio controls work without a JS click handler via the CSS :has
+// rules. This enhancement also keeps hidden state, live counts and expiry
+// in sync, and covers browsers without :has support.
 function installCityFilters(document){
-  const root=document.querySelector('[data-city-events]');if(!root)return;
-  const filters=root.querySelector('[data-city-filters]');if(!filters)return;
-  const buttons=[...filters.querySelectorAll('button')];let current='all';
+  const root=document.querySelector('[data-city-events]');
+  if(!root)return;
+  const filters=root.querySelector('[data-city-filters]');
+  if(!filters)return;
+  const controls=[...filters.querySelectorAll('input[type="radio"][data-city-filter]')];
   const refresh=()=>{
-    let shown=0;for(const card of root.querySelectorAll('[data-city-category]')){
-      card.hidden=current!=='all'&&card.dataset.cityCategory!==current;
-      if(!card.hidden)shown++;
+    const current=controls.find(control=>control.checked)?.value||'all';
+    const cards=[...root.querySelectorAll('[data-city-category]')];
+    let shown=0;
+    for(const card of cards){
+      const visible=current==='all'||card.dataset.cityCategory===current;
+      card.hidden=!visible;
+      // Do not rely on the UA hidden rule when shared card CSS sets display.
+      if(visible)card.style.removeProperty('display');
+      else card.style.setProperty('display','none');
+      if(visible)shown++;
     }
-    const label=root.querySelector('[data-city-count]');label.textContent='Zobrazené termíny: '+shown;
-    root.querySelector('[data-city-empty]').hidden=shown!==0;
+    for(const control of controls){
+      const count=control.value==='all'?cards.length:cards.filter(card=>card.dataset.cityCategory===control.value).length;
+      const label=filters.querySelector('[data-city-filter-count="'+control.value+'"]');
+      if(label)label.textContent=' ('+count+')';
+    }
+    root.querySelector('[data-city-count]').textContent='Zobrazené termíny: '+shown;
+    const empty=root.querySelector('[data-city-empty]');
+    empty.hidden=shown!==0||Boolean(root.querySelector('[data-landing-empty]'));
+    empty.style.display=empty.hidden?'none':'';
   };
-  filters.hidden=false;
-  for(const button of buttons)button.addEventListener('click',()=>{
-    current=button.dataset.category;
-    for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
-    refresh();
-  });
+  filters.addEventListener('change',refresh);
   const observer=new document.defaultView.MutationObserver(refresh);
-  const grid=root.querySelector('[data-landing-grid]');if(grid)observer.observe(grid,{childList:true});
+  const grid=root.querySelector('[data-landing-grid]');
+  if(grid)observer.observe(grid,{childList:true});
+  // The expiry helper replaces the grid when the last term disappears.
+  observer.observe(root,{childList:true});
+  document.defaultView.addEventListener('pageshow',refresh);
   refresh();
 }
+
 function shellPage(shell,title,body){
   if(!shell.includes(HEAD_TOKEN)||!shell.includes(BODY_TOKEN))throw Error('Missing city shell');
-  const css='<style>.city-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem}.city-filters button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.55rem .9rem;cursor:pointer}.city-filters button[aria-pressed=true]{background:#08758a;color:#fff;border-color:#08758a}.city-filters button:focus-visible{outline:2px solid currentColor;outline-offset:3px}[data-city-category][hidden],[data-city-empty][hidden],[data-city-filters][hidden]{display:none}</style>';
+  const css='<style>.city-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem;padding:0;border:0;min-inline-size:0}.city-filters legend{margin-bottom:.5rem;font:inherit}.city-filter-option{position:relative;display:inline-flex}.city-filters input{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.city-filters label{display:inline-flex;align-items:center;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.55rem .9rem;cursor:pointer;min-height:44px;box-sizing:border-box}.city-filters input:checked+label{background:#08758a;color:#fff;border-color:#08758a}.city-filters input:focus-visible+label{outline:2px solid currentColor;outline-offset:3px}[data-city-category][hidden],[data-city-empty][hidden]{display:none}[data-city-events]:has(input[data-city-filter][value="concert"]:checked) [data-city-category]:not([data-city-category="concert"]),[data-city-events]:has(input[data-city-filter][value="stage"]:checked) [data-city-category]:not([data-city-category="stage"]),[data-city-events]:has(input[data-city-filter][value="sport"]:checked) [data-city-category]:not([data-city-category="sport"]){display:none}</style>';
+
   return shell.replace('data-page="event-detail"','data-page="event-landing"').replace(HEAD_TOKEN,()=>'<title>'+e(title)+' | AJSEE – test</title><meta name="robots" content="noindex, nofollow">'+css).replace(BODY_TOKEN,()=>body);
 }
 export function renderCityPage(shell,city){
@@ -160,8 +192,13 @@ export function renderCityPage(shell,city){
     const price=x.price?'Od '+new Intl.NumberFormat('cs-CZ',{style:'currency',currency:x.price.currency,maximumFractionDigits:2}).format(x.price.minimum):'Cena u prodejce';
     return '<article class="detail-related-card" data-city-category="'+x.category+'" data-landing-expires="'+x.expiresAt+'"><p>'+e(LABELS[x.category])+'</p><h3><a href="'+detailHref(x)+'">'+e(x.title)+'</a></h3><p><time datetime="'+e(x.startDate)+'">'+e(dateText(x.startDate,'cs')+(x.endDate?' – '+dateText(x.endDate,'cs'):'')+(x.time?' · '+x.time:''))+'</time><br>'+e(x.venue)+'</p><p>'+e(price)+'</p><a class="detail-text-link" href="'+detailHref(x)+'">Detail události</a></article>';
   }).join('');
-  const buttons=[['all','Vše'],...Object.entries(LABELS)].map(([key,label])=>'<button type="button" data-category="'+key+'" aria-pressed="'+(key==='all')+'">'+e(label)+' ('+(key==='all'?city.items.length:city.counts[key])+')</button>').join('');
-  return shellPage(shell,'Co zažít v '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+ROOT+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít v '+e(city.where)+'</h1><p class="detail-lead">Koncerty, festivaly, divadelní představení a sportovní události.</p></header><p>Testovací výběr – neindexovat. '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><div class="city-filters" data-city-filters role="group" aria-label="Kategorie událostí" hidden>'+buttons+'</div><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p><p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku v '+e(city.where)+'</a></p></section><script>('+installCityFilters.toString()+')(document);('+installLandingExpiry.toString()+')(document);</script></div></main>');
+  const buttons=[['all','Vše'],...Object.entries(LABELS)].map(([key,label])=>{
+    const id='city-filter-'+key;
+    const count=key==='all'?city.items.length:city.counts[key];
+    return '<span class="city-filter-option"><input type="radio" name="city-category" id="'+id+'" data-city-filter value="'+key+'"'+(key==='all'?' checked':'')+'><label for="'+id+'">'+e(label)+'<span data-city-filter-count="'+key+'"> ('+count+')</span></label></span>';
+  }).join('');
+
+  return shellPage(shell,'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+ROOT+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header><p>Testovací výběr – neindexovat. '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p><p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section><script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);</script></div></main>');
 }
 export function renderCityDetail(shell,x,city,now){
   const seed={id:x.id,slug:x.slug,featured:true,title:x.title,category:x.category,startDate:x.startDate,...(x.endDate?{endDate:x.endDate}:{}),partner:x.provider,tickets:x.tickets,

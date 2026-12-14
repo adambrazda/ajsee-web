@@ -38,7 +38,7 @@ test('city HTML exposes actual links and filters, no canonical or index permissi
   assert.equal(doc.querySelector('meta[name=robots]').content,'noindex, nofollow');
   assert.equal(doc.querySelector('link[rel=canonical]'),null);
   assert.equal(doc.querySelectorAll('[data-city-category]').length,1);
-  assert.equal(doc.querySelectorAll('[data-city-filters] button').length,4);
+  assert.equal(doc.querySelectorAll('[data-city-filters] input[type=radio]').length,4);
   assert.ok(doc.querySelector('[data-city-category] a').getAttribute('href').startsWith(ROOT+'detail/'));
   assert.ok(doc.querySelector('[data-landing-catalogue]').getAttribute('href').includes('cityCc=CZ'));
   assert.equal((cityNavigation(cities).match(/<h3>/g)||[]).length,6);
@@ -57,4 +57,52 @@ test('Slovak Colosseum seller links are eligible only in the verified Slovak mar
   assert.equal(cities[5].items[0].price.currency,'EUR');
   assert.equal(cities[0].items.length,0);
   assert.equal(cities[0].rejectedByProvider.colosseumticket.eventOrAffiliateEligibility,1);
+});
+
+test('rendered city filters switch categories, live counts and empty state after actual clicks',()=>{
+  const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+  const original=selectCityCatalog({smsticket:sms([row('a')]),colosseumticket:col([])},{now})[0];
+  const item=original.items[0];
+  const city={...original,counts:{concert:1,stage:1,sport:0},items:[item,{...item,slug:'tip-00000000000000000000',title:'Divadlo',category:'stage',expiresAt:+now+1000}]};
+  let clock=+now;
+  const dom=new JSDOM(renderCityPage(shell,city),{runScripts:'dangerously',beforeParse(window){window.Date.now=()=>clock;}});
+  try{
+    const doc=dom.window.document;
+    const select=key=>doc.querySelector('label[for="city-filter-'+key+'"]').click();
+    const visible=()=>[...doc.querySelectorAll('[data-city-category]')].filter(card=>!card.hidden&&card.style.display!=='none').map(card=>card.dataset.cityCategory);
+    const count=()=>doc.querySelector('[data-city-count]').textContent;
+    assert.deepEqual(visible(),['concert','stage']);
+    select('stage');assert.deepEqual(visible(),['stage']);assert.equal(count(),'Zobrazené termíny: 1');
+    assert.equal(doc.querySelector('#city-filter-stage').checked,true);
+    select('concert');assert.deepEqual(visible(),['concert']);
+    select('sport');assert.deepEqual(visible(),[]);assert.equal(count(),'Zobrazené termíny: 0');assert.equal(doc.querySelector('[data-city-empty]').hidden,false);
+    select('all');assert.deepEqual(visible(),['concert','stage']);assert.equal(doc.querySelector('[data-city-empty]').hidden,true);
+    clock+=2000;dom.window.dispatchEvent(new dom.window.Event('pageshow'));
+    assert.deepEqual(visible(),['concert']);assert.equal(count(),'Zobrazené termíny: 1');
+    assert.equal(doc.querySelector('[data-city-filter-count="stage"]').textContent,' (0)');
+    select('stage');assert.deepEqual(visible(),[]);assert.equal(doc.querySelector('[data-city-empty]').hidden,false);
+    select('all');assert.deepEqual(visible(),['concert']);
+  }finally{dom.window.close();}
+});
+test('all six cities use natural Czech place forms and distinct original visitor introductions',()=>{
+  const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+  const cities=selectCityCatalog({}, {now});
+  const headings=['v Praze','v Brně','v Ostravě','v Plzni','ve Zlíně','v Bratislavě'];
+  assert.equal(new Set(cities.map(city=>city.introduction)).size,6);
+  assert.equal(new Set(cities.map(city=>city.teaser)).size,6);
+  for(const [i,city] of cities.entries()){
+    const dom=new JSDOM(renderCityPage(shell,city));
+    try{
+      const doc=dom.window.document;
+      assert.equal(doc.querySelector('h1').textContent,'Co zažít '+headings[i]);
+      assert.equal(doc.querySelector('[data-landing-catalogue]').textContent,'Zobrazit kompletní nabídku '+headings[i]);
+      assert.equal(doc.querySelector('[data-city-introduction]').textContent,city.introduction);
+      assert.ok(city.introduction.length>80);
+      assert.equal(doc.querySelector('[data-city-filters] input:checked').value,'all');
+      assert.equal(doc.querySelector('[data-city-filters]').hidden,false);
+    }finally{dom.window.close();}
+  }
+  const nav=new JSDOM(cityNavigation(cities));
+  try{assert.deepEqual([...nav.window.document.querySelectorAll('.city-teaser')].map(x=>x.textContent),cities.map(c=>c.teaser));}
+  finally{nav.window.close();}
 });

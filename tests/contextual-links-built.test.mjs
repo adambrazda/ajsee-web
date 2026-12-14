@@ -145,3 +145,74 @@ test('rotated and past event details retain useful navigation without reviving t
     } finally { dom.window.close(); }
   }
 });
+
+// GEO-02A: the initial editorial cohort is intentionally explicit. Future
+// articles need not have three recommendations before publication.
+test('curated editorial cohort has three localized related links and two inbound sources per article',()=>{
+  const cohort=[
+  "10-west-end-musicals-worth-travelling-to-london-for",
+  "why-west-end-changed-how-i-experience-live-theatre",
+  "mamma-mia-from-abba-to-the-west-end",
+  "grease-the-immersive-movie-musical-london-2026",
+  "jesus-christ-superstar-london-2026",
+  "evita-from-madonna-to-rachel-zegler",
+  "phantom-of-the-opera-2026",
+  "phantom-of-the-opera-40th-anniversary-reunion",
+  "les-miserables-arena-spectacular-royal-albert-hall-2026",
+  "notre-dame-de-paris-poland-2027",
+  "sunset-boulevard-the-hollywood-classic-that-became-a-musical",
+  "singin-in-the-rain-from-hollywood-to-the-stage",
+  "mary-poppins-from-film-to-west-end-stage",
+  "my-fair-lady-70-years-musical-legend",
+  "beetlejuice-in-prague-from-tim-burtons-film-to-the-stage",
+  "sweeney-todd-prague-2026",
+  "chicago-the-musical-uk-tour-2027",
+  "who-cares-ballet-prague-2026",
+  "muller-musical-nova-scena-bratislava"
+];
+  const records=new Map(cohort.map(slug=>[slug,JSON.parse(fs.readFileSync('content/reviews/items/'+slug+'.json','utf8'))]));
+  const published=item=>item.published===true&&item.status==='published'&&!item.previewOnly;
+  for(const lang of ['cs','en','de','sk','pl','hu']){
+    const prefix=lang==='cs'?'':'/'+lang;
+    const routeFor=slug=>prefix+'/reviews/'+slug+'/';
+    const incoming=new Map(cohort.map(slug=>[slug,new Set()]));
+    for(const [slug,item] of records){
+      // A later editorial unpublish must not block an otherwise valid build.
+      if(!published(item))continue;
+      const route=routeFor(slug),url=origin+route;
+      assert.ok(allowed.has(url),url);
+      assert.ok(item.translations[lang]?.title,url);
+      assert.equal(item.relatedSlugs.length,3,slug);
+      assert.equal(new Set(item.relatedSlugs).size,3,slug);
+      assert.ok(!item.relatedSlugs.includes(slug),slug);
+      const expected=item.relatedSlugs.filter(target=>{
+        const record=records.get(target);
+        assert.ok(record,'unknown curated target '+target);
+        return published(record);
+      });
+      const dom=new JSDOM(read(route),{url});
+      try{
+        const doc=dom.window.document;
+        assert.equal(doc.querySelector('link[rel=canonical]')?.href,url);
+        assert.equal(doc.querySelectorAll('link[rel=alternate][hreflang]').length,7,url);
+        const links=[...doc.querySelectorAll('main .review-related-reading a[href]')];
+        assert.deepEqual(links.map(a=>a.getAttribute('href')),expected.map(routeFor),url);
+        if(expected.length)assert.equal(doc.querySelectorAll('main .review-related-reading').length,1,url);
+        const contextual=new Set([...doc.querySelectorAll('main [data-contextual-links] a[href]')].map(a=>a.href));
+        for(const [index,a] of links.entries()){
+          assert.ok(a.textContent.trim(),url);
+          assert.ok(allowed.has(a.href),a.href);
+          assert.ok(!contextual.has(a.href),'duplicate related/contextual: '+a.href);
+          assert.ok(!a.relList.contains('nofollow')&&!a.relList.contains('sponsored'),a.href);
+          incoming.get(expected[index]).add(slug);
+        }
+      }finally{dom.window.close();}
+    }
+    for(const [slug,sources] of incoming){
+      if(!published(records.get(slug)))continue;
+      const expected=[...records.values()].filter(x=>published(x)&&x.relatedSlugs.includes(slug)).length;
+      assert.equal(sources.size,expected,slug+' '+lang);
+      if([...records.values()].every(published))assert.ok(sources.size>=2,slug+' '+lang);
+    }
+  }
+});

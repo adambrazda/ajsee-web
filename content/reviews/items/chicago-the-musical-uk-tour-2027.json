@@ -1,5 +1,10 @@
 {
   "slug": "chicago-the-musical-uk-tour-2027",
+  "relatedSlugs": [
+    "who-cares-ballet-prague-2026",
+    "sweeney-todd-prague-2026",
+    "my-fair-lady-70-years-musical-legend"
+  ],
   "status": "published",
   "published": true,
   "featured": false,

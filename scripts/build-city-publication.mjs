@@ -1,0 +1,124 @@
+// Real city publication pipeline; approval is independent of individual event details.
+import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { CITIES,selectCityCatalog,cityNavigation,renderCityPage } from './build-city-catalog-preview.mjs';
+import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
+import { isHomeFeaturedTicketUrl } from '../src/home-featured-selection.js';
+import { catalogCurrent,catalogApprovalForSlug,validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
+import { ORIGIN,detailPath,freshTimestamp } from '../shared/event-details/state.js';
+
+const providers=['smsticket','colosseumticket','ticketmaster'];
+const route=city=>'/akce/'+city.slug+'/';
+const ttl=2*3600000;
+const json=async path=>JSON.parse(await readFile(path,'utf8'));
+export function validateCityPublication(config,now=new Date()){
+  if(config?.version!==1||typeof config.enabled!=='boolean'||!config.providers||typeof config.providers!=='object'||Array.isArray(config.providers))throw Error('Invalid city publication configuration');
+  const keys=Object.keys(config.providers);
+  if(!config.enabled){if(keys.length)throw Error('Disabled city publication must have empty provider approval registry');return config;}
+  if(keys.length!==providers.length||providers.some(p=>!keys.includes(p)))throw Error('All three provider factual listing permissions must be recorded before activation');
+  for(const p of providers){
+    const approval=config.providers[p];
+    if(approval?.factualListingsConfirmed!==true||typeof approval.rightsRef!=='string'||!approval.rightsRef.trim()||
+      !Number.isFinite(Date.parse(approval.approvedAt))||Date.parse(approval.approvedAt)>+now)throw Error('Unconfirmed city listing rights: '+p);
+  }
+  return config;
+}
+export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=new Date()){
+  validateCityPublication(config,now);
+  if(!config.enabled)return {enabled:false,cities:[],approvedDetails:new Map()};
+  validateCatalogApprovals(detailManifest);
+  const cities=selectCityCatalog(feeds,{now});
+  const approvedDetails=new Map();
+  for(const city of cities){
+    // Do not publish a degraded replacement over the previous good production build.
+    if(!city.items.length||providers.some(p=>!freshTimestamp(city.sources[p],now,ttl)))throw Error('City publication source unavailable or empty: '+city.slug);
+    for(const x of city.items){
+      if(!isHomeFeaturedTicketUrl({partner:x.provider,tickets:x.tickets,location:{country:x.country}},{allowSlovakColosseum:x.country==='SK'})||
+        !Number.isSafeInteger(x.expiresAt)||x.expiresAt<=+now)throw Error('Unsafe or expired city listing');
+      const record=snapshot?.records?.find(r=>r.id===x.id);
+      if(!record)continue;
+      const approval=catalogApprovalForSlug(detailManifest,record.slug),ev=record.event;
+      if(catalogCurrent(record,approval,now)&&ev.title===x.title&&ev.startDate===x.startDate&&ev.venue.name===x.venue&&
+        ev.venue.city===x.actualCity&&ev.venue.country===x.country&&ev.tickets===x.tickets)approvedDetails.set(x.id,detailPath(record.slug));
+    }
+  }
+  return {enabled:true,cities,approvedDetails};
+}
+export async function writeCityPublication(dist,shell,plan){
+  if(!plan.enabled)return;
+  for(const city of plan.cities){
+    const path=join(dist,'akce',city.slug);
+    await mkdir(path,{recursive:true});
+    await writeFile(join(path,'index.html'),renderCityPage(shell,city,{publicRoutes:true,approvedDetails:plan.approvedDetails}));
+  }
+  for(const file of ['events.html','events/index.html']){
+    const path=join(dist,file),dom=new JSDOM(await readFile(path,'utf8'));
+    try{
+      const section=dom.window.document.querySelector('[data-event-landings]');
+      if(!section)throw Error('Missing thematic navigation');
+      section.insertAdjacentHTML('beforebegin',cityNavigation(plan.cities,{publicRoutes:true}));
+      section.querySelector('h2').textContent='Další tematické přehledy';
+      await writeFile(path,dom.serialize());
+    }finally{dom.window.close();}
+  }
+}
+export async function verifyCityPublication(dist,config){
+  validateCityPublication(config);
+  const sitemap=new JSDOM(await readFile(join(dist,'sitemap.xml'),'utf8'),{contentType:'text/xml'});
+  let locs;
+  try{locs=new Set([...sitemap.window.document.getElementsByTagNameNS('*','loc')].map(n=>n.textContent.trim()));}
+  finally{sitemap.window.close();}
+  if(!locs.size)throw Error('Empty sitemap');
+  for(const city of CITIES){
+    const url=ORIGIN+route(city),file=join(dist,'akce',city.slug,'index.html');
+    if(locs.has(url)!==config.enabled)throw Error('City sitemap permission mismatch: '+city.slug);
+    if(['en','sk','de','pl','hu'].some(lang=>locs.has(ORIGIN+'/'+lang+route(city))))throw Error('Unexpected city translation');
+    if(!config.enabled){
+      let exists=true;try{await access(file);}catch(error){if(error.code!=='ENOENT')throw error;exists=false;}
+      if(exists)throw Error('Disabled public city route exists');
+      continue;
+    }
+    const dom=new JSDOM(await readFile(file,'utf8'));
+    try{
+      const doc=dom.window.document;
+      if(doc.querySelector('link[rel=canonical]')?.href!==url||doc.querySelector('meta[name=robots]')?.content.includes('noindex')||
+        doc.querySelectorAll('link[hreflang]').length||!doc.querySelector('meta[name=description]')?.content||
+        !doc.querySelector('[data-city-introduction]')?.textContent.trim())throw Error('Invalid city SEO metadata');
+      const cards=[...doc.querySelectorAll('[data-city-category]')];
+      if(!cards.length||cards.length>50)throw Error('Invalid city catalogue count');
+      for(const card of cards){
+        const link=card.querySelector('.detail-text-link'),href=link?.getAttribute('href')||'';
+        if(href.startsWith('/udalosti/')){
+          if(!locs.has(ORIGIN+href))throw Error('City links to an unapproved detail');
+        }else if(!link||!link.rel.split(/\s+/).includes('sponsored')||!isHomeFeaturedTicketUrl({
+          partner:link.dataset.partner,tickets:href,location:{country:city.country}},{allowSlovakColosseum:city.country==='SK'}))throw Error('City contains invalid sales link');
+      }
+      if([...doc.querySelectorAll('a[href]')].some(a=>a.getAttribute('href').startsWith('/previews/')))throw Error('Public city links into preview');
+    }finally{dom.window.close();}
+  }
+  for(const file of ['events.html','events/index.html']){
+    const dom=new JSDOM(await readFile(join(dist,file),'utf8'));
+    try{
+      const links=[...dom.window.document.querySelectorAll('[data-city-catalogue] a')].map(a=>a.getAttribute('href'));
+      if(config.enabled?JSON.stringify(links)!==JSON.stringify(CITIES.map(route)):links.length!==0)throw Error('City navigation permission mismatch');
+    }finally{dom.window.close();}
+  }
+  return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size};
+}
+async function main(){
+  const config=validateCityPublication(await json('content/city-catalog-publication.json'));
+  if(process.argv.includes('--verify')){
+    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config)));
+    return;
+  }
+  if(!config.enabled){console.log('[city publication] disabled; no public city routes');return;}
+  const now=new Date();
+  const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
+  feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
+  const plan=prepareCityPublication(config,feeds,await json('content/catalog-publication.json'),await json('dist/event-detail-assets/catalog.json'),now);
+  await writeCityPublication('dist',await readFile('dist/event-detail-assets/cs.txt','utf8'),plan);
+  console.log('[city publication] '+JSON.stringify({enabled:true,cities:plan.cities.length,items:plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

@@ -285,3 +285,35 @@ test('all six languages expose explicit status notices to crawlers on GET and HE
     }
   }
 });
+
+// IDX-03A: a localized short SEO label must not replace the real event identity.
+test('festival SEO title is localized and follows the resolved city/year without changing event identity', () => {
+  const seed = pilot.events.find(item => item.id === 'smsticket-68785');
+  const labels = {"cs":"Folk a country festival","en":"Folk & country festival","de":"Folk- und Countryfestival","sk":"Folk a country festival","pl":"Festiwal folk i country","hu":"Folk- és countryfesztivál"};
+  for (const lang of LANGUAGES) {
+    for (const year of [2027, 2028]) {
+      const date = year + '-04-24T14:00:00';
+      const city = year === 2027 ? seed.venue.city : 'Brno';
+      const row = record(seed, { datetime: date, venue: { ...seed.venue, city } });
+      const saved = snapshot(seed, row);
+      const dom = new JSDOM(renderEventPage(shell(lang), seed, saved, { lang, now }));
+      try {
+        const doc = dom.window.document;
+        // Hungarian year formatting includes a trailing period.
+        const expected = labels[lang] + ' – ' + city + ' ' + year + (lang === 'hu' ? '.' : '') + ' | AJSEE';
+        assert.equal(doc.title, expected);
+        assert.ok([...doc.title].length <= 65);
+        assert.equal(doc.querySelector('meta[property="og:title"]').content, expected);
+        assert.equal(doc.querySelector('meta[name="twitter:title"]').content, expected);
+        assert.equal(doc.querySelector('h1').textContent.replaceAll('\u00a0', ' ').trim(), seed.title);
+        assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://ajsee.cz'+detailPath(seed.slug,lang));
+        assert.equal(doc.querySelectorAll('link[hreflang]').length, 7);
+        assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),seed.tickets);
+        const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+        assert.equal(graph.find(node => node['@type'] === 'Event').name, seed.title);
+        assert.equal(graph.find(node => node['@type'] === 'WebPage').name, expected);
+        assert.equal(graph.find(node => node['@type'] === 'Event').startDate,doc.querySelector('time').dateTime);
+      } finally { dom.window.close(); }
+    }
+  }
+});

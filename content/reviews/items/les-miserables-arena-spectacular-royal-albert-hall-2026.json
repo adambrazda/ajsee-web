@@ -63,6 +63,11 @@
   "city": "London",
   "author": "Oya Canli",
   "slug": "les-miserables-arena-spectacular-royal-albert-hall-2026",
+  "relatedSlugs": [
+    "10-west-end-musicals-worth-travelling-to-london-for",
+    "phantom-of-the-opera-2026",
+    "notre-dame-de-paris-poland-2027"
+  ],
   "featured": false,
   "published": true,
   "venue": "Royal Albert Hall",

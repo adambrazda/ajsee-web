@@ -21,7 +21,7 @@ export { style as contextualStyle };
 export function appendEventContextualLinks(html, event, lang, manifest) {
   const data = manifest?.[lang];
   // Missing ancillary data must never make the event or the purchase CTA unavailable.
-  if (!data || !Array.isArray(data.landings) || !data.guides || !data.heading || !data.lead) return html;
+  if (!data || !Array.isArray(data.landings) || !data.guides || !data.heading) return html;
   if (html.includes('data-contextual-links=')) return html;
   const bucket = buckets[String(event.category || '').toLowerCase()] || 'other';
   const existing = new Set((localizeEvent(event, lang).related || []).map(item => item.url));
@@ -34,7 +34,7 @@ export function appendEventContextualLinks(html, event, lang, manifest) {
   const unique = [...new Map(items.map(item => [item.href, item])).values()].slice(0, 8);
   if (!unique.length) return html;
   const e = escapeHtml;
-  const section = '<section data-contextual-links="' + e(lang) + '" aria-labelledby="ajsee-contextual-title"><h2 id="ajsee-contextual-title">' + e(data.heading) + '</h2><p>' + e(data.lead) + '</p><ul>' + unique.map(item => '<li><a data-contextual-link href="' + e(item.href) + '">' + e(item.label) + '</a></li>').join('') + '</ul></section>';
+  const section = '<section data-contextual-links="' + e(lang) + '" aria-labelledby="ajsee-contextual-title"><h2 id="ajsee-contextual-title">' + e(data.heading) + '</h2><ul>' + unique.map(item => '<li><a data-contextual-link href="' + e(item.href) + '">' + e(item.label) + '</a></li>').join('') + '</ul></section>';
   return html.replace('</head>', () => '<style id="ajsee-contextual-style">' + style + '</style></head>')
     .replace('</main>', () => section + '</main>');
 }

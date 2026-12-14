@@ -1,5 +1,10 @@
 {
     "slug":  "sunset-boulevard-the-hollywood-classic-that-became-a-musical",
+  "relatedSlugs": [
+    "evita-from-madonna-to-rachel-zegler",
+    "singin-in-the-rain-from-hollywood-to-the-stage",
+    "phantom-of-the-opera-40th-anniversary-reunion"
+  ],
     "contentType":  "article",
     "status":  "published",
     "published":  true,

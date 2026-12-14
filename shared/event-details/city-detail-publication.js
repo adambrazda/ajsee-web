@@ -28,7 +28,7 @@ export function validCityBaseline(b){
       !!localDateTime(b.endDate+'T00:00:00'))));
 }
 export function cityApprovalValid(a){
-  return !excluded.has(a.id)&&validCityBaseline(a.baseline);
+  return !excluded.has(a.id)&&validCityBaseline(a.baseline)&&(a.keepArchive===undefined||typeof a.keepArchive==='boolean');
 }
 export function sameCityBaseline(a,b){
   return validCityBaseline(a)&&validCityBaseline(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
@@ -78,4 +78,20 @@ export function buildCityDetailRecords(manifest,cities,now){
     return record;
   });
   return {version:1,records};
+}
+
+// Expiry of the advertised start stops commerce; the archive clock is based
+// on the final scheduled local calendar day, not the time of a failed feed.
+export const CITY_ARCHIVE_DAYS=90;
+export function cityArchiveEnd(b){
+  if(!validCityBaseline(b))return NaN;
+  const day=b.endDate||b.date;
+  const next=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+  return Date.parse(localDateTime(next+'T00:00:00'));
+}
+export function cityLifecycle(record,approval,now=new Date()){
+  if(cityDetailCurrent(record,approval,now))return 'current';
+  const end=cityArchiveEnd(approval?.baseline);
+  if(!Number.isFinite(end)||+now<end)return 'held';
+  return approval.keepArchive!==true&&+now>=end+CITY_ARCHIVE_DAYS*86400000?'gone':'archived';
 }

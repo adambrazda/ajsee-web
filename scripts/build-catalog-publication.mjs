@@ -7,9 +7,8 @@ import { reconcileCatalogCohort } from '../shared/event-details/catalog-cohort.j
 import { detailPath } from '../shared/event-details/state.js';
 import { planDiscovery } from './build-catalog-discovery-preview.mjs';
 import { previewSeed } from './build-catalog-detail-preview.mjs';
-import { HISTORY_BASELINE,validateHistory } from '../shared/sitemap-history.js';
-import { retiredCityRoutes,knownCityRoutes } from '../shared/city-route-history.js';
-import { cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
+import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
+import { resolveCityRouteBaseline } from '../shared/city-release-safety.js';
 import { escapeHtml as e } from './event-detail-pilot.mjs';
 
 const readJson=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -60,17 +59,11 @@ if (manifest.enabled && manifest.version===1) {
 }
 // A verified publication baseline is required before the new catalogue is
 // activated. Keep known withdrawn identities even when detail gate is disabled.
-let history=null;
+let previous=null;
 if(['production','deploy-preview'].includes(process.env.CONTEXT)){
-  let previous=null;
   try{previous=await readJson(HISTORY_BASELINE);}catch(error){if(error.code!=='ENOENT')throw error;}
-  if(previous?.deployId===process.env.DEPLOY_ID&&previous.publishedDeployId&&previous.publishedDeployId===previous.history?.deployId){
-    history=validateHistory(previous.history);
-  }
-  if(!history&&previous?.history&&knownCityRoutes(validateHistory(previous.history)).length)throw Error('Previously published city detail history is not verified');
-  if(manifest.version===2&&manifest.enabled&&!history)throw Error('Verified published route history required for city detail activation');
 }
-const retiredSlugs=retiredCityRoutes(history,manifest,cityDetailSlug);
+const {history,retiredSlugs}=resolveCityRouteBaseline(previous,manifest);
 if(retiredSlugs.length)snapshot.retiredSlugs=retiredSlugs;
 await writeFile(assets+'/catalog.json',JSON.stringify(snapshot));
 console.log('[city route history] '+JSON.stringify({verifiedBaseline:!!history,withdrawn:retiredSlugs.length}));

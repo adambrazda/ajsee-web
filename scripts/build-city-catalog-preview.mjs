@@ -12,7 +12,7 @@ import { eventDateBounds } from '../src/event-calendar.js';
 import { eventLocalStart } from '../src/event-date-time.js';
 import { eventPriceRanges } from '../src/event-commerce.js';
 import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/event-details/state.js';
-import { reviewCityDetails } from '../shared/event-details/city-detail-publication.js';
+import { reviewCityDetails,cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { HEAD_TOKEN,BODY_TOKEN } from '../shared/event-details/page.js';
 import { renderCatalogPreview } from './build-catalog-detail-preview.mjs';
@@ -211,7 +211,7 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
   return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+(publicRoutes?'/events':ROOT)+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header><p>'+(publicRoutes?'Výběr nadcházejících akcí z partnerské nabídky.':'Testovací výběr – neindexovat.')+' '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section><script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);</script></div></main>',metadata);
 }
 export function renderCityDetail(shell,x,city,now){
-  const seed={id:x.id,slug:x.slug,featured:true,title:x.title,category:x.category,startDate:x.startDate,...(x.endDate?{endDate:x.endDate}:{}),partner:x.provider,tickets:x.tickets,
+  const seed={id:x.id,slug:cityDetailSlug(x.id),featured:true,title:x.title,category:x.category,startDate:x.startDate,...(x.endDate?{endDate:x.endDate}:{}),partner:x.provider,tickets:x.tickets,
     venue:{name:x.venue,city:x.actualCity,country:x.country,street:x.street},image:{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},
     descriptions:{cs:x.title+' · '+x.venue+' · '+dateText(x.startDate,'cs')+'.'},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
   const dom=new JSDOM(renderCatalogPreview(shell,seed,[],now));
@@ -232,6 +232,8 @@ export async function buildCityCatalogPreview({rehearse=null}={}){
   const cities=selectCityCatalog(feeds,{now});
   const review=reviewCityDetails(cities);
   console.log('[city detail review] '+JSON.stringify({count:review.length,approved:0,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,review.filter(x=>x.provider===p).length])),byCity:Object.fromEntries(CITIES.map(c=>[c.slug,review.filter(x=>x.baseline.citySlug===c.slug).length]))}));
+  await mkdir('dist'+ROOT,{recursive:true});
+  await writeFile('dist'+ROOT+'detail-review.json',JSON.stringify({version:2,generatedAt:now.toISOString(),publicationApproved:false,entries:review},null,2));
   const write=async(path,html)=>{await mkdir('dist'+path,{recursive:true});await writeFile('dist'+path+'index.html',html);};
   await write(ROOT,shellPage(shell,'Kam vyrazíte za zážitky','<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><h1 class="detail-title">Akce podle města</h1><p>Testovací katalog – bez veřejné indexace.</p>'+cityNavigation(cities)+'</div></main>'));
   for(const city of cities){

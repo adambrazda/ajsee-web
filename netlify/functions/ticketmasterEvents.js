@@ -390,7 +390,7 @@ function makeCacheKey(finalUrl) {
   return String(finalUrl || '').replace(/apikey=[^&]+/, 'apikey=***');
 }
 
-export const legacyHandler = async (event) => {
+export const legacyHandler = async (event, { cacheOnly = false, sharedBody = '' } = {}) => {
   try {
     if (!acceptsTicketmasterRequest(event)) return json(403, { error: 'Origin not allowed' });
     if (event.httpMethod === 'OPTIONS') {
@@ -419,9 +419,11 @@ export const legacyHandler = async (event) => {
     url.searchParams.set('apikey', API_KEY);
 
     const rawLocale = String(q.locale || '').trim().toLowerCase();
-    // Discovery supports wildcard locale for cross-market radius queries.
-    // Keep non-geographic locale behaviour unchanged in this patch.
-    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || (rawLocale === '*' && q.latlong))) {
+    // Allow documented wildcard locale for radius or explicitly single-country
+    // searches. The city/country, category, cache key and quota gates stay intact.
+    // Unscoped/global requests keep their existing behavior in this patch.
+    const scopedWildcard = rawLocale === '*' && (q.latlong || /^[a-z]{2}$/i.test(String(q.countryCode || '').trim()));
+    if (rawLocale && (LOCALE_WHITELIST.has(rawLocale) || scopedWildcard)) {
       url.searchParams.set('locale', rawLocale);
     }
 
@@ -514,6 +516,22 @@ export const legacyHandler = async (event) => {
     const finalUrl = url.toString();
 // Include local post-processing inputs, not just the upstream URL.
 const cacheKey = JSON.stringify([makeCacheKey(finalUrl), countryCode, countryStrategy, q.paginationMode || '']);
+// Storage failure can serve only an already validated response for this exact
+// normalized query. No request parameter can enable this internal mode.
+function quotaUnavailableCache() {
+  const hit = cacheGet(cacheKey, { allowStale: true });
+  if (!hit) return null;
+  return responseFromBody(200, hit.body, {
+    'x-ajsee-cache': hit.cacheState === 'fresh' ? 'fresh-if-quota-unavailable' : 'stale-if-quota-unavailable',
+    'x-ajsee-quota-status': 'unavailable',
+    'x-ajsee-data-age-seconds': String(Math.max(0, Math.floor((Date.now() - hit.ts) / 1000)))
+  });
+}
+if (cacheOnly) {
+  return quotaUnavailableCache() || json(503, { error: 'Ticketmaster temporarily unavailable' }, {
+    'retry-after': '1', 'x-ajsee-cache': 'quota-denied'
+  });
+}
 // Public diagnostics never bypass cache or cooldown.
 const serverRateLimit = getServerRateLimitState();
 
@@ -532,6 +550,15 @@ if (serverRateLimit.active) {
     'x-ajsee-cache': 'empty-server-rate-limited'
   });
 }
+
+    // In the isolated preview pilot, prefer a validated Redis result to
+    // demonstrate the real shared read path even on a warm instance.
+    // Admission and active local cooldown still take precedence. No local
+    // TTL extension or additional Redis request; absent/invalid data uses L1.
+    if (sharedBody) return responseFromBody(200, sharedBody, {
+      'x-ajsee-cache': 'shared-fresh',
+      ...buildAjseeRateLimitHeaders(getServerRateLimitState())
+    });
 
 {
   const fresh = cacheGet(cacheKey);
@@ -558,6 +585,10 @@ if (serverRateLimit.active) {
       }, { fetchImpl: safeFetch });
     } catch (error) {
       if (error?.code !== 'TM_QUOTA_DENIED') throw error;
+      if (error.reason === 'unavailable') {
+        const saved = quotaUnavailableCache();
+        if (saved) return saved;
+      }
       // A budget/pacing/storage denial is partial availability, not a confirmed
       // empty provider result or an upstream 429.
       return json(503, { error: 'Ticketmaster temporarily unavailable' }, {
@@ -689,7 +720,7 @@ return responseFromBody(200, text, {
 // The Personal plan permits only two platform rules; reserve those for AI.
 // This endpoint uses the shared application-level client and provider gates.
 export default async function (request, context) {
-  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip });
+  return runTicketmasterRequest(request, legacyHandler, { endpoint: 'events', ip: context?.ip, deploy: context?.deploy });
 }
 
 export const config = { path: '/.netlify/functions/ticketmasterEvents' };

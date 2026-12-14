@@ -163,14 +163,91 @@ test('native admission uses only trusted context and denies before provider or c
     return result(0,'client',12500);
   };
   const path='https://ajsee.cz'+eventConfig.path+'?keyword=fixture';
-  const context={ip:'192.0.2.10'};
+  const context={ip:'192.0.2.77'};
   for(const forwarded of ['192.0.2.11','192.0.2.12']){
     const r=await events(new Request(path,{headers:{'x-forwarded-for':forwarded}}),context);
-    assert.equal(r.status,429);assert.equal(r.headers.get('retry-after'),'13');
+    assert.equal(r.status,429);assert.ok(Number(r.headers.get('retry-after')) >= 12 && Number(r.headers.get('retry-after')) <= 13);
   }
-  assert.equal(commands[0][3],commands[1][3]);
+  assert.equal(commands.length,1, 'confirmed denial is reused locally, even with spoofed forwarding headers');
   assert.equal((await events(new Request(path,{headers:{'x-forwarded-for':'192.0.2.10'}}))).status,503);
   assert.equal((await events(new Request(path,{headers:{origin:'https://other.example'}}),context)).status,403);
   assert.equal((await events(new Request(path+'&size=999'),context)).status,400);
-  assert.equal(commands.length,2);
+  assert.equal(commands.length,1);
+});
+
+test('storage outage serves only exact fresh or bounded stale event cache, never calls upstream', async t => {
+  const old = globalThis.fetch;
+  const names = ['TM_API_KEY','TICKETMASTER_API_KEY',...Object.keys(env)];
+  const saved = names.map(n=>process.env[n]);
+  Object.assign(process.env,env,{TM_API_KEY:'fixture-quota-key',TICKETMASTER_API_KEY:'fixture-quota-key'});
+  const map = globalThis.__ajsee_tm_events_response_cache;
+  map.clear(); globalThis.__tm_city_cache.clear();
+  Object.assign(globalThis.__ajsee_tm_events_rate_limit_state,{until:0,reason:'',rateLimit:{}});
+  t.after(()=>{globalThis.fetch=old;names.forEach((n,i)=>saved[i]===undefined?delete process.env[n]:process.env[n]=saved[i]);map.clear();globalThis.__tm_city_cache.clear();});
+  const path='https://ajsee.cz'+eventConfig.path+'?keyword=cache-resilience&countryCode=AT';
+  const context={ip:'192.0.2.81'};
+  let upstream=0;
+  globalThis.fetch=async (input,init)=>{
+    if(String(input)===env.AJSEE_TM_QUOTA_REDIS_URL) return result(1,'granted',0);
+    upstream++;return Response.json({_embedded:{events:[{id:'cached-fixture'}]},page:{totalPages:1}});
+  };
+  assert.equal((await events(new Request(path),context)).status,200);
+  assert.equal(upstream,1);
+  globalThis.fetch=async input=>{
+    assert.equal(String(input),env.AJSEE_TM_QUOTA_REDIS_URL);
+    return new Response('',{status:503});
+  };
+  const fresh=await events(new Request(path),context);
+  assert.equal(fresh.status,200);assert.equal(fresh.headers.get('x-ajsee-cache'),'fresh-if-quota-unavailable');
+  assert.equal(fresh.headers.get('cache-control'),'no-store');
+  assert.equal((await fresh.json())._embedded.events[0].id,'cached-fixture');
+  for(const hit of map.values())hit.ts-=6*60000;
+  const stale=await events(new Request(path),context);
+  assert.equal(stale.status,200);assert.equal(stale.headers.get('x-ajsee-cache'),'stale-if-quota-unavailable');
+  assert.ok(Number(stale.headers.get('x-ajsee-data-age-seconds'))>=360);
+  for(const changed of [path.replace('AT','GB'),path+'&page=1',path+'&dateFrom=2099-12-01',path+'&latlong=48,16&radius=50']){
+    assert.equal((await events(new Request(changed),context)).status,503);
+  }
+  assert.equal((await events(new Request(path,{headers:{origin:'https://other.example'}}),context)).status,403);
+  assert.equal((await events(new Request(path))).status,503);
+  assert.equal((await events(new Request(path+'&keyword=duplicate'),context)).status,400);
+  const local=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=London'),context);
+  assert.equal(local.status,200);assert.ok((await local.json()).items.length);
+  const unknown=await city(new Request('https://ajsee.cz'+cityConfig.path+'?keyword=UnknownFixtureville'),context);
+  assert.equal(unknown.status,503);
+  for(const hit of map.values())hit.ts-=46*60000;
+  assert.equal((await events(new Request(path),context)).status,503);
+  assert.equal(upstream,1);
+});
+
+test('confirmed client denial never uses available fallback data; repeat denial spends no Redis command', async t=>{
+  const old=globalThis.fetch;
+  const names=['TM_API_KEY','TICKETMASTER_API_KEY',...Object.keys(env)];
+  const saved=names.map(n=>process.env[n]);
+  Object.assign(process.env,env,{TM_API_KEY:'fixture-quota-key',TICKETMASTER_API_KEY:'fixture-quota-key'});
+  const map=globalThis.__ajsee_tm_events_response_cache;map.clear();
+  t.after(()=>{globalThis.fetch=old;names.forEach((n,i)=>saved[i]===undefined?delete process.env[n]:process.env[n]=saved[i]);map.clear();});
+  const path='https://ajsee.cz'+eventConfig.path+'?keyword=denial-cache-fixture';
+  const context={ip:'192.0.2.82'};
+  globalThis.fetch=async input=>String(input)===env.AJSEE_TM_QUOTA_REDIS_URL?result(1,'granted'):ok();
+  assert.equal((await events(new Request(path),context)).status,200);
+  let calls=0;
+  globalThis.fetch=async input=>{assert.equal(String(input),env.AJSEE_TM_QUOTA_REDIS_URL);calls++;return result(0,'client',30000);};
+  for(let i=0;i<5;i++)assert.equal((await events(new Request(path),context)).status,429);
+  assert.equal(calls,1);
+});
+
+test('Redis timing logs contain only fixed labels, outcome and duration', async t=>{
+  const old=console.info,logs=[];
+  console.info=(...args)=>logs.push(args);
+  t.after(()=>{console.info=old;});
+  await checkTicketmasterClientRate({endpoint:'events',ip:'192.0.2.83'},{env,quotaFetch:async()=>result(1,'granted')});
+  await assert.rejects(fetchTicketmasterGuarded(url,{}, {env,quotaFetch:async()=>{throw Error('private details')},fetchImpl:()=>assert.fail()}),{code:'TM_QUOTA_DENIED'});
+  assert.equal(logs.length,2);
+  assert.deepEqual(logs.map(x=>[x[0],x[1].operation,x[1].outcome]),[
+    ['[ticketmaster-quota] redis timing','client','granted'],
+    ['[ticketmaster-quota] redis timing','provider','unavailable']
+  ]);
+  assert.ok(logs.every(x=>Number.isFinite(x[1].durationMs)&&Object.keys(x[1]).length===3));
+  assert.doesNotMatch(JSON.stringify(logs),/192\.0\.2\.|fixture|private details|upstash\.io/);
 });

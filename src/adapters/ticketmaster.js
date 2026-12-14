@@ -166,11 +166,14 @@ const MARKET_LOCALE_BY_COUNTRY = {
   PL: 'pl-pl',
   HU: 'hu-hu',
 
-  DE: 'de-de',
+  // Production-like preview probe: Berlin + Music returned 0 with de-de, 334 with en.
+  DE: 'en',
   AT: 'de-at',
   CH: 'de-ch',
 
-  GB: 'en-gb',
+  // Production probe 2026-12-13: London + GB + Music returned zero with
+  // en-gb, but 2357 with en. Keep the market, use the working provider locale.
+  GB: 'en',
   IE: 'en-gb',
 
   FR: 'fr-fr',
@@ -1393,13 +1396,17 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
 
   const targetCountryForLocale = selectedCityCountry || countrySearchCode || explicitCountry || '';
   const targetCountryForMarketFilter = hasGeo ? '' : selectedCityCountry || countrySearchCode || explicitCountry || '';
-  const marketLocale = targetCountryForLocale ? MARKET_LOCALE_BY_COUNTRY[targetCountryForLocale] : '';
-
   const sort = toTmSort(filters.sort);
   const page = Number.isFinite(+filters.page) ? String(+filters.page) : '0';
   const size = Number.isFinite(+filters.size) ? String(+filters.size) : '12';
 
   const category = filters.category || filters.segment || 'all';
+  // FR music inventory was present with wildcard locale in a geographic probe,
+  // but absent with fr-fr, en and en-us in city queries. Try the documented
+  // wildcard on the existing city/country streams, not a wider radius.
+  // Live city/country wildcard coverage still needs preview verification.
+  const marketLocale = targetCountryForLocale === 'FR' && category === 'concert'
+    ? '*' : (targetCountryForLocale ? MARKET_LOCALE_BY_COUNTRY[targetCountryForLocale] : '');
 
   const categoryVariants =
     getCategoryQueryVariants(

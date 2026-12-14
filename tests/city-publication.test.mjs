@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp,mkdir,writeFile,readFile,rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { CITIES,renderCityPage } from '../scripts/build-city-catalog-preview.mjs';
+import { validateCityPublication,prepareCityPublication,writeCityPublication,verifyCityPublication } from '../scripts/build-city-publication.mjs';
+import committed from '../content/city-catalog-publication.json' with {type:'json'};
+const now=new Date('2026-12-14T22:00:00Z'),stamp=now.toISOString();
+const config={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{factualListingsConfirmed:true,rightsRef:'TEST-ONLY',approvedAt:stamp}]))};
+const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+const manifest={version:1,enabled:false,entries:[]},snapshot={version:1,records:[]};
+function feeds(){
+  const events=CITIES.map(c=>({id:'smsticket-'+c.slug,partner:'smsticket',title:{cs:'Koncert '+c.name},date:'2027-01-10',time:'19:00',datetime:'2027-01-10T19:00:00',
+    location:{city:c.name,country:c.country},venue:{name:'Sál',city:c.name},image:'https://example.test/a.jpg',tickets:'https://www.smsticket.cz/event?a_box=test',categories:['Hudba'],category:'music'}));
+  return {smsticket:{events,count:events.length,syncedAt:stamp,lastSyncAttemptAt:stamp,lastSyncStatus:'ok'},
+    colosseumticket:{events:[{id:'unused',partner:'colosseumticket'}],count:1,generatedAt:stamp,markets:Object.fromEntries(['CZ','SK'].map(country=>[country,{market:country,sourceUrl:'https://example.test',count:1,generatedAt:stamp}]))},
+    ticketmaster:{events:[],count:0,coverage:Object.fromEntries(CITIES.map(c=>[c.slug,{state:'ok',observedAt:stamp}]))}};
+}
+test('city publication is disabled by default and cannot infer rights or activate on stale sources',()=>{
+  assert.equal(committed.enabled,false);
+  assert.deepEqual(prepareCityPublication(committed,null,null,null,now).cities,[]);
+  assert.throws(()=>validateCityPublication({...config,providers:{}},now));
+  const stale=feeds();stale.ticketmaster.coverage.praha.observedAt='2026-12-13T10:00:00Z';
+  assert.throws(()=>prepareCityPublication(config,stale,manifest,snapshot,now),/source unavailable/);
+});
+test('public city renderer uses native seller links rather than pretend detail URLs and has Czech canonical only',()=>{
+  const plan=prepareCityPublication(config,feeds(),manifest,snapshot,now);
+  const dom=new JSDOM(renderCityPage(shell,plan.cities[0],{publicRoutes:true,approvedDetails:plan.approvedDetails}));
+  try{
+    const doc=dom.window.document;
+    assert.equal(doc.querySelector('link[rel=canonical]').href,'https://ajsee.cz/akce/praha/');
+    assert.equal(doc.querySelector('meta[name=robots]'),null);
+    assert.equal(doc.querySelectorAll('link[hreflang]').length,0);
+    assert.equal(doc.querySelector('[data-city-category] .detail-text-link').getAttribute('href'),'https://www.smsticket.cz/event?a_box=test');
+    assert.match(doc.querySelector('[data-city-category] .detail-text-link').rel,/sponsored/);
+    assert.ok(!doc.body.textContent.includes('Testovací výběr'));
+    assert.equal(doc.querySelector('nav a').getAttribute('href'),'/events');
+  }finally{dom.window.close();}
+});
+test('enabled city publication writes actual city URLs and verifies sitemap and native links in an isolated output directory',async()=>{
+  const dist=await mkdtemp(join(tmpdir(),'ajsee-city-publication-'));
+  try{
+    await mkdir(join(dist,'events'));
+    const events='<html><body><main><section data-event-landings><h2>Akce podle města a žánru</h2><a href="/akce/koncerty-praha/">Koncerty</a></section></main></body></html>';
+    for(const file of ['events.html','events/index.html'])await writeFile(join(dist,file),events);
+    const xml=urls=>'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>';
+    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events']));
+    await writeCityPublication(dist,shell,prepareCityPublication(committed,null,null,null,now));
+    assert.equal((await verifyCityPublication(dist,committed)).indexedCities,0);
+    await writeCityPublication(dist,shell,prepareCityPublication(config,feeds(),manifest,snapshot,now));
+    await assert.rejects(verifyCityPublication(dist,config),/sitemap permission mismatch/);
+    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
+    assert.equal((await verifyCityPublication(dist,config)).indexedCities,6);
+    const html=await readFile(join(dist,'events.html'),'utf8');
+    assert.match(html,/\\/akce\\/koncerty-praha\\//);
+    await assert.rejects(verifyCityPublication(dist,committed),/sitemap permission mismatch/);
+  }finally{await rm(dist,{recursive:true,force:true});}
+});

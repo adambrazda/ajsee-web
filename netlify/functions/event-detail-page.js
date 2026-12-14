@@ -6,6 +6,7 @@ import catalogManifest from '../../content/catalog-publication.json' with { type
 import { catalogApprovalForSlug, renderCatalogRecord } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
+import { CITY_DETAIL_SLUG } from '../../shared/event-details/city-detail-publication.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
 
 const assets = new Map();
@@ -33,7 +34,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     const slug = match?.[2], lang = match?.[1] || 'cs';
     const oldEvent = pilot.events.find(item => item.slug === slug);
     const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
-    if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
+    if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
     try {
       const approval = !oldEvent && lang === 'cs' ? catalogApprovalForSlug(publication,slug) : null;
       if (approval) {
@@ -50,6 +51,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
         }});
       }
+      if(CITY_DETAIL_SLUG.test(slug))return notFound();
       const event = oldEvent || await readFeaturedEvent(slug, loadAsset, getStoreFn);
       if (!event) return notFound();
       if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(event.slug, lang), request.url), 301);

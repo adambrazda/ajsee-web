@@ -58,3 +58,26 @@ test('missing or stale sources fail closed rather than pretending to select a co
   assert.throws(() => planCatalogCandidates(input, { now }), /stale feed: colosseumticket/);
   assert.throws(() => planCatalogCandidates({ smsticket: input.smsticket }, { now }), /colosseumticket/);
 });
+
+
+test('catalog cohort balances available categories, caps city-suffixed tours and excludes imminent dates', () => {
+  const stage = { category: 'arts', categories: ['Představení'], types: ['Divadlo'], genres: ['Muzikál'] };
+  const tour = ['Brno', 'Praha', 'Ostrava', 'Plzeň', 'Olomouc'].map((city, i) =>
+    make('smsticket', 'tour' + i, { ...stage, title: { cs: 'Aladin | ' + city },
+      location: { city, country: 'CZ' }, venue: { name: 'Sál', city } }));
+  const input = feeds([
+    ...tour,
+    make('smsticket', 'soon', { date: '2026-12-20', datetime: '2026-12-20T19:00:00' }),
+    ...Array.from({ length: 30 }, (_, i) => make('smsticket', 'concert' + i))
+  ], Array.from({ length: 30 }, (_, i) => make('colosseumticket', 'play' + i, {
+    ...stage, categories: ['Divadlo'], title: { cs: 'Hra ' + i }
+  })));
+  const report = planCatalogCandidates(input, { now });
+  assert.equal(report.selectedCount, 50);
+  assert.deepEqual(report.byProvider, { smsticket: 25, colosseumticket: 25 });
+  assert.ok(report.byCategory.stage > 0 && report.byCategory.concert > 0);
+  assert.ok(report.candidates.filter(row => row.title.startsWith('Aladin | ')).length <= 2);
+  assert.ok(!report.candidates.some(row => row.id === 'smsticket-soon'));
+  assert.equal(report.policy.minLeadDays, 14);
+  assert.equal(report.publicationApproved, false);
+});

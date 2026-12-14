@@ -1,0 +1,579 @@
+{
+  "version": 1,
+  "mode": "review-only",
+  "sourceCommit": "aa5e559c53ceeae87ee92d8cd8c69f854b25e945",
+  "sourceDeploy": "6b206649b734a05b18fcac2c",
+  "selectedAt": "2026-12-14T21:58:57.388Z",
+  "locale": "cs",
+  "publicationApproved": false,
+  "entries": [
+    {
+      "id": "smsticket-71561",
+      "provider": "smsticket",
+      "title": "Snowboarďáci",
+      "city": "Praha",
+      "venue": "Divadlo Radka Brzobohatého",
+      "date": "2026-12-31",
+      "time": "14:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-108648127-4100723",
+      "provider": "colosseumticket",
+      "title": "Bolero, Carmina Burana ve Španělské synagoze",
+      "city": "Praha",
+      "venue": "Španělská synagoga",
+      "date": "2026-12-29",
+      "time": "17:30",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-67481",
+      "provider": "smsticket",
+      "title": "Kvítek medový s Felixem Slováčkem",
+      "city": "Prostějov",
+      "venue": "Společenský dům",
+      "date": "2027-03-25",
+      "time": "19:00",
+      "category": "festival",
+      "reviewFlags": [
+        "festival"
+      ]
+    },
+    {
+      "id": "colosseumticket-ZDoEuo56RBWhacs3pY25hA-3969819",
+      "provider": "colosseumticket",
+      "title": "Obyčejná holka",
+      "city": "Praha",
+      "venue": "Divadlo Lucie Bílé",
+      "date": "2026-12-29",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78733",
+      "provider": "smsticket",
+      "title": "BOX Lucerna",
+      "city": "Praha",
+      "venue": "Lucerna - Velký sál",
+      "date": "2026-12-30",
+      "time": "18:00",
+      "category": "sport",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-H0l_loH_SUSvimQZTemhfA-4122587",
+      "provider": "colosseumticket",
+      "title": "Céline Show",
+      "city": "Praha",
+      "venue": "Divadlo Hybernia",
+      "date": "2026-12-29",
+      "time": "19:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-68555",
+      "provider": "smsticket",
+      "title": "ALADIN A KOUZELNÁ LAMPA I Mohelnice",
+      "city": "Mohelnice",
+      "venue": "Mohelnické Kulturní a Sportovní Centrum",
+      "date": "2027-01-03",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-PXCgjQaNQHOr01NUkXG6uw-4712276",
+      "provider": "colosseumticket",
+      "title": "The Billie Holiday Tribute: A Journey into the Jazz Era",
+      "city": "Praha",
+      "venue": "Reduta Jazz Club",
+      "date": "2026-12-29",
+      "time": "19:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-72634",
+      "provider": "smsticket",
+      "title": "JOSEF VOJTEK: SHOW POKRAČUJE I Strakonice",
+      "city": "Strakonice",
+      "venue": "Dům kultury",
+      "date": "2027-01-05",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-ZL4WAet8Q52e6EYSrfta3Q-4181030",
+      "provider": "colosseumticket",
+      "title": "New Year's Concert of the Prague Philharmonic Chamber Orchestra",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2026-12-29",
+      "time": "19:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-68556",
+      "provider": "smsticket",
+      "title": "ALADIN A KOUZELNÁ LAMPA I Jaroměř",
+      "city": "Jaroměř",
+      "venue": "Městské divadlo",
+      "date": "2027-01-08",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-MNJub_B9RQOgE2YOjzqSnw-4712265",
+      "provider": "colosseumticket",
+      "title": "Swingin' to the Jazz Age: The Ultimate Tribute Concert",
+      "city": "Praha",
+      "venue": "Reduta Jazz Club",
+      "date": "2026-12-29",
+      "time": "21:15",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78671",
+      "provider": "smsticket",
+      "title": "Prague International Chess Festival 2027 – Round 1",
+      "city": "Praha",
+      "venue": "Hotel Don Giovanni",
+      "date": "2027-02-17",
+      "time": "14:00",
+      "category": "festival",
+      "reviewFlags": [
+        "series"
+      ]
+    },
+    {
+      "id": "colosseumticket-148211579-4205843",
+      "provider": "colosseumticket",
+      "title": "Chicago",
+      "city": "Ostrava",
+      "venue": "Divadlo Jiřího Myrona",
+      "date": "2026-12-31",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-80155",
+      "provider": "smsticket",
+      "title": "Volejbalový dvojzápas Šelem a Volejbalu Brno",
+      "city": "Brno",
+      "venue": "Hala Kounicova",
+      "date": "2026-12-30",
+      "time": "16:00",
+      "category": "sport",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-108676939-4100737",
+      "provider": "colosseumticket",
+      "title": "To nejlepší z české a světové hudby ve Španělské synagoze",
+      "city": "Praha",
+      "venue": "Španělská synagoga",
+      "date": "2026-12-30",
+      "time": "17:30",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-73172",
+      "provider": "smsticket",
+      "title": "JOSEF VOJTEK: SHOW POKRAČUJE I Prostějov",
+      "city": "Prostějov",
+      "venue": "Společenský dům",
+      "date": "2027-01-11",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-Z-mwuML2SkGpW7wGv0skoQ-4602539",
+      "provider": "colosseumticket",
+      "title": "Vánoční koncert v Týnském chrámu",
+      "city": "Praha",
+      "venue": "Týnský chrám",
+      "date": "2026-12-30",
+      "time": "19:30",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-70506",
+      "provider": "smsticket",
+      "title": "Muzikály Naruby | Trutnov",
+      "city": "Trutnov",
+      "venue": "UFFO",
+      "date": "2027-01-14",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-142229457-4455149",
+      "provider": "colosseumticket",
+      "title": "Silvestr od první vteřiny",
+      "city": "Praha",
+      "venue": "Divadlo v Celetné",
+      "date": "2026-12-30",
+      "time": "20:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-72486",
+      "provider": "smsticket",
+      "title": "Muzikály Naruby | Plzeň",
+      "city": "Plzeň",
+      "venue": "Měšťanská beseda",
+      "date": "2027-01-18",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-CJu--d8nRjKi4v2a7XLPnw-4184685",
+      "provider": "colosseumticket",
+      "title": "Mimořádná silvestrovská generální zkouška České filharmonie",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2026-12-31",
+      "time": "11:00",
+      "category": "concert",
+      "reviewFlags": [
+        "public-event"
+      ]
+    },
+    {
+      "id": "smsticket-78883",
+      "provider": "smsticket",
+      "title": "Prague International Chess Festival 2027 – Round 2",
+      "city": "Praha",
+      "venue": "Hotel Don Giovanni",
+      "date": "2027-02-18",
+      "time": "14:00",
+      "category": "festival",
+      "reviewFlags": [
+        "series"
+      ]
+    },
+    {
+      "id": "colosseumticket-NJUQBM03SzmviZQAz2dTgg-4249260",
+      "provider": "colosseumticket",
+      "title": "CZECH CABARET SHOW",
+      "city": "Praha",
+      "venue": "Divadlo Hybernia",
+      "date": "2026-12-31",
+      "time": "18:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-72874",
+      "provider": "smsticket",
+      "title": "21.kolo MAXA NBL BK GAPA Hradec Králové x BK Opava",
+      "city": "Hradec Králové",
+      "venue": "GAPA Arena",
+      "date": "2027-01-02",
+      "time": "18:00",
+      "category": "sport",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-ZL3yckSQSyuTHtyn3oRK7g-4184686",
+      "provider": "colosseumticket",
+      "title": "Silvestrovský odpolední koncert",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2026-12-31",
+      "time": "15:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-79437",
+      "provider": "smsticket",
+      "title": "Freddie - concert show",
+      "city": "Praha",
+      "venue": "Divadlo Radka Brzobohatého",
+      "date": "2027-01-29",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-eHL9A1YaS8aV_CzwU69-VA-4184687",
+      "provider": "colosseumticket",
+      "title": "Novoroční odpolední koncert",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2027-01-01",
+      "time": "15:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-76548",
+      "provider": "smsticket",
+      "title": "Wired Up – výroba bonsaje z drátů",
+      "city": "Praha",
+      "venue": "Palác Lucerna",
+      "date": "2027-01-16",
+      "time": "10:00",
+      "category": "stage",
+      "reviewFlags": [
+        "workshop"
+      ]
+    },
+    {
+      "id": "colosseumticket-JPqO-LCARkWsan7JFHQEgQ-4239460",
+      "provider": "colosseumticket",
+      "title": "Novoroční koncert",
+      "city": "Praha",
+      "venue": "Smetanova síň - Obecní dům",
+      "date": "2027-01-01",
+      "time": "15:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-76849",
+      "provider": "smsticket",
+      "title": "PINKBUS Slovenský a žiadny iný",
+      "city": "Brno",
+      "venue": "Industra",
+      "date": "2027-02-14",
+      "time": "19:30",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-e2gluQMbQj2mJCVqW3A6NQ-4439427",
+      "provider": "colosseumticket",
+      "title": "NOVOROČNÍ SWINGOVÝ KONCERT - HVĚZDY SWINGU",
+      "city": "Praha",
+      "venue": "Novogotická kaple ČCE",
+      "date": "2027-01-01",
+      "time": "16:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78884",
+      "provider": "smsticket",
+      "title": "Prague International Chess Festival 2027 – Round 3",
+      "city": "Praha",
+      "venue": "Hotel Don Giovanni",
+      "date": "2027-02-19",
+      "time": "14:00",
+      "category": "festival",
+      "reviewFlags": [
+        "series"
+      ]
+    },
+    {
+      "id": "colosseumticket-5470841-4205878",
+      "provider": "colosseumticket",
+      "title": "Jesus Christ Superstar (NDM)",
+      "city": "Ostrava",
+      "venue": "Divadlo Jiřího Myrona",
+      "date": "2027-01-05",
+      "time": "18:30",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-80257",
+      "provider": "smsticket",
+      "title": "TT Cup Elite",
+      "city": "Havlíčkův Brod",
+      "venue": "TT Cup Aréna",
+      "date": "2027-01-10",
+      "time": "11:00",
+      "category": "sport",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-XsiBuHoAT2ydyuysp7PndQ-4184688",
+      "provider": "colosseumticket",
+      "title": "Novoroční galakoncert",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2027-01-01",
+      "time": "20:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78465",
+      "provider": "smsticket",
+      "title": "POPELKA I BRNO",
+      "city": "Brno",
+      "venue": "KC Semilasso",
+      "date": "2027-02-21",
+      "time": "14:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-NQlZ0UP4S5CfxaXdzJddxA-4254333",
+      "provider": "colosseumticket",
+      "title": "P3 - Novoroční koncert - GENERÁLKA",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2027-01-02",
+      "time": "10:00",
+      "category": "concert",
+      "reviewFlags": [
+        "public-event"
+      ]
+    },
+    {
+      "id": "smsticket-78467",
+      "provider": "smsticket",
+      "title": "POPELKA I PRAHA",
+      "city": "Praha",
+      "venue": "Divadlo Na Maninách",
+      "date": "2027-02-27",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-IPw2C8X4Tqe_IADHBbbOCw-4238224",
+      "provider": "colosseumticket",
+      "title": "Monika Melcová & Buster Keaton",
+      "city": "Praha",
+      "venue": "Smetanova síň - Obecní dům",
+      "date": "2027-01-02",
+      "time": "11:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-75931",
+      "provider": "smsticket",
+      "title": "Koncertní verze muzikálu DRACULA",
+      "city": "Žďár nad Sázavou",
+      "venue": "Dům kultury",
+      "date": "2027-03-08",
+      "time": "19:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-E33yH6m8Qy-MdSqS31zDvw-4602572",
+      "provider": "colosseumticket",
+      "title": "Novoroční koncert v Týnském chrámu",
+      "city": "Praha",
+      "venue": "Týnský chrám",
+      "date": "2027-01-02",
+      "time": "18:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78885",
+      "provider": "smsticket",
+      "title": "Prague International Chess Festival 2027 – Round 4",
+      "city": "Praha",
+      "venue": "Hotel Don Giovanni",
+      "date": "2027-02-20",
+      "time": "14:00",
+      "category": "festival",
+      "reviewFlags": [
+        "series"
+      ]
+    },
+    {
+      "id": "colosseumticket-FTDMcGpDQo6P_8YDMSkMaQ-4205880",
+      "provider": "colosseumticket",
+      "title": "MAMMA MIA",
+      "city": "Ostrava",
+      "venue": "Divadlo Jiřího Myrona",
+      "date": "2027-01-07",
+      "time": "18:30",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78586",
+      "provider": "smsticket",
+      "title": "Dance of Love Soutěž skupin v Ladies show dance - 7.ročník",
+      "city": "Praha",
+      "venue": "Divadlo Rokoko",
+      "date": "2027-02-07",
+      "time": "12:00",
+      "category": "sport",
+      "reviewFlags": [
+        "public-event"
+      ]
+    },
+    {
+      "id": "colosseumticket-JaAjMRYYSMKBvu06l4KXUg-4258372",
+      "provider": "colosseumticket",
+      "title": "P3 - Novoroční koncert",
+      "city": "Praha",
+      "venue": "Rudolfinum - Dvořákova síň",
+      "date": "2027-01-02",
+      "time": "19:30",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78484",
+      "provider": "smsticket",
+      "title": "ALENKA V ŘÍŠI DIVŮ I ČESKÉ BUDĚJOVICE",
+      "city": "České Budějovice",
+      "venue": "KD Vltava",
+      "date": "2027-04-02",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-122604181-4832132",
+      "provider": "colosseumticket",
+      "title": "Koncert v Rudolfinu - MOZART, VIVALDI, SMETANA",
+      "city": "Praha",
+      "venue": "Rudolfinum - Sukova síň",
+      "date": "2027-01-04",
+      "time": "19:00",
+      "category": "concert",
+      "reviewFlags": []
+    },
+    {
+      "id": "smsticket-78486",
+      "provider": "smsticket",
+      "title": "ALENKA V ŘÍŠI DIVŮ I PRAHA",
+      "city": "Praha",
+      "venue": "Divadlo Na Maninách",
+      "date": "2027-04-04",
+      "time": "17:00",
+      "category": "stage",
+      "reviewFlags": []
+    },
+    {
+      "id": "colosseumticket-RmolX9IJTBGRRINKUQOjuA-4208101",
+      "provider": "colosseumticket",
+      "title": "Český spolek pro komorní hudbu • Wiener Klavierquartett",
+      "city": "Praha",
+      "venue": "Rudolfinum - Sukova síň",
+      "date": "2027-01-05",
+      "time": "17:30",
+      "category": "concert",
+      "reviewFlags": []
+    }
+  ]
+}

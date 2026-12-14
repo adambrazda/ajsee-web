@@ -20,7 +20,7 @@ const exec=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 const cityUrls=CITIES.map(c=>ORIGIN+'/akce/'+c.slug+'/');
-const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json'];
+const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','dist/event-detail-assets/catalog.json'];
 
 function urls(xml){
   const dom=new JSDOM(xml,{contentType:'text/xml'});
@@ -140,7 +140,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
       }finally{dom.window.close();}
     }
     report={mode:'isolated-rehearsal',baseline:baseline.length,indexedCities:result.indexedCities,sitemapCount:result.sitemapCount,
-      added:cityUrls,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
+      addedCities:cityUrls,addedDetails:detailUrls.length,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
       historyCandidateCount:Object.keys(history.pages).length,staleBuildRejected:true,expiredOffersRemoved:true,extraTicketmasterRequests:0,realApproval:false};
   }finally{
     await rm(root,{recursive:true,force:true});

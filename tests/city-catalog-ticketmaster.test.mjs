@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CITIES,selectCityCatalog } from '../scripts/build-city-catalog-preview.mjs';
+import { collectCityTicketmaster } from '../scripts/collect-city-ticketmaster.mjs';
+import { exactCrossProviderOccurrenceKey } from '../src/event-cross-provider-merge.js';
+const now=new Date('2026-12-14T22:00:00Z'),env={CONTEXT:'deploy-preview',AJSEE_TM_QUOTA_MODE:'enforce',TM_API_KEY:'synthetic-test'};
+const raw={id:'fixture',name:'Koncert',url:'https://www.ticketmaster.cz/event/123',dates:{start:{localDate:'2027-01-10',localTime:'19:00:00',dateTime:'2027-01-10T18:00:00Z'},status:{code:'onsale'}},
+  classifications:[{segment:{name:'Music'},genre:{name:'Rock'}}],images:[{url:'https://example.test/cover.jpg',ratio:'16_9',width:640,height:360}],
+  priceRanges:[{min:25,max:40,currency:'EUR'}],_embedded:{venues:[{name:'Sál',city:{name:'Bratislava'},country:{countryCode:'SK'}}]}};
+const response=(rows,total=rows.length)=>({ok:true,status:200,json:async()=>({_embedded:{events:rows},page:{totalElements:total}})});
+test('guarded build acquisition is bounded, market scoped and preserves partial results',async()=>{
+  const calls=[];
+  const feed=await collectCityTicketmaster(CITIES,{env,now,fetchGuarded:async(url,init,options)=>{
+    calls.push(url);assert.equal(options.lane,'public');assert.ok(init.signal);return response(url.searchParams.get('countryCode')==='SK'?[raw]:[],url.searchParams.get('countryCode')==='SK'?101:0);
+  }});
+  assert.equal(calls.length,6);assert.equal(feed.requests,6);
+  assert.equal(feed.coverage.bratislava.state,'partial');assert.equal(feed.events.length,1);
+  assert.equal(feed.events[0].partner,'ticketmaster');
+  assert.match(feed.events[0].tickets,/^\/\.netlify\/functions\/tmOutbound\?/);
+  const city=selectCityCatalog({ticketmaster:feed},{now})[5];
+  assert.equal(city.items.length,1);assert.equal(city.byProvider.ticketmaster,1);assert.equal(city.items[0].price.currency,'EUR');
+  assert.equal(new URL(city.items[0].tickets,'https://ajsee.cz').searchParams.get('eid'),'fixture');
+});
+test('disabled protection and rate-limit denial never start additional upstream calls',async()=>{
+  let calls=0;
+  const no=await collectCityTicketmaster(CITIES,{env:{...env,AJSEE_TM_QUOTA_MODE:'off'},now,fetchGuarded:async()=>{calls++;}});
+  assert.equal(no.requests,0);assert.equal(calls,0);
+  const limited=await collectCityTicketmaster(CITIES,{env,now,fetchGuarded:async()=>{calls++;return {ok:false,status:429};}});
+  assert.equal(calls,1);assert.equal(limited.requests,1);
+  assert.ok(Object.values(limited.coverage).every(c=>c.state==='unavailable'));
+});
+test('Ticketmaster duplicate screening does not change legacy local merging semantics',async()=>{
+  const feed=await collectCityTicketmaster([CITIES[5]],{env,now,fetchGuarded:async()=>response([raw])});
+  const tm=feed.events[0];
+  const local={id:'smsticket-fixture',partner:'smsticket',title:{cs:'Koncert'},date:'2027-01-10',time:'19:00',datetime:'2027-01-10T19:00:00',location:{city:'Bratislava',country:'SK'},venue:{name:'Sál',city:'Bratislava'},image:'https://example.test/cover.jpg',tickets:'https://www.smsticket.cz/event?a_box=test',categories:['Hudba'],category:'music'};
+  assert.equal(exactCrossProviderOccurrenceKey(tm),'');
+  const sms={events:[local],count:1,syncedAt:now.toISOString(),lastSyncAttemptAt:now.toISOString(),lastSyncStatus:'ok'};
+  const city=selectCityCatalog({ticketmaster:feed,smsticket:sms},{now})[5];
+  assert.equal(city.duplicateHolds,2);assert.equal(city.items.length,0);
+  const stale={...feed,coverage:{bratislava:{state:'ok',observedAt:'2026-12-13T10:00:00Z'}}};
+  assert.equal(selectCityCatalog({ticketmaster:stale,smsticket:sms},{now})[5].items[0].provider,'smsticket');
+});

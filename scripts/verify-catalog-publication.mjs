@@ -14,11 +14,12 @@ let locs;
 try{locs=new Set([...sitemap.window.document.getElementsByTagNameNS('*','loc')].map(n=>n.textContent.trim()));}
 finally{sitemap.window.close();}
 if(!locs.size)throw Error('Empty final sitemap');
+const cityNamespace=/^https:\/\/ajsee\.cz\/udalosti\/akce-[0-9a-f]{24}\/$/;
 const records=new Map(snapshot.records.map(record=>[record.id,record]));
 const now=new Date();
 let indexed=0;
-for(const item of cohort.entries){
-  const slug=catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
+for(const item of manifest.version===2?manifest.entries:cohort.entries){
+  const slug=manifest.version===2?records.get(item.id)?.slug:catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
   const record=records.get(item.id);
   const approval=catalogApprovalForSlug(manifest,slug);
   const expected=catalogCurrent(record,approval,now);
@@ -35,6 +36,7 @@ for(const item of cohort.entries){
   }finally{dom.window.close();}
   if(expected)indexed++;
 }
+if([...locs].filter(url=>cityNamespace.test(url)).length!==(manifest.version===2?indexed:0))throw Error('Unapproved city detail in sitemap');
 for(const file of ['dist/events.html','dist/events/index.html']){
   const dom=new JSDOM(await readFile(file,'utf8'));
   try{

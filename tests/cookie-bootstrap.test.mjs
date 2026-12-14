@@ -416,3 +416,21 @@ for (const stylesheet of ['partials/header.scss', 'pages/accommodation.scss']) {
     assert.ok(!opened.transform || opened.transform === 'none');
   });
 }
+
+test('London mobile language switcher follows navigation rather than filling the remaining drawer height', () => {
+  const css = compile(fileURLToPath(new URL('../src/styles/pages/london-musicals/_header.scss', import.meta.url))).css;
+  const mobile = mobileDrawerDeclarations(css, '.page-london-musicals-todaytix .mobile-switcher');
+  assert.equal(mobile.display, 'block');
+  assert.equal(mobile.width, '100%');
+  assert.equal(mobile['margin-top'], '16px');
+  assert.equal(mobile['padding-top'], '16px');
+  assert.equal(mobile['border-top'], '1px solid var(--border-muted)');
+  assert.equal(mobile['flex-shrink'], '0');
+  const root = postcss.parse(css);
+  let desktopHidden = false;
+  root.walkRules('.page-london-musicals-todaytix .mobile-switcher', rule => {
+    if (rule.selector !== '.page-london-musicals-todaytix .mobile-switcher' || rule.parent.type !== 'root') return;
+    rule.walkDecls('display', declaration => { desktopHidden = declaration.value === 'none'; });
+  });
+  assert.equal(desktopHidden, true);
+});

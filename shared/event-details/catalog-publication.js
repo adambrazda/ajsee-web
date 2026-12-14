@@ -7,7 +7,7 @@ import { skipLinkMarkup } from '../page-accessibility.js';
 import { escapeHtml as e } from '../../scripts/event-detail-pilot.mjs';
 import { isHomeFeaturedTicketUrl } from '../../src/home-featured-selection.js';
 
-import { cityDetailSlug,cityApprovalValid,cityDetailCurrent,cityDeadline } from './city-detail-publication.js';
+import { cityDetailSlug,cityApprovalValid,cityDetailCurrent,cityDeadline,cityLifecycle } from './city-detail-publication.js';
 
 const TTL = 24 * 60 * 60 * 1000;
 const slugFor = id => 'tip-' + createHash('sha256').update(id).digest('hex').slice(0,20);
@@ -66,19 +66,29 @@ export function catalogCurrent(record, approval, now = new Date()) {
     event.descriptions?.cs === approval.description && event.image?.url === ORIGIN+'/images/fallbacks/concert0.jpg' &&
     isHomeFeaturedTicketUrl(event));
 }
+// Deliberately generic for withdrawn rights or long-expired routes. No event
+// content or commercial data survives in a tombstone response.
+export function renderCatalogGone(shell){
+  if(!shell.includes(HEAD_TOKEN)||!shell.includes(BODY_TOKEN))throw Error('Incomplete catalogue shell');
+  const head='<title>Událost již není v nabídce | AJSEE</title><meta name="robots" content="noindex, follow">';
+  const body='<main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container"><h1>Událost již není v nabídce</h1><p>Tento detail již není dostupný. Prohlédněte si aktuální nabídku událostí.</p><p><a href="/events">Aktuální události</a></p></div></main>';
+  return {html:shell.replace(HEAD_TOKEN,()=>head).replace(BODY_TOKEN,()=>body).replace(/<body\b[^>]*>/i,tag=>tag+skipLinkMarkup('cs')),indexable:false,seconds:0,status:410};
+}
 export function renderCatalogRecord(shell, record, approval, now = new Date()) {
   if (!approval || record?.id !== approval.id || record.slug !== (approval.baseline?cityDetailSlug(approval.id):slugFor(approval.id)) ||
       !record.baseline || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw Error('Invalid catalogue route');
+  const lifecycle=approval.baseline?cityLifecycle(record,approval,now):null;
+  if(lifecycle==='gone')return renderCatalogGone(shell);
   const indexable = catalogCurrent(record,approval,now);
   if (indexable) {
     const event=record.event;
     const html=renderEventPage(shell,event,null,{lang:'cs',now,catalog:true});
     const seconds=Math.max(0,Math.min(pageCacheSeconds(event,now),Math.floor(((approval.baseline?cityDeadline(approval.baseline):Date.parse(event.startDate))-+now)/1000),
       Math.floor((Date.parse(record.observedAt)+TTL-+now)/1000)));
-    return {html,indexable,seconds};
+    return {html,indexable,seconds,status:200};
   }
   const b=record.baseline;
   const head='<title>'+e(b.title)+' | AJSEE</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="'+ORIGIN+detailPath(record.slug)+'">';
-  const body='<main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container"><h1 class="detail-title">'+e(b.title)+'</h1><p class="detail-status" role="status">Aktuální termín a prodej vstupenek nyní nejsou potvrzeny.</p><p>Původní záznam: '+e(b.venue)+', '+e(b.city)+' · '+e(b.date)+' '+e(b.time)+'.</p><p><a class="detail-text-link" href="/events">Prozkoumat aktuální nabídku událostí</a></p></div></main>';
-  return {html:shell.replace(HEAD_TOKEN,()=>head).replace(BODY_TOKEN,()=>body).replace(/<body\b[^>]*>/i,tag=>tag+skipLinkMarkup('cs')),indexable:false,seconds:0};
+  const body='<main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container"><h1 class="detail-title">'+e(b.title)+'</h1><p class="detail-status" role="status">'+(lifecycle==='archived'?'Původně plánovaný termín již uplynul. Konání akce tím nepotvrzujeme.':'Aktuální termín a prodej vstupenek nyní nejsou potvrzeny.')+'</p><p>Původní záznam: '+e(b.venue)+', '+e(b.city)+' · '+e(b.date)+' '+e(b.time)+(b.endDate?' – '+e(b.endDate):'')+'.</p><p><a class="detail-text-link" href="/events">Prozkoumat aktuální nabídku událostí</a></p></div></main>';
+  return {html:shell.replace(HEAD_TOKEN,()=>head).replace(BODY_TOKEN,()=>body).replace(/<body\b[^>]*>/i,tag=>tag+skipLinkMarkup('cs')),indexable:false,seconds:0,status:200};
 }

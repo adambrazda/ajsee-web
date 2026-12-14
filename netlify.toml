@@ -37,6 +37,9 @@
 [functions."event-detail-page"]
   included_files = ["dist/event-detail-assets/*"]
 
+[functions."catalog-http-preview"]
+  included_files = ["generated/catalog-http-preview/marker.json"]
+
 [functions."register-home-featured-details"]
   included_files = ["dist/event-detail-assets/featured.json"]
 

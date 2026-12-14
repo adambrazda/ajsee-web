@@ -15,6 +15,10 @@ import { CITIES,selectCityCatalog } from './build-city-catalog-preview.mjs';
 import { prepareCityPublication,writeCityPublication,verifyCityPublication,writeCityDetailPublication } from './build-city-publication.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { ORIGIN } from '../shared/indexnow.js';
+import { HISTORY_BASELINE,validateHistory,nextHistory } from '../shared/sitemap-history.js';
+import { knownCityRoutes,retiredCityRoutes } from '../shared/city-route-history.js';
+import { cityDetailSlug,cityLifecycle,cityArchiveEnd } from '../shared/event-details/city-detail-publication.js';
+import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 
 const exec=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -139,6 +143,33 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
         assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
       }finally{dom.window.close();}
     }
+    // Exercise the real history recorder's pure transition against the
+    // verified read-only production baseline, never its Blob writer.
+    const stored=await readJson(join(repo,HISTORY_BASELINE));
+    assert.equal(stored.deployId,process.env.DEPLOY_ID);
+    assert.ok(stored.publishedDeployId&&stored.publishedDeployId===stored.history.deployId,'verified history required for lifecycle rehearsal');
+    const prior=validateHistory(stored.history);
+    const firstAt=new Date(Math.max(Date.parse(history.observedAt),Date.parse(prior.publishedAt)+1000)).toISOString();
+    const first=nextHistory(prior,{version:2,deployId:'rehearsal-first',observedAt:firstAt,pages:history.pages},{id:'rehearsal-first',publishedAt:firstAt}).state;
+    const secondAt=new Date(Date.parse(firstAt)+86400000).toISOString();
+    const removedPages={...first.pages};
+    for(const url of detailUrls)delete removedPages[url];
+    const second=nextHistory(first,{version:2,deployId:'rehearsal-archive',observedAt:secondAt,pages:removedPages},{id:'rehearsal-archive',publishedAt:secondAt});
+    assert.equal(second.counts.removed,detailUrls.length);
+    const retained=new Set(knownCityRoutes(second.state));
+    const withdrawn=new Set(retiredCityRoutes(second.state,{version:2,enabled:false,entries:[]},cityDetailSlug));
+    assert.ok(details.records.every(record=>retained.has(record.slug)&&withdrawn.has(record.slug)));
+    for(const record of details.records){
+      const approval=mock.entries.find(a=>a.id===record.id),end=cityArchiveEnd(approval.baseline);
+      assert.equal(cityLifecycle(record,approval,new Date(end)),'archived');
+      assert.equal(renderCatalogRecord(shell,record,approval,new Date(end+90*86400000)).status,410);
+      assert.equal(renderCatalogRecord(shell,record,{...approval,keepArchive:true},new Date(end+90*86400000)).status,200);
+    }
+    const restoredAt=new Date(Date.parse(secondAt)+86400000).toISOString();
+    const restored=nextHistory(second.state,{version:2,deployId:'rehearsal-return',observedAt:restoredAt,pages:first.pages},{id:'rehearsal-return',publishedAt:restoredAt});
+    assert.deepEqual(Object.keys(restored.state.pages).sort(),expected);
+    assert.deepEqual(knownCityRoutes(restored.state),knownCityRoutes(second.state));
+    console.log('[city lifecycle rehearsal] '+JSON.stringify({verifiedStoredBaseline:true,baselineCount:Object.keys(prior.pages).length,first:expected.length,archived:detailUrls.length,afterRemoval:Object.keys(second.state.pages).length,restored:Object.keys(restored.state.pages).length,retainedIdentities:knownCityRoutes(second.state).length,archiveHttp200:true,goneHttp410:true,realWrites:0}));
     report={mode:'isolated-rehearsal',baseline:baseline.length,indexedCities:result.indexedCities,sitemapCount:result.sitemapCount,
       addedCities:cityUrls,addedDetails:detailUrls.length,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
       historyCandidateCount:Object.keys(history.pages).length,staleBuildRejected:true,expiredOffersRemoved:true,extraTicketmasterRequests:0,realApproval:false};

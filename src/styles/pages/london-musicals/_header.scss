@@ -381,8 +381,10 @@
     .mobile-switcher {
       display: block;
       width: 100%;
-      margin-top: auto;
-      padding-top: 30px;
+      // Match the shared drawer: language selection follows navigation.
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-muted);
       flex-shrink: 0;
 
       .lang-btn { min-height: 44px; }

@@ -315,3 +315,65 @@ test('marketing-only withdrawal preserves GA cookies with analytics still grante
     assert.equal(updates(win).length,2);
   });
 });
+
+test('marketing withdrawal deletes visible conversion cookies synchronously but preserves permitted analytics and other cookies',async()=>{
+  await environment(async(module,win)=>{
+    const pending=module.applyConsent(module.writeConsent({analytics:true,marketing:true}));
+    for(const script of win.document.scripts) script.onload();
+    await pending;
+    const marketing=[
+      '_gcl_aw=click; Path=/; Secure',
+      '_gcl_au=conversion; Domain=.ajsee.cz; Path=/; Secure',
+      '_gcl_dc=legacy; Path=/events; Secure',
+      '_gcl_gb=legacy; Domain=ajsee.cz; Path=/events; Secure',
+      '_gcl_test_variant=old; Path=/; Secure'
+    ];
+    const keep=['_ga=keep; Path=/','_ga_K0ZS0D9JLK=keep; Path=/',
+      'aj_lang=cs; Path=/','aj_country=CZ; Path=/','_gcl=other; Path=/','_gclother=other; Path=/',
+      'irclickid=affiliate; Path=/'];
+    for(const cookie of [...marketing,...keep]) win.document.cookie=cookie;
+    for(const cookie of marketing) assert.ok(win.document.cookie.includes(cookie.split('=')[0]+'='));
+    const withdrawn=module.applyConsent(module.writeConsent({analytics:true,marketing:false}));
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_gcl_[A-Za-z0-9_]+=/);
+    for(const cookie of keep) assert.ok(win.document.cookie.includes(cookie.split(';')[0]),cookie);
+    assert.equal(win.document.documentElement.dataset.ajseeMarketingConsent,'denied');
+    assert.equal(module.readConsent().analytics,true);
+    await withdrawn;
+    assert.equal(win['ga-disable-'+GA4_MEASUREMENT_ID],false);
+  },{gtmEnabled:true});
+});
+
+test('saved rejection clears residual analytics and marketing cookies without loading Google scripts',async()=>{
+  await environment(async(module,win)=>{
+    const consent=module.writeConsent({analytics:false,marketing:false});
+    win.document.cookie='_ga=legacy; Path=/';
+    win.document.cookie='_gcl_aw=legacy; Path=/';
+    win.document.cookie='_gcl_au=legacy; Domain=.ajsee.cz; Path=/events';
+    win.document.cookie='aj_lang=cs; Path=/';
+    const restored=module.applyConsent(consent);
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_(?:ga(?:_[A-Za-z0-9]+)?|gcl_[A-Za-z0-9_]+)=/);
+    assert.match(win.document.cookie,/aj_lang=cs/);
+    assert.equal(await restored,false);
+    assert.equal(win.document.scripts.length,0);
+    // Reapplying the stored rejection also clears newly encountered visible residues.
+    win.document.cookie='_gcl_au=legacy; Path=/';
+    await module.applyConsent(module.readConsent());
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_gcl_au=/);
+  },{gtmEnabled:true});
+});
+
+test('analytics denial with marketing granted keeps conversion cookies and loads only enabled GTM',async()=>{
+  await environment(async(module,win)=>{
+    win.document.cookie='_ga=legacy; Path=/';
+    win.document.cookie='_gcl_aw=keep; Path=/';
+    win.document.cookie='_gcl_au=keep; Domain=.ajsee.cz; Path=/';
+    const pending=module.applyConsent(module.writeConsent({analytics:false,marketing:true}));
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_ga=/);
+    assert.match(win.document.cookie,/_gcl_aw=keep/);
+    assert.match(win.document.cookie,/_gcl_au=keep/);
+    assert.equal(win.document.scripts.length,1);
+    assert.match(win.document.scripts[0].src,/\/gtm\.js\?/);
+    win.document.scripts[0].onload();
+    await pending;
+  },{gtmEnabled:true});
+});

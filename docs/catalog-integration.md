@@ -1,0 +1,7 @@
+# GROW-05G – guarded catalogue integration
+
+Default: content/catalog-publication.json is disabled and empty. No event is approved. The real static pipeline now packages catalog.json before SEO and sitemap generation; the existing Czech detail handler can render an explicitly approved occurrence from that asset. Current source evidence, duplicate screening, exact baseline and a 24h request-time freshness deadline are required. Approved but held records retain their route with noindex and no purchase CTA. No new translations are generated. Existing home tips and pilot routes are not changed when disabled.
+
+The future activation must separately review source rights, genuine original Czech text, exact occurrence identity, existing featured/translated route overlap, sitemap history/retirement behavior, full enabled build, HTTP routing, link expiry, and daily release freshness. The committed manifest is not a license or consent record. Reference actual evidence outside public assets. Removing an approval or changing the baseline requires an explicit retirement/migration plan. Daily builds carry the fixed identity, but no new durable cross-build status store is enabled here; request-time freshness suppresses stale offers. No production deployment is authorized.
+
+Test fixtures are synthetic and never constitute approval. Existing illustrative artwork is clearly labeled, not included as Event image. Actual public images require separately confirmed rights.

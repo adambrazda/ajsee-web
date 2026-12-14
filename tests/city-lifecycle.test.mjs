@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { cityDetailSlug,cityArchiveEnd,cityLifecycle,buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
+import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
+import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
+import { nextHistory,validateHistory } from '../shared/sitemap-history.js';
+import { knownCityRoutes,retiredCityRoutes,validateCityRouteHistory } from '../shared/city-route-history.js';
+import { changedUrls } from '../shared/indexnow.js';
+const now=new Date('2026-12-14T22:00:00Z'),stamp=now.toISOString();
+const id='smsticket-archive-test',slug=cityDetailSlug(id),url='https://ajsee.cz/udalosti/'+slug+'/';
+const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+const b={title:'Festival',city:'Praha',citySlug:'praha',country:'CZ',venue:'Sál',category:'concert',date:'2027-01-10',time:'',startDate:'2027-01-10',endDate:'2027-01-12'};
+const a={id,baseline:b,description:'Testovací původní redakční text pro ověření datového kontraktu. '.repeat(5).trim(),rightsRef:'TEST-ONLY',approvedAt:stamp,editorialApproved:true,rightsConfirmed:true,identityReviewed:true};
+const manifest={version:2,enabled:true,entries:[a]},disabled={version:2,enabled:false,entries:[]};
+const held=buildCityDetailRecords(manifest,[],now).records[0];
+const end=cityArchiveEnd(b),late=new Date(end+90*86400000);
+test('multiday archive waits until final local calendar day, then 90-day expiry; absence never proves cancellation',()=>{
+  assert.equal(new Date(end).toISOString(),'2027-01-12T23:00:00.000Z');
+  assert.equal(cityLifecycle(held,a,new Date(end-1)),'held');
+  assert.equal(cityLifecycle(held,a,new Date(end)),'archived');
+  assert.equal(cityLifecycle(held,a,new Date(+late-1)),'archived');
+  assert.equal(cityLifecycle(held,a,late),'gone');
+  assert.equal(cityLifecycle(held,{...a,keepArchive:true},late),'archived');
+  for(const [clock,approval,status] of [[now,a,200],[new Date(end),a,200],[late,a,410],[late,{...a,keepArchive:true},200]]){
+    const page=renderCatalogRecord(shell,held,approval,clock),dom=new JSDOM(page.html);
+    try{
+      assert.equal(page.status,status);assert.equal(page.indexable,false);assert.equal(page.seconds,0);
+      assert.equal(dom.window.document.querySelector('meta[name=robots]').content,'noindex, follow');
+      assert.equal(dom.window.document.querySelector('.detail-cta,script[type="application/ld+json"]'),null);
+      if(clock>=end&&status===200)assert.match(dom.window.document.body.textContent,/Konání akce tím nepotvrzujeme/);
+      if(status===410)assert.ok(!dom.window.document.body.textContent.includes(b.title));
+    }finally{dom.window.close();}
+  }
+});
+test('published identity history survives removal, legacy retirement TTL and return with unchanged route',()=>{
+  const base='https://ajsee.cz/events',hash='a'.repeat(64),pages={[base]:{hash,date:null},[url]:{hash,date:null}};
+  const step=(previous,id,at,pages)=>nextHistory(previous,{version:2,deployId:id,observedAt:at,pages},{id,publishedAt:at});
+  const first=step(null,'one','2026-12-15T00:00:00Z',pages);
+  assert.deepEqual(first.state.cityDetailRoutes,[slug]);
+  const second=step(first.state,'two','2027-01-13T00:00:00Z',{[base]:pages[base]});
+  assert.equal(second.counts.removed,1);assert.deepEqual(knownCityRoutes(second.state),[slug]);
+  assert.deepEqual(retiredCityRoutes(second.state,disabled,cityDetailSlug),[slug]);
+  assert.deepEqual(retiredCityRoutes(second.state,manifest,cityDetailSlug),[]);
+  assert.deepEqual(changedUrls({[base]:hash,[url]:hash},{[base]:hash}),[url]);
+  const third=step(second.state,'three','2028-01-13T00:00:00Z',{[base]:pages[base]});
+  assert.deepEqual(third.state.cityDetailRoutes,[slug]);
+  const fourth=step(third.state,'four','2028-02-13T00:00:00Z',pages);
+  assert.deepEqual(fourth.state.cityDetailRoutes,[slug]);assert.equal(fourth.state.pages[url].date,null);
+  assert.throws(()=>validateHistory({...fourth.state,cityDetailRoutes:['https://example.test/']}));
+  assert.throws(()=>validateCityRouteHistory([slug,slug]));
+});
+test('GET and HEAD return real 410 for expired or withdrawn known routes, unknown and translations remain 404',async()=>{
+  const handler=(publication,snapshot,clock=late)=>createEventDetailPage({publication,now:()=>clock,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
+  for(const handle of [handler(manifest,{version:1,records:[held]}),handler(disabled,{version:1,records:[],retiredSlugs:[slug]})]){
+    for(const method of ['GET','HEAD']){
+      const response=await handle(new Request(url,{method}));
+      assert.equal(response.status,410);assert.equal(response.headers.get('X-Robots-Tag'),'noindex, follow');
+      assert.equal(response.headers.get('Netlify-CDN-Cache-Control'),'no-store');
+      if(method==='HEAD')assert.equal(response.body,null);
+      else assert.ok(!(await response.text()).includes('detail-cta'));
+    }
+    assert.equal((await handle(new Request(url.replace('/udalosti/','/en/udalosti/')))).status,404);
+    assert.equal((await handle(new Request(url.replace(slug,'akce-000000000000000000000000')))).status,404);
+  }
+  assert.equal((await handler(manifest,{version:1,records:[held]},new Date(end))(new Request(url))).status,200);
+});

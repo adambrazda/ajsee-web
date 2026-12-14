@@ -52,3 +52,17 @@ test('Slovak EUR and date-only festivals use actual schema and expiry, not a fic
   assert.equal((await handler(new Request(url.replace('/udalosti/','/sk/udalosti/')))).status,404);
   assert.equal((await handler(new Request(url.replace(r.slug,'akce-000000000000000000000000')))).status,404);
 });
+
+test('unapproved city detail route is inaccessible and a held approved route is noindex on GET and HEAD',async()=>{
+  const x=cities[0].items[0],a=approval(x),m={version:2,enabled:true,entries:[a]};
+  const snapshot=buildCityDetailRecords(m,[{...cities[0],items:[]}],now);
+  const url='https://ajsee.cz/udalosti/'+cityDetailSlug(x.id)+'/';
+  const handler=publication=>createEventDetailPage({publication,now:()=>now,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
+  assert.equal((await handler({version:2,enabled:false,entries:[]})(new Request(url))).status,404);
+  for(const method of ['GET','HEAD']){
+    const res=await handler(m)(new Request(url,{method}));
+    assert.equal(res.status,200);assert.equal(res.headers.get('X-Robots-Tag'),'noindex, follow');
+    if(method==='GET')assert.ok(!(await res.text()).includes('detail-cta'));
+    else assert.equal(res.body,null);
+  }
+});

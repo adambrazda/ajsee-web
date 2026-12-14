@@ -12,6 +12,7 @@ import { eventDateBounds } from '../src/event-calendar.js';
 import { eventLocalStart } from '../src/event-date-time.js';
 import { eventPriceRanges } from '../src/event-commerce.js';
 import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/event-details/state.js';
+import { reviewCityDetails } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { HEAD_TOKEN,BODY_TOKEN } from '../shared/event-details/page.js';
 import { renderCatalogPreview } from './build-catalog-detail-preview.mjs';
@@ -73,7 +74,7 @@ export function cityCategory(event){
   if(bucket==='concert')return 'concert';
   return '';
 }
-export function selectCityCatalog(feeds,{now=new Date()}={}){
+export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}={}){
   const ids=new Map(),rows=[];
   for(const provider of PROVIDERS)for(const row of feeds?.[provider]?.events||[]){
     if(typeof row?.id!=='string'||row.partner!==provider)continue;
@@ -132,7 +133,7 @@ export function selectCityCatalog(feeds,{now=new Date()}={}){
     selected.sort(compare);
     const sources=Object.fromEntries(PROVIDERS.map(p=>[p,observation(feeds[p],p,city.country,now,city.slug)]));
     return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
-      counts:Object.fromEntries(Object.keys(TARGETS).map(k=>[k,selected.filter(x=>x.category===k).length])),items:selected};
+      counts:Object.fromEntries(Object.keys(TARGETS).map(k=>[k,selected.filter(x=>x.category===k).length])),items:selected,...(includeInventory?{inventory:candidates}:{})};
   });
 }
 const detailHref=x=>ROOT+'detail/'+x.slug+'/';
@@ -229,6 +230,8 @@ export async function buildCityCatalogPreview({rehearse=null}={}){
   // Rehearse on a private copy before adding any review-only navigation to dist.
   if(rehearse)await rehearse(feeds,{now});
   const cities=selectCityCatalog(feeds,{now});
+  const review=reviewCityDetails(cities);
+  console.log('[city detail review] '+JSON.stringify({count:review.length,approved:0,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,review.filter(x=>x.provider===p).length])),byCity:Object.fromEntries(CITIES.map(c=>[c.slug,review.filter(x=>x.baseline.citySlug===c.slug).length]))}));
   const write=async(path,html)=>{await mkdir('dist'+path,{recursive:true});await writeFile('dist'+path+'index.html',html);};
   await write(ROOT,shellPage(shell,'Kam vyrazíte za zážitky','<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><h1 class="detail-title">Akce podle města</h1><p>Testovací katalog – bez veřejné indexace.</p>'+cityNavigation(cities)+'</div></main>'));
   for(const city of cities){

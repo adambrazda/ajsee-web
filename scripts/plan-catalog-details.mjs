@@ -8,7 +8,7 @@ import { eventStartInstant, eventDateBounds } from '../src/event-calendar.js';
 import { eventLocalStart } from '../src/event-date-time.js';
 import { resolveEventLocation } from '../src/event-location.js';
 import { EVENT_DETAIL_ROUTES } from '../src/event-detail-routes.js';
-import { freshTimestamp } from '../shared/event-details/state.js';
+import { freshTimestamp, localDateTime } from '../shared/event-details/state.js';
 
 const PROVIDERS = ['smsticket', 'colosseumticket'];
 const LIMIT = 50;
@@ -68,7 +68,7 @@ export function planCatalogCandidates(feeds, { now = new Date() } = {}) {
         if (!isHomeFeaturedEligible(event, { now, leadHours: 24, horizonDays: 180 })) { increment('eventOrAffiliateEligibility'); continue; }
         const { date, time } = eventLocalStart(event);
         const bounds = eventDateBounds(event);
-        if (!date || !time || bounds.end !== bounds.start) { increment('notSingleTimedOccurrence'); continue; }
+        if (!date || !time || (bounds.end && bounds.end !== bounds.start) || !localDateTime(date + 'T' + time + ':00')) { increment('notSingleTimedOccurrence'); continue; }
         const starts = eventStartInstant(event);
         const group = [fold(title), fold(actualCity || city)].join('|');
         if (!fold(title) || !fold(actualCity || city) || !Number.isFinite(starts)) { increment('invalidIdentity'); continue; }

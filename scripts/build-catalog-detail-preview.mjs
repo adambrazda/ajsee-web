@@ -1,9 +1,8 @@
 // GROW-05C: review-only HTML; never creates public event routes or sitemap entries.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { planCatalogCandidates } from './plan-catalog-details.mjs';
+import { catalogSlug, reconcileCatalogCohort } from '../shared/event-details/catalog-cohort.js';
 import { escapeHtml, dateText } from './event-detail-pilot.mjs';
 import { renderEventPage } from '../shared/event-details/page.js';
 import { ORIGIN, detailPath, localDateTime, freshTimestamp, pragueEventDate } from '../shared/event-details/state.js';
@@ -33,7 +32,7 @@ export function previewSeed(candidate, row, observedAt, now) {
   if (!startDate || Date.parse(startDate) <= +now) throw Error('Invalid preview date');
   const event = normalizeHomeFeaturedLocalEvent(row);
   const range = eventPriceRanges(event).find(r => r.currency === 'CZK' && Number.isFinite(r.min) && r.min > 0);
-  const slug = 'tip-' + createHash('sha256').update(row.id).digest('hex').slice(0, 20);
+  const slug = catalogSlug(row.id);
   return {
     id: row.id, slug, featured: true, title: candidate.title, category: candidate.category, startDate,
     partner: row.partner, tickets: row.tickets || row.url,
@@ -81,31 +80,64 @@ export function renderCatalogPreview(shell, seed, flags, now) {
   } finally { dom.window.close(); }
 }
 
+// Keep every registered review URL reachable, but never render a purchase
+// link from a missing/stale/changed/expired record. Nothing here is public SEO.
+const stateLabels = {
+  unchanged:'Beze změny', changed:'Změna údajů – znovu ověřit', missing:'V aktuálních datech nenalezeno',
+  'source-unverified':'Aktuálnost zdroje nepotvrzena', 'duplicate-id':'Duplicitní identifikátor',
+  'source-mismatch':'Neshoda zdroje', cancelled:'Zrušeno', postponed:'Odloženo',
+  'invalid-current-record':'Neověřitelné údaje', past:'Termín již proběhl', 'sale-review':'Prodej vyžaduje kontrolu',
+  started:'Termín již začal'
+};
+
+export function fixedPreviewEntry(shell, entry, row, now) {
+  const candidate = { ...entry.baseline, id:entry.id, provider:entry.provider };
+  const flags = reviewFlags(candidate);
+  const instant = entry.current && localDateTime(entry.current.date + 'T' + entry.current.time + ':00');
+  const state = entry.state === 'unchanged' && (!instant || Date.parse(instant) <= +now) ? 'started' : entry.state;
+  if (state === 'unchanged') {
+    const current = { ...entry.current, id:entry.id, provider:entry.provider };
+    const seed = previewSeed(current, row, entry.observedAt, now);
+    if (seed.slug !== entry.slug) throw Error('Review identity mismatch');
+    return { html:renderCatalogPreview(shell, seed, flags, now), state, flags, detail:true };
+  }
+  const e = escapeHtml;
+  const label = stateLabels[state] || 'Vyžaduje kontrolu';
+  const html = '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Kontrola události – AJSEE</title></head><body><main><h1>' +
+    e(candidate.title) + '</h1><p role="status">' + e(label) +
+    '.</p><p>Původní záznam: ' + e(candidate.venue) + ', ' + e(candidate.city) + ', ' +
+    e(candidate.date) + ' ' + e(candidate.time) +
+    '. Není potvrzením aktuálního termínu ani dostupnosti vstupenek.</p><p>Prodejní odkaz je v náhledu pozastaven.</p><a href="' + PREVIEW_ROOT +
+    '">Zpět na seznam testovacích detailů</a></main></body></html>';
+  return {html,state,flags,detail:false};
+}
+
 async function build() {
   const now = new Date();
   const feeds = Object.fromEntries(await Promise.all(providers.map(async provider =>
     [provider, JSON.parse(await readFile('public/data/' + provider + '-events.json', 'utf8'))])));
-  const report = planCatalogCandidates(feeds, { now });
-  if (!report.selectedCount) throw Error('No review candidates');
+  const cohort = JSON.parse(await readFile('content/catalog-review-cohort.json', 'utf8'));
+  const report = reconcileCatalogCohort(cohort, feeds, { now });
   const shell = await readFile('dist/event-detail-assets/cs.txt', 'utf8');
   const directory = 'dist' + PREVIEW_ROOT;
   await mkdir(directory, { recursive: true });
   const rows = new Map(providers.flatMap(provider => feeds[provider].events.map(row => [row.id, row])));
   const items = [];
-  for (const candidate of report.candidates) {
-    const seed = previewSeed(candidate, rows.get(candidate.id), report.sources[candidate.provider].observedAt, now);
-    const flags = reviewFlags(candidate);
-    await mkdir(directory + seed.slug, { recursive: true });
-    await writeFile(directory + seed.slug + '/index.html', renderCatalogPreview(shell, seed, flags, now));
-    items.push({ ...candidate, slug: seed.slug, flags });
+  for (const entry of report.entries) {
+    const result = fixedPreviewEntry(shell, entry, rows.get(entry.id), now);
+    await mkdir(directory + entry.slug, { recursive: true });
+    await writeFile(directory + entry.slug + '/index.html', result.html);
+    items.push({ ...entry.baseline, provider:entry.provider, slug:entry.slug,
+      flags:result.flags, state:result.state, detail:result.detail, flagged:entry.reviewFlags.length > 0 || result.flags.length > 0 });
   }
   const e = escapeHtml;
   const list = items.map(item => '<li><a href="' + PREVIEW_ROOT + item.slug + '/">' +
     e(item.title) + '</a> – ' + e(item.city) + ', ' + e(item.date) + ' · ' + e(categoryLabels[item.category]) +
     ' · ' + e(item.provider === 'smsticket' ? 'Ticket.cz' : 'Colosseum Ticket') +
-    (item.flags.length ? '<strong> · Prověřit: </strong>' + e(item.flags.join(' ')) : '') + '</li>').join('');
-  await writeFile(directory + 'index.html', '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>AJSEE – testovací katalog detailů</title><style>body{font:1rem/1.6 system-ui,sans-serif;max-width:65rem;margin:auto;padding:1.5rem;color:#17333d;background:#fff}li{margin:0 0 .75rem;overflow-wrap:anywhere}a{color:#075b74}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}</style></head><body><main><h1>Testovací katalog detailů AJSEE</h1><p>' + items.length + ' kandidátů. Pouze faktická data. Žádné schválení k indexaci ani publikaci; výběr se může mezi buildy změnit.</p><ol>' + list + '</ol></main></body></html>');
-  console.log('[catalog preview] ' + items.length + ' Czech HTML detail previews, ' + items.filter(item => item.flags.length).length + ' flagged for content review; no production routes or sitemap changes');
+    ' · ' + e(stateLabels[item.state] || 'Vyžaduje kontrolu') +
+    (item.flagged ? '<strong> · Prověřit: </strong>' + e(item.flags.join(' ') || 'Původní obsahové varování.') : '') + '</li>').join('');
+  await writeFile(directory + 'index.html', '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>AJSEE – testovací katalog detailů</title><style>body{font:1rem/1.6 system-ui,sans-serif;max-width:65rem;margin:auto;padding:1.5rem;color:#17333d;background:#fff}li{margin:0 0 .75rem;overflow-wrap:anywhere}a{color:#075b74}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}</style></head><body><main><h1>Testovací katalog detailů AJSEE</h1><p>' + items.length + ' pevně registrovaných kandidátů. Pouze faktická data. Všechny položky čekají na obsahové schválení a ověření práv; seznam se automaticky nenahrazuje.</p><ol>' + list + '</ol></main></body></html>');
+  console.log('[catalog preview] ' + items.length + ' Czech HTML detail previews, ' + items.filter(item => item.flagged).length + ' flagged for content review; ' + items.filter(item => item.detail).length + ' current detail pages; ' + items.filter(item => !item.detail).length + ' status-only pages; no production routes or sitemap changes');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url && process.env.CONTEXT === 'deploy-preview') await build();

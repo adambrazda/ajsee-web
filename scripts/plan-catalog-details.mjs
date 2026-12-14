@@ -108,6 +108,10 @@ export function planCatalogCandidates(feeds, { now = new Date() } = {}) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  if (process.argv.includes('--preview-only') && process.env.CONTEXT !== 'deploy-preview') {
+    console.log('[catalog candidates] skipped outside deploy preview');
+    process.exit(0);
+  }
   const production = process.argv.includes('--from-production');
   const feeds = Object.fromEntries(await Promise.all(PROVIDERS.map(async provider => {
     const name = provider + '-events.json';
@@ -116,5 +120,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     if (!response.ok) throw new Error(provider + ': HTTP ' + response.status);
     return [provider, await response.json()];
   })));
+  console.log('[catalog candidates] BEGIN review-only report');
   console.log(JSON.stringify(planCatalogCandidates(feeds), null, 2));
+  console.log('[catalog candidates] END review-only report');
 }

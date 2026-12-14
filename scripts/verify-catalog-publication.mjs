@@ -1,7 +1,8 @@
 // Check the actual final static sitemap and catalogue HTML, not a proposal.
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
-import { cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
+import { validateCityRouteHistory } from '../shared/city-route-history.js';
+import { cityDetailSlug,cityLifecycle } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { validateCatalogApprovals,catalogApprovalForSlug,catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath } from '../shared/event-details/state.js';
@@ -18,6 +19,11 @@ if(!locs.size)throw Error('Empty final sitemap');
 const cityNamespace=/^https:\/\/ajsee\.cz\/udalosti\/akce-[0-9a-f]{24}\/$/;
 const records=new Map(snapshot.records.map(record=>[record.id,record]));
 const now=new Date();
+const withdrawn=validateCityRouteHistory(snapshot.retiredSlugs??[]);
+for(const slug of withdrawn){
+  if(locs.has(ORIGIN+detailPath(slug))||catalogApprovalForSlug(manifest,slug))throw Error('Withdrawn route is indexable or still approved');
+  try{await readFile('dist'+detailPath(slug)+'index.html');throw Error('Withdrawn route has static HTML');}catch(error){if(error.code!=='ENOENT')throw error;}
+}
 let indexed=0;
 for(const item of manifest.version===2?manifest.entries:cohort.entries){
   const slug=manifest.version===2?cityDetailSlug(item.id):catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
@@ -28,6 +34,10 @@ for(const item of manifest.version===2?manifest.entries:cohort.entries){
   if(['en','de','sk','pl','hu'].some(lang=>locs.has(ORIGIN+detailPath(slug,lang))))throw Error('Unexpected catalogue translation in sitemap');
   if(!approval)continue;
   if(!record)throw Error('Missing approved catalogue record');
+  if(manifest.version===2&&cityLifecycle(record,approval,now)==='gone'){
+    try{await readFile('dist'+path+'index.html');throw Error('Gone route has static HTML');}catch(error){if(error.code!=='ENOENT')throw error;}
+    continue;
+  }
   const dom=new JSDOM(await readFile('dist'+path+'index.html','utf8'));
   try{
     const doc=dom.window.document;
@@ -47,7 +57,8 @@ for(const file of ['dist/events.html','dist/events/index.html']){
       const links=doc.querySelectorAll('a[href="'+detailPath(record.slug)+'"]');
       const active=catalogCurrent(record,catalogApprovalForSlug(manifest,record.slug),now);
       if(active&&!links.length)throw Error('Indexable catalogue URL lacks a native catalogue link');
+      if(!active&&links.length)throw Error('Non-indexable catalogue URL has catalogue link');
     }
   }finally{dom.window.close();}
 }
-console.log('[catalog integration verified] '+JSON.stringify({enabled:manifest.enabled,approved:manifest.entries.length,indexed,publicSitemapCount:locs.size}));
+console.log('[catalog integration verified] '+JSON.stringify({enabled:manifest.enabled,approved:manifest.entries.length,indexed,withdrawn:withdrawn.length,publicSitemapCount:locs.size}));

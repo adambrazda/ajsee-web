@@ -551,6 +551,15 @@ if (serverRateLimit.active) {
   });
 }
 
+    // In the isolated preview pilot, prefer a validated Redis result to
+    // demonstrate the real shared read path even on a warm instance.
+    // Admission and active local cooldown still take precedence. No local
+    // TTL extension or additional Redis request; absent/invalid data uses L1.
+    if (sharedBody) return responseFromBody(200, sharedBody, {
+      'x-ajsee-cache': 'shared-fresh',
+      ...buildAjseeRateLimitHeaders(getServerRateLimitState())
+    });
+
 {
   const fresh = cacheGet(cacheKey);
 
@@ -561,14 +570,6 @@ if (serverRateLimit.active) {
     });
   }
 }
-
-    // Only the native wrapper can supply a validated shared result after
-    // client admission. Local cooldown/fresh cache still take precedence.
-    // Do not copy into the local cache: that would restart the shared TTL.
-    if (sharedBody) return responseFromBody(200, sharedBody, {
-      'x-ajsee-cache': 'shared-fresh',
-      ...buildAjseeRateLimitHeaders(getServerRateLimitState())
-    });
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);

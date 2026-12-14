@@ -70,6 +70,24 @@ test('native shared cache preserves admission, no-store, exact keys, and provide
   let r=await get();
   assert.equal(r.headers.get('x-ajsee-cache'),'miss');assert.equal(upstream,1);
   assert.equal(commands.length,3);assert.equal(stored.size,1);
+  // Warm instance: the preview pilot serves a validated Redis hit before L1.
+  const warmBefore=commands.length;
+  r=await get();
+  assert.equal(r.headers.get('x-ajsee-cache'),'shared-fresh');
+  assert.equal(r.headers.get('cache-control'),'no-store');
+  assert.equal(await r.text(),body);assert.equal(upstream,1);
+  assert.equal(commands.length,warmBefore+1);
+  // Missing or invalid shared data retains the exact local fallback.
+  const original=stored.get(cacheKey());
+  for(const entry of ['',body.replace('GB','DE')]){
+    stored.set(cacheKey(),entry);
+    const beforeFallback=commands.length;
+    r=await get();
+    assert.equal(r.headers.get('x-ajsee-cache'),'fresh');
+    assert.equal(await r.text(),body);assert.equal(upstream,1);
+    assert.equal(commands.length,beforeFallback+1);
+  }
+  stored.set(cacheKey(),original);
   map.clear(); // emulate a fresh function instance; only Redis data survives
   const before=commands.length;
   r=await get(path,{...ctx,ip:'192.0.2.202'});

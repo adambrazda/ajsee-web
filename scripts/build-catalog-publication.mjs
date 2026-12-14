@@ -14,7 +14,7 @@ const manifest=validateCatalogApprovals(await readJson('content/catalog-publicat
 const assets='dist/event-detail-assets';
 const now=new Date();
 let snapshot={version:1,records:[]};
-if (manifest.enabled) {
+if (manifest.enabled && manifest.version===1) {
   const cohort=await readJson('content/catalog-review-cohort.json');
   const providers=['smsticket','colosseumticket'];
   const feeds=Object.fromEntries(await Promise.all(providers.map(async p=>[p,await readJson('public/data/'+p+'-events.json')])));

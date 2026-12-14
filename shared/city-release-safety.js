@@ -17,3 +17,15 @@ export function resolveCityRouteBaseline(previous,manifest,env=process.env){
   const trusted=verified?history:null;
   return {history:trusted,retiredSlugs:retiredCityRoutes(trusted,manifest,cityDetailSlug)};
 }
+
+// Prevent a later SEO fallback from weakening the earlier build guard.
+// Check the actual bundled tombstones against the very same verified floor.
+export function assertCityHistoryProjection({previous,approval,projection,snapshot},env=process.env){
+  if(!['production','deploy-preview'].includes(env.CONTEXT)||approval.version!==2)return;
+  const {history,retiredSlugs}=resolveCityRouteBaseline(previous,approval,env);
+  if(projection?.deployId!==env.DEPLOY_ID||projection?.activation?.mode!=='history'||
+    projection.baselineDeployId!==history.deployId||projection.activation.floorDeployId!==history.deployId||
+    projection.activation.storedFloorDeployId!==history.deployId)throw Error('City route history changed during build; retry with verified baseline');
+  const actual=snapshot?.retiredSlugs??[];
+  if(!Array.isArray(actual)||JSON.stringify(actual)!==JSON.stringify(retiredSlugs))throw Error('City route history snapshot mismatch');
+}

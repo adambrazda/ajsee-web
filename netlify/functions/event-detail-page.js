@@ -2,6 +2,8 @@ import { getStore } from '@netlify/blobs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
+import catalogManifest from '../../content/catalog-publication.json' with { type: 'json' };
+import { catalogApprovalForSlug, renderCatalogRecord } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
@@ -24,7 +26,7 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
   }
 }
 
-export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date() } = {}) {
+export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest } = {}) {
   return async request => {
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     const match = new URL(request.url).pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
@@ -33,6 +35,21 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
     try {
+      const approval = !oldEvent && lang === 'cs' ? catalogApprovalForSlug(publication,slug) : null;
+      if (approval) {
+        const snapshot=JSON.parse(await loadAsset('catalog.json'));
+        const record=snapshot.version===1 && snapshot.records.find(row=>row.id===approval.id && row.slug===slug);
+        if (!record) throw Error('Missing approved catalogue asset');
+        if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
+        const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
+        return new Response(request.method==='HEAD'?null:result.html,{headers:{
+          'Content-Type':'text/html; charset=utf-8','Content-Language':'cs',
+          ...(!result.indexable?{'X-Robots-Tag':'noindex, follow'}:{}),
+          'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':result.seconds?'public, durable, max-age='+result.seconds:'no-store',
+          'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
+          'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
+        }});
+      }
       const event = oldEvent || await readFeaturedEvent(slug, loadAsset, getStoreFn);
       if (!event) return notFound();
       if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(event.slug, lang), request.url), 301);

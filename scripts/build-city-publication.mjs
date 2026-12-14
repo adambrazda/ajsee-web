@@ -155,6 +155,7 @@ async function main(){
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(detailManifest.version===2&&detailManifest.enabled){
+    if(detailManifest.entries.some(a=>/^(?:test|rehearsal)/i.test(a.rightsRef)))throw Error('Synthetic approval is forbidden in actual publication');
     snapshot=buildCityDetailRecords(detailManifest,selectCityCatalog(feeds,{now,includeInventory:true}),now);
     await writeCityDetailPublication('dist',shell,detailManifest,snapshot,now);
     await writeFile('dist/event-detail-assets/catalog.json',JSON.stringify(snapshot));

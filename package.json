@@ -63,7 +63,7 @@
     "home:images": "node scripts/build-home-images.mjs",
     "home:images:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/home-images.test.mjs tests/home-hero-photos.test.mjs",
     "comments:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test --test-concurrency=1 tests/article-comments.test.mjs tests/article-comments-admin.test.mjs tests/article-comments-rate-retention.test.mjs",
-    "quota-monitor:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/ticketmaster-quota-monitor.test.mjs"
+    "quota-monitor:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/ticketmaster-quota-monitor.test.mjs tests/upstash-usage-monitor.test.mjs"
   },
   "devDependencies": {
     "acorn": "8.15.0",

@@ -1,0 +1,49 @@
+// Check the actual final static sitemap and catalogue HTML, not a proposal.
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
+import { validateCatalogApprovals,catalogApprovalForSlug,catalogCurrent } from '../shared/event-details/catalog-publication.js';
+import { ORIGIN,detailPath } from '../shared/event-details/state.js';
+const json=async path=>JSON.parse(await readFile(path,'utf8'));
+const manifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
+const cohort=await json('content/catalog-review-cohort.json');
+const snapshot=await json('dist/event-detail-assets/catalog.json');
+if(snapshot.version!==1||!Array.isArray(snapshot.records)||snapshot.records.length!==manifest.entries.length)throw Error('Catalogue snapshot/approval mismatch');
+const sitemap=new JSDOM(await readFile('dist/sitemap.xml','utf8'),{contentType:'text/xml'});
+let locs;
+try{locs=new Set([...sitemap.window.document.getElementsByTagNameNS('*','loc')].map(n=>n.textContent.trim()));}
+finally{sitemap.window.close();}
+if(!locs.size)throw Error('Empty final sitemap');
+const records=new Map(snapshot.records.map(record=>[record.id,record]));
+const now=new Date();
+let indexed=0;
+for(const item of cohort.entries){
+  const slug=catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
+  const record=records.get(item.id);
+  const approval=catalogApprovalForSlug(manifest,slug);
+  const expected=catalogCurrent(record,approval,now);
+  if(locs.has(url)!==expected)throw Error('Unexpected catalogue sitemap membership: '+slug);
+  if(['en','de','sk','pl','hu'].some(lang=>locs.has(ORIGIN+detailPath(slug,lang))))throw Error('Unexpected catalogue translation in sitemap');
+  if(!approval)continue;
+  if(!record)throw Error('Missing approved catalogue record');
+  const dom=new JSDOM(await readFile('dist'+path+'index.html','utf8'));
+  try{
+    const doc=dom.window.document;
+    if(doc.querySelector('link[rel=canonical]')?.href!==url||doc.querySelectorAll('link[hreflang]').length||
+      Boolean(doc.querySelector('meta[name=robots]')?.content.includes('noindex'))===expected||
+      Boolean(doc.querySelector('.detail-cta'))!==expected)throw Error('Catalogue static HTML policy mismatch');
+  }finally{dom.window.close();}
+  if(expected)indexed++;
+}
+for(const file of ['dist/events.html','dist/events/index.html']){
+  const dom=new JSDOM(await readFile(file,'utf8'));
+  try{
+    const doc=dom.window.document;
+    for(const record of snapshot.records){
+      const links=doc.querySelectorAll('a[href="'+detailPath(record.slug)+'"]');
+      const active=catalogCurrent(record,catalogApprovalForSlug(manifest,record.slug),now);
+      if(active&&!links.length)throw Error('Indexable catalogue URL lacks a native catalogue link');
+    }
+  }finally{dom.window.close();}
+}
+console.log('[catalog integration verified] '+JSON.stringify({enabled:manifest.enabled,approved:manifest.entries.length,indexed,publicSitemapCount:locs.size}));

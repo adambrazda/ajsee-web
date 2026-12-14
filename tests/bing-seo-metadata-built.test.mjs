@@ -109,7 +109,8 @@ test('all six festival detail pages expose compact localized SEO titles without 
       const graph = [...doc.querySelectorAll('script[type="application/ld+json"]')].flatMap(script => { const data = JSON.parse(script.textContent); return data['@graph'] || [data]; });
       const node = graph.find(node => node['@type'] === 'Event');
       const year = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric'}).format(new Date(doc.querySelector('time').dateTime));
-      const expected = copy[lang].events[event.id].seoTitle + ' – ' + doc.querySelector('.detail-eyebrow').textContent.split('·').at(-1).trim() + ' ' + year + ' | AJSEE';
+      // Preserve the Hungarian year suffix rather than imposing English punctuation.
+      const expected = copy[lang].events[event.id].seoTitle + ' – ' + doc.querySelector('.detail-eyebrow').textContent.split('·').at(-1).trim() + ' ' + year + (lang === 'hu' ? '.' : '') + ' | AJSEE';
       assert.equal(doc.title,expected,route);
       assert.ok([...doc.title].length <= 65,route);
       assert.equal(meta(doc,'meta[property="og:title"]'),doc.title,route);

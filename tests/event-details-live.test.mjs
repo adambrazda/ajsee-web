@@ -299,7 +299,8 @@ test('festival SEO title is localized and follows the resolved city/year without
       const dom = new JSDOM(renderEventPage(shell(lang), seed, saved, { lang, now }));
       try {
         const doc = dom.window.document;
-        const expected = labels[lang] + ' – ' + city + ' ' + year + ' | AJSEE';
+        // Hungarian year formatting includes a trailing period.
+        const expected = labels[lang] + ' – ' + city + ' ' + year + (lang === 'hu' ? '.' : '') + ' | AJSEE';
         assert.equal(doc.title, expected);
         assert.ok([...doc.title].length <= 65);
         assert.equal(doc.querySelector('meta[property="og:title"]').content, expected);

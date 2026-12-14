@@ -25,6 +25,8 @@ if (manifest.enabled) {
   const eligible=new Set(plan.candidates.map(x=>x.id));
   const seeds=new Map(report.entries.filter(x=>eligible.has(x.id)).map(x=>[x.id,previewSeed({...x.current,id:x.id,provider:x.provider},rows.get(x.id),x.observedAt,now)]));
   snapshot=buildCatalogRecords(manifest,cohort,report,plan,seeds,now);
+  const featured=await readJson(assets+'/featured.json');
+  if(snapshot.records.some(record=>featured.some(tip=>tip.slug===record.slug))) throw Error('Catalogue and current featured route overlap requires explicit migration');
   const shell=await readFile(assets+'/cs.txt','utf8');
   const active=[];
   for(const record of snapshot.records){

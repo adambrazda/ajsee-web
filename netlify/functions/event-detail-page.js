@@ -3,9 +3,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
 import catalogManifest from '../../content/catalog-publication.json' with { type: 'json' };
-import { catalogApprovalForSlug, renderCatalogRecord } from '../../shared/event-details/catalog-publication.js';
+import { catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
+import { validateCityRouteHistory } from '../../shared/city-route-history.js';
 import { CITY_DETAIL_SLUG } from '../../shared/event-details/city-detail-publication.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
 
@@ -43,7 +44,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         if (!record) throw Error('Missing approved catalogue asset');
         if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
         const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
-        return new Response(request.method==='HEAD'?null:result.html,{headers:{
+        return new Response(request.method==='HEAD'?null:result.html,{status:result.status||200,headers:{
           'Content-Type':'text/html; charset=utf-8','Content-Language':'cs',
           ...(!result.indexable?{'X-Robots-Tag':'noindex, follow'}:{}),
           'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':result.seconds?'public, durable, max-age='+result.seconds:'no-store',
@@ -51,7 +52,16 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
         }});
       }
-      if(CITY_DETAIL_SLUG.test(slug))return notFound();
+      if(CITY_DETAIL_SLUG.test(slug)){
+        if(lang!=='cs')return notFound();
+        const snapshot=JSON.parse(await loadAsset('catalog.json'));
+        if(snapshot.version!==1||!validateCityRouteHistory(snapshot.retiredSlugs??[]).includes(slug))return notFound();
+        const gone=renderCatalogGone(await loadAsset('cs.txt'));
+        return new Response(request.method==='HEAD'?null:gone.html,{status:410,headers:{
+          'Content-Type':'text/html; charset=utf-8','Content-Language':'cs','X-Robots-Tag':'noindex, follow',
+          'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
+        }});
+      }
       const event = oldEvent || await readFeaturedEvent(slug, loadAsset, getStoreFn);
       if (!event) return notFound();
       if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(event.slug, lang), request.url), 301);

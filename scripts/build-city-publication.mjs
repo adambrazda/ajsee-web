@@ -194,6 +194,7 @@ async function main(){
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
     console.log('[city automatic publication] '+JSON.stringify(result.stats));
+    console.log('[city curation] '+JSON.stringify(result.plan.cities.map(c=>({city:c.slug,selected:c.items.length,eligibleInWindow:c.eligibleInWindow,coverage:c.ticketmasterCoverage?.state??null,...c.curation}))));
     console.log('[city publication] '+JSON.stringify({enabled:true,cities:result.plan.cities.length,items:result.plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
     return;
   }else if(detailManifest.version===2&&detailManifest.enabled){

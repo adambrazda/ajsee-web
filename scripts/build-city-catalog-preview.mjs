@@ -15,13 +15,13 @@ import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/e
 import { reviewCityDetails,cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { HEAD_TOKEN,BODY_TOKEN } from '../shared/event-details/page.js';
-import { planPartnerContent,partnerPreviewSeed } from './prepare-city-partner-content.mjs';
+import { extractPartnerContent,planPartnerContent,partnerPreviewSeed } from './prepare-city-partner-content.mjs';
 import { renderEventPage } from '../shared/event-details/page.js';
 import { renderCatalogPreview } from './build-catalog-detail-preview.mjs';
 import { escapeHtml as e,dateText } from './event-detail-pilot.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
-import { approvedArtwork } from '../shared/event-details/city-partner-content.js';
+import { approvedArtwork,sufficientPartnerContent } from '../shared/event-details/city-partner-content.js';
 import { cityPhotoMarkup,eventThumbnail,CITY_VISUAL_CSS,CITY_DETAIL_CSS,cityBackLink,cityOverviewBackLink,installCityBack,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
 import { partnerTicketLinkRel } from '../src/partner-outbound.js';
 
@@ -92,6 +92,44 @@ export function cityBookingDeadline(row){
   const exact=localDateTime(raw);
   return exact?Date.parse(exact):Infinity;
 }
+// A rolling, local-calendar-day inspiration window, independent of the
+// 180-day source inventory used to refresh previously published identities.
+export const CITY_CURATED_DAYS=60;
+const CITY_BUCKET_DAYS=10,CITY_MAX_PER_DAY=2,CITY_LIMIT=50;
+const dayOffset=(date,today)=>(Date.parse(date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000;
+const chronological=(a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.id.localeCompare(b.id);
+export function curateCityItems(candidates,today,qualityFor=()=>0){
+  const buckets=Array.from({length:CITY_CURATED_DAYS/CITY_BUCKET_DAYS},()=>[]);
+  for(const x of candidates){
+    const offset=dayOffset(x.date,today);
+    if(Number.isInteger(offset)&&offset>=1&&offset<=CITY_CURATED_DAYS)buckets[Math.floor((offset-1)/CITY_BUCKET_DAYS)].push(x);
+  }
+  const eligibleInWindow=buckets.reduce((n,b)=>n+b.length,0);
+  const selected=[],productions=new Set(),days=new Map(),counts={concert:0,stage:0,sport:0};
+  const bucketCounts=buckets.map(()=>0);
+  // One choice per nonempty 10-day band each round. Prefer unused days,
+  // soft category balance, then useful original text and approved artwork.
+  // Never fill the list with repeats just to reach 50.
+  while(selected.length<CITY_LIMIT){
+    let added=0;
+    for(const [index,bucket] of buckets.entries()){
+      if(selected.length>=CITY_LIMIT)break;
+      const available=bucket.filter(x=>!productions.has(x.production)&&(days.get(x.date)||0)<CITY_MAX_PER_DAY);
+      if(!available.length)continue;
+      available.sort((a,b)=>(days.get(a.date)||0)-(days.get(b.date)||0)||
+        counts[a.category]/TARGETS[a.category]-counts[b.category]/TARGETS[b.category]||
+        qualityFor(b)-qualityFor(a)||chronological(a,b));
+      const x=available[0];
+      selected.push({...x,expiresAt:Math.min(x.expiresAt,Date.parse(localDateTime(x.date+'T00:00:00')))});
+      productions.add(x.production);days.set(x.date,(days.get(x.date)||0)+1);counts[x.category]++;bucketCounts[index]++;added++;
+    }
+    if(!added)break;
+  }
+  selected.sort(chronological);
+  return {selected,eligibleInWindow,curation:{horizonDays:CITY_CURATED_DAYS,buckets:bucketCounts,distinctDates:days.size,
+    maxPerDay:Math.max(0,...days.values()),distinctProductions:productions.size,withUsefulTextAndArtwork:selected.filter(x=>qualityFor(x)===3).length}};
+}
+
 export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}={}){
   const ids=new Map(),rows=[];
   for(const provider of PROVIDERS)for(const row of feeds?.[provider]?.events||[]){
@@ -141,24 +179,23 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
   // This is a conservative review signal, not proof of equivalent inventory.
   const possibleDuplicates=inventory.filter(x=>groups.get(x.exact).length>1);
   const unique=inventory.filter(x=>groups.get(x.exact).length===1);
-  const compare=(a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.id.localeCompare(b.id);
-  return CITIES.map(city=>{
-    const candidates=unique.filter(x=>x.city===city.slug).sort(compare);
-    // Only the curated selection starts tomorrow; registered same-day details
-    // remain in inventory until their existing detail lifecycle expires.
-    const today=pragueEventDate(now),future=candidates.filter(x=>x.date>today);
-    const selected=[],productions=new Map(),seen=new Set();
-    const add=x=>{if(!x||selected.length>=50||seen.has(x.id)||(productions.get(x.production)||0)>=2)return false;
-      selected.push({...x,expiresAt:Math.min(x.expiresAt,Date.parse(localDateTime(x.date+'T00:00:00')))});seen.add(x.id);productions.set(x.production,(productions.get(x.production)||0)+1);return true;};
-    for(const [category,target] of Object.entries(TARGETS)){
-      let count=0;for(const x of future.filter(x=>x.category===category)){if(count>=target)break;if(add(x))count++;}
+  const sourceRows=new Map(rows.map(row=>[row.id,row]));
+  const quality=new Map(),qualityDom=new JSDOM('<!doctype html>');
+  const qualityFor=x=>{
+    if(!quality.has(x.id)){
+      const content=extractPartnerContent(sourceRows.get(x.id),qualityDom.window.document);
+      quality.set(x.id,(sufficientPartnerContent(content,x.title)?2:0)+(content.image?1:0));
     }
-    for(const x of future)add(x);
-    selected.sort(compare);
+    return quality.get(x.id);
+  };
+  try{return CITIES.map(city=>{
+    const candidates=unique.filter(x=>x.city===city.slug).sort(chronological);
+    const today=pragueEventDate(now),future=candidates.filter(x=>x.date>today);
+    const {selected,eligibleInWindow,curation}=curateCityItems(future,today,qualityFor);
     const sources=Object.fromEntries(PROVIDERS.map(p=>[p,observation(feeds[p],p,city.country,now,city.slug)]));
-    return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleFromTomorrow:future.length,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
+    return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleFromTomorrow:future.length,eligibleInWindow,curation,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
       counts:Object.fromEntries(Object.keys(TARGETS).map(k=>[k,selected.filter(x=>x.category===k).length])),items:selected,...(includeInventory?{inventory:candidates}:{})};
-  });
+  });}finally{qualityDom.window.close();}
 }
 const detailHref=x=>ROOT+'detail/'+x.slug+'/';
 const cityHref=x=>ROOT+x.slug+'/';
@@ -241,7 +278,7 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
     return '<span class="city-filter-option"><input type="radio" name="city-category" id="'+id+'" data-city-filter value="'+key+'"'+(key==='all'?' checked':'')+'><label for="'+id+'">'+e(label)+'<span data-city-filter-count="'+key+'"> ('+count+')</span></label></span>';
   }).join('');
 
-  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container">'+cityOverviewBackLink({preview:!publicRoutes})+'<header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header>'+cityPhotoMarkup(city.slug,{hero:true})+(publicRoutes?'':'<p>Testovací výběr – neindexovat.</p>')+(city.ticketmasterCoverage?.state==='partial'?'<p class="detail-status" data-city-coverage>Výběr akcí od Ticketmasteru je v tomto městě částečný.</p>':city.ticketmasterCoverage?.state==='unavailable'?'<p class="detail-status" data-city-coverage>Aktuální nabídka Ticketmasteru není k dispozici.</p>':'')+'<section data-city-events data-landing-upcoming aria-label="Výběr událostí od zítřka"><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru od zítřka nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section>'+extra+'<script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);('+installCityReturn.toString()+')(document);('+installThumbnailFallback.toString()+')(document);</script></div></main>',metadata);
+  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container">'+cityOverviewBackLink({preview:!publicRoutes})+'<header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header>'+cityPhotoMarkup(city.slug,{hero:true})+(publicRoutes?'':'<p>Testovací výběr – neindexovat.</p>')+'<section data-city-events data-landing-upcoming aria-label="Výběr událostí od zítřka"><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru od zítřka nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section>'+extra+'<script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);('+installCityReturn.toString()+')(document);('+installThumbnailFallback.toString()+')(document);</script></div></main>',metadata);
 }
 export function renderCityDetail(shell,x,city,now,material=null){
   if(material){

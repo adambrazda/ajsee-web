@@ -7,7 +7,10 @@ const row=(i,city='Praha',country='CZ',provider='smsticket')=>({id:provider+'-'+
 const sms=events=>({events,count:events.length,syncedAt:stamp,lastSyncAttemptAt:stamp,lastSyncStatus:'ok'});
 const col=events=>({events,count:events.length,generatedAt:stamp,markets:{CZ:{market:'CZ',sourceUrl:'https://example.test/cz',count:1,generatedAt:stamp},SK:{market:'SK',sourceUrl:'https://example.test/sk',count:1,generatedAt:stamp}}});
 test('six city pages have a separate 50-event limit, soft category quotas and deterministic chronological ordering',()=>{
-  const events=CITIES.flatMap(c=>Array.from({length:60},(_,i)=>row(c.slug+'-'+i,c.name,c.country)));
+  const events=CITIES.flatMap(c=>Array.from({length:60},(_,i)=>{
+    const date=new Date(Date.parse('2026-12-15T00:00:00Z')+i*86400000).toISOString().slice(0,10);
+    return {...row(c.slug+'-'+i,c.name,c.country),date,datetime:date+'T19:00:00'};
+  }));
   const result=selectCityCatalog({smsticket:sms(events),colosseumticket:col([])},{now});
   assert.equal(result.length,6);
   assert.ok(result.every(c=>c.items.length===50&&c.counts.concert===50&&c.counts.stage===0));
@@ -138,4 +141,47 @@ test('confirmed sale restrictions exclude candidates; absent or ambiguous invent
   assert.equal(result.items.find(x=>x.id==='smsticket-ambiguous').expiresAt,Date.parse('2026-12-14T23:00:00Z'));
   assert.equal(result.rejectedByProvider.smsticket.confirmedSaleUnavailable,3);
   assert.equal(result.rejectedByProvider.smsticket.saleStatus,1);
+});
+
+
+test('curation spreads dense near-term supply across 60 local days, never pads with repeated productions or more than two terms per day',()=>{
+  const dated=(id,offset,title='Koncert '+id)=>{
+    const date=new Date(Date.parse('2026-12-14T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
+    return {...row(id),title:{cs:title},date,datetime:date+'T19:00:00'};
+  };
+  const events=[...Array.from({length:40},(_,i)=>dated('tomorrow-'+i,1)),...Array.from({length:60},(_,i)=>dated('day-'+i,i+1)),
+    dated('repeat-a',11,'Stejná inscenace'),dated('repeat-b',22,'Stejná inscenace'),dated('repeat-c',48,'Stejná inscenace'),
+    dated('outside',61),dated('far',150)];
+  const result=selectCityCatalog({smsticket:sms(events)},{now,includeInventory:true})[0];
+  assert.equal(result.items.length,50);
+  assert.ok(result.curation.buckets.every(n=>n>=8&&n<=9));
+  assert.ok(result.curation.maxPerDay<=2);
+  assert.equal(result.curation.distinctProductions,50);
+  assert.ok(result.items.filter(x=>x.date==='2026-12-15').length<=2);
+  assert.ok(!result.items.some(x=>x.id==='smsticket-outside'||x.id==='smsticket-far'));
+  assert.ok(result.inventory.some(x=>x.id==='smsticket-outside'));
+  assert.ok(result.inventory.some(x=>x.id==='smsticket-far'));
+  assert.ok(result.items.filter(x=>x.title==='Stejná inscenace').length<=1);
+  assert.deepEqual(result,selectCityCatalog({smsticket:sms(events.toReversed())},{now,includeInventory:true})[0]);
+});
+test('curation prefers substantive source text and approved original artwork over weak same-day alternatives and leaves sparse dates sparse',()=>{
+  const desc='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení.';
+  const events=[row('a-weak'),row('b-weak'),{...row('y-rich'),description:{cs:desc},image:'https://www.smsticket.cz/cdn/events/a.jpg'},
+    {...row('z-rich'),description:{cs:desc},image:'https://www.smsticket.cz/cdn/events/b.jpg'}];
+  const result=selectCityCatalog({smsticket:sms(events)},{now})[0];
+  assert.deepEqual(result.items.map(x=>x.id),['smsticket-y-rich','smsticket-z-rich']);
+  assert.equal(result.curation.withUsefulTextAndArtwork,2);
+  assert.equal(result.curation.distinctDates,1);
+});
+test('partner coverage diagnostics are not exposed as visitor-facing warnings',()=>{
+  const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+  const city=selectCityCatalog({smsticket:sms([row('a')])},{now})[0];
+  for(const state of ['partial','unavailable'])for(const publicRoutes of [true,false]){
+    const dom=new JSDOM(renderCityPage(shell,{...city,ticketmasterCoverage:{state}},{publicRoutes}));
+    try{
+      assert.equal(dom.window.document.querySelector('[data-city-coverage]'),null);
+      assert.doesNotMatch(dom.window.document.body.textContent,/Výběr akcí od Ticketmasteru|Aktuální nabídka Ticketmasteru není k dispozici/);
+      assert.ok(dom.window.document.querySelector('[data-landing-catalogue]'));
+    }finally{dom.window.close();}
+  }
 });

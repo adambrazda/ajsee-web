@@ -10,7 +10,7 @@ import { JSDOM } from 'jsdom';
 import { CITIES,selectCityCatalog,cityNavigation,renderCityPage } from './build-city-catalog-preview.mjs';
 import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
 import { isHomeFeaturedTicketUrl } from '../src/home-featured-selection.js';
-import { catalogCurrent,catalogApprovalForSlug,validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
+import { catalogCurrent,catalogApprovalMap,validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
 import { buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
 import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath,freshTimestamp } from '../shared/event-details/state.js';
@@ -36,16 +36,16 @@ export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=
   if(!config.enabled)return {enabled:false,cities:[],approvedDetails:new Map()};
   validateCatalogApprovals(detailManifest);
   const cities=selectCityCatalog(feeds,{now});
-  const approvedDetails=new Map();
+  const approvedDetails=new Map(),approvals=catalogApprovalMap(detailManifest),records=new Map((snapshot?.records||[]).map(r=>[r.id,r]));
   for(const city of cities){
     // Do not publish a degraded replacement over the previous good production build.
     if(!city.items.length||providers.some(p=>!freshTimestamp(city.sources[p],now,ttl)))throw Error('City publication source unavailable or empty: '+city.slug);
     for(const x of city.items){
       if(!isHomeFeaturedTicketUrl({partner:x.provider,tickets:x.tickets,location:{country:x.country}},{allowSlovakColosseum:x.country==='SK'})||
         !Number.isSafeInteger(x.expiresAt)||x.expiresAt<=+now)throw Error('Unsafe or expired city listing');
-      const record=snapshot?.records?.find(r=>r.id===x.id);
+      const record=records.get(x.id);
       if(!record)continue;
-      const approval=catalogApprovalForSlug(detailManifest,record.slug),ev=record.event;
+      const approval=approvals.get(record.slug),ev=record.event;
       if(catalogCurrent(record,approval,now)&&ev.title===x.title&&ev.startDate===x.startDate&&ev.venue.name===x.venue&&
         ev.venue.city===x.actualCity&&ev.venue.country===x.country&&ev.tickets===x.tickets)approvedDetails.set(x.id,detailPath(record.slug));
     }
@@ -55,9 +55,9 @@ export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=
 export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now){
   validateCatalogApprovals(manifest);
   if(!manifest.enabled||manifest.version!==2)throw Error('City detail publication not enabled');
-  const active=[];
+  const active=[],approvals=catalogApprovalMap(manifest);
   for(const record of snapshot.records){
-    const approval=catalogApprovalForSlug(manifest,record.slug);
+    const approval=approvals.get(record.slug);
     const page=renderCatalogRecord(shell,record,approval,now);
     if(page.status===410)continue; // runtime handler supplies real HTTP 410, never a static 200 tombstone
     const dir=join(dist,'udalosti',record.slug);

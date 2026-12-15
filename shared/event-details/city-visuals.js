@@ -98,7 +98,7 @@ export function installCityOverviewBack(document){
   // A direct visit, external referrer or private preview keeps the safe
   // existing href. Only an exact same-origin homepage may change the target.
   try{
-    if(link.getAttribute('href')==='/events#city-catalogue-title'&&document.referrer){
+    if(/^\/(?:[a-z]{2}\/)?events\/?#city-catalogue-title$/.test(link.getAttribute('href'))&&document.referrer){
       const ref=new URL(document.referrer),homePaths=['/','/en/','/de/','/sk/','/pl/','/hu/'];
       if(ref.origin===win.location.origin&&homePaths.includes(ref.pathname))link.setAttribute('href',ref.pathname+'#city-catalogue-title');
     }

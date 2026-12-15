@@ -3,6 +3,7 @@
 import { readFile,writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { cityLocalePath } from './city-locale-copy.mjs';
 import { CITIES,cityNavigation } from './build-city-catalog-preview.mjs';
 
 export const HOME_CITY_LANGS=['cs','en','de','sk','pl','hu'];
@@ -59,19 +60,19 @@ export function insertHomeCityNavigation(doc,cities,lang){
   banners[0].after(section);
   verifyHomeCityNavigation(doc,lang,true);
 }
-export function verifyHomeCityNavigation(doc,lang,enabled){
+export function verifyHomeCityNavigation(doc,lang,enabled,{localized=false}={}){
   const sections=[...doc.querySelectorAll('[data-city-catalogue]')];
   if(!enabled){if(sections.length)throw Error('Disabled homepage city navigation: '+lang);return;}
   const section=sections[0],banner=doc.querySelector('main .home-partners--tickets');
   if(sections.length!==1||doc.querySelectorAll('#city-catalogue-title').length!==1||!banner||banner.nextElementSibling!==section||
-    section.querySelector('h2')?.textContent!==copy[lang].title||section.querySelector(':scope > p')?.textContent!==copy[lang].lead)throw Error('Homepage city navigation placement or copy mismatch: '+lang);
+    section.querySelector('h2')?.textContent!==copy[lang].title||section.querySelector(':scope > p')?.textContent!==(localized&&lang!=='cs'?copy[lang].lead.split('. ')[0]+'.':copy[lang].lead))throw Error('Homepage city navigation placement or copy mismatch: '+lang);
   const cards=[...section.querySelectorAll('.city-card')];
   if(cards.length!==CITIES.length)throw Error('Homepage city count mismatch: '+lang);
   for(const [i,card] of cards.entries()){
-    const href='/akce/'+CITIES[i].slug+'/';
+    const href=cityLocalePath(CITIES[i].slug,localized?lang:'cs');
     for(const selector of ['.city-photo-link','.city-name-link','.city-action']){
       const link=card.querySelector(selector);
-      if(!link||link.getAttribute('href')!==href||link.getAttribute('hreflang')!=='cs'||link.hasAttribute('target')||link.rel.split(/\s+/).includes('nofollow'))throw Error('Invalid homepage city link: '+lang);
+      if(!link||link.getAttribute('href')!==href||link.getAttribute('hreflang')!==(localized?lang:'cs')||link.hasAttribute('target')||link.rel.split(/\s+/).includes('nofollow'))throw Error('Invalid homepage city link: '+lang);
     }
     const image=card.querySelector('.city-photo-link img');
     if(!image?.alt||image.getAttribute('loading')!=='lazy'||!image.hasAttribute('width')||!image.hasAttribute('height')||card.querySelectorAll('figcaption a').length!==2)throw Error('Invalid homepage city artwork: '+lang);
@@ -84,10 +85,10 @@ export async function writeHomeCityNavigation(dist,cities){
     finally{dom.window.close();}
   }
 }
-export async function verifyHomeCityPages(dist,enabled){
+export async function verifyHomeCityPages(dist,enabled,options={}){
   for(const lang of HOME_CITY_LANGS){
     const dom=new JSDOM(await readFile(join(dist,homeCityFile(lang)),'utf8'));
-    try{verifyHomeCityNavigation(dom.window.document,lang,enabled);}
+    try{verifyHomeCityNavigation(dom.window.document,lang,enabled,options);}
     finally{dom.window.close();}
   }
 }

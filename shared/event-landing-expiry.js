@@ -32,7 +32,7 @@ export function installLandingExpiry(document, {
       empty.className = 'detail-status';
       empty.setAttribute('data-landing-empty', '');
       empty.setAttribute('role', 'status');
-      empty.textContent = 'V tomto výběru už nejsou žádné nadcházející termíny. Aktuální nabídku najdete v katalogu.';
+      empty.textContent = section.dataset.landingEmptyMessage || 'V tomto výběru už nejsou žádné nadcházející termíny. Aktuální nabídku najdete v katalogu.';
       grid.replaceWith(empty);
       section.querySelector('[data-landing-note]')?.remove();
       return;

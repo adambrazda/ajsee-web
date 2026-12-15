@@ -231,7 +231,7 @@ function installCityFilters(document){
       const label=filters.querySelector('[data-city-filter-count="'+control.value+'"]');
       if(label)label.textContent=' ('+count+')';
     }
-    root.querySelector('[data-city-count]').textContent='Zobrazené termíny: '+shown;
+    root.querySelector('[data-city-count]').textContent=(root.dataset.cityCountLabel||'Zobrazené termíny: ')+shown;
     const empty=root.querySelector('[data-city-empty]');
     empty.hidden=shown!==0||Boolean(root.querySelector('[data-landing-empty]'));
     empty.style.display=empty.hidden?'none':'';

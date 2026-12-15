@@ -16,6 +16,7 @@ import { buildCityDetailRecords } from '../shared/event-details/city-detail-publ
 import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath,freshTimestamp } from '../shared/event-details/state.js';
 
+import { writeLocalizedCityPages,verifyLocalizedCityPages } from './build-localized-city-pages.mjs';
 import { writeHomeCityNavigation,verifyHomeCityPages } from './city-home-navigation.mjs';
 
 const providers=['smsticket','colosseumticket','ticketmaster'];
@@ -105,7 +106,7 @@ export async function writeCityPublication(dist,shell,plan){
   }
   await writeHomeCityNavigation(dist,plan.cities);
 }
-export async function verifyCityPublication(dist,config){
+export async function verifyCityPublication(dist,config,{localized=false}={}){
   validateCityPublication(config);
   const sitemap=new JSDOM(await readFile(join(dist,'sitemap.xml'),'utf8'),{contentType:'text/xml'});
   let locs;
@@ -116,7 +117,7 @@ export async function verifyCityPublication(dist,config){
   for(const city of CITIES){
     const url=ORIGIN+route(city),file=join(dist,'akce',city.slug,'index.html');
     if(locs.has(url)!==config.enabled)throw Error('City sitemap permission mismatch: '+city.slug);
-    if(['en','sk','de','pl','hu'].some(lang=>locs.has(ORIGIN+'/'+lang+route(city))))throw Error('Unexpected city translation');
+    if(!localized&&['en','sk','de','pl','hu'].some(lang=>locs.has(ORIGIN+'/'+lang+route(city))))throw Error('Unexpected city translation');
     if(!config.enabled){
       let exists=true;try{await access(file);}catch(error){if(error.code!=='ENOENT')throw error;exists=false;}
       if(exists)throw Error('Disabled public city route exists');
@@ -126,7 +127,7 @@ export async function verifyCityPublication(dist,config){
     try{
       const doc=dom.window.document;
       if(doc.querySelector('link[rel=canonical]')?.href!==url||doc.querySelector('meta[name=robots]')?.content.includes('noindex')||
-        doc.querySelectorAll('link[hreflang]').length||!doc.querySelector('meta[name=description]')?.content||
+        (!localized&&doc.querySelectorAll('link[hreflang]').length)||!doc.querySelector('meta[name=description]')?.content||
         !doc.querySelector('[data-city-introduction]')?.textContent.trim())throw Error('Invalid city SEO metadata');
       const back=doc.querySelector('[data-city-overview-back]');
       if(!back||back.getAttribute('href')!=='/events#city-catalogue-title'||doc.querySelectorAll('[data-city-overview-back]').length!==1)throw Error('Missing city overview return: '+city.slug);
@@ -153,8 +154,9 @@ export async function verifyCityPublication(dist,config){
       }
     }finally{dom.window.close();}
   }
-  await verifyHomeCityPages(dist,config.enabled);
-  return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size};
+  await verifyHomeCityPages(dist,config.enabled,{localized});
+  const localizedPages=localized?await verifyLocalizedCityPages(dist,config.enabled,locs):0;
+  return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size,...(localized?{localizedPages}:{})};
 }
 // The same activation writer runs in the real hosted build and the private
 // rehearsal. The caller supplies already acquired feeds; no additional fetches.
@@ -181,7 +183,7 @@ async function main(){
     const snapshot=await json('dist/event-detail-assets/catalog.json');
     const marker=await json('dist/data/refresh-status.json');
     if(JSON.stringify(marker.cityCatalog)!==JSON.stringify(cityRefreshEvidence(snapshot)))throw Error('City refresh marker does not match the verified snapshot');
-    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config)));
+    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config,{localized:true})));
     return;
   }
   let detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
@@ -197,6 +199,7 @@ async function main(){
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
+    await writeLocalizedCityPages('dist',result.plan);
     console.log('[city automatic publication] '+JSON.stringify(result.stats));
     console.log('[city curation] '+JSON.stringify(result.plan.cities.map(c=>({city:c.slug,selected:c.items.length,eligibleInWindow:c.eligibleInWindow,coverage:c.ticketmasterCoverage?.state??null,...c.curation}))));
     console.log('[city publication] '+JSON.stringify({enabled:true,cities:result.plan.cities.length,items:result.plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
@@ -210,6 +213,7 @@ async function main(){
   }
   const plan=prepareCityPublication(config,feeds,detailManifest,snapshot,now);
   await writeCityPublication('dist',shell,plan);
+  await writeLocalizedCityPages('dist',plan);
   console.log('[city publication] '+JSON.stringify({enabled:true,cities:plan.cities.length,items:plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

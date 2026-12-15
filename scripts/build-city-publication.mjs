@@ -8,7 +8,7 @@ import { planCityTranslationPilot } from '../shared/event-details/city-translati
 // Real city publication pipeline; approval is independent of individual event details.
 import { cityRefreshEvidence } from '../shared/city-refresh-evidence.js';
 import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
-import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
+import { planAutomaticCityPublication,CITY_BUILD_MIN_REMAINING_MS } from './plan-automatic-city-publication.mjs';
 import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
 import { resolveCityRouteBaseline } from '../shared/city-release-safety.js';
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
@@ -175,7 +175,7 @@ export async function writeAutomaticCityRelease({dist,shell,config,committed,pol
   if(!history)throw Error('Automatic city publication requires verified history');
   const markerPath=join(dist,'data/refresh-status.json'),marker=await json(markerPath);
   if(marker.deployId!==env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
-  const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
+  const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now,{publicationLeadMs:CITY_BUILD_MIN_REMAINING_MS});
   const plan=prepareCityPublication(config,feeds,result.manifest,result.snapshot,now);
   await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now,{detailTranslations:catalogPreviewBuild(env)});
   await writeCityPublication(dist,shell,plan);

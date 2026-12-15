@@ -4,7 +4,7 @@ import { effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { validateCityRouteHistory } from '../shared/city-route-history.js';
-import { cityDetailSlug,cityLifecycle } from '../shared/event-details/city-detail-publication.js';
+import { cityDetailSlug,cityLifecycle,cityDeadline } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { validateCatalogApprovals,catalogApprovalMap,catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath } from '../shared/event-details/state.js';
@@ -33,7 +33,12 @@ for(const item of manifest.version===2?manifest.entries:cohort.entries){
   const record=records.get(item.id);
   const approval=approvals.get(slug);
   const expected=catalogCurrent(record,approval,now);
-  if(locs.has(url)!==expected)throw Error('Unexpected catalogue sitemap membership: '+slug);
+  if(locs.has(url)!==expected){
+    const deadline=cityDeadline(approval?.baseline);
+    console.error('[catalog verification mismatch]',JSON.stringify({slug,inSitemap:locs.has(url),expected,state:record?.state??null,
+      verificationAt:now.toISOString(),deadline:Number.isFinite(deadline)?new Date(deadline).toISOString():null}));
+    throw Error('Unexpected catalogue sitemap membership: '+slug);
+  }
   if(['en','de','sk','pl','hu'].some(lang=>locs.has(ORIGIN+detailPath(slug,lang))))throw Error('Unexpected catalogue translation in sitemap');
   if(!approval)continue;
   if(!record)throw Error('Missing approved catalogue record');

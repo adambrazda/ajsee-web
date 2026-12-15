@@ -51,7 +51,7 @@ test('published identity history survives removal, legacy retirement TTL and ret
   assert.throws(()=>validateCityRouteHistory([slug,slug]));
 });
 test('GET and HEAD return real 410 for expired or withdrawn known routes, unknown and translations remain 404',async()=>{
-  const handler=(publication,snapshot,clock=late)=>createEventDetailPage({publication,now:()=>clock,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
+  const handler=(publication,snapshot,clock=late)=>createEventDetailPage({publication,policy:{productionEnabled:false},now:()=>clock,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
   for(const handle of [handler(manifest,{version:1,records:[held]}),handler(disabled,{version:1,records:[],retiredSlugs:[slug]})]){
     for(const method of ['GET','HEAD']){
       const response=await handle(new Request(url,{method}));

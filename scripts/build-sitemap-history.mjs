@@ -82,7 +82,10 @@ export async function buildSitemapHistory() {
   const proposed=activation?selectPublicPages(pages,proposal.pages,live?.floor||{},storedFloor):proposal.pages;
   const candidateXml=renderCandidateXml(xml,proposed);
   await fs.writeFile(REGISTRY_XML,xml);
-  await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,
+  const citySnapshot=JSON.parse(await fs.readFile('dist/event-detail-assets/catalog.json','utf8').catch(error=>{if(error.code==='ENOENT')return '{}';throw error;}));
+  const cityRegistry=citySnapshot.cityRegistry;
+  if(cityRegistry&&['production','deploy-preview'].includes(process.env.CONTEXT)&&activation?.mode!=='history')throw Error('Automatic registry requires verified history activation');
+  await fs.writeFile(HISTORY_MANIFEST, JSON.stringify({ version:2, deployId, observedAt, pages,...(cityRegistry?{cityRegistry}:{}),
     baselineDeployId:baseline?.deployId || null, proposed, activation }));
   await fs.writeFile(CANDIDATE_XML,candidateXml);
   if(activation){

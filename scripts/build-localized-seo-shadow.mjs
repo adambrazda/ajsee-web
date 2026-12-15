@@ -17,6 +17,47 @@ import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js'
 import {fingerprint} from './build-indexnow.mjs';
 import {MANIFEST} from '../shared/indexnow.js';
 import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
+import {HISTORY_BASELINE,HISTORY_MANIFEST,validateHistory} from '../shared/sitemap-history.js';
+import {createEventDetailPage} from '../netlify/functions/event-detail-page.js';
+import {CITY_DETAIL_SLUG,cityLifecycle} from '../shared/event-details/city-detail-publication.js';
+import {catalogApprovalMap,catalogCurrent} from '../shared/event-details/catalog-publication.js';
+import {ORIGIN,detailPath} from '../shared/event-details/state.js';
+
+// Compare the candidate against the actual, verified previous publication,
+// not merely against the same-build Czech baseline. No network or Blob access.
+export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset}){
+ validateHistory(history);
+ if(publicationIdentity?.mode!=='history'||publicationIdentity.floorDeployId!==history.deployId||
+    publicationIdentity.storedFloorDeployId!==history.deployId)throw Error('ATE prior publication identity mismatch');
+ const approvals=catalogApprovalMap(manifest),records=new Map(snapshot.records.map(r=>[r.slug,r]));
+ const handler=createEventDetailPage({loadAsset,now:()=>now,getStoreFn:()=>{throw Error('ATE audit store forbidden');},publication,policy:contentPolicy});
+ const prior=Object.keys(history.pages),next=Object.keys(candidatePages);
+ const removed=prior.filter(u=>!Object.hasOwn(candidatePages,u)).sort(),added=next.filter(u=>!Object.hasOwn(history.pages,u)).sort();
+ const findings=[];
+ for(const url of removed){
+  const u=new URL(url),slug=u.pathname.split('/')[2];
+  if(!CITY_DETAIL_SLUG.test(slug||'')||url!==ORIGIN+detailPath(slug)){
+   findings.push({url,state:'unreviewed-route',verified:false});continue;
+  }
+  const record=records.get(slug),approval=approvals.get(slug);
+  const state=record&&approval?cityLifecycle(record,approval,now):(snapshot.retiredSlugs||[]).includes(slug)?'gone':'unknown';
+  if(state==='current'||(record&&approval&&catalogCurrent(record,approval,now))||state==='unknown'){
+   findings.push({url,state,verified:false});continue;
+  }
+  const expected=state==='gone'?410:200;
+  const get=await handler(new Request(url),{}),head=await handler(new Request(url,{method:'HEAD'}),{});
+  const html=await get.text(),headBody=await head.text();
+  const noindex=r=>/\\bnoindex\\b/i.test(r.headers.get('X-Robots-Tag')||'');
+  const verified=get.status===expected&&head.status===expected&&noindex(get)&&noindex(head)&&
+    /<meta name="robots" content="noindex, follow">/.test(html)&&headBody==='';
+  findings.push({url,state,get:get.status,head:head.status,verified});
+ }
+ const counts={};
+ for(const f of findings)counts[f.state]=(counts[f.state]||0)+1;
+ const unresolved=findings.filter(f=>!f.verified).length;
+ return {baselineDeployId:history.deployId,prior:prior.length,candidate:next.length,added,removed:findings,counts,unresolved,status:unresolved?'blocked':'verified',productionWrites:0,submitted:0,published:false};
+}
+
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
  const preview=catalogPreviewBuild(env);
  if(!preview&&!productionPreparationBuild(env))return;
@@ -53,6 +94,15 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  }
  const baseline=JSON.parse(await readFile(MANIFEST,'utf8'));
  const indexProjection=projectLocalizedIndexNow({baseline,baseXml:base,candidateXml:publicProjection.xml,renderedPages:pages,deployId});
+ const publicationHistory=JSON.parse(await readFile(HISTORY_MANIFEST,'utf8'));
+ const priorEnvelope=JSON.parse(await readFile(HISTORY_BASELINE,'utf8'));
+ if(priorEnvelope.deployId!==deployId||priorEnvelope.publishedDeployId!==priorEnvelope.history?.deployId||
+    publicationHistory.deployId!==deployId||publicationHistory.baselineDeployId!==priorEnvelope.history?.deployId)throw Error('ATE retirement baseline mismatch');
+ const retirementAudit=await auditLocalizedRetirements({history:priorEnvelope.history,publicationIdentity:publicationHistory.activation,
+  candidatePages:indexProjection.manifest.pages,snapshot,manifest,now,loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8')});
+ await writeFile('generated/ate-full-source/production-retirement-audit.json',JSON.stringify(retirementAudit),{mode:0o600});
+ console.log('[ATE historical retirement audit] '+JSON.stringify({status:retirementAudit.status,prior:retirementAudit.prior,candidate:retirementAudit.candidate,
+  added:retirementAudit.added.length,removed:retirementAudit.removed.length,counts:retirementAudit.counts,unresolved:retirementAudit.unresolved,productionWrites:0,submitted:0,published:false}));
  await writeFile('generated/ate-full-source/production-indexnow.json',JSON.stringify(indexProjection.manifest),{mode:0o600});
  await writeFile('generated/ate-full-source/production-rollback.json',JSON.stringify(indexProjection.rollback),{mode:0o600});
  console.log('[ATE IndexNow rollback candidate] '+JSON.stringify({...indexProjection.summary,submitted:0,published:false}));

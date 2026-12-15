@@ -1,5 +1,6 @@
 // Server/build-only. No network, translation, browser bundle or publication.
 import { JSDOM } from 'jsdom';
+import { localLanguageCandidate } from '../shared/translations/local-language-candidate.js';
 import { providerLanguage } from '../shared/translations/source-language.js';
 import { TRANSLATION_LANGUAGES } from '../shared/translations/demand.js';
 const PROVIDERS=['smsticket','colosseumticket','ticketmaster'];
@@ -34,7 +35,7 @@ export function normalizeProviderDescriptions(row,doc,{fullSmsRaw}={}){
       typeof row.catalogSourceLanguage==='string'?row.description?.cs:
       Object.values(row.description||{}).find(v=>typeof v==='string'&&v.trim());
     const lang=providerLanguage(row.descriptionSourceLanguage??row.catalogSourceLanguage);
-    add(raw,lang,'provider-event-locale');
+    add(raw,lang==='tm'?'und':lang,'provider-event-locale');
   }else if(typeof row.description==='string')add(row.description,'und','unknown');
   else{
     for(const [key,value] of Object.entries(row.description||{})){
@@ -54,7 +55,7 @@ export function auditNormalizedDescriptions(feeds,fullSms=new Map()){
   const dom=new JSDOM('');const providers={};
   try{
     for(const provider of PROVIDERS){
-      const p={rows:0,nativeVariants:0,multilingual:0,fullSms:0,legacySms:0,over2000:0,unknownLanguage:0,otherSourceLanguage:0,oversized:0,missing:0,sourceLanguages:{}};
+      const p={rows:0,nativeVariants:0,multilingual:0,fullSms:0,legacySms:0,over2000:0,unknownLanguage:0,otherSourceLanguage:0,oversized:0,missing:0,sourceLanguages:{},localCandidates:{}};
       for(const row of feeds[provider]?.events||[]){
         if(row?.partner!==provider)continue;
         p.rows++;
@@ -68,7 +69,11 @@ export function auditNormalizedDescriptions(feeds,fullSms=new Map()){
         if(!n.sourceText)p.missing++;
         else{
           p.sourceLanguages[n.sourceLanguage]=(p.sourceLanguages[n.sourceLanguage]||0)+1;
-          if(n.sourceLanguage==='und')p.unknownLanguage++;
+          if(n.sourceLanguage==='und'){
+            p.unknownLanguage++;
+            const {language}=localLanguageCandidate(n.sourceText);
+            p.localCandidates[language]=(p.localCandidates[language]||0)+1;
+          }
           else if(!TRANSLATION_LANGUAGES.includes(n.sourceLanguage))p.otherSourceLanguage++;
         }
       }

@@ -145,7 +145,7 @@ const cityHref=x=>ROOT+x.slug+'/';
 export function cityNavigation(cities,{publicRoutes=false}={}){
   return CITY_VISUAL_CSS+'<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid city-card-grid">'+cities.map(c=>{
     const href=publicRoutes?'/akce/'+c.slug+'/':cityHref(c);
-    return '<article class="detail-related-card city-card">'+cityPhotoMarkup(c.slug)+'<div class="city-card-copy"><h3>'+e(c.name)+'</h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p><a class="detail-text-link city-action" href="'+href+'" aria-label="Prohlédnout akce '+e(c.where)+'">Prohlédnout akce <span aria-hidden="true">→</span></a></div></article>';
+    return '<article class="detail-related-card city-card">'+cityPhotoMarkup(c.slug,{href,cityName:c.name})+'<div class="city-card-copy"><h3><a class="city-name-link" href="'+e(href)+'">'+e(c.name)+'</a></h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p><a class="detail-text-link city-action" href="'+href+'" aria-label="Prohlédnout akce '+e(c.where)+'">Prohlédnout akce <span aria-hidden="true">→</span></a></div></article>';
   }).join('')+'</div></section>';
 }
 // Native radio controls work without a JS click handler via the CSS :has

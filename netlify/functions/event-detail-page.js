@@ -46,7 +46,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
       if(cityRoute){
         const raw=await loadAsset('catalog.json');
         if(raw!==cachedCityRaw){
-          const parsed=JSON.parse(raw),effective=effectiveCatalogManifest(publication,parsed,policy);
+          const parsed=JSON.parse(raw),effective=effectiveCatalogManifest(publication,parsed,policy,now());
           const approvals=catalogApprovalMap(effective);
           cachedCityRaw=raw;cachedCitySnapshot=parsed;cachedCityApprovals=approvals;
         }

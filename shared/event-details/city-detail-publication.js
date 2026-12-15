@@ -57,7 +57,7 @@ export function reviewCityDetails(cities){
   }
   return entries;
 }
-export function buildCityDetailRecords(manifest,cities,now){
+export function buildCityDetailRecords(manifest,cities,now,{partnerContentById=null}={}){
   if(!manifest.enabled)return {version:1,records:[]};
   const all=new Map();
   for(const city of cities)for(const x of city.inventory||city.items){
@@ -70,7 +70,7 @@ export function buildCityDetailRecords(manifest,cities,now){
     const found=all.get(a.id),x=found?.x;
     const record={id:a.id,slug:cityDetailSlug(a.id),baseline:b,approvedAt:a.approvedAt,observedAt:x?.observedAt||null,state:'held',event:null};
     if(!x||!Object.values(found.city.sources).every(s=>freshTimestamp(s,now,2*3600000))||
-      !sameCityBaseline(b,cityBaseline(x))||cityDeadline(b)<=+now||!freshTimestamp(x.observedAt,now,2*3600000))return record;
+      !sameCityBaseline(b,cityBaseline(x))||(a.partnerContent&&!equalPartnerContent(a.partnerContent,partnerContentById?.get(a.id)?.partnerContent))||cityDeadline(b)<=+now||!freshTimestamp(x.observedAt,now,2*3600000))return record;
     record.state='current';
     record.event={id:x.id,slug:record.slug,featured:true,title:b.title,category:b.category,startDate:b.startDate,...(b.endDate?{endDate:b.endDate}:{}),
       partner:x.provider,tickets:x.tickets,venue:{name:b.venue,city:b.city,country:b.country,street:x.street},

@@ -193,3 +193,58 @@ test('catalog artwork attribution and accessible alt are localized without chang
   }finally{dom.window.close();}
  }
 });
+
+import {operatorDemandSample} from '../shared/translations/operator-detail-preview.js';
+import {runOperatorDemand} from '../shared/translations/operator-demand-client.js';
+test('German pilot preserves legacy English slot and refuses Ticketmaster, native or other targets',async()=>{
+ const base={...pilotSample,recipeVersion:'v1'};
+ const de=operatorDemandSample(base,'de');assert.ok(de);assert.notEqual(de.key,base.key);
+ assert.equal(operatorDemandSample(base,'pl'),null);
+ assert.equal(operatorDemandSample({...base,source:{...base.source,partner:{...base.source.partner,de:'Existing German'}}},'de'),null);
+ assert.equal(operatorDemandSample({...base,record:{event:{partner:'ticketmaster'}}},'de'),null);
+ const store=mockStore(),clock=()=>new Date('2026-12-15T12:00:00Z');
+ let calls=0;
+ const translate=async j=>{calls++;return j.targetLanguage==='de'?'Eine vollständige Beschreibung auf Deutsch.':'A complete description in the requested language.';};
+ for(const sample of [base,de])assert.equal((await translateOperatorSample({store,sample,translate,clock})).status,'translated');
+ assert.equal(await readOperatorTranslation(store,base),'A complete description in the requested language.');
+ assert.equal(await readOperatorTranslation(store,de),'Eine vollständige Beschreibung auf Deutsch.');
+ assert.equal((await translateOperatorSample({store,sample:de,translate,clock})).status,'cached');
+ assert.equal(calls,2);
+});
+test('German demand endpoint requires admin, explicit mode and exact current fingerprint; warm repeat calls no Azure',async()=>{
+ const base={...pilotSample,recipeVersion:'v1'},de=operatorDemandSample(base,'de');
+ const maps=new Map(),getStoreFn=({name})=>{if(!maps.has(name))maps.set(name,mockStore());return maps.get(name);};
+ const shared=getStoreFn({name:'azure-f0-quota-v1'});
+ const {newFreeQuotaLedger}=await import('../shared/translations/free-quota.js');
+ const clock=()=>new Date('2026-12-15T12:00:00Z');
+ await shared.setJSON(FREE_QUOTA_KEY,newFreeQuotaLedger({subscriptionId:env.AZURE_SUBSCRIPTION_ID,initialCharacters:5355,now:clock()}),{onlyIfNew:true});
+ let calls=0;
+ const h=createOperatorDetailPreview({...auth,loadSamples:async()=>new Map([['smsticket',base]]),getStoreFn,clock,readEnv:n=>env[n],fetchImpl:async(url,init)=>{
+  const u=new URL(url);
+  if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+  if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:account);
+  calls++;assert.equal(u.searchParams.get('to'),'de');return Response.json([{translations:[{to:'de',text:'Eine vollständige Beschreibung auf Deutsch.'}]}]);
+ }});
+ const post=key=>new Request(pilotUrl.replace('/en/','/de/'),{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-missing-locale','x-ajsee-source-key':key}});
+ assert.equal((await h(post('wrong'),pilotCtx)).status,409);assert.equal(calls,0);
+ const result=await h(post(de.key),pilotCtx);assert.equal(result.status,200);assert.equal((await result.json()).description,'Eine vollständige Beschreibung auf Deutsch.');
+ const cached=await h(post(de.key),pilotCtx);assert.equal((await cached.json()).translationCalls,0);assert.equal(calls,1);
+});
+test('browser demand is opt-in, sends only fingerprint and locale path, updates text safely and falls back without retry',async()=>{
+ for(const mode of ['off','ok','failure']){
+  const dom=new JSDOM('<html lang="de"><section data-ate-demand-key="abc" data-ate-loading="Lädt" data-ate-unavailable="Original bleibt" data-ate-automatic="Automatisch"><p data-ate-description-status="original">Original</p><p lang="cs">Původní text.</p></section></html>',{url:pilotUrl.replace('/en/','/de/')+'?utm_source=test'});
+  try{
+   const win=dom.window,doc=win.document;
+   if(mode!=='off')win.sessionStorage.setItem('ajsee-ate-demand-test','1');
+   win.netlifyIdentity={currentUser:()=>({app_metadata:{roles:['admin']},jwt:async()=>'synthetic'})};
+   let calls=0;
+   const args={win,doc,sleep:async()=>{},fetchFn:async(path,init)=>{calls++;assert.equal(path,'/previews/ate-detail/smsticket/de/');assert.equal(init.body,undefined);assert.equal(init.headers['X-AJSEE-Source-Key'],'abc');return mode==='failure'?Response.json({}, {status:503}):Response.json({status:'translated',targetLanguage:'de',description:'<b>Nur Text</b>'});}};
+   await runOperatorDemand(args);await runOperatorDemand(args);
+   assert.equal(calls,mode==='off'?0:1);
+   const p=doc.querySelector('p[lang]');
+   assert.equal(p.textContent,mode==='ok'?'<b>Nur Text</b>':'Původní text.');
+   assert.equal(p.children.length,0);assert.equal(p.lang,mode==='ok'?'de':'cs');
+   assert.equal(doc.querySelector('section').hasAttribute('aria-busy'),false);
+  }finally{dom.window.close();}
+ }
+});

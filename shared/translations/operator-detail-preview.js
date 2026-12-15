@@ -4,6 +4,7 @@ import { renderEventPage } from '../event-details/page.js';
 import { escapeHtml as e } from '../../scripts/event-detail-pilot.mjs';
 import { TRANSLATION_LANGUAGES } from './demand.js';
 import { MAX_TRANSLATION_OUTPUT } from './translation-limits.js';
+import { runOperatorDemand } from './operator-demand-client.js';
 export const PREVIEW_STORE='city-translation-operator-preview-v1';
 export const PREVIEW_ROOT='/previews/ate-detail/';
 export const PREVIEW_PROVIDERS=['smsticket','colosseumticket','ticketmaster'];
@@ -33,22 +34,28 @@ export function selectOperatorSamples({snapshot,fullSourcesById,policy,now}){
   const record=candidates[0];if(!record)continue;
   const source=fullSourcesById.get(record.id),targetLanguage=source.sourceLanguage==='en'?'cs':'en';
   const key=translationKey(provider,source.sourceLanguage,source.sourceText,targetLanguage,policy.recipeVersion);
-  result.set(provider,{record,source,targetLanguage,key});
+  result.set(provider,{record,source,targetLanguage,key,recipeVersion:policy.recipeVersion});
  }
  return result;
 }
+// Additional pilot slots are independent of the two already stored English translations.
+export function operatorDemandSample(sample,lang){
+ if(lang!=='de'||!['smsticket','colosseumticket'].includes(sample.record.event.partner)||sample.source.sourceLanguage!=='cs'||sample.source.partner[lang]||!sample.recipeVersion)return null;
+ return {...sample,targetLanguage:lang,key:translationKey(sample.record.event.partner,sample.source.sourceLanguage,sample.source.sourceText,lang,sample.recipeVersion),demandPilot:true};
+}
+const operatorSlot=sample=>'sample-'+sample.record.event.partner+(sample.demandPilot?'-'+sample.targetLanguage:'');
 export async function readOperatorTranslation(store,sample){
- const row=(await store.getWithMetadata('sample-'+sample.record.event.partner,{type:'json'}))?.data;
+ const row=(await store.getWithMetadata(operatorSlot(sample),{type:'json'}))?.data;
  if(row?.status!=='complete'||row.key!==sample.key||row.targetLanguage!==sample.targetLanguage||
     typeof row.description!=='string'||row.description.length<30||row.description.length>MAX_TRANSLATION_OUTPUT||
     row.description!==row.description.trim()||/[<>\u0000-\u001f\u007f]/.test(row.description))return null;
  return row.description;
 }
 export async function translateOperatorSample({store,sample,translate,clock}){
- const provider=sample.record.event.partner,slot='sample-'+provider;
+ const slot=operatorSlot(sample);
  const cached=await readOperatorTranslation(store,sample);
  if(cached!==null)return {status:'cached',translationCalls:0};
- // One lifetime live attempt per provider in this temporary pilot. No automatic retry.
+ // One lifetime live attempt per provider and pilot target. No automatic retry.
  const claim=await store.setJSON(slot,{status:'reserved',key:sample.key,targetLanguage:sample.targetLanguage,at:clock().toISOString()},{onlyIfNew:true});
  if(claim?.modified!==true)return {status:'already-claimed',translationCalls:0};
  const prior=await store.getWithMetadata(slot,{type:'json'});
@@ -79,12 +86,15 @@ export function renderOperatorDetail(shell,sample,lang,translated,now){
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
  const status=native?'native':automatic?'automatic':'original';
  const event={...record.event,partnerContent:{...record.event.partnerContent,language:descriptionLanguage,description},descriptions:lang==='cs'?record.event.descriptions:{}};
- const note='<p class="detail-price-note" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
+ const demand=sample.demandPilot&&status==='original';
+ const note='<p class="detail-price-note" role="status" aria-live="polite" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Preview is never a canonical or structured-data publication.
  return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug}),provider,lang)
   .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
   .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
+  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(demand?' data-ate-demand-key="'+e(sample.key)+'" data-ate-loading="Beschreibung wird übersetzt …" data-ate-unavailable="Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt." data-ate-automatic="Automatische Übersetzung"':'')+'>')
+  .replace('</body>',()=> (demand?'<script>window.addEventListener("load",()=>('+runOperatorDemand.toString()+')(),{once:true});</script>':'')+'</body>')
   .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+note)
   .replace('Informace od prodejce ',()=>e(labels[2])+' ')
   .replace(/(<a class="city-back" data-city-back href=")[^"]+("[^>]*>)[\s\S]*?<\/a>/,(_m,a,b)=>a+(lang==='cs'?'':'/'+lang)+'/akce/'+record.baseline.citySlug+'/'+b+'<span aria-hidden="true">←</span> '+e(labels[6])+'</a>');

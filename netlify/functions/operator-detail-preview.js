@@ -6,7 +6,7 @@ import contentPolicy from '../../content/city-partner-content-policy.json' with 
 import policy from '../../content/city-translation-policy.json' with {type:'json'};
 import { effectiveCatalogManifest } from '../../shared/city-automatic-manifest.js';
 import { readFullSourceBundle } from '../../shared/translations/full-source-bundle.js';
-import { selectOperatorSamples,readOperatorTranslation,translateOperatorSample,renderOperatorDetail,PREVIEW_ROOT,PREVIEW_STORE } from '../../shared/translations/operator-detail-preview.js';
+import { selectOperatorSamples,operatorDemandSample,readOperatorTranslation,translateOperatorSample,renderOperatorDetail,PREVIEW_ROOT,PREVIEW_STORE } from '../../shared/translations/operator-detail-preview.js';
 import { createAzureF0Verifier } from '../../shared/translations/azure-f0-verify.js';
 import { createAzureF0Translator } from '../../shared/translations/azure-f0.js';
 import { createFreeQuotaReservation } from '../../shared/translations/free-quota.js';
@@ -27,17 +27,21 @@ export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang
   if(url.origin!==origin||(url.search&&!['GET','HEAD'].includes(request.method))||!match||context?.deploy?.context!=='deploy-preview'||context?.site?.name!=='ajsee-demo'||context?.deploy?.published!==false||!context?.deploy?.id)return reply(404,{error:'not-found'});
   const [,,lang]=match,provider=match[1];
   if(!['GET','HEAD','POST'].includes(request.method))return reply(405,{error:'method-not-allowed'});
+  const demandMode=request.headers.get('x-ajsee-operator-translate')==='one-missing-locale';
   if(request.method==='POST'){
-   if(request.headers.get('origin')!==origin||request.headers.get('sec-fetch-site')==='cross-site'||request.body!==null||request.headers.get('x-ajsee-operator-translate')!=='one-real-partner-sample')return reply(403,{error:'invalid-request'});
+   if(request.headers.get('origin')!==origin||request.headers.get('sec-fetch-site')==='cross-site'||request.body!==null||!['one-real-partner-sample','one-missing-locale'].includes(request.headers.get('x-ajsee-operator-translate')))return reply(403,{error:'invalid-request'});
    try{verifyOriginFn(request);if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
   }
   if(readEnv('AJSEE_TRANSLATION_ENABLED')!=='false')return reply(409,{error:'translation-must-remain-disabled'});
   try{
-   const sample=(await loadSamples(context.deploy.id,clock())).get(provider);
-   if(!sample)return reply(404,{error:'sample-unavailable'});
+   const base=(await loadSamples(context.deploy.id,clock())).get(provider);
+   if(!base)return reply(404,{error:'sample-unavailable'});
+   const demand=operatorDemandSample(base,lang);
+   const sample=demand||base;
    const native=sample.source.partner[lang];
    if(request.method==='POST'){
-    if(lang!==sample.targetLanguage||native)return reply(409,{error:'not-approved-pilot-target',targetLanguage:sample.targetLanguage});
+    if(lang!==sample.targetLanguage||native||demandMode!==Boolean(demand)||
+       (demandMode&&request.headers.get('x-ajsee-source-key')!==sample.key))return reply(409,{error:'not-approved-pilot-target',targetLanguage:base.targetLanguage});
     const store=getStoreFn({name:PREVIEW_STORE,consistency:'strong'});
     const result=await translateOperatorSample({store,sample,clock,translate:async job=>{
      const subscriptionId=readEnv('AZURE_SUBSCRIPTION_ID');
@@ -45,7 +49,9 @@ export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang
      const reserveFreeCharacters=createFreeQuotaReservation({subscriptionId,store:createFreeQuotaStore({getStoreFn}),clock});
      return createAzureF0Translator({verifyFreeResource,reserveFreeCharacters,fetchImpl}).translate(job);
     }});
-    return reply(result.status==='already-claimed'?409:200,{...result,sourceLanguage:sample.source.sourceLanguage,targetLanguage:sample.targetLanguage,sourceCharacters:sample.source.sourceText.length,translationEnabled:false});
+    const description=demandMode&&result.status!=='already-claimed'?await readOperatorTranslation(store,sample):null;
+    if(demandMode&&result.status!=='already-claimed'&&!description)return reply(503,{error:'cached-result-unavailable'});
+    return reply(result.status==='already-claimed'?409:200,{...result,sourceLanguage:sample.source.sourceLanguage,targetLanguage:sample.targetLanguage,sourceCharacters:sample.source.sourceText.length,translationEnabled:false,...(description?{description}:{})});
    }
    let translated=null;
    if(!native&&lang===sample.targetLanguage)try{translated=await readOperatorTranslation(getStoreFn({name:PREVIEW_STORE,consistency:'strong'}),sample);}catch{/* fallback */}

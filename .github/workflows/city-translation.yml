@@ -8,6 +8,10 @@ on:
       - 'scripts/prepare-city-partner-content.mjs'
       - 'scripts/audit-translation-inventory.mjs'
       - 'scripts/build-city-publication.mjs'
+      - 'scripts/normalize-translation-sources.mjs'
+      - 'scripts/ate-preview-source.mjs'
+      - 'scripts/sync-smsticket-events.mjs'
+      - 'src/adapters/ticketmaster.js'
       - 'tests/city-translation-*.test.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -27,4 +31,4 @@ jobs:
         with:
           node-version: '24.23.0'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs
+      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs

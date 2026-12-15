@@ -1,3 +1,5 @@
+import { auditNormalizedDescriptions } from './normalize-translation-sources.mjs';
+import { previewDescriptionPath,readPreviewDescriptions } from './ate-preview-source.mjs';
 import { auditTranslationInventory } from './audit-translation-inventory.mjs';
 import { planCityTranslationPilot } from '../shared/event-details/city-translation-plan.js';
 // Real city publication pipeline; approval is independent of individual event details.
@@ -197,7 +199,11 @@ async function main(){
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
-  if(process.env.CONTEXT==='deploy-preview')console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));
+  if(process.env.CONTEXT==='deploy-preview'){
+    console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));
+    const fullSms=await readPreviewDescriptions(previewDescriptionPath(),feeds.smsticket);
+    console.log('[ATE source normalization] '+JSON.stringify(auditNormalizedDescriptions(feeds,fullSms)));
+  }
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(automatic){

@@ -1,7 +1,7 @@
 // Isolated adapter contract. No production caller; no default transport,
-// resource verifier or quota implementation. Configuration alone is NOT
+// resource verifier or wired quota store. Configuration alone is NOT
 // evidence of a free Azure resource. Do not wire until control-plane
-// verification and shared quota reservation are implemented and tested.
+// verification and shared quota reservation are wired and tested.
 import { TRANSLATION_LANGUAGES } from './demand.js';
 const SOURCE=new Set([...TRANSLATION_LANGUAGES,'fr','it','es','nl']);
 const URL_BASE='https://api.cognitive.microsofttranslator.com/translate';

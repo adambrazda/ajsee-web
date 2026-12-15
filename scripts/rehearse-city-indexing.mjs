@@ -16,7 +16,11 @@ import { CITIES,selectCityCatalog } from './build-city-catalog-preview.mjs';
 import { prepareCityPublication,verifyCityPublication,writeAutomaticCityRelease } from './build-city-publication.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { ORIGIN } from '../shared/indexnow.js';
-import { HISTORY_BASELINE,validateHistory,nextHistory } from '../shared/sitemap-history.js';
+import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
+import { assertCityHistoryProjection,resolveCityRouteBaseline } from '../shared/city-release-safety.js';
+import { selectPublicPages,storedDateFloor,verifyPublicationIdentity } from './sitemap-publication.mjs';
+import { HISTORY_BASELINE,validateHistory,nextHistory,projectHistory } from '../shared/sitemap-history.js';
+import { AUTOMATIC_RIGHTS_REF } from '../shared/city-identity-registry.js';
 import { knownCityRoutes,retiredCityRoutes } from '../shared/city-route-history.js';
 import { cityDetailSlug,cityLifecycle,cityArchiveEnd } from '../shared/event-details/city-detail-publication.js';
 import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
@@ -48,11 +52,11 @@ async function copyHtml(from,to){
   }
 }
 
-async function runStage(root,name){
+async function runStage(root,name,args=[]){
   // Absolute script path loads the repository dependencies; cwd and all
   // generated output are private. No credential, deploy ID, or production
   // context is inherited, so sitemap history uses its offline shadow path.
-  const {stdout,stderr}=await exec(process.execPath,[join(repo,'scripts',name)],{
+  const {stdout,stderr}=await exec(process.execPath,[join(repo,'scripts',name),...args],{
     cwd:root,env:{CONTEXT:'catalog-rehearsal',TZ:'Europe/Prague'},timeout:120000,maxBuffer:2*1024*1024
   });
   if(stdout.trim())console.log('[city rehearsal stage] '+name+'\n'+stdout.trim());
@@ -84,7 +88,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const expected=[...baseline,...cityUrls,...detailUrls].sort();
   // Synthetic approval exists in this call only and is never written to disk.
   const fixture={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{
-    factualListingsConfirmed:true,rightsRef:'REHEARSAL-ONLY-NOT-A-LICENSE',approvedAt:now.toISOString()
+    factualListingsConfirmed:true,rightsRef:AUTOMATIC_RIGHTS_REF,approvedAt:now.toISOString()
   }]))};
   const snapshot=await readJson(join(repo,'dist/event-detail-assets/catalog.json'));
   let plan=prepareCityPublication(fixture,feeds,mock,details,now);
@@ -141,6 +145,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     console.log('[city activation rehearsal] '+JSON.stringify({enabledWriter:true,verifiedBaseline:true,missingBaselineRejected:true,refreshMarker:true,handlerChecks:httpChecks,privateOnly:true}));
     for(const name of ['finalize-seo.mjs','inline-local-fonts.mjs','generate-sitemap.cjs','build-contextual-links.mjs','build-indexnow.mjs','build-sitemap-history.mjs'])await runStage(root,name);
     await runStage(root,'verify-catalog-publication.mjs');
+    await runStage(root,'build-city-publication.mjs',['--verify']);
     const result=await verifyCityPublication(dist,fixture);
     assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly six city URLs and approved rehearsal details');
     const index=await readJson(join(root,'generated/indexnow/manifest.json'));
@@ -198,7 +203,40 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     // Exercise the real history recorder's pure transition against the
     // verified read-only production baseline, never its Blob writer.
     const firstAt=new Date(Math.max(Date.parse(history.observedAt),Date.parse(prior.publishedAt)+1000)).toISOString();
-    const first=nextHistory(prior,{version:2,deployId:'rehearsal-first',observedAt:firstAt,pages:history.pages,cityRegistry:details.cityRegistry},{id:'rehearsal-first',publishedAt:firstAt}).state;
+    // Real recorder with a deterministic in-memory CAS store. The verified
+    // stored floor stands in for live HTTP only in this private rehearsal.
+    let saved=prior,etag='baseline',writes=0;
+    const fakeStore={
+      getWithMetadata:async()=>({data:saved,etag}),
+      setJSON:async(_key,value,options)=>{
+        assert.equal(options.onlyIfMatch,etag);
+        saved=value;etag='write-'+(++writes);return {modified:true};
+      }
+    };
+    const manifestFor=(previous,id,at,pages,registry)=>{
+      const projected=projectHistory(previous,pages,at);
+      const floor=storedDateFloor(previous,at);
+      return {version:2,deployId:id,observedAt:at,pages,
+        proposed:selectPublicPages(pages,projected.pages,floor,floor),
+        baselineDeployId:previous.deployId,activation:{mode:'history',floorDeployId:previous.deployId,storedFloorDeployId:previous.deployId},
+        ...(registry?{cityRegistry:registry}:{})};
+    };
+    const recordManifest=async(manifest,context='production')=>{
+      const recorder=createHistoryRecorder({getStoreFn:()=>fakeStore,loadManifest:async()=>JSON.stringify(manifest),log:{info(){},warn(){},error(){}}});
+      return recorder({deploy:{context,id:manifest.deployId,publishedAt:manifest.observedAt,state:'ready'}});
+    };
+    const firstManifest=manifestFor(prior,'rehearsal-first',firstAt,history.pages,details.cityRegistry);
+    const firstEnv={CONTEXT:'production',DEPLOY_ID:firstManifest.deployId};
+    assertCityHistoryProjection({previous:{deployId:firstManifest.deployId,publishedDeployId:prior.deployId,history:prior},approval:mock,projection:firstManifest,snapshot:details},firstEnv);
+    await verifyPublicationIdentity(firstManifest,{env:firstEnv,readPublished:async()=>prior.deployId});
+    await assert.rejects(verifyPublicationIdentity(firstManifest,{env:firstEnv,readPublished:async()=> 'changed-floor'}),/changed after sitemap projection/);
+    assert.equal((await recordManifest(firstManifest,'deploy-preview')).status,'skipped-unpublished');
+    assert.equal(writes,0);
+    assert.equal((await recordManifest(firstManifest)).status,'recorded');
+    assert.equal((await recordManifest(firstManifest)).status,'unchanged-deploy');
+    assert.equal(writes,1);
+    const first=validateHistory(saved);
+    assert.deepEqual(first.cityRegistry,details.cityRegistry);
     // Repeat planning with a new selection while all prior inventory remains fresh.
     const currentIds=new Set(active.map(r=>r.id));
     const rotated=inventory.map(c=>{const drop=c.items.length>1&&c.items.find(x=>currentIds.has(x.id));return {...c,items:drop?c.items.filter(x=>x.id!==drop.id):c.items};});
@@ -220,6 +258,28 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
       assert.equal(renderCatalogRecord(shell,record,approval,new Date(end+90*86400000)).status,410);
       assert.equal(renderCatalogRecord(shell,record,{...approval,keepArchive:true},new Date(end+90*86400000)).status,200);
     }
+    // Forward rollback preserves the recorded identities; the old release
+    // is never republished. Validate a disabled bundle with the real handler.
+    const rollbackEnv={CONTEXT:'production',DEPLOY_ID:'rehearsal-rollback'};
+    const rollbackBaseline={deployId:rollbackEnv.DEPLOY_ID,publishedDeployId:first.deployId,history:first};
+    const rollback=resolveCityRouteBaseline(rollbackBaseline,detailGate,rollbackEnv);
+    assert.ok(details.records.every(r=>rollback.retiredSlugs.includes(r.slug)));
+    const rollbackSnapshot={version:1,records:[],retiredSlugs:rollback.retiredSlugs};
+    const rollbackPages=Object.fromEntries(Object.entries(first.pages).filter(([url])=>!cityUrls.includes(url)&&!detailUrls.includes(url)));
+    const rollbackManifest=manifestFor(first,rollbackEnv.DEPLOY_ID,secondAt,rollbackPages);
+    assertCityHistoryProjection({previous:rollbackBaseline,approval:detailGate,projection:rollbackManifest,snapshot:rollbackSnapshot},rollbackEnv);
+    const rollbackHandler=createEventDetailPage({publication:detailGate,policy,now:()=>new Date(secondAt),loadAsset:async name=>name==='catalog.json'?JSON.stringify(rollbackSnapshot):shell});
+    for(const method of ['GET','HEAD']){
+      const response=await rollbackHandler(new Request(detailUrls[0],{method}));
+      assert.equal(response.status,410);assert.equal(response.headers.get('X-Robots-Tag'),'noindex, follow');
+      assert.equal(response.headers.get('Cache-Control'),'no-store');
+    }
+    assert.equal((await recordManifest(rollbackManifest)).status,'recorded');
+    assert.equal(writes,2);
+    assert.deepEqual(saved.cityRegistry,first.cityRegistry);
+    assert.deepEqual(knownCityRoutes(saved),knownCityRoutes(first));
+    assert.deepEqual(Object.keys(saved.pages).sort(),baseline);
+    console.log('[city activation registry rehearsal] '+JSON.stringify({registered:first.cityRegistry.entries.length,previewWrites:0,simulatedCasWrites:writes,repeatIgnored:true,changedFloorRejected:true,rollbackHttp410:true,rollbackSitemapCount:Object.keys(saved.pages).length,realWrites:0}));
     const restoredAt=new Date(Date.parse(secondAt)+86400000).toISOString();
     const restored=nextHistory(second.state,{version:2,deployId:'rehearsal-return',observedAt:restoredAt,pages:first.pages},{id:'rehearsal-return',publishedAt:restoredAt});
     assert.deepEqual(Object.keys(restored.state.pages).sort(),expected);

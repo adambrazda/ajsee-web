@@ -1,6 +1,7 @@
 // An offline, private rehearsal of the enabled publication path, using the
 // very same observed feeds as the ordinary city deploy preview. Never ship
 // rehearsal HTML or XML, never create real rights approvals, never submit URLs.
+import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
 import { readFile,writeFile,mkdir,mkdtemp,rm,readdir,copyFile,cp } from 'node:fs/promises';
 import { join,resolve,dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -65,9 +66,16 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const baseline=urls(originals.get('dist/sitemap.xml').toString('utf8'));
   const review=reviewCityDetails(selectCityCatalog(feeds,{now}));
   assert.ok(material&&material.entries.length>0,'No eligible real partner content for rehearsal');
-  const mock=validateCatalogApprovals({version:2,enabled:true,entries:material.entries});
-  const details=buildCityDetailRecords(mock,selectCityCatalog(feeds,{now,includeInventory:true}),now,{partnerContentById:material.byId});
-  assert.ok(details.records.every(r=>r.state==='current'));
+  const stored=await readJson(join(repo,HISTORY_BASELINE));
+  assert.equal(stored.deployId,process.env.DEPLOY_ID);
+  assert.ok(stored.publishedDeployId&&stored.publishedDeployId===stored.history.deployId,'verified history required for automatic rehearsal');
+  const prior=validateHistory(stored.history);
+  const policy=JSON.parse(originals.get('content/city-partner-content-policy.json').toString('utf8'));
+  const inventory=selectCityCatalog(feeds,{now,includeInventory:true});
+  const automatic=planAutomaticCityPublication(inventory,feeds,policy,prior,now,{rehearsal:true});
+  const mock=automatic.manifest,details=automatic.snapshot;
+  assert.ok(details.records.every(r=>r.state==='current'),'Initial rehearsal expects fresh current records');
+  console.log('[city automatic rehearsal] '+JSON.stringify({...automatic.stats,productionEnabled:false}));
   const detailUrls=details.records.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
   const expected=[...baseline,...cityUrls,...detailUrls].sort();
   // Synthetic approval exists in this call only and is never written to disk.
@@ -152,12 +160,14 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     }
     // Exercise the real history recorder's pure transition against the
     // verified read-only production baseline, never its Blob writer.
-    const stored=await readJson(join(repo,HISTORY_BASELINE));
-    assert.equal(stored.deployId,process.env.DEPLOY_ID);
-    assert.ok(stored.publishedDeployId&&stored.publishedDeployId===stored.history.deployId,'verified history required for lifecycle rehearsal');
-    const prior=validateHistory(stored.history);
     const firstAt=new Date(Math.max(Date.parse(history.observedAt),Date.parse(prior.publishedAt)+1000)).toISOString();
-    const first=nextHistory(prior,{version:2,deployId:'rehearsal-first',observedAt:firstAt,pages:history.pages},{id:'rehearsal-first',publishedAt:firstAt}).state;
+    const first=nextHistory(prior,{version:2,deployId:'rehearsal-first',observedAt:firstAt,pages:history.pages,cityRegistry:details.cityRegistry},{id:'rehearsal-first',publishedAt:firstAt}).state;
+    // Repeat planning with a new selection while all prior inventory remains fresh.
+    const rotated=inventory.map(c=>({...c,items:c.items.slice(1).length?c.items.slice(1):c.items}));
+    const rotation=planAutomaticCityPublication(rotated,feeds,policy,first,now,{rehearsal:true});
+    assert.deepEqual(rotation.snapshot.cityRegistry,details.cityRegistry);
+    assert.equal(rotation.stats.current,automatic.stats.current);
+    assert.ok(rotation.stats.offSelection>0,'rotation must exercise prior detail outside the top selection');
     const secondAt=new Date(Date.parse(firstAt)+86400000).toISOString();
     const removedPages={...first.pages};
     for(const url of detailUrls)delete removedPages[url];
@@ -176,7 +186,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     const restored=nextHistory(second.state,{version:2,deployId:'rehearsal-return',observedAt:restoredAt,pages:first.pages},{id:'rehearsal-return',publishedAt:restoredAt});
     assert.deepEqual(Object.keys(restored.state.pages).sort(),expected);
     assert.deepEqual(knownCityRoutes(restored.state),knownCityRoutes(second.state));
-    console.log('[city lifecycle rehearsal] '+JSON.stringify({verifiedStoredBaseline:true,baselineCount:Object.keys(prior.pages).length,first:expected.length,archived:detailUrls.length,afterRemoval:Object.keys(second.state.pages).length,restored:Object.keys(restored.state.pages).length,retainedIdentities:knownCityRoutes(second.state).length,archiveHttp200:true,goneHttp410:true,realWrites:0}));
+    console.log('[city lifecycle rehearsal] '+JSON.stringify({verifiedStoredBaseline:true,baselineCount:Object.keys(prior.pages).length,first:expected.length,archived:detailUrls.length,afterRemoval:Object.keys(second.state.pages).length,restored:Object.keys(restored.state.pages).length,retainedIdentities:knownCityRoutes(second.state).length,automaticRegistry:second.state.cityRegistry.entries.length,offSelectionRetained:rotation.stats.offSelection,archiveHttp200:true,goneHttp410:true,realWrites:0}));
     report={mode:'isolated-rehearsal',baseline:baseline.length,indexedCities:result.indexedCities,sitemapCount:result.sitemapCount,
       addedCities:cityUrls,addedDetails:detailUrls.length,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
       historyCandidateCount:Object.keys(history.pages).length,staleBuildRejected:true,expiredOffersRemoved:true,extraTicketmasterRequests:0,realApproval:false};

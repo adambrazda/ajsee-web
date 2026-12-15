@@ -1,4 +1,5 @@
 // Check the actual final static sitemap and catalogue HTML, not a proposal.
+import { effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { validateCityRouteHistory } from '../shared/city-route-history.js';
@@ -7,9 +8,10 @@ import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { validateCatalogApprovals,catalogApprovalForSlug,catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath } from '../shared/event-details/state.js';
 const json=async path=>JSON.parse(await readFile(path,'utf8'));
-const manifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
+const committed=validateCatalogApprovals(await json('content/catalog-publication.json'));
 const cohort=await json('content/catalog-review-cohort.json');
 const snapshot=await json('dist/event-detail-assets/catalog.json');
+const manifest=effectiveCatalogManifest(committed,snapshot,await json('content/city-partner-content-policy.json'));
 if(snapshot.version!==1||!Array.isArray(snapshot.records)||snapshot.records.length!==manifest.entries.length)throw Error('Catalogue snapshot/approval mismatch');
 const sitemap=new JSDOM(await readFile('dist/sitemap.xml','utf8'),{contentType:'text/xml'});
 let locs;

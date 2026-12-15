@@ -1,3 +1,4 @@
+import { MAX_TRANSLATION_SOURCE, MAX_TRANSLATION_OUTPUT } from '../translations/translation-limits.js';
 // Planning only. No transport, persistence, rendering or indexation side effects.
 // Rights to publish the original do not imply rights to translate it or send
 // it to an external translation service.
@@ -31,7 +32,7 @@ export function validateTranslationPolicy(policy,now=new Date()){
 // identity of an occurrence, date, price and artwork do not affect translation.
 export function translationKey(provider,sourceLanguage,sourceText,targetLanguage,recipeVersion){
   if(!CONTENT_PROVIDERS.includes(provider)||!knownLang(sourceLanguage)||!knownLang(targetLanguage)||sourceLanguage===targetLanguage||
-    !plain(sourceText,2000)||!/^[a-zA-Z0-9_-]{1,32}$/.test(recipeVersion||''))throw Error('Invalid translation input');
+    !plain(sourceText,MAX_TRANSLATION_SOURCE)||!/^[a-zA-Z0-9_-]{1,32}$/.test(recipeVersion||''))throw Error('Invalid translation input');
   return digest([provider,sourceLanguage,sourceText,targetLanguage,recipeVersion]);
 }
 export function validateTranslationCache(cache,now){
@@ -40,19 +41,20 @@ export function validateTranslationCache(cache,now){
   for(const row of cache.entries){
     if(!allowedKeys(row,['key','provider','sourceLanguage','targetLanguage','recipeVersion','description','translatedAt','engine'])||
       !hex(row.key)||map.has(row.key)||!CONTENT_PROVIDERS.includes(row.provider)||!knownLang(row.sourceLanguage)||!knownLang(row.targetLanguage)||
-      row.sourceLanguage===row.targetLanguage||!/^[a-zA-Z0-9_-]{1,32}$/.test(row.recipeVersion||'')||!plain(row.description,4000)||
+      row.sourceLanguage===row.targetLanguage||!/^[a-zA-Z0-9_-]{1,32}$/.test(row.recipeVersion||'')||!plain(row.description,MAX_TRANSLATION_OUTPUT)||
       !plain(row.engine,100)||!Number.isFinite(Date.parse(row.translatedAt))||Date.parse(row.translatedAt)>+now)throw Error('Invalid cached translation');
     map.set(row.key,row);
   }
   return map;
 }
-export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},blockedKeys=new Set(),demands=[],diagnosticAllLocales=false,trustedVariantsById=new Map(),now=new Date()}){
+export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},blockedKeys=new Set(),demands=[],diagnosticAllLocales=false,trustedVariantsById=new Map(),fullSourcesById=null,now=new Date()}){
   validateTranslationPolicy(policy,now);
   const stats={enabled:policy.enabled,current:0,held:0,rightsBlocked:0,unknownLanguage:0,editorial:0,native:0,cached:0,pending:0,deferred:0,jobs:0,sourceCharacters:0};
   // Disabled means no access to the snapshot/cache, and no outbound work.
   if(!policy.enabled)return {jobs:[],details:[],stats};
   const requested=validateTranslationDemands(demands);
   if(diagnosticAllLocales!==true&&!requested.size)return {jobs:[],details:[],stats};
+  if(fullSourcesById!==null&&!(fullSourcesById instanceof Map))throw Error('Invalid full source map');
   if(!(trustedVariantsById instanceof Map))throw Error('Invalid trusted description variants');
   if(!(blockedKeys instanceof Set)||blockedKeys.size>50000||[...blockedKeys].some(k=>!hex(k)))throw Error('Invalid blocked translation keys');
   validateCatalogApprovals(manifest);
@@ -72,28 +74,31 @@ export function planCityTranslations({manifest,snapshot,policy,cache={version:1,
     if(!allowed)stats.rightsBlocked++;
     if(!knownLang(c.language))stats.unknownLanguage++;
     const trusted=trustedVariantsById.get(record.id)||{};
-    const partner={...(knownLang(c.language)?{[c.language]:c.description}:{}),...trusted.partner};
+    const full=fullSourcesById?.get(record.id);
+    const sourceText=fullSourcesById===null?c.description:full?.sourceText;
+    const sourceLanguage=fullSourcesById===null?c.language:full?.sourceLanguage;
+    const partner={...(knownLang(c.language)?{[c.language]:c.description}:{}),...full?.partner,...trusted.partner};
     const locales={};
     for(const targetLanguage of diagnosticAllLocales===true?TRANSLATION_LANGUAGES:requested.get(record.id)){
       const existing=resolveExistingDescription({targetLanguage,editorial:trusted.editorial,partner});
       if(existing){locales[targetLanguage]={status:existing.status};stats[existing.status]++;continue;}
       // No automatic work or cached translated output without current rights
       // and known source language. Existing trusted text is not rewritten.
-      if(!allowed||!knownLang(c.language))continue;
-      const key=translationKey(provider,c.language,c.description,targetLanguage,policy.recipeVersion),row=stored.get(key);
-      if(row&&row.provider===provider&&row.sourceLanguage===c.language&&row.targetLanguage===targetLanguage&&
-        row.recipeVersion===policy.recipeVersion&&row.description!==c.description){
+      if(!allowed||!knownLang(sourceLanguage)||sourceLanguage!==c.language||!plain(sourceText,MAX_TRANSLATION_SOURCE))continue;
+      const key=translationKey(provider,sourceLanguage,sourceText,targetLanguage,policy.recipeVersion),row=stored.get(key);
+      if(row&&row.provider===provider&&row.sourceLanguage===sourceLanguage&&row.targetLanguage===targetLanguage&&
+        row.recipeVersion===policy.recipeVersion&&row.description!==sourceText){
         locales[targetLanguage]={status:'cached',key};stats.cached++;continue;
       }
       if(blockedKeys.has(key)){locales[targetLanguage]={status:'deferred',key};stats.deferred++;continue;}
       if(!jobsByKey.has(key)){
-        if(jobsByKey.size>=policy.maxJobs||stats.sourceCharacters+c.description.length>policy.maxSourceCharacters){
+        if(jobsByKey.size>=policy.maxJobs||stats.sourceCharacters+sourceText.length>policy.maxSourceCharacters){
           locales[targetLanguage]={status:'deferred',key};stats.deferred++;continue;
         }
         // Only the plain approved description and source/target locale enter
         // the work item. No tickets, URLs, credentials or event metadata.
-        jobsByKey.set(key,{key,provider,sourceLanguage:c.language,targetLanguage,recipeVersion:policy.recipeVersion,sourceText:c.description});
-        stats.sourceCharacters+=c.description.length;
+        jobsByKey.set(key,{key,provider,sourceLanguage,targetLanguage,recipeVersion:policy.recipeVersion,sourceText});
+        stats.sourceCharacters+=sourceText.length;
       }
       locales[targetLanguage]={status:'pending',key};stats.pending++;
     }

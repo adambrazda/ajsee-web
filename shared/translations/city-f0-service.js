@@ -24,27 +24,27 @@ export function createCityF0Service({readEnv=name=>process.env[name],fetchImpl=g
  return {
   // Caller must supply trusted current manifest, snapshot and variants; never
   // pass browser input directly. Context must come from trusted runtime.
-  async translateRequested({manifest,snapshot,policy,demands=[],trustedVariantsById=new Map(),context='',published=false}){
+  async translateRequested({manifest,snapshot,policy,demands=[],trustedVariantsById=new Map(),fullSourcesById=null,context='',published=false}){
    validateTranslationPolicy(policy,clock());
    if(context!=='production'||published!==true||!policy.enabled||readEnv('AJSEE_TRANSLATION_ENABLED')!=='true')return {status:'disabled',completed:0,failed:0};
-   return runCityTranslationWorker({manifest,snapshot,policy,demands,trustedVariantsById,activation:true,context,createStore,createTranslator,clock,maxPerRun:1});
+   return runCityTranslationWorker({manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,activation:true,context,createStore,createTranslator,clock,maxPerRun:1});
   },
   // Existing translations are preserved exactly. This lookup never calls the
   // translator and treats inaccessible cache as absent, not a new job.
-  async resolveRequested({manifest,snapshot,policy,id,targetLanguage,trustedVariantsById=new Map(),context='',published=false}){
+  async resolveRequested({manifest,snapshot,policy,id,targetLanguage,trustedVariantsById=new Map(),fullSourcesById=null,context='',published=false}){
    validateTranslationPolicy(policy,clock());
    const demands=[{id,targetLanguage}];validateTranslationDemands(demands);
    const trusted=trustedVariantsById.get(id)||{};
-   const plan=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,now:clock()});
+   const plan=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,now:clock()});
    const status=plan.details.find(x=>x.id===id)?.locales[targetLanguage]?.status;
    if(status==='editorial'||status==='native'){
     const c=manifest.entries.find(x=>x.id===id)?.partnerContent;
-    return resolveExistingDescription({targetLanguage,editorial:trusted.editorial,partner:{...(c?{[c.language]:c.description}:{}),...trusted.partner}});
+    return resolveExistingDescription({targetLanguage,editorial:trusted.editorial,partner:{...(c?{[c.language]:c.description}:{}),...fullSourcesById?.get(id)?.partner,...trusted.partner}});
    }
    if(!plan.jobs.length||context!=='production'||published!==true||readEnv('AJSEE_TRANSLATION_ENABLED')!=='true')return null;
    try{
     const cache=await readCityTranslationCache({store:createStore(),engine:CITY_TRANSLATION_ENGINE,now:clock()});
-    const result=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,cache,now:clock()});
+    const result=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,cache,now:clock()});
     const hit=result.details.find(x=>x.id===id)?.locales[targetLanguage];
     if(hit?.status==='cached')return {status:'cached',description:cache.entries.find(x=>x.key===hit.key).description};
    }catch{/* No translator call on a read, even during storage outage. */}

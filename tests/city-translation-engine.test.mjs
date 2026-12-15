@@ -53,3 +53,14 @@ test('quota/error/wrong locale/timeout fail closed, never retry or switch provid
   await assert.rejects(t.translate(job),/F0 translation/);assert.equal(calls,1);assert.equal(reservations,1);
  }
 });
+
+test('long full description is sent once without truncation and reserves exact UTF-16 length',async()=>{
+ const sourceText=(samples.cs+' ').repeat(40).trim()+' KONEC';
+ const result=(output+' ').repeat(60).trim()+' ENDE';
+ let calls=0,reserved=0;
+ const t=createAzureF0Translator({verifyFreeResource:async()=>proof,reserveFreeCharacters:async({characters})=>{reserved=characters;return true;},fetchImpl:async(url,init)=>{calls++;assert.equal(reserved,sourceText.length);assert.deepEqual(JSON.parse(init.body),[{Text:sourceText}]);return mockResponse([{translations:[{to:'de',text:result}]}]);}});
+ assert.ok(sourceText.length>2000&&result.length>4000);
+ assert.equal(await t.translate({...job,sourceText}),result);
+ await assert.rejects(t.translate({...job,sourceText:'a'.repeat(20001)}),/Invalid translation input/);
+ assert.equal(calls,1);
+});

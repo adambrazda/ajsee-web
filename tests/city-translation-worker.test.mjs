@@ -154,3 +154,20 @@ test('F0 bridge blocks translation without existing shared quota and ignores aut
  assert.equal(await y.service.resolveRequested({...y.args,policy:denied}),null);
  assert.equal(y.network.length,5);
 });
+
+test('full-source worker uses complete fingerprint, preserves native variants, and never falls back to excerpt if full source is missing',async()=>{
+ const id='smsticket-worker-1',sourceText=(text+' ').repeat(20).trim()+' KONEC',output=(translated+' ').repeat(60).trim()+' END';
+ const fullSourcesById=new Map([[id,{sourceLanguage:'cs',sourceText,partner:{cs:sourceText,sk:'Existing native Slovak text'}}]]);
+ const store=memory(),calls=[],demands=[{id,targetLanguage:'en'}];
+ const translate=async j=>{calls.push(j.sourceText);return output;};
+ assert.equal((await run(store,translate,{demands,fullSourcesById:new Map()})).status,'no-work');
+ assert.equal((await run(store,translate,{demands:[{id,targetLanguage:'sk'}],fullSourcesById})).status,'no-work');
+ assert.equal((await run(store,translate,{demands,fullSourcesById})).completed,1);
+ assert.equal((await run(store,translate,{demands,fullSourcesById})).completed,0);
+ assert.deepEqual(calls,[sourceText]);
+ assert.equal((await store.read()).data.entries[0].description,output);
+ assert.equal((await store.read()).data.characters,sourceText.length);
+ const changed=sourceText+' revised';
+ assert.equal((await run(store,translate,{demands,fullSourcesById:new Map([[id,{sourceLanguage:'cs',sourceText:changed,partner:{cs:changed}}]])})).completed,1);
+ assert.deepEqual(calls,[sourceText,changed]);
+});

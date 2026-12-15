@@ -1,3 +1,4 @@
+import { MAX_TRANSLATION_SOURCE } from './translation-limits.js';
 // Shared, conservative F0 admission ledger. No automatic initialization,
 // no refunds and no network calls. One ledger per Azure subscription/site.
 // A missing or unreadable ledger blocks translation rather than resetting usage.
@@ -33,7 +34,7 @@ function validate(state,subscriptionId,today){
 export function createFreeQuotaReservation({subscriptionId,store,clock=()=>new Date()}={}){
  if(!idOk(subscriptionId)||typeof store?.read!=='function'||typeof store?.compareAndSet!=='function')throw Error('Missing free quota store');
  return async ({characters}={})=>{
-  if(!int(characters,1,2000))return false;
+  if(!int(characters,1,MAX_TRANSLATION_SOURCE))return false;
   try{
    for(let attempt=0;attempt<MAX_ATTEMPTS;attempt++){
     const today=dayNumber(clock()),prior=await store.read();

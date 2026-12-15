@@ -40,7 +40,7 @@ test('missing, corrupt, foreign or inaccessible ledger never initializes or perm
  }
  const failed={read:async()=>{throw Error('offline');},compareAndSet:()=>assert.fail('write')};
  assert.equal(await reserve(failed)({characters:1}),false);
- for(const characters of [0,-1,1.5,2001,NaN,'1'])assert.equal(await reserve(memory(seed()))({characters}),false);
+ for(const characters of [0,-1,1.5,20001,NaN,'1'])assert.equal(await reserve(memory(seed()))({characters}),false);
 });
 test('ambiguous writes fail closed without retry; confirmed contention is bounded',async()=>{
  let writes=0;
@@ -66,4 +66,11 @@ test('F0 adapter consumes reservation even if translator returns an error; exhau
  await assert.rejects(t.translate(job),/F0 translation unavailable/);
  await assert.rejects(t.translate(job),/Free quota unavailable/);
  assert.equal(calls,1);assert.equal((await store.read()).data.days[0].characters,40000);
+});
+
+test('long complete reservation shares the existing daily ceiling without resetting ledger',async()=>{
+ const store=memory(seed(1049));
+ assert.equal(await reserve(store)({characters:20000}),true);
+ assert.equal(await reserve(store)({characters:20000}),false);
+ assert.equal((await store.read()).data.days[0].characters,21049);
 });

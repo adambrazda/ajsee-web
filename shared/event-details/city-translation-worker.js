@@ -1,3 +1,4 @@
+import { MAX_TRANSLATION_OUTPUT } from '../translations/translation-limits.js';
 // Explicitly invoked, server-side worker. Not a public handler, scheduled
 // function or build hook. No automatic retries of uncertain translation requests.
 import { planCityTranslations,validateTranslationPolicy,validateTranslationCache } from './city-translation-plan.js';
@@ -32,13 +33,13 @@ export async function readCityTranslationCache({store,engine,now=new Date()}){
   const {state}=await readState(store,engine,now);
   return {version:1,entries:state.entries};
 }
-async function reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,clock}){
+async function reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,clock}){
   for(let attempt=0;attempt<5;attempt++){
     const now=clock(),{previous,state}=await readState(store,translator.engine,now);
     const day=utcDay(now),jobs=state.day===day?state.jobs:0,characters=state.day===day?state.characters:0;
     if(jobs>=policy.maxJobs||characters>=policy.maxSourceCharacters||state.entries.length+state.claims.length>=MAX_RECORDS)return null;
     const limits={...policy,maxJobs:policy.maxJobs-jobs,maxSourceCharacters:policy.maxSourceCharacters-characters};
-    const plan=planCityTranslations({manifest,snapshot,policy:limits,demands,trustedVariantsById,cache:{version:1,entries:state.entries},blockedKeys:new Set(state.claims.map(x=>x.key)),now});
+    const plan=planCityTranslations({manifest,snapshot,policy:limits,demands,trustedVariantsById,fullSourcesById,cache:{version:1,entries:state.entries},blockedKeys:new Set(state.claims.map(x=>x.key)),now});
     const job=plan.jobs[0];if(!job)return null;
     const next={...state,day,jobs:jobs+1,characters:characters+job.sourceText.length,claims:[...state.claims,{key:job.key,claimedAt:now.toISOString(),status:'reserved'}]};
     if(bytes(next)>MAX_BYTES)return null;
@@ -62,25 +63,25 @@ async function settle({store,translator,job,description,clock}){
   }
   throw Error('Translation settlement contention');
 }
-export async function runCityTranslationWorker({manifest,snapshot,policy,demands=[],trustedVariantsById=new Map(),activation=false,context='',createStore,createTranslator,clock=()=>new Date(),maxPerRun=5}){
+export async function runCityTranslationWorker({manifest,snapshot,policy,demands=[],trustedVariantsById=new Map(),fullSourcesById=null,activation=false,context='',createStore,createTranslator,clock=()=>new Date(),maxPerRun=5}){
   validateTranslationPolicy(policy,clock());
   const stats={status:'disabled',completed:0,failed:0};
   if(!policy.enabled||activation!==true||context!=='production')return stats;
   if(!Number.isInteger(maxPerRun)||maxPerRun<1||maxPerRun>10)throw Error('Invalid translation run limit');
   const requested=validateTranslationDemands(demands);
   if(!requested.size)return {...stats,status:'no-demand'};
-  const preliminary=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,now:clock()});
+  const preliminary=planCityTranslations({manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,now:clock()});
   if(!preliminary.jobs.length)return {...stats,status:'no-work'};
   const translator=createTranslator(),store=createStore();
   if(!translator||typeof translator.engine!=='string'||!translator.engine||translator.engine.length>100||typeof translator.translate!=='function')throw Error('Invalid translation worker adapter');
   stats.status='complete';
   for(let i=0;i<maxPerRun;i++){
-    const job=await reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,clock});
+    const job=await reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,clock});
     if(!job)break;
     let description;
     try{
       description=await translator.translate(job);
-      if(typeof description!=='string'||description===job.sourceText||description.trim()!==description||description.length<30||description.length>4000||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid translation');
+      if(typeof description!=='string'||description===job.sourceText||description.trim()!==description||description.length<30||description.length>MAX_TRANSLATION_OUTPUT||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid translation');
     }catch{
       // A failure might have consumed quota. Keep the claim and reserved budget.
       await settle({store,translator,job,description:null,clock});

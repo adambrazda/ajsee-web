@@ -1,3 +1,5 @@
+import { getStore } from '@netlify/blobs';
+import { HISTORY_STORE,HISTORY_KEY,validateHistory } from '../../shared/sitemap-history.js';
 import { dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
 import { validDeployId } from '../../shared/published-deploy.js';
 
@@ -11,6 +13,7 @@ export function createRefreshHeartbeat({
   clock = Date.now,
   fetchFn = fetch,
   readPublication = () => readDailyPublication({fetchFn}),
+  getStoreFn = getStore,
   log = console
 } = {}) {
   return async (_request, context) => {
@@ -53,6 +56,14 @@ export function createRefreshHeartbeat({
     if (result.state !== 'complete') {
       log.info('[refresh-heartbeat] unhealthy publication; no ping', {state:result.state, slot:new Date(slot).toISOString()});
       throw Error('Refresh heartbeat: publication not complete; no ping');
+    }
+    if(publication.status.cityCatalog?.enabled===true){
+      try{
+        const history=validateHistory(await getStoreFn({name:HISTORY_STORE,consistency:'strong'}).get(HISTORY_KEY,{type:'json'}));
+        const active=Object.keys(history.pages).filter(url=>/^https:\/\/ajsee\.cz\/udalosti\/akce-[0-9a-f]{24}\/$/.test(url)).length;
+        if(history.deployId!==deploy.id||history.cityRegistry?.entries.length!==publication.status.cityCatalog.registered||active!==publication.status.cityCatalog.current)throw Error('Mismatch');
+      }catch{throw Error('Refresh heartbeat city registry not recorded for published deploy; no ping');}
+      if(clock()>=due+GRACE_MS-5000)throw Error('Refresh heartbeat registry verification exceeded its window; no ping');
     }
     // Success-only ping. No body, counts, URLs, credentials or event data.
     // Healthchecks alerts if the expected ping is absent after its grace period.

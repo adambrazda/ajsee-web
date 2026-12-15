@@ -128,3 +128,20 @@ test('operator POST uses existing shared quota and only authorized fixed target;
  const again=await h(post(),pilotCtx);assert.equal((await again.json()).status,'cached');assert.equal(calls,1);
  assert.ok(maps.has(PREVIEW_STORE));
 });
+
+test('operator detail ignores navigation query parameters on GET and HEAD but rejects them on POST before auth, storage or transport',async()=>{
+ let reads=0;
+ const h=createOperatorDetailPreview({readEnv:n=>env[n],loadSamples:async()=>{reads++;return new Map();},getUserFn:()=>assert.fail('auth'),getStoreFn:()=>assert.fail('store'),fetchImpl:()=>assert.fail('network')});
+ for(const provider of ['smsticket','colosseumticket','ticketmaster']){
+  const address=pilotUrl.replace('smsticket',provider)+(provider==='ticketmaster'?'?utm_source=chatgpt.com&utm_medium=referral':'?utm_source=chatgpt.com');
+  for(const method of ['GET','HEAD']){
+   const response=await h(new Request(address,{method}),pilotCtx);
+   assert.equal(response.status,404);
+   assert.equal((await response.json()).error,'sample-unavailable'); // reached read-only sample lookup
+   assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+  }
+  const rejected=await h(new Request(address,{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-real-partner-sample'}}),pilotCtx);
+  assert.equal(rejected.status,404);assert.equal((await rejected.json()).error,'not-found');
+ }
+ assert.equal(reads,6);
+});

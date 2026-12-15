@@ -24,7 +24,7 @@ async function loadData(deployId,now){
 export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang=>readFile('dist/event-detail-assets/'+lang+'.txt','utf8'),getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn=getStore,readEnv=n=>process.env[n],fetchImpl=globalThis.fetch,clock=()=>new Date()}={}){
  return async (request,context)=>{
   const url=new URL(request.url),match=url.pathname.match(/^\/previews\/ate-detail\/(smsticket|colosseumticket|ticketmaster)\/(cs|en|de|sk|pl|hu)\/$/);
-  if(url.origin!==origin||url.search||!match||context?.deploy?.context!=='deploy-preview'||context?.site?.name!=='ajsee-demo'||context?.deploy?.published!==false||!context?.deploy?.id)return reply(404,{error:'not-found'});
+  if(url.origin!==origin||(url.search&&!['GET','HEAD'].includes(request.method))||!match||context?.deploy?.context!=='deploy-preview'||context?.site?.name!=='ajsee-demo'||context?.deploy?.published!==false||!context?.deploy?.id)return reply(404,{error:'not-found'});
   const [,,lang]=match,provider=match[1];
   if(!['GET','HEAD','POST'].includes(request.method))return reply(405,{error:'method-not-allowed'});
   if(request.method==='POST'){

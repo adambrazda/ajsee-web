@@ -69,7 +69,7 @@ export function buildCityDetailRecords(manifest,cities,now,{partnerContentById=n
     if(!cityApprovalValid(a)||Date.parse(a.approvedAt)>+now)throw Error('Invalid city detail approval');
     const found=all.get(a.id),x=found?.x;
     const record={id:a.id,slug:cityDetailSlug(a.id),baseline:b,approvedAt:a.approvedAt,observedAt:x?.observedAt||null,state:'held',event:null};
-    if(!x||!Object.values(found.city.sources).every(s=>freshTimestamp(s,now,2*3600000))||
+    if((a.automatic&&!a.partnerContent)||!x||!Object.values(found.city.sources).every(s=>freshTimestamp(s,now,2*3600000))||
       !sameCityBaseline(b,cityBaseline(x))||(a.partnerContent&&!equalPartnerContent(a.partnerContent,partnerContentById?.get(a.id)?.partnerContent))||cityDeadline(b)<=+now||!freshTimestamp(x.observedAt,now,2*3600000))return record;
     record.state='current';
     record.event={id:x.id,slug:record.slug,featured:true,title:b.title,category:b.category,startDate:b.startDate,...(b.endDate?{endDate:b.endDate}:{}),

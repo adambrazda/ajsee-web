@@ -44,6 +44,8 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     if (!['GET', 'HEAD'].includes(request.method)&&!(translationPreview&&request.method==='POST')) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
+    const seoRehearsal=url.searchParams.has('ate-seo');
+    if(seoRehearsal&&!translationPreview)return notFound();
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
       if(cityRoute&&lang!=='cs'&&!translationPreview)return notFound();
@@ -66,7 +68,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           if(request.method!=='POST'&&!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
           return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
         }
-        if(request.method==='POST'||lang!=='cs')return notFound();
+        if(seoRehearsal||request.method==='POST'||lang!=='cs')return notFound();
         if (!url.pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
         const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
         return new Response(request.method==='HEAD'?null:result.html,{status:result.status||200,headers:{
@@ -78,7 +80,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         }});
       }
       if(CITY_DETAIL_SLUG.test(slug)){
-        if(lang!=='cs'||request.method==='POST')return notFound();
+        if(seoRehearsal||lang!=='cs'||request.method==='POST')return notFound();
         const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         if(snapshot.version!==1||!validateCityRouteHistory(snapshot.retiredSlugs??[]).includes(slug))return notFound();
         const gone=renderCatalogGone(await loadAsset('cs.txt'));

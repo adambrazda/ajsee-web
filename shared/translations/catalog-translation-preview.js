@@ -16,6 +16,7 @@ import { createAzureF0Translator } from './azure-f0.js';
 import { createFreeQuotaReservation } from './free-quota.js';
 import { createFreeQuotaStore } from './free-quota-store.js';
 import { catalogPreviewContext } from './catalog-preview-context.js';
+import { nativeCatalogSeoDescription,cachedCatalogSeoDescription,catalogSeoCluster } from './catalog-seo.js';
 import { ticketmasterSourceEligibility,ticketmasterFieldPlan } from './local-language-candidate.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const reply=(status,data)=>Response.json(data,{status,headers});
@@ -67,6 +68,31 @@ export async function catalogCacheSample({sample,store,snapshot,fullSourcesById,
  }
  return {...sample,cacheSlot:'detail-'+sample.key};
 }
+// Evaluate a single current occurrence, at most six target cache slots. Do
+// not request a translation or infer that a missing variant is indexable.
+export async function collectCatalogSeoVariants({record,approval,source,fullSourcesById,snapshot,translationPolicy=policy,now,getStoreFn}){
+ validateTranslationPolicy(translationPolicy,now);
+ const variants=new Map(),statuses={};
+ if(!catalogCurrent(record,approval,now))throw Error('SEO source not current');
+ const provider=record.event.partner,rights=translationPolicy.providers[provider];
+ let store;
+ for(const lang of TRANSLATION_LANGUAGES){
+  statuses[lang]='missing';
+  if(!source)continue;
+  const sample=catalogPreviewSample({record,approval,source,lang,translationPolicy,now});
+  const native=nativeCatalogSeoDescription(source,provider,lang);
+  if(native&&sample.source.partner[lang]===native){
+   variants.set(lang,{sample,description:native,kind:'native'});statuses[lang]='native';continue;
+  }
+  if(!rights?.translationsAllowed||!rights.externalProcessingAllowed||!sample.key||!sample.demandPilot)continue;
+  store??=getStoreFn({name:PREVIEW_STORE,consistency:'strong'});
+  const cachedSample=await catalogCacheSample({sample,store,snapshot,fullSourcesById,translationPolicy,now});
+  const cached=await readOperatorTranslation(store,cachedSample);
+  const description=cachedCatalogSeoDescription(source,lang,cached);
+  if(description){variants.set(lang,{sample:cachedSample,description,kind:'cached'});statuses[lang]='cached';}
+ }
+ return {variants,statuses,...catalogSeoCluster(record.slug,variants)};
+}
 async function loadSources({manifest,snapshot,deployId,now}){
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
@@ -76,6 +102,13 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
   const url=new URL(request.url),now=clock();
   if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
   const post=request.method==='POST';
+  const seoMode=url.searchParams.has('ate-seo')?url.searchParams.get('ate-seo'):null;
+  if(seoMode!==null){
+   if(request.method!=='GET'||!['report','html'].includes(seoMode)||url.search!=='?ate-seo='+seoMode||!url.pathname.endsWith('/')||
+      request.headers.get('x-ajsee-seo-rehearsal')!=='1'||request.headers.get('sec-fetch-site')==='cross-site'||
+      (request.headers.has('origin')&&request.headers.get('origin')!==url.origin))return reply(403,{error:'invalid-seo-request'});
+   try{if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
+  }
   if(post){
    if(url.search||!url.pathname.endsWith('/')||request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||request.headers.get('x-ajsee-operator-translate')!=='catalog-missing-locale')return reply(403,{error:'invalid-request'});
    try{verifyOriginFn(request);if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
@@ -84,7 +117,24 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
   if(!catalogCurrent(record,approval,now))return reply(404,{error:'sample-unavailable'});
   let sources;
   try{sources=await loadFullSources({manifest,snapshot,deployId:context.deploy.id,now});}
-  catch{if(post)return reply(503,{error:'source-unavailable'});sources=new Map();}
+  catch{if(post||seoMode!==null)return reply(503,{error:'source-unavailable'});sources=new Map();}
+  if(seoMode!==null){
+   try{
+    const cluster=await collectCatalogSeoVariants({record,approval,source:sources.get(record.id),fullSourcesById:sources,snapshot,translationPolicy,now,getStoreFn});
+    // This is a private rehearsal, not the actual sitemap or published HTML.
+    if(seoMode==='report')return reply(200,{slug:record.slug,locales:cluster.statuses,eligibleLanguages:cluster.languages,sitemapCandidates:cluster.sitemapCandidates,translationCalls:0,published:false});
+    const variant=cluster.variants.get(lang);
+    if(!variant)return reply(409,{error:'not-seo-eligible',locales:cluster.statuses,published:false});
+    let displayTitle=null;
+    try{
+     const titles=await loadTitleSources({snapshot,deployId:context.deploy.id});
+     const title=titles.get(record.slug);
+     if(title?.id===record.id&&title.original===record.event.title)displayTitle=resolveCityTitle(title,lang);
+    }catch{/* Original title remains a valid label. */}
+    const html=renderOperatorDetail(await loadShell(lang),variant.sample,lang,variant.kind==='cached'?variant.description:null,now,{catalogRoute:true,displayTitle,seoLanguages:cluster.languages});
+    return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
+   }catch{return reply(503,{error:'seo-rehearsal-unavailable'});}
+  }
   let sample=catalogPreviewSample({record,approval,source:sources.get(record.id),lang,translationPolicy,now});
   if(!sample)return reply(404,{error:'sample-unavailable'});
   if(post&&(!sample.key||request.headers.get('x-ajsee-source-key')!==sample.key))return reply(409,{error:'not-approved-pilot-target'});

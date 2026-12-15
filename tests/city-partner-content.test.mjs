@@ -245,3 +245,83 @@ test('actual approved Colosseum occurrence retains distinct native title only in
  assert.deepEqual(readCityTitleBundle(changed.bundle,args).get(record.slug).native,{});
  assert.equal(record.event.title,item.title);
 });
+
+
+import {nativeCatalogSeoDescription,cachedCatalogSeoDescription,catalogSeoCluster} from '../shared/translations/catalog-seo.js';
+test('SEO candidate requires complete provenance, substantive text and verified distinct language, not interface labels',()=>{
+ const original='Přijďte na jedinečný hudební večer, během kterého se můžete těšit na nejznámější skladby. Návštěvníci uslyší známé melodie a zažijete představení, které přinese zážitek.';
+ const english='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const source={sourceLanguage:'cs',sourceText:original,partner:{cs:original},sourceEvidence:{cs:'provider-feed-label'}};
+ assert.equal(nativeCatalogSeoDescription(source,'smsticket','cs'),original);
+ assert.equal(nativeCatalogSeoDescription(source,'smsticket','en'),null);
+ assert.equal(nativeCatalogSeoDescription({...source,partner:{cs:original,en:original},sourceEvidence:{cs:'provider-feed-label',en:'provider-feed-label'}},'smsticket','en'),null);
+ assert.equal(nativeCatalogSeoDescription({...source,sourceEvidence:{}},'smsticket','cs'),null);
+ assert.equal(nativeCatalogSeoDescription({...source,sourceLanguage:'en',sourceText:original,partner:{en:original},sourceEvidence:{en:'provider-event-locale'}},'ticketmaster','en'),null);
+ assert.equal(cachedCatalogSeoDescription(source,'en',original),null);
+ assert.equal(cachedCatalogSeoDescription(source,'de',english),null);
+ assert.equal(cachedCatalogSeoDescription(source,'en','Short output'),null);
+ assert.equal(cachedCatalogSeoDescription(source,'en',english),english);
+ const slug='akce-0123456789abcdef01234567';
+ const single=catalogSeoCluster(slug,new Map([['en',{}]]));
+ assert.deepEqual(single.alternates,[]);
+ const foreign=catalogSeoCluster(slug,new Map([['en',{}],['sk',{}]]));
+ assert.deepEqual(foreign.alternates.map(a=>a.language),['en','sk']);
+ const cluster=catalogSeoCluster(slug,new Map([['cs',{}],['en',{}]]));
+ assert.deepEqual(cluster.alternates.map(a=>a.language),['cs','en','x-default']);
+ assert.equal(cluster.sitemapCandidates.length,2);
+ for(const entry of cluster.sitemapCandidates)assert.deepEqual(entry.alternates,cluster.alternates);
+});
+test('admin SEO rehearsal reads exact cached and native text, emits reciprocal canonical hreflang and schema without publication or writes',async()=>{
+ const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
+ const language=record.event.partnerContent.language,full=record.event.partnerContent.description;
+ // This fixture's source is Czech copy labelled Slovak by a synthetic feed.
+ // Use an independently substantive Slovak example for the SEO rehearsal.
+ const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+ const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const source={sourceLanguage:language,sourceText:native,partner:{[language]:native},sourceEvidence:{[language]:'provider-feed-label'}};
+ assert.equal(language,'sk');
+ const cache=memoryStore(),key=translationKey(record.event.partner,language,native,'en',translationPolicy.recipeVersion);
+ await cache.setJSON('detail-'+key,{status:'complete',key,targetLanguage:'en',description:en},{onlyIfNew:true});
+ // Stale/malformed cache and unresolved variants may not enter the cluster.
+ const deKey=translationKey(record.event.partner,language,native,'de',translationPolicy.recipeVersion);
+ await cache.setJSON('detail-'+deKey,{status:'complete',key:'wrong',targetLanguage:'de',description:en},{onlyIfNew:true});
+ let admin=false,reads=0,opens=0;
+ const readOnly={getWithMetadata:k=>cache.getWithMetadata(k),setJSON:()=>assert.fail('write')};
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name})=>{opens++;assert.equal(name,PREVIEW_STORE);return readOnly;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell.replace('lang="cs"','lang="'+name.slice(0,2)+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>'),previewOptions:{
+  readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),
+  loadFullSources:async()=>{reads++;return new Map([[record.id,source]]);},loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')
+ }});
+ const path=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
+ const request=(l,mode,init={})=>h(new Request(previewOrigin+path(l)+'?ate-seo='+mode,{headers:{'x-ajsee-seo-rehearsal':'1'},...init}),previewContext);
+ assert.equal((await request('en','report')).status,403);assert.equal(reads,0);assert.equal(opens,0);
+ admin=true;
+ assert.equal((await request('en','report',{headers:{'x-ajsee-seo-rehearsal':'1',origin:'https://other.invalid'}})).status,403);
+ assert.equal((await request('en','report',{method:'POST'})).status,403);assert.equal(reads,0);
+ const report=await request('en','report');assert.equal(report.status,200);assert.equal(report.headers.get('x-robots-tag'),'noindex, nofollow');
+ const data=await report.json();assert.deepEqual(data.eligibleLanguages,['en','sk']);assert.deepEqual(data.locales,{cs:'missing',en:'cached',de:'missing',sk:'native',pl:'missing',hu:'missing'});assert.equal(data.translationCalls,0);assert.equal(data.published,false);
+ for(const l of data.eligibleLanguages){
+  const res=await request(l,'html');assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');assert.equal(res.headers.get('cache-control'),'no-store');
+  const dom=new JSDOM(await res.text());try{
+   const d=dom.window.document;
+   assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
+   assert.equal(d.querySelector('link[rel=canonical]').href,'https://ajsee.cz'+path(l));
+   assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>({language:a.hreflang,url:a.href})),data.sitemapCandidates[0].alternates);
+   assert.equal(d.querySelector('#ate-partner-text').textContent,l==='en'?en:native);
+   assert.equal(d.querySelector('#ate-partner-text').lang,l);
+   assert.ok(d.querySelector('meta[name=description]').content.startsWith((l==='en'?en:native).slice(0,80)));
+   const schema=JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@graph'][0];
+   assert.equal(schema.description,l==='en'?en:native);
+   assert.equal(schema.name,d.querySelector('h1').textContent);
+   assert.equal(schema.startDate,record.event.startDate);
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
+  }finally{dom.window.close();}
+ }
+ assert.equal((await request('de','html')).status,409);
+ const ordinary=new JSDOM(await (await h(new Request(previewOrigin+path('en')),previewContext)).text());
+ try{assert.equal(ordinary.window.document.querySelector('link[rel=canonical]'),null);assert.equal(ordinary.window.document.querySelector('script[type="application/ld+json"]'),null);}finally{ordinary.window.close();}
+ const before=reads;
+ assert.equal((await h(new Request('https://ajsee.cz'+path('en')+'?ate-seo=report'))).status,404);
+ assert.equal((await h(new Request('https://ajsee.cz'+path('cs')+'?ate-seo=report'))).status,404);
+ assert.equal(reads,before);
+});

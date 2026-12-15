@@ -1,6 +1,7 @@
 // Build-only bridge from the actual feed rows to approved current catalogue.
 import { JSDOM } from 'jsdom';
 import { normalizeProviderDescriptions } from './normalize-translation-sources.mjs';
+import { nativeCatalogSeoDescription } from '../shared/translations/catalog-seo.js';
 import { ticketmasterSourceEligibility,ticketmasterFieldPlan } from '../shared/translations/local-language-candidate.js';
 import { extractPartnerContent } from './prepare-city-partner-content.mjs';
 import { equalPartnerContent,CONTENT_PROVIDERS } from '../shared/event-details/city-partner-content.js';
@@ -39,5 +40,11 @@ export async function buildFullSourcePreview({manifest,snapshot,feeds,fullSms,no
   tm.reasons[reason]=(tm.reasons[reason]||0)+1;
   if(strict.eligible||fields){tm.eligible++;if(strict.eligible)tm.strictEligible++;else tm.fieldEligible++;if(fields?.mixed)tm.mixedEligible++;tm.eligibleLanguages[source.sourceLanguage]=(tm.eligibleLanguages[source.sourceLanguage]||0)+1;}
  }
- return {ticketmaster:tm,mode:'private-preview',current:snapshot.records.filter(r=>r.state==='current').length,linked:verified.size,long:[...verified.values()].filter(r=>r.sourceText.length>2000).length,multilingual:[...verified.values()].filter(r=>Object.keys(r.partner).length>1).length,bytes:Buffer.byteLength(JSON.stringify(bundle)),translationCalls:0,publicationChanged:false};
+ const seoNative=Object.fromEntries(['cs','en','de','sk','pl','hu'].map(l=>[l,0]));
+ for(const record of snapshot.records){
+  const source=verified.get(record.id);
+  if(!source)continue;
+  for(const lang of Object.keys(seoNative))if(nativeCatalogSeoDescription(source,record.event.partner,lang))seoNative[lang]++;
+ }
+ return {seoNative,ticketmaster:tm,mode:'private-preview',current:snapshot.records.filter(r=>r.state==='current').length,linked:verified.size,long:[...verified.values()].filter(r=>r.sourceText.length>2000).length,multilingual:[...verified.values()].filter(r=>Object.keys(r.partner).length>1).length,bytes:Buffer.byteLength(JSON.stringify(bundle)),translationCalls:0,publicationChanged:false};
 }

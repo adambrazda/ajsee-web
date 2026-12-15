@@ -86,7 +86,7 @@ const loading={"cs":"Popis se překládá …","en":"Translating the description
 const unavailable={"cs":"Překlad nyní není dostupný. Zobrazuje se původní popis.","en":"Translation is currently unavailable. The original description is shown.","de":"Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt.","sk":"Preklad teraz nie je dostupný. Zobrazuje sa pôvodný opis.","pl":"Tłumaczenie jest obecnie niedostępne. Wyświetlany jest oryginalny opis.","hu":"A fordítás jelenleg nem érhető el. Az eredeti leírás jelenik meg."};
 const signIn={"cs":"Pro testování překladu se přihlaste do administrace náhledu.","en":"Sign in to the preview administration to test translation.","de":"Melden Sie sich zum Testen der Übersetzung in der Vorschau-Administration an.","sk":"Na testovanie prekladu sa prihláste do administrácie náhľadu.","pl":"Aby przetestować tłumaczenie, zaloguj się do panelu administracyjnego wersji testowej.","hu":"A fordítás teszteléséhez jelentkezzen be az előnézet adminisztrációs felületére."};
 const actions={"cs":["Přeložit do češtiny","Zobrazit originál","Zobrazit překlad"],"en":["Translate to English","Show original","Show translation"],"de":["Ins Deutsche übersetzen","Original anzeigen","Übersetzung anzeigen"],"sk":["Preložiť do slovenčiny","Zobraziť originál","Zobraziť preklad"],"pl":["Przetłumacz na polski","Pokaż oryginał","Pokaż tłumaczenie"],"hu":["Fordítás magyarra","Eredeti megjelenítése","Fordítás megjelenítése"]};
-export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null}={}){
+export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null,seoLanguages=null}={}){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
@@ -98,9 +98,13 @@ export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRo
  const toolbar=controls?'<div class="detail-translation-toolbar">'+note+'<button type="button" class="detail-translate-button" data-ate-translate-button aria-controls="ate-partner-text" hidden>'+e(automatic?action[1]:action[0])+'</button></div>':note;
  const original=automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
  // Existing event renderer preserves facts, artwork and purchase links.
- // Preview is never a canonical or structured-data publication.
- return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null}),provider,lang,catalogRoute?record.slug:null)
-  .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
+ // Only the explicit admin SEO rehearsal may retain proposed metadata.
+ // Both modes remain noindex; never expose a rehearsal as a public page.
+ const rehearsal=catalogRoute&&Array.isArray(seoLanguages)&&seoLanguages.includes(lang)&&descriptionLanguage===lang&&(native||automatic);
+ if(seoLanguages!==null&&!rehearsal)throw Error('Ineligible SEO rehearsal');
+ let html=installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null,catalogSeoLanguages:rehearsal?seoLanguages:null}),provider,lang,catalogRoute?record.slug:null);
+ if(!rehearsal)html=html.replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'');
+ return html
   .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
   .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(controls?' data-ate-translation-controls="1" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-sign-in="'+e(signIn[lang])+'" data-ate-automatic="'+e(labels[4])+'" data-ate-original-label="'+e(labels[3])+'" data-ate-translate-label="'+e(action[0])+'" data-ate-show-original="'+e(action[1])+'" data-ate-show-translation="'+e(action[2])+'"':'')+(demand?' data-ate-demand-key="'+e(sample.key)+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
   .replace('</body>',()=> (controls?'<script>('+runOperatorDemand.toString()+')();</script>':'')+'</body>')

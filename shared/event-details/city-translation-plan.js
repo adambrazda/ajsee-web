@@ -1,0 +1,91 @@
+// Planning only. No transport, persistence, rendering or indexation side effects.
+// Rights to publish the original do not imply rights to translate it or send
+// it to an external translation service.
+import { createHash } from 'node:crypto';
+import { catalogCurrent,validateCatalogApprovals } from './catalog-publication.js';
+import { CONTENT_PROVIDERS,validPartnerContent,sufficientPartnerContent } from './city-partner-content.js';
+export const TRANSLATION_LANGUAGES=Object.freeze(['cs','en','de','sk','pl','hu']);
+const knownLang=l=>TRANSLATION_LANGUAGES.includes(l);
+const plain=(s,max)=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=max&&!/[<>\u0000-\u001f\u007f]/.test(s);
+const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+const allowedKeys=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
+export function validateTranslationPolicy(policy,now=new Date()){
+  if(!allowedKeys(policy,['version','enabled','recipeVersion','maxJobs','maxSourceCharacters','providers'])||
+    policy.version!==1||typeof policy.enabled!=='boolean'||!/^[a-zA-Z0-9_-]{1,32}$/.test(policy.recipeVersion||'')||
+    !Number.isInteger(policy.maxJobs)||policy.maxJobs<1||policy.maxJobs>500||
+    !Number.isInteger(policy.maxSourceCharacters)||policy.maxSourceCharacters<1||policy.maxSourceCharacters>500000||
+    !allowedKeys(policy.providers,CONTENT_PROVIDERS)||!Number.isFinite(+now))throw Error('Invalid city translation policy');
+  for(const provider of CONTENT_PROVIDERS){
+    const p=policy.providers[provider];
+    if(!allowedKeys(p,['translationsAllowed','externalProcessingAllowed','rightsRef','confirmedAt'])||
+      typeof p.translationsAllowed!=='boolean'||typeof p.externalProcessingAllowed!=='boolean'||
+      (p.externalProcessingAllowed&&!p.translationsAllowed)||
+      (p.translationsAllowed?(!plain(p.rightsRef,160)||!Number.isFinite(Date.parse(p.confirmedAt))||Date.parse(p.confirmedAt)>+now):
+        (p.rightsRef!==null||p.confirmedAt!==null)))throw Error('Invalid explicit translation rights: '+provider);
+  }
+  return policy;
+}
+// Scope by provider to avoid cross-partner permission/cache leakage. The
+// identity of an occurrence, date, price and artwork do not affect translation.
+export function translationKey(provider,sourceLanguage,sourceText,targetLanguage,recipeVersion){
+  if(!CONTENT_PROVIDERS.includes(provider)||!knownLang(sourceLanguage)||!knownLang(targetLanguage)||sourceLanguage===targetLanguage||
+    !plain(sourceText,2000)||!/^[a-zA-Z0-9_-]{1,32}$/.test(recipeVersion||''))throw Error('Invalid translation input');
+  return digest([provider,sourceLanguage,sourceText,targetLanguage,recipeVersion]);
+}
+function validateCache(cache,now){
+  if(!allowedKeys(cache,['version','entries'])||cache.version!==1||!Array.isArray(cache.entries)||cache.entries.length>50000)throw Error('Invalid translation cache');
+  const map=new Map();
+  for(const row of cache.entries){
+    if(!allowedKeys(row,['key','provider','sourceLanguage','targetLanguage','recipeVersion','description','translatedAt','engine'])||
+      !hex(row.key)||map.has(row.key)||!CONTENT_PROVIDERS.includes(row.provider)||!knownLang(row.sourceLanguage)||!knownLang(row.targetLanguage)||
+      row.sourceLanguage===row.targetLanguage||!/^[a-zA-Z0-9_-]{1,32}$/.test(row.recipeVersion||'')||!plain(row.description,4000)||
+      !plain(row.engine,100)||!Number.isFinite(Date.parse(row.translatedAt))||Date.parse(row.translatedAt)>+now)throw Error('Invalid cached translation');
+    map.set(row.key,row);
+  }
+  return map;
+}
+export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},now=new Date()}){
+  validateTranslationPolicy(policy,now);
+  const stats={enabled:policy.enabled,current:0,held:0,rightsBlocked:0,unknownLanguage:0,native:0,cached:0,pending:0,deferred:0,jobs:0,sourceCharacters:0};
+  // Disabled means no access to the snapshot/cache, and no outbound work.
+  if(!policy.enabled)return {jobs:[],details:[],stats};
+  validateCatalogApprovals(manifest);
+  if(manifest.version!==2||!manifest.enabled||snapshot?.version!==1||!Array.isArray(snapshot.records)||
+    snapshot.records.length!==manifest.entries.length)throw Error('Invalid translation publication input');
+  const approvals=new Map(manifest.entries.map(a=>[a.id,a])),records=new Set(),stored=validateCache(cache,now),jobsByKey=new Map(),details=[];
+  for(const record of [...snapshot.records].sort((a,b)=>a.id.localeCompare(b.id))){
+    const approval=approvals.get(record.id);
+    if(!approval||records.has(record.id))throw Error('Translation snapshot identity mismatch');
+    records.add(record.id);
+    if(!catalogCurrent(record,approval,now)){stats.held++;continue;}
+    stats.current++;
+    const provider=record.event.partner,c=approval.partnerContent,p=policy.providers[provider];
+    if(!validPartnerContent(provider,c)||!sufficientPartnerContent(c,record.event.title))continue;
+    if(!p.translationsAllowed||!p.externalProcessingAllowed){stats.rightsBlocked++;continue;}
+    // Source-language detection is a separate, explicitly authorized stage.
+    if(!knownLang(c.language)){stats.unknownLanguage++;continue;}
+    const locales={};
+    for(const targetLanguage of TRANSLATION_LANGUAGES){
+      if(targetLanguage===c.language){locales[targetLanguage]={status:'native'};stats.native++;continue;}
+      const key=translationKey(provider,c.language,c.description,targetLanguage,policy.recipeVersion),row=stored.get(key);
+      if(row&&row.provider===provider&&row.sourceLanguage===c.language&&row.targetLanguage===targetLanguage&&
+        row.recipeVersion===policy.recipeVersion&&row.description!==c.description){
+        locales[targetLanguage]={status:'cached',key};stats.cached++;continue;
+      }
+      if(!jobsByKey.has(key)){
+        if(jobsByKey.size>=policy.maxJobs||stats.sourceCharacters+c.description.length>policy.maxSourceCharacters){
+          locales[targetLanguage]={status:'deferred',key};stats.deferred++;continue;
+        }
+        // Only the plain approved description and source/target locale enter
+        // the work item. No tickets, URLs, credentials or event metadata.
+        jobsByKey.set(key,{key,provider,sourceLanguage:c.language,targetLanguage,recipeVersion:policy.recipeVersion,sourceText:c.description});
+        stats.sourceCharacters+=c.description.length;
+      }
+      locales[targetLanguage]={status:'pending',key};stats.pending++;
+    }
+    details.push({id:record.id,slug:record.slug,locales});
+  }
+  stats.jobs=jobsByKey.size;
+  return {jobs:[...jobsByKey.values()],details,stats};
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "enabled": false,
+  "recipeVersion": "v1",
+  "maxJobs": 100,
+  "maxSourceCharacters": 100000,
+  "providers": {
+    "smsticket": {
+      "translationsAllowed": false,
+      "externalProcessingAllowed": false,
+      "rightsRef": null,
+      "confirmedAt": null
+    },
+    "colosseumticket": {
+      "translationsAllowed": false,
+      "externalProcessingAllowed": false,
+      "rightsRef": null,
+      "confirmedAt": null
+    },
+    "ticketmaster": {
+      "translationsAllowed": false,
+      "externalProcessingAllowed": false,
+      "rightsRef": null,
+      "confirmedAt": null
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { cityBackLink,CITY_DETAIL_CSS,installCityBack } from './city-visuals.js';
 import { appendEventContextualLinks } from './contextual.js';
 import { skipLinkMarkup } from '../page-accessibility.js';
 import COPY from '../../content/event-detail-copy.json' with { type: 'json' };
@@ -13,7 +14,7 @@ export function isEventDetailIndexable(event, now = new Date()) {
   return !event.featured && ['scheduled', 'rescheduled', 'cancelled', 'postponed'].includes(eventState(event, now));
 }
 
-export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null, catalog = false } = {}) {
+export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null, catalog = false, citySlug = null, cityPreview = false } = {}) {
   if (!LANGUAGES.includes(lang) || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Incomplete event page shell');
   const event = resolveEvent(seed, snapshot, now), copy = localizeEvent(event, lang);
   const canonical = ORIGIN + detailPath(event.slug, lang);
@@ -30,6 +31,7 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
   if (catalog && !event.image.providerArtwork) delete schema.image; // The catalog uses illustrative artwork, not event photography.
   const description = (catalog && event.partnerContent ? (copy.introduction.length>160?copy.introduction.slice(0,157).replace(/\s+\S*$/,'')+'…':copy.introduction) : copy.introduction) || `${event.title} · ${event.venue.name} · ${dateText(event.startDate, lang)}`;
   schema.description = catalog&&event.partnerContent?.description ? copy.introduction+' '+event.partnerContent.description : description;
+  const cityBack=catalog&&citySlug?cityBackLink(citySlug,{preview:cityPreview}):'';
   const head = `<title>${e(title)}</title><meta name="description" content="${e(description)}"><link rel="canonical" href="${e(canonical)}">
     ${(catalog || isEventDetailIndexable(event, now)) ? '' : '<meta name="robots" content="noindex, follow">'}
     ${catalog ? '' : LANGUAGES.map(language => `<link rel="alternate" hreflang="${language}" href="${ORIGIN + detailPath(event.slug, language)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${ORIGIN + detailPath(event.slug)}">`}
@@ -41,10 +43,10 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'AJSEE', item: ORIGIN + (lang === 'cs' ? '/' : '/' + lang + '/') },
         { '@type': 'ListItem', position: 2, name: COPY[lang].labels.events, item: ORIGIN + (lang === 'cs' ? '/events' : '/' + lang + '/events/') },
-        { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>`;
+        { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>${catalog?CITY_DETAIL_CSS:''}`;
   const names = { cs: 'Čeština', en: 'English', de: 'Deutsch', sk: 'Slovenčina', pl: 'Polski', hu: 'Magyar' };
   const languages = `<details class="detail-languages"><summary aria-label="${e(COPY[lang].labels.languages)}">${names[lang]}</summary><ul>${LANGUAGES.map(language => `<li><a href="${detailPath(event.slug, language)}" lang="${language}" hreflang="${language}"${lang === language ? ' aria-current="true"' : ''}>${names[language]}</a></li>`).join('')}</ul></details>`;
-  const html = shell.replace(HEAD_TOKEN, () => head).replace('</header>', () => (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, () => renderEventDetail(event, { now, lang, includeSkipLink:false, catalog }))
+  const html = shell.replace(HEAD_TOKEN, () => head).replace('</header>', () => (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, () => renderEventDetail(event, { now, lang, includeSkipLink:false, catalog, cityBack })+(cityBack?'<script>('+installCityBack.toString()+')(document);</script>':''))
     .replace(/<body\b[^>]*>/i, tag => tag + skipLinkMarkup(lang));
   return catalog ? html : appendEventContextualLinks(html, event, lang, contextualLinks);
 }

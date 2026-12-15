@@ -19,18 +19,54 @@ function addLanguageLinks(doc,slug,lang){
     link.rel='alternate';link.hreflang=language;link.href=ORIGIN+cityLocalePath(slug,language==='x-default'?'cs':language);
     doc.head.append(link);
   }
-  const nav=doc.createElement('nav');
-  nav.className='city-language-nav';
-  nav.setAttribute('aria-label',lang==='cs'?'Jazyk':cityLocaleCopy(lang,slug).languages);
-  for(const language of CITY_LANGS){
-    const a=doc.createElement('a');a.href=cityLocalePath(slug,language);a.lang=language;a.hreflang=language;a.textContent=CITY_LANGUAGE_NAMES[language];
-    if(language===lang)a.setAttribute('aria-current','page');
-    nav.append(a);
+  // Match the existing site header: desktop dropdown and mobile drawer.
+  // Native links reload the selected city in its actual language, rather than
+  // asking a shared runtime to translate already server-rendered event cards.
+  const header=doc.querySelector('.site-header .header-inner'),mobile=header?.querySelector('.main-nav');
+  if(!header||!mobile||header.querySelector('.language-switcher'))throw Error('Missing or duplicate city header language anchor');
+  const label=lang==='cs'?'Jazyk':cityLocaleCopy(lang,slug).languages;
+  const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
+  function flag(language){
+    const img=doc.createElement('img');img.src='/images/flags/'+flags[language]+'.svg';img.alt='';img.width=22;img.height=16;
+    return img;
   }
-  doc.querySelector('.detail-heading').append(nav);
-  const style=doc.createElement('style');
-  style.textContent='.detail-main .city-language-nav{display:flex;flex-wrap:wrap;gap:4px 12px;margin:12px 0 0}.detail-main .city-language-nav a{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem;color:var(--detail-accent,#087c7b);text-decoration:underline;text-underline-offset:3px}.detail-main .city-language-nav a[aria-current]{color:inherit;font-weight:700;text-decoration:none}';
-  doc.head.append(style);
+  for(const [context,parent] of [['desktop',header],['mobile',mobile]]){
+    const wrapper=doc.createElement('div');wrapper.className='language-switcher '+context+'-switcher';
+    wrapper.setAttribute('data-city-language-switcher',context);
+    const details=doc.createElement('details');details.className='lang-dropdown';
+    const summary=doc.createElement('summary');summary.className='lang-current';summary.setAttribute('aria-label',label+': '+CITY_LANGUAGE_NAMES[lang]);
+    const image=flag(lang);image.className='lang-current-flag';
+    const name=doc.createElement('span');name.className='lang-current-label';name.lang=lang;name.textContent=CITY_LANGUAGE_NAMES[lang];
+    const caret=doc.createElement('span');caret.className='lang-caret';caret.setAttribute('aria-hidden','true');caret.textContent='▾';
+    summary.append(image,name,caret);
+    const menu=doc.createElement('div');menu.className='lang-menu';
+    for(const language of CITY_LANGS){
+      const a=doc.createElement('a');a.className='lang-btn';a.dataset.lang=language;
+      a.setAttribute('href',cityLocalePath(slug,language));a.lang=language;a.hreflang=language;
+      if(language===lang){a.setAttribute('aria-current','page');a.classList.add('is-active');}
+      a.append(flag(language),doc.createTextNode(' '+CITY_LANGUAGE_NAMES[language]));
+      menu.append(a);
+    }
+    details.append(summary,menu);wrapper.append(details);parent.append(wrapper);
+  }
+  verifyCityHeaderLanguages(doc,slug,lang);
+}
+export function verifyCityHeaderLanguages(doc,slug,lang){
+  if(doc.querySelectorAll('[data-city-language-switcher]').length!==2||doc.querySelector('.city-language-nav'))throw Error('Invalid city header switcher count');
+  for(const [context,selector] of [['desktop','.site-header .header-inner > .desktop-switcher'],['mobile','.site-header .main-nav > .mobile-switcher']]){
+    const wrapper=doc.querySelector(selector);
+    const details=wrapper?.querySelector('details.lang-dropdown'),summary=details?.querySelector('summary');
+    const links=[...(details?.querySelectorAll('a.lang-btn')||[])];
+    if(!wrapper||wrapper.dataset.cityLanguageSwitcher!==context||!summary||details.open||
+       summary.querySelector('.lang-current-label')?.textContent!==CITY_LANGUAGE_NAMES[lang]||
+       summary.querySelector('img')?.getAttribute('alt')!==''||links.length!==CITY_LANGS.length||
+       links.filter(a=>a.hasAttribute('aria-current')).length!==1)throw Error('Invalid city language switcher '+context);
+    for(const [i,a] of links.entries()){
+      const language=CITY_LANGS[i];
+      if(a.getAttribute('href')!==cityLocalePath(slug,language)||a.hreflang!==language||a.lang!==language||a.dataset.lang!==language||
+         a.textContent.trim()!==CITY_LANGUAGE_NAMES[language]||a.hasAttribute('aria-current')!==(language===lang)||a.hasAttribute('target'))throw Error('Invalid city language navigation '+context);
+    }
+  }
 }
 export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[]}){
   const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes:true,approvedDetails,additionalDetails}));
@@ -195,7 +231,7 @@ export async function verifyLocalizedCityPages(dist,enabled,locs){
         if(!locs.has(ORIGIN+path)||d.documentElement.lang!==lang||d.querySelector('link[rel=canonical]')?.href!==ORIGIN+path||/noindex/i.test(d.querySelector('meta[name=robots]')?.content||''))throw Error('Invalid localized city identity '+path);
         const alternates=[...d.querySelectorAll('link[rel=alternate][hreflang]')].map(a=>[a.hreflang,a.href]);
         if(!same(alternates,[...CITY_LANGS,'x-default'].map(l=>[l,ORIGIN+cityLocalePath(city.slug,l==='x-default'?'cs':l)])))throw Error('Invalid city alternate cluster '+path);
-        if(!same(links(d,'.city-language-nav a'),CITY_LANGS.map(l=>cityLocalePath(city.slug,l))))throw Error('Invalid city language navigation '+path);
+        verifyCityHeaderLanguages(d,city.slug,lang);
         if(d.querySelector('[data-city-overview-back]')?.getAttribute('href')!==cityEventsPath(lang)+'#city-catalogue-title')throw Error('Invalid localized return '+path);
         const current=[cardSignature(d),links(d,'[data-city-additional-events] a'),d.querySelector('.city-photo--hero img')?.src];
         if(lang==='cs')baseline=current;

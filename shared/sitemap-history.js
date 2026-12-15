@@ -1,3 +1,4 @@
+import { registryForHistory,transitionCityRegistry } from './city-identity-registry.js';
 import { validatePages } from './indexnow.js';
 import { knownCityRoutes,validateCityRouteHistory } from './city-route-history.js';
 
@@ -40,6 +41,7 @@ export function validateHistory(state) {
   if(state.cityDetailRoutes!==undefined)validateCityRouteHistory(state.cityDetailRoutes);
   const day = pragueDay(state.publishedAt);
   validateEntries(state.pages, day);
+  if(state.cityRegistry!==undefined)registryForHistory(state,new Date(state.publishedAt));
   if (state.version === 2) {
     validateEntries(state.retired, day, true);
     for (const [url, entry] of Object.entries(state.retired)) {
@@ -122,7 +124,8 @@ export function nextHistory(previous, manifest, { id, publishedAt }) {
   }
   const { pages, retired, counts } = projectHistory(previous, manifest.pages, manifest.observedAt);
   const cityDetailRoutes=knownCityRoutes(previous,pages);
-  const routeHistory=cityDetailRoutes.length?{cityDetailRoutes}:{};
+  const cityRegistry=transitionCityRegistry(previous,manifest.cityRegistry,pages,new Date(manifest.observedAt));
+  const routeHistory={...(cityDetailRoutes.length?{cityDetailRoutes}:{}),...(cityRegistry?{cityRegistry}:{})};
   if(manifest.activation){
     // Persist the dates actually shipped in the immutable public file, not
     // a later recomputation against a potentially different Blob baseline.

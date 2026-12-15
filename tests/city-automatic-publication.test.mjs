@@ -6,6 +6,7 @@ import { catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { automaticCityEnabled,effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
 import { registryUrl,transitionCityRegistry,validateCityRegistry } from '../shared/city-identity-registry.js';
 import { nextHistory,validateHistory } from '../shared/sitemap-history.js';
+import { createHistoryRecorder } from '../netlify/functions/register-sitemap-history.js';
 import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
 const now=new Date('2026-12-15T12:00:00Z');
 const stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
@@ -35,15 +36,15 @@ function publish(p,previous=initial,clock=now,id='first'){
 }
 test('automatic production requires three explicit gates, and rehearsal never grants real approvals',()=>{
   assert.equal(automaticCityEnabled(disabled,{...policy,productionEnabled:false}),false);
-  assert.throws(()=>automaticCityEnabled(disabled,policy));
+  assert.throws(()=>automaticCityEnabled(disabled,policy,now));
   assert.throws(()=>plan(data(),initial,now,{...policy,productionEnabled:false}));
   const rehearsal=plan(data(),initial,now,{...policy,productionEnabled:false},{rehearsal:true});
   assert.equal(rehearsal.stats.new,6);
-  assert.throws(()=>effectiveCatalogManifest(committed,rehearsal.snapshot,policy));
+  assert.throws(()=>effectiveCatalogManifest(committed,rehearsal.snapshot,policy,now));
   const result=plan();
   assert.equal(result.stats.current,6);
   assert.ok(result.manifest.entries.every(a=>a.automatic===true&&a.editorialApproved===false&&a.identityReviewed===false));
-  assert.equal(effectiveCatalogManifest(committed,result.snapshot,policy),result.manifest);
+  assert.equal(effectiveCatalogManifest(committed,result.snapshot,policy,now),result.manifest);
   assert.throws(()=>effectiveCatalogManifest(disabled,result.snapshot,{...policy,productionEnabled:false}));
 });
 test('daily rotation adds qualified new selections, preserves previous URLs and refreshes source content for off-selection records',()=>{
@@ -125,4 +126,24 @@ test('real GET and HEAD use gated automatic snapshot, with held or archived noin
   assert.equal((await handler(first.snapshot,new Date(end+90*86400000))(new Request(url))).status,410);
   assert.equal((await handler(first.snapshot,now,disabled,{...policy,productionEnabled:false})(new Request(url))).status,503);
   assert.equal((await handler({version:1,records:[],retiredSlugs:[cityDetailSlug(id)]},now,disabled,{...policy,productionEnabled:false})(new Request(url))).status,410);
+});
+
+test('actual history recorder accepts registry only on verified production deploy and uses atomic storage',async()=>{
+  const result=plan(),pages={...basePages};
+  for(const r of result.snapshot.records)pages[registryUrl(r)]={hash,date:null};
+  const manifest={version:2,deployId:'first',observedAt:stamp,pages,proposed:pages,baselineDeployId:'base',
+    activation:{mode:'history',floorDeployId:'base',storedFloorDeployId:'base'},cityRegistry:result.snapshot.cityRegistry};
+  let written=null,loads=0,writes=0;
+  const store={getWithMetadata:async()=>({data:initial,etag:'prior'}),setJSON:async(key,value,options)=>{
+    assert.deepEqual(options,{onlyIfMatch:'prior'});written=value;writes++;return {modified:true};
+  }};
+  const deploy={context:'production',state:'ready',id:'first',publishedAt:stamp};
+  const recorder=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(manifest);},log:{info(){},warn(){},error(){}}});
+  assert.equal((await recorder({deploy:{...deploy,context:'deploy-preview'}})).status,'skipped-unpublished');
+  assert.equal(loads,0);assert.equal(writes,0);
+  assert.equal((await recorder({deploy})).status,'recorded');
+  assert.equal(writes,1);assert.deepEqual(written.cityRegistry,result.snapshot.cityRegistry);
+  const unsafe=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify({...manifest,activation:null})});
+  await assert.rejects(unsafe({deploy}),/verified publication activation/);
+  assert.equal(writes,1);
 });

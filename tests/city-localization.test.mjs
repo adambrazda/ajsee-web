@@ -70,6 +70,59 @@ test('real localized writer produces all 36 canonical city pages and localized n
     await writeFile(join(dist,'sitemap.xml'),'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...locs].map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>');
     assert.equal((await verifyCityPublication(dist,config,{localized:true})).localizedPages,36);
     assert.equal(await verifyLocalizedCityPages(dist,true,locs),36);
+    // Exercise the runtime injected by the real build, not just direct URL
+    // loads. The same events are dispatched by the existing Home/Events
+    // language switchers after history.replaceState (without a page reload).
+    const snapshots={};
+    const overview=d=>{
+      const section=d.querySelector('[data-city-catalogue]');
+      return [section.querySelector('h2').textContent,section.querySelector(':scope > p').textContent,
+        [...section.querySelectorAll('.city-card')].map(card=>[
+          card.querySelector('.city-name-link').textContent,card.querySelector('.city-teaser').textContent,card.querySelector('.city-card-copy > p:not(.city-teaser)').textContent,
+          card.querySelector('.city-action').textContent,card.querySelector('.city-action').getAttribute('aria-label'),
+          card.querySelector('.city-photo-link').getAttribute('aria-label'),card.querySelector('img').alt,card.querySelector('figcaption').textContent,
+          ...[...card.querySelectorAll('.city-photo-link,.city-name-link,.city-action')].map(a=>[a.getAttribute('href'),a.hreflang])
+        ])];
+    };
+    for(const lang of CITY_LANGS){
+      const staticPage=new JSDOM(await readFile(join(dist,lang==='cs'?'index.html':lang+'/index.html'),'utf8'));
+      try{snapshots[lang]=overview(staticPage.window.document);}
+      finally{staticPage.window.close();}
+    }
+    for(const start of CITY_LANGS){
+      const prefix=start==='cs'?'':start+'/';
+      const files=[prefix+'index.html',prefix+'events/index.html',...(start==='cs'?['events.html']:[])];
+      for(const file of files){
+        const dom=new JSDOM(await readFile(join(dist,file),'utf8'),{url:origin+'/'+prefix+(file.includes('events')?'events/':''),runScripts:'outside-only'});
+        try{
+          const w=dom.window,d=w.document,section=d.querySelector('[data-city-catalogue]'),images=[...section.querySelectorAll('img')];
+          const script=d.querySelector('[data-city-overview-i18n]');
+          assert.ok(script,file);
+          w.eval(script.textContent);
+          const originalMain=d.querySelector('main');
+          const existing=d.querySelector('#existing,#existing-events');
+          for(const lang of [...CITY_LANGS,'cs','en']){
+            const path=(lang==='cs'?'':'/'+lang)+(file.includes('events')?(lang==='cs'?'/events':'/events/'):'/');
+            w.history.replaceState({keep:'filter state'},'',path+'?city=Brno#city-catalogue-title');
+            d.documentElement.lang=lang;
+            w.dispatchEvent(new w.CustomEvent('AJSEE:langChanged',{detail:{lang}}));
+            w.dispatchEvent(new w.CustomEvent('ajsee:lang-changed',{detail:{lang}}));
+            assert.deepEqual(overview(d),snapshots[lang],file+' -> '+lang);
+            assert.equal(d.querySelector('main'),originalMain);
+            assert.equal(d.querySelector('#existing,#existing-events'),existing);
+            assert.deepEqual([...section.querySelectorAll('img')],images);
+            assert.equal(w.history.state.keep,'filter state');
+            assert.equal(w.location.search,'?city=Brno');
+            assert.equal(w.location.hash,'#city-catalogue-title');
+          }
+          // Repeated bootstrap and history restoration must remain safe.
+          w.eval(script.textContent);
+          d.documentElement.lang='de';
+          w.dispatchEvent(new w.Event('pageshow'));
+          assert.deepEqual(overview(d),snapshots.de);
+        }finally{dom.window.close();}
+      }
+    }
     const missing=new Set(locs);missing.delete(origin+'/de/akce/praha/');
     await assert.rejects(verifyLocalizedCityPages(dist,true,missing),/Invalid localized city identity/);
     const file=join(dist,'de','akce','praha','index.html'),original=await readFile(file,'utf8');

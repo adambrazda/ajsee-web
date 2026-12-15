@@ -3,6 +3,7 @@
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
 import { join,dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { installCityOverviewLanguage } from '../shared/city-overview-i18n.js';
 import { ORIGIN } from '../shared/event-details/state.js';
 import { CITIES,renderCityPage } from './build-city-catalog-preview.mjs';
 import { dateText } from './event-detail-pilot.mjs';
@@ -130,7 +131,47 @@ export async function writeLocalizedCityPages(dist,plan){
       }finally{events.window.close();}
     }finally{dom.window.close();}
   }
+  await wireLocalizedCityOverviews(dist);
 }
+
+// Derive the runtime dictionary from the already localized, native HTML.
+// No second set of translations or independent city-count calculation.
+export async function wireLocalizedCityOverviews(dist){
+  const files=lang=>lang==='cs'?['index.html','events.html','events/index.html']:[lang+'/index.html',lang+'/events/index.html'];
+  const translations={};
+  for(const lang of CITY_LANGS){
+    const dom=new JSDOM(await readFile(join(dist,files(lang)[0]),'utf8'));
+    try{
+      const section=dom.window.document.querySelector('[data-city-catalogue]');
+      if(!section)throw Error('Missing localized city overview '+lang);
+      translations[lang]={
+        title:section.querySelector('h2').textContent,lead:section.querySelector(':scope > p').textContent,
+        cards:[...section.querySelectorAll('.city-card')].map((card,i)=>{
+          const name=card.querySelector('.city-name-link'),action=card.querySelector('.city-action'),photo=card.querySelector('.city-photo-link'),caption=card.querySelector('figcaption');
+          if(name.getAttribute('href')!==cityLocalePath(CITIES[i].slug,lang)||caption.firstChild.nodeType!==3||caption.lastChild.nodeType!==3)throw Error('Invalid localized city overview source '+lang);
+          return {name:name.textContent,teaser:card.querySelector('.city-teaser').textContent,count:card.querySelector('.city-card-copy > p:not(.city-teaser)').textContent,
+            action:action.firstChild.textContent,actionLabel:action.getAttribute('aria-label'),photoLabel:photo.getAttribute('aria-label'),
+            alt:photo.querySelector('img').alt,creditPrefix:caption.firstChild.textContent,creditSuffix:caption.lastChild.textContent,href:name.getAttribute('href')};
+        })
+      };
+      if(translations[lang].cards.length!==CITIES.length)throw Error('Invalid localized city overview count '+lang);
+    }finally{dom.window.close();}
+  }
+  const payload=JSON.stringify(translations).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  for(const lang of CITY_LANGS)for(const file of files(lang)){
+    const path=join(dist,file),dom=new JSDOM(await readFile(path,'utf8'));
+    try{
+      const doc=dom.window.document,section=doc.querySelector('[data-city-catalogue]');
+      if(!section||doc.querySelector('[data-city-overview-i18n]'))throw Error('Invalid localized runtime anchor '+file);
+      const script=doc.createElement('script');
+      script.setAttribute('data-city-overview-i18n','');
+      script.textContent='('+installCityOverviewLanguage.toString()+')(document,'+payload+');';
+      section.after(script);
+      await writeFile(path,dom.serialize());
+    }finally{dom.window.close();}
+  }
+}
+
 function links(doc,selector){return [...doc.querySelectorAll(selector)].map(a=>a.getAttribute('href'));}
 function cardSignature(doc){return [...doc.querySelectorAll('[data-city-category]')].map(card=>[
   card.id,card.dataset.cityCategory,card.dataset.landingExpires,card.querySelector('h3').textContent,

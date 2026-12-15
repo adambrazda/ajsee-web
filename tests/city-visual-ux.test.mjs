@@ -85,3 +85,47 @@ test('city return restores saved category and scroll for matching detail, not un
     assert.equal(scroll,350);assert.equal(w.sessionStorage.getItem(key),null);
   }finally{dom.window.close();}
 });
+
+test('all six city photos, names and CTAs are native links to the same city in both contexts, with separate credits',()=>{
+  for(const publicRoutes of [false,true]){
+    const dom=new JSDOM(cityNavigation(cities,{publicRoutes}));
+    try{
+      const cards=[...dom.window.document.querySelectorAll('.city-card-grid .city-card')];
+      assert.equal(cards.length,6);
+      for(const [i,card] of cards.entries()){
+        const city=cities[i],href=(publicRoutes?'/akce/':ROOT)+city.slug+'/';
+        for(const selector of ['.city-photo-link','.city-name-link','.city-action']){
+          const a=card.querySelector(selector);
+          assert.equal(a.tagName,'A');
+          assert.equal(a.getAttribute('href'),href);
+          assert.equal(a.getAttribute('target'),null);
+        }
+        assert.ok(card.querySelector('.city-photo-link img'));
+        assert.ok(card.querySelector('.city-photo-link').getAttribute('aria-label').includes(city.name));
+        assert.equal(card.querySelector('.city-name-link').textContent,city.name);
+        assert.equal(card.querySelector('.city-photo-link a'),null);
+        assert.equal(card.querySelector('figcaption a').href,cityPhotoUrls(CITY_PHOTOS[city.slug]).source);
+        assert.equal(card.querySelector('figcaption a:nth-of-type(2)').href,cityPhotoUrls(CITY_PHOTOS[city.slug]).license);
+      }
+    }finally{dom.window.close();}
+  }
+});
+test('Ostrava and Plzen heroes preserve the approved source aspect ratio while four other heroes and all thumbnails remain unchanged',()=>{
+  for(const city of cities){
+    const dom=new JSDOM(renderCityPage(shell,city));
+    const nav=new JSDOM(cityNavigation([city]));
+    try{
+      const d=dom.window.document,hero=d.querySelector('.city-photo--hero'),img=hero.querySelector('img');
+      const full=['ostrava','plzen'].includes(city.slug);
+      assert.equal(hero.classList.contains('city-photo--full'),full);
+      assert.equal(img.getAttribute('src'),cityPhotoUrls(CITY_PHOTOS[city.slug]).large);
+      assert.equal(img.getAttribute('width'),'960');
+      assert.equal(Number(img.getAttribute('height')),city.slug==='ostrava'?626:city.slug==='plzen'?540:400);
+      assert.equal(hero.querySelector('figcaption').textContent.includes('výřez'),!full);
+      assert.match(d.querySelector('[data-city-visuals]').textContent,/\.city-photo--hero\.city-photo--full img\{aspect-ratio:auto;max-height:none;height:auto;object-fit:contain/);
+      const thumb=nav.window.document.querySelector('.city-photo');
+      assert.equal(thumb.classList.contains('city-photo--full'),false);
+      assert.equal(thumb.querySelector('img').getAttribute('height'),'540');
+    }finally{dom.window.close();nav.window.close();}
+  }
+});

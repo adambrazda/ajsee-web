@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import disabledPolicy from '../content/city-translation-policy.json' with {type:'json'};
-import { planCityTranslations,translationKey,validateTranslationPolicy } from '../shared/event-details/city-translation-plan.js';
+import { planCityTranslations,translationKey,validateTranslationPolicy,planCityTranslationPilot } from '../shared/event-details/city-translation-plan.js';
 import { planPartnerContent } from '../scripts/prepare-city-partner-content.mjs';
 import { buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
 const now=new Date('2026-12-15T12:00:00Z'),stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
@@ -66,4 +66,22 @@ test('job and character ceilings defer remaining work without creating duplicate
   const result=plan(fixture(),{policy:{...policy,maxJobs:2,maxSourceCharacters:500000}});
   assert.equal(result.jobs.length,2);assert.equal(result.stats.pending,4);assert.equal(result.stats.deferred,6);
   assert.equal(plan(fixture(),{policy:{...policy,maxSourceCharacters:text.length-1}}).jobs.length,0);
+});
+
+
+test('pilot limits each authorized seller separately and never fills missing sources or enables the committed policy',()=>{
+  const input=fixture();
+  const original=JSON.stringify(disabledPolicy);
+  const pilot=planCityTranslationPilot({...input,policy:disabledPolicy,now});
+  assert.equal(pilot.summary.status,'insufficient-eligible-content');
+  assert.equal(pilot.summary.providers.smsticket.descriptions,1);
+  assert.equal(pilot.summary.providers.colosseumticket.descriptions,0);
+  assert.equal(pilot.summary.providers.ticketmaster.descriptions,0);
+  assert.equal(pilot.jobs.length,5);
+  assert.equal(pilot.summary.paidRequests,0);
+  assert.equal(pilot.summary.publicationChanged,false);
+  assert.equal(JSON.stringify(disabledPolicy),original);
+  assert.equal(JSON.stringify(pilot.summary).includes(text),false);
+  const blocked=planCityTranslationPilot({...input,policy:{...disabledPolicy,providers:{...disabledPolicy.providers,smsticket:deniedProvider}},now});
+  assert.equal(blocked.jobs.length,0);
 });

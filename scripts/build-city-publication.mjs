@@ -1,3 +1,4 @@
+import { planCityTranslationPilot } from '../shared/event-details/city-translation-plan.js';
 // Real city publication pipeline; approval is independent of individual event details.
 import { cityRefreshEvidence } from '../shared/city-refresh-evidence.js';
 import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
@@ -200,6 +201,12 @@ async function main(){
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
     await writeLocalizedCityPages('dist',result.plan);
+    if(process.env.CONTEXT==='deploy-preview'){
+      const translationPolicy=await json('content/city-translation-policy.json');
+      const pilot=planCityTranslationPilot({manifest:result.manifest,snapshot:result.snapshot,policy:translationPolicy,now});
+      // Log counts only: no partner descriptions, URLs, credentials or paid work.
+      console.log('[city translation pilot] '+JSON.stringify(pilot.summary));
+    }
     console.log('[city automatic publication] '+JSON.stringify(result.stats));
     console.log('[city curation] '+JSON.stringify(result.plan.cities.map(c=>({city:c.slug,selected:c.items.length,eligibleInWindow:c.eligibleInWindow,coverage:c.ticketmasterCoverage?.state??null,...c.curation}))));
     console.log('[city publication] '+JSON.stringify({enabled:true,cities:result.plan.cities.length,items:result.plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));

@@ -91,3 +91,35 @@ export function planCityTranslations({manifest,snapshot,policy,cache={version:1,
   stats.jobs=jobsByKey.size;
   return {jobs:[...jobsByKey.values()],details,stats};
 }
+
+
+// Isolated, read-only pilot: three distinct eligible descriptions per seller.
+// The committed activation flag is never changed; no store or transport is used.
+export function planCityTranslationPilot({manifest,snapshot,policy,now=new Date()}){
+  validateTranslationPolicy(policy,now);
+  const denied={translationsAllowed:false,externalProcessingAllowed:false,rightsRef:null,confirmedAt:null};
+  const jobs=[],providers={};
+  for(const provider of CONTENT_PROVIDERS){
+    const isolated={...policy,enabled:true,maxJobs:15,maxSourceCharacters:30000,
+      providers:Object.fromEntries(CONTENT_PROVIDERS.map(p=>[p,p===provider?policy.providers[p]:denied]))};
+    const plan=planCityTranslations({manifest,snapshot,policy:isolated,now});
+    const groups=new Map();
+    for(const job of plan.jobs){
+      const identity=JSON.stringify([job.sourceLanguage,job.sourceText]);
+      if(!groups.has(identity))groups.set(identity,[]);
+      groups.get(identity).push(job);
+    }
+    const selected=[...groups.values()].filter(group=>group.length===5&&
+      new Set(group.map(job=>job.targetLanguage)).size===5).slice(0,3);
+    const selectedJobs=selected.flat();
+    jobs.push(...selectedJobs);
+    providers[provider]={descriptions:selected.length,jobs:selectedJobs.length,
+      sourceCharacters:selectedJobs.reduce((n,job)=>n+job.sourceText.length,0),
+      sourceLanguages:[...new Set(selectedJobs.map(job=>job.sourceLanguage))].sort(),
+      unknownLanguage:plan.stats.unknownLanguage};
+  }
+  return {jobs,summary:{mode:'dry-run',status:jobs.length===45?'ready':'insufficient-eligible-content',
+    providers,descriptions:jobs.length/5,jobs:jobs.length,
+    sourceCharacters:jobs.reduce((n,job)=>n+job.sourceText.length,0),
+    paidRequests:0,publicationChanged:false}};
+}

@@ -1,5 +1,6 @@
 // City detail identities have their own namespace: never take over historical
 // homepage tip routes or the four editorial pilot routes.
+import { validPartnerContent,sufficientPartnerContent,equalPartnerContent,contentImage } from './city-partner-content.js';
 import { createHash } from 'node:crypto';
 import pilot from '../../content/event-detail-pilot.json' with {type:'json'};
 import { ORIGIN,localDateTime,freshTimestamp } from './state.js';
@@ -28,7 +29,7 @@ export function validCityBaseline(b){
       !!localDateTime(b.endDate+'T00:00:00'))));
 }
 export function cityApprovalValid(a){
-  return !excluded.has(a.id)&&validCityBaseline(a.baseline)&&(a.keepArchive===undefined||typeof a.keepArchive==='boolean');
+  return !excluded.has(a.id)&&validCityBaseline(a.baseline)&&(!a.partnerContent||(validPartnerContent(a.id.split('-')[0],a.partnerContent)&&sufficientPartnerContent(a.partnerContent,a.baseline.title)))&&(a.keepArchive===undefined||typeof a.keepArchive==='boolean');
 }
 export function sameCityBaseline(a,b){
   return validCityBaseline(a)&&validCityBaseline(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
@@ -42,7 +43,7 @@ export function cityDetailCurrent(record,approval,now){
     ev.title===b.title&&ev.category===b.category&&ev.startDate===b.startDate&&(ev.endDate||null)===b.endDate&&
     ev.venue?.name===b.venue&&ev.venue.city===b.city&&ev.venue.country===b.country&&
     ev.descriptions?.cs===approval.description&&ev.lastVerifiedAt===record.observedAt&&
-    ev.image?.url===ORIGIN+'/images/fallbacks/concert0.jpg'&&
+    (approval.partnerContent?equalPartnerContent(ev.partnerContent,approval.partnerContent)&&JSON.stringify(ev.image)===JSON.stringify(contentImage(ev.partner,approval.partnerContent,b.title)):!ev.partnerContent&&ev.image?.url===ORIGIN+'/images/fallbacks/concert0.jpg')&&
     (!ev.price||(ev.price.currency===(b.country==='SK'?'EUR':'CZK')&&Number.isFinite(ev.price.minimum)&&ev.price.minimum>0&&ev.price.observedAt===record.observedAt))&&
     isHomeFeaturedTicketUrl({...ev,location:{country:b.country}},{allowSlovakColosseum:b.country==='SK'});
 }
@@ -73,7 +74,7 @@ export function buildCityDetailRecords(manifest,cities,now){
     record.state='current';
     record.event={id:x.id,slug:record.slug,featured:true,title:b.title,category:b.category,startDate:b.startDate,...(b.endDate?{endDate:b.endDate}:{}),
       partner:x.provider,tickets:x.tickets,venue:{name:b.venue,city:b.city,country:b.country,street:x.street},
-      image:{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},descriptions:{cs:a.description},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
+      image:a.partnerContent?contentImage(x.provider,a.partnerContent,b.title):{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},...(a.partnerContent?{partnerContent:a.partnerContent}:{}),descriptions:{cs:a.description},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
     if(!cityDetailCurrent(record,a,now))throw Error('Unsafe current city detail');
     return record;
   });

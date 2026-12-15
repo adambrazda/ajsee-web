@@ -37,3 +37,49 @@ test('authorized disabled preview verifies live ARM contract only and returns sa
  const r=await h(request(),ctx);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('x-robots-tag'),'noindex, nofollow');
  assert.deepEqual(await r.json(),{ok:true,sku:'F0',region:'northeurope',kind:'TextTranslation',keyMatches:true,translationEnabled:false,translationCalls:0});assert.equal(calls,4);
 });
+
+import { SMOKE_HEADER, SMOKE_CONFIRMATION, SMOKE_TEXT, SMOKE_CLAIM } from '../shared/translations/preview-smoke.js';
+import { FREE_QUOTA_KEY } from '../shared/translations/free-quota-store.js';
+const smokeRequest=()=>request(url,{headers:{origin,[SMOKE_HEADER]:SMOKE_CONFIRMATION}});
+function mockStore(){
+ const map=new Map();let seq=0;
+ return {map,async getWithMetadata(key){return map.get(key)||null;},async setJSON(key,data,options){
+  const prior=map.get(key);
+  if(options.onlyIfNew&&prior||options.onlyIfMatch&&prior?.etag!==options.onlyIfMatch)return {modified:false};
+  map.set(key,{data,etag:String(++seq)});return {modified:true};
+ }};
+}
+function smokeHarness({raw=mockStore(),badSku=false,failTransport=false}={}){
+ let count=0;
+ const h=createTranslationVerifyPreview({...auth,readEnv:n=>env[n],getStoreFn:()=>raw,clock:()=>new Date('2026-12-15T12:00:00Z'),fetchImpl:async (url,init)=>{
+  const u=new URL(url);
+  if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+  if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:{...account,sku:{name:badSku?'S1':'F0'}});
+  assert.equal(u.hostname,'api.cognitive.microsofttranslator.com');
+  assert.deepEqual(JSON.parse(init.body),[{Text:SMOKE_TEXT}]);
+  assert.equal(u.searchParams.get('from'),'cs');assert.equal(u.searchParams.get('to'),'en');
+  assert.equal(raw.map.get(FREE_QUOTA_KEY).data.days[0].characters,1000+SMOKE_TEXT.length);
+  count++;
+  if(failTransport)throw Error('ambiguous');
+  return Response.json([{translations:[{to:'en',text:'Discover unforgettable cultural experiences with AJSEE.'}]}]);
+ }});
+ return {h,raw,count:()=>count};
+}
+test('smoke requires explicit exact confirmation; ordinary verification never opens quota storage',async()=>{
+ const x=smokeHarness();const invalid=await x.h(request(url,{headers:{origin,[SMOKE_HEADER]:'yes'}}),ctx);assert.equal(invalid.status,400);
+ assert.equal((await x.h(request(),ctx)).status,200);assert.equal(x.raw.map.size,0);assert.equal(x.count(),0);
+});
+test('one-time smoke seeds conservative prior usage, atomically reserves before translation and refuses repeat',async()=>{
+ const x=smokeHarness();const r=await x.h(smokeRequest(),ctx);assert.equal(r.status,200);
+ const data=await r.json();assert.equal(data.charactersReserved,49);assert.equal(data.translationCalls,1);assert.equal(data.translationEnabled,false);
+ assert.equal(x.raw.map.has(SMOKE_CLAIM),true);assert.equal((await x.h(smokeRequest(),ctx)).status,503);assert.equal(x.count(),1);
+});
+test('concurrent smoke attempts send at most one translation and retain prior usage',async()=>{
+ const x=smokeHarness();const results=await Promise.all([x.h(smokeRequest(),ctx),x.h(smokeRequest(),ctx)]);
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,503]);assert.equal(x.count(),1);
+});
+test('paid SKU, existing ledger, or lost transport never creates a second translation',async()=>{
+ const a=smokeHarness({badSku:true});assert.equal((await a.h(smokeRequest(),ctx)).status,503);assert.equal(a.raw.map.size,0);assert.equal(a.count(),0);
+ const b=smokeHarness();await b.raw.setJSON(FREE_QUOTA_KEY,{existing:true},{onlyIfNew:true});assert.equal((await b.h(smokeRequest(),ctx)).status,503);assert.equal(b.count(),0);
+ const c=smokeHarness({failTransport:true});const r=await c.h(smokeRequest(),ctx);assert.equal(r.status,503);assert.equal((await r.json()).translationCalls,1);assert.equal((await c.h(smokeRequest(),ctx)).status,503);assert.equal(c.count(),1);
+});

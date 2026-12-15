@@ -142,3 +142,14 @@ test('degraded or hook-correlated evening publication still triggers exactly one
     assert.equal(f.counts().posts,1);assert.equal(f.counts().writes,1);
   }
 });
+
+test('automatic catalog cannot skip the daily slot after an evening release',async()=>{
+  const p=publication('2026-12-06T22:00:00.000Z');
+  p.status.cityCatalog={version:1,enabled:true,registered:200,current:198};
+  assert.equal(classifyPublication(p.status,p.deployId,now).state,'stale');
+  const f=fixture(p);await f.run(null,ctx);assert.equal(f.counts().posts,1);
+  const same=publication();same.status.cityCatalog=p.status.cityCatalog;
+  assert.equal(classifyPublication(same.status,same.deployId,now).state,'complete');
+  same.status.cityCatalog.current=201;
+  assert.equal(classifyPublication(same.status,same.deployId,now).state,'invalid');
+});

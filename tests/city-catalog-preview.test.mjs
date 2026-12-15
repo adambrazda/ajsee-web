@@ -137,7 +137,13 @@ test('confirmed sale restrictions exclude candidates; absent or ambiguous invent
     {...row('stale'),ticketInventory:{source:'smsticket',scope:'seller',status:'sold_out',remaining:0,observedAt:'2026-12-13T10:00:00Z'}}
   ];
   const result=selectCityCatalog({smsticket:sms(events)},{now,includeInventory:true})[0];
-  assert.deepEqual(result.items.map(x=>x.id),['smsticket-ambiguous','smsticket-stale','smsticket-unknown']);
+  // Availability eligibility is independent of the two-per-day editorial cap.
+  assert.deepEqual(result.inventory.map(x=>x.id),['smsticket-ambiguous','smsticket-stale','smsticket-unknown']);
+  assert.deepEqual(result.items.map(x=>x.id),['smsticket-ambiguous','smsticket-stale']);
+  // A candidate with unknown availability remains selectable on a free day.
+  const spread=events.map(x=>x.id==='smsticket-unknown'?{...x,date:'2027-01-11',datetime:'2027-01-11T19:00:00'}:x);
+  const spreadResult=selectCityCatalog({smsticket:sms(spread)},{now,includeInventory:true})[0];
+  assert.deepEqual(spreadResult.items.map(x=>x.id),['smsticket-ambiguous','smsticket-stale','smsticket-unknown']);
   assert.equal(result.items.find(x=>x.id==='smsticket-ambiguous').expiresAt,Date.parse('2026-12-14T23:00:00Z'));
   assert.equal(result.rejectedByProvider.smsticket.confirmedSaleUnavailable,3);
   assert.equal(result.rejectedByProvider.smsticket.saleStatus,1);

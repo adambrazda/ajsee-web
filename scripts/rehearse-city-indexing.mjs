@@ -1,6 +1,7 @@
 // An offline, private rehearsal of the enabled publication path, using the
 // very same observed feeds as the ordinary city deploy preview. Never ship
 // rehearsal HTML or XML, never create real rights approvals, never submit URLs.
+import { auditCrawlDiscovery } from './audit-crawl-discovery.mjs';
 import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
 import { readFile,writeFile,mkdir,mkdtemp,rm,readdir,copyFile,cp } from 'node:fs/promises';
 import { join,resolve,dirname } from 'node:path';
@@ -155,6 +156,20 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     assert.deepEqual(Object.keys(history.pages).sort(),expected);
     assert.deepEqual(history.cityRegistry,details.cityRegistry);
     assert.deepEqual(urls(await readFile(join(root,'generated/sitemap-history/candidate.xml'),'utf8')),expected);
+    const crawl=await auditCrawlDiscovery(dist);
+    assert.equal(crawl.total,expected.length);
+    assert.equal(crawl.reachable,crawl.total);
+    assert.deepEqual(crawl.unreachable,[]);
+    assert.deepEqual(crawl.orphans,[]);
+    for(const page of crawl.pages){
+      assert.equal(page.canonical,page.url);
+      assert.equal(page.noindex,false,page.url);
+      for(const option of page.languages){
+        assert.equal(option.tag,'A',page.url);
+        assert.equal(new URL(option.href,page.url).href,option.expected,page.url+' '+option.lang);
+      }
+    }
+    console.log('[city activation crawl rehearsal] '+JSON.stringify({total:crawl.total,reachable:crawl.reachable,orphans:crawl.orphans.length,unreachable:crawl.unreachable.length,maxDepth:crawl.maxDepth,privateOnly:true}));
     const titles=new Set(),descriptions=new Set();
     let listings=0;
     for(const city of plan.cities){

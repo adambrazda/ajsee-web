@@ -32,3 +32,58 @@ export function localLanguageCandidate(text){
  }
  return {language:first.language,reason:'candidate'};
 }
+
+
+// Conservative preview eligibility, NOT proof or a general language classifier.
+// Ticketmaster joins info and pleaseNote with " — ". Never send a joined text
+// if either field has insufficient evidence or disagrees with the declared
+// event locale. Check the entire bounded text, not just the diagnostic prefix.
+const TM_LANGS=new Set(['cs','en','de','sk','pl','hu']);
+const TM_FOREIGN={
+ cs:'pouze držitelé držitele průkaz průkazu vozíku doprovod objednávky zakoupit vstupenek bezbariérový',
+ sk:'držiteľov držitelia držiteľom preukazu preukaz sprievod sprievodcu vozíku vstupeniek zakúpiť bezbariérový podujatie podujatia',
+ en:'holders wheelchair accompanying admission purchases entry booking access accessible restrictions',
+ de:'rollstuhl begleitperson einlass ausweis karteninhaber veranstaltung zugang ermäßigung',
+ pl:'posiadaczy wózku opiekun wstępu wydarzenia zakupie niepełnosprawności',
+ hu:'kerekesszékes kísérő belépés igazolvány jegyvásárlás rendezvény',
+ fr:'fauteuil accompagnateur accès détenteurs réservation',
+ it:'carrozzina accompagnatore accesso possessori prenotazione',
+ es:'discapacidad acompañante acceso titulares reserva',
+ nl:'rolstoel begeleider toegang houders reservering'
+};
+const extraMarkers=Object.fromEntries(Object.entries(TM_FOREIGN).map(([l,s])=>[l,new Set(s.split(' '))]));
+function foreignSection(text,declared){
+ const tokens=new Set(text.toLowerCase().normalize('NFC').match(/\p{L}+/gu)||[]);
+ // Ignore shared words: they cannot establish disagreement.
+ for(const [language,words] of Object.entries(extraMarkers)){
+  if(language===declared)continue;
+  const own=extraMarkers[declared]||new Set();
+  const hits=[...words].filter(w=>tokens.has(w)&&!own.has(w)).length;
+  if(hits>=2)return true;
+ }
+ const [a,b]=rank(text);
+ return a.language!==declared&&a.hits>=4&&a.hits-b.hits>=2;
+}
+export function ticketmasterSourceEligibility(source){
+ const declared=source?.sourceLanguage,text=source?.sourceText;
+ if(!TM_LANGS.has(declared)||source?.sourceEvidence?.[declared]!=='provider-event-locale'||source?.partner?.[declared]!==text)
+  return {eligible:false,reason:'unverified-locale'};
+ if(typeof text!=='string'||text.length<80||text.length>20000||text.trim()!==text||/[<>\u0000-\u001f\u007f]/.test(text))
+  return {eligible:false,reason:'source-bounds'};
+ const parts=text.split(/\s+—\s+/);
+ if(parts.some(part=>foreignSection(part,declared)))return {eligible:false,reason:'conflicting-language'};
+ for(const part of parts){
+  const words=part.match(/\p{L}+/gu)||[];
+  // Both provider fields must independently support the declared locale.
+  if(localLanguageCandidate(part).language!==declared)return {eligible:false,reason:'insufficient-agreement'};
+  // Overlapping windows cover long text and avoid hiding a foreign tail behind
+  // a long correctly labelled description. No early truncation.
+  for(let i=0;i<words.length;i+=50){
+   const window=words.slice(i,i+100).join(' ');
+   if(foreignSection(window,declared))return {eligible:false,reason:'conflicting-language'};
+   if(words.length-i>=40&&localLanguageCandidate(window).language!==declared)
+    return {eligible:false,reason:'insufficient-agreement'};
+  }
+ }
+ return {eligible:true,reason:'declared-language-agreement'};
+}

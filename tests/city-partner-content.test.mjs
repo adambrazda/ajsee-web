@@ -125,3 +125,70 @@ test('real regular catalogue HTTP route renders native and cached languages, tra
  assert.equal((await h(new Request('https://ajsee.cz'+path('pl'),{method:'POST'}))).status,405);
  assert.equal(reads,before);
 });
+
+
+import {catalogPreviewSample} from '../shared/translations/catalog-translation-preview.js';
+import {normalizeProviderDescriptions} from '../scripts/normalize-translation-sources.mjs';
+import {createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint} from '../shared/translations/full-source-bundle.js';
+const tmEnglish='Enjoy the unforgettable evening with your friends and family. The performance will feature music from their favourite composers throughout this concert. Tickets are available. The audience will enjoy this experience with their friends.';
+const tmSlovak='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+function tmFixture(raw,locale='en'){
+ const id='ticketmaster-test-content';
+ const tmItem={...item,id,provider:'ticketmaster',city:'praha',country:'CZ',actualCity:'Praha',tickets:'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid='+id};
+ const tmCity={...city,slug:'praha',items:[tmItem]};
+ const tmRow={id,partner:'ticketmaster',description:{cs:raw},catalogSourceLanguage:locale,descriptionSourceLanguage:locale,descriptionSourceKey:'cs',image:'https://s1.ticketm.net/a.jpg'};
+ const material=planPartnerContent([tmCity],{smsticket:{events:[]},colosseumticket:{events:[]},ticketmaster:{events:[tmRow]}},policy,now);
+ const manifest=validateCatalogApprovals({version:2,enabled:true,entries:material.entries});
+ const snapshot=buildCityDetailRecords(manifest,[tmCity],now,{partnerContentById:material.byId});
+ const record=snapshot.records[0],approval=manifest.entries[0];
+ assert.ok(record&&approval);
+ const dom=new JSDOM('');
+ let normalized;
+ try{normalized=normalizeProviderDescriptions(tmRow,dom.window.document);}finally{dom.window.close();}
+ const sources=new Map([[id,{...normalized,provider:'ticketmaster',approvedContentHash:approvedContentFingerprint(approval.partnerContent)}]]);
+ const bundle=createFullSourceBundle({manifest,snapshot,deployId:previewContext.deploy.id,now,sources});
+ const map=readFullSourceBundle({bundle,manifest,snapshot,deployId:previewContext.deploy.id,now});
+ return {record,approval,manifest,snapshot,map,tmItem};
+}
+test('real Ticketmaster catalogue route: declared English source can translate on click, mixed and unknown are blocked before cache or Azure',async()=>{
+ const env={AJSEE_TRANSLATION_ENABLED:'false',AZURE_TENANT_ID:'12345678-1234-1234-1234-123456789abc',AZURE_CLIENT_ID:'23456789-1234-1234-1234-123456789abc',AZURE_SUBSCRIPTION_ID:'34567890-1234-1234-1234-123456789abc',AZURE_CLIENT_SECRET:'synthetic-secret',AZURE_TRANSLATOR_KEY:'synthetic-key-00000000',AZURE_TRANSLATOR_REGION:'northeurope'};
+ for(const [raw,locale,eligible] of [[tmEnglish,'en',true],[tmEnglish+' — '+tmSlovak,'en',false],[tmEnglish,'tm',false],[tmEnglish,'cs',false]]){
+  const {record,approval,manifest,snapshot,map,tmItem}=tmFixture(raw,locale);
+  const cache=memoryStore(),ledger=memoryStore();
+  await ledger.setJSON(FREE_QUOTA_KEY,newFreeQuotaLedger({subscriptionId:env.AZURE_SUBSCRIPTION_ID,initialCharacters:1000,now}),{onlyIfNew:true});
+  let calls=0,opens=0,admin=false;
+  const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name})=>{opens++;assert.ok([PREVIEW_STORE,'azure-f0-quota-v1'].includes(name));return name===PREVIEW_STORE?cache:ledger;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell.replace('lang="cs"','lang="'+name.slice(0,2)+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>'),previewOptions:{
+   readEnv:n=>env[n],loadFullSources:async()=>map,getUserFn:async()=>admin?{roles:['admin']}:null,verifyOriginFn:()=>{},fetchImpl:async(url,init)=>{
+    const u=new URL(url),id='/subscriptions/'+env.AZURE_SUBSCRIPTION_ID+'/resourceGroups/ajsee-services/providers/Microsoft.CognitiveServices/accounts/ajsee-translator';
+    if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+    if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:{id,type:'Microsoft.CognitiveServices/accounts',kind:'TextTranslation',sku:{name:'F0'},location:'northeurope',properties:{provisioningState:'Succeeded'}});
+    calls++;assert.equal(u.searchParams.get('from'),'en');assert.equal(u.searchParams.get('to'),'cs');
+    assert.deepEqual(JSON.parse(init.body),[{Text:raw}]);
+    assert.equal(ledger.map.get(FREE_QUOTA_KEY).data.days[0].characters,1000+raw.length);
+    return Response.json([{translations:[{to:'cs',text:'Český překlad úplného popisu koncertu pro návštěvníky.'}]}]);
+   }
+  }});
+  const path='/udalosti/'+record.slug+'/',sample=catalogPreviewSample({record,approval,source:map.get(record.id),lang:'cs',translationPolicy,now});
+  assert.equal(sample.demandPilot,eligible);
+  const post=k=>h(new Request(previewOrigin+path,{method:'POST',headers:{origin:previewOrigin,'x-ajsee-operator-translate':'catalog-missing-locale','x-ajsee-source-key':k}}),previewContext);
+  const get=()=>h(new Request(previewOrigin+path),previewContext);
+  const res=await get();assert.equal(res.status,200);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
+  const dom=new JSDOM(await res.text());try{
+   const d=dom.window.document;
+   assert.equal(d.querySelector('h1').textContent,tmItem.title);
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),tmItem.tickets);
+   assert.equal(!!d.querySelector('[data-ate-translate-button]'),eligible);
+   assert.equal(d.querySelector('[aria-labelledby="partner-description"] p[lang]').textContent,raw);
+  }finally{dom.window.close();}
+  assert.equal(calls,0);
+  assert.equal((await post(sample.key||'invalid')).status,403);admin=true;
+  if(!eligible){assert.equal((await post('invalid')).status,409);assert.equal(opens,0);assert.equal(calls,0);continue;}
+  assert.equal((await post('invalid')).status,409);
+  const first=await post(sample.key);assert.equal(first.status,200);assert.equal((await first.json()).translationCalls,1);
+  const repeat=await post(sample.key);assert.equal(repeat.status,200);assert.equal((await repeat.json()).translationCalls,0);
+  assert.equal(calls,1);assert.ok(cache.map.has('detail-'+sample.key));
+  assert.match(await (await get()).text(),/Český překlad úplného popisu/);
+  const original=await h(new Request(previewOrigin+'/en'+path),previewContext);assert.match(await original.text(),/Enjoy the unforgettable evening/);assert.equal(calls,1);
+  assert.equal((await h(new Request('https://ajsee.cz'+path,{method:'POST'}))).status,405);
+ }
+});

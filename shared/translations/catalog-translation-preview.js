@@ -13,10 +13,15 @@ import { createAzureF0Translator } from './azure-f0.js';
 import { createFreeQuotaReservation } from './free-quota.js';
 import { createFreeQuotaStore } from './free-quota-store.js';
 import { catalogPreviewContext } from './catalog-preview-context.js';
+import { ticketmasterSourceEligibility } from './local-language-candidate.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const reply=(status,data)=>Response.json(data,{status,headers});
 const noSource={sourceLanguage:'und',sourceText:'',partner:{}};
-const canTranslate=(provider,source,lang)=>['smsticket','colosseumticket'].includes(provider)&&['cs','sk'].includes(source.sourceLanguage)&&TRANSLATION_LANGUAGES.includes(lang)&&source.sourceLanguage!==lang&&!source.partner[lang]&&source.sourceText.length>=80&&source.sourceText.length<=MAX_TRANSLATION_SOURCE;
+const canTranslate=(provider,source,lang)=>{
+ const allowed=provider==='ticketmaster'?ticketmasterSourceEligibility(source).eligible:
+  ['smsticket','colosseumticket'].includes(provider)&&['cs','sk'].includes(source.sourceLanguage);
+ return allowed&&TRANSLATION_LANGUAGES.includes(lang)&&source.sourceLanguage!==lang&&!source.partner[lang]&&source.sourceText.length>=80&&source.sourceText.length<=MAX_TRANSLATION_SOURCE;
+};
 export function catalogPreviewSample({record,approval,source,lang,translationPolicy=policy,now}){
  validateTranslationPolicy(translationPolicy,now);
  if(!catalogCurrent(record,approval,now))return null;
@@ -41,7 +46,7 @@ export async function catalogCacheSample({sample,store,snapshot,fullSourcesById,
  if(legacySlot){
   const row=await store.getWithMetadata(legacySlot,{type:'json'});
   if(row?.data?.key===sample.key&&row.data.targetLanguage===lang)return {...sample,cacheSlot:legacySlot};
-  if(!row){
+  if(!row&&provider!=='ticketmaster'){
    const selected=selectOperatorSamples({snapshot,fullSourcesById,policy:translationPolicy,now}).get(provider);
    const legacy=lang==='de'&&selected?operatorDemandSample(selected,lang):selected;
    if(legacy?.key===sample.key&&legacy.targetLanguage===lang)return {...sample,cacheSlot:legacySlot};

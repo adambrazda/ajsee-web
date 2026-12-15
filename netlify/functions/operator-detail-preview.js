@@ -33,6 +33,9 @@ export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang
    try{verifyOriginFn(request);if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
   }
   if(readEnv('AJSEE_TRANSLATION_ENABLED')!=='false')return reply(409,{error:'translation-must-remain-disabled'});
+  // Ticketmaster can translate only through the guarded regular catalogue.
+  // Keep the historical sample route readable; do not allow manual bypass.
+  if(provider==='ticketmaster'&&request.method==='POST')return reply(409,{error:'use-regular-catalogue'});
   try{
    const base=(await loadSamples(context.deploy.id,clock())).get(provider);
    if(!base)return reply(404,{error:'sample-unavailable'});

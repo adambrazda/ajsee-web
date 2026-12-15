@@ -339,3 +339,9 @@ test('static PR 377 navigation validates six exact links without declaring unind
   assert.throws(()=>previewCatalogueNavigation(normal.window.document,url,targets,env));
  }finally{normal.window.close();}
 });
+
+test('isolated Ticketmaster sample cannot bypass the regular catalogue language gate',async()=>{
+ const h=createOperatorDetailPreview({readEnv:n=>env[n],getUserFn:async()=>({roles:['admin']}),verifyOriginFn:()=>{},loadSamples:async()=>assert.fail('read source'),getStoreFn:()=>assert.fail('store'),fetchImpl:()=>assert.fail('network')});
+ const res=await h(new Request(pilotUrl.replace('smsticket','ticketmaster'),{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-real-partner-sample'}}),pilotCtx);
+ assert.equal(res.status,409);assert.equal((await res.json()).error,'use-regular-catalogue');
+});

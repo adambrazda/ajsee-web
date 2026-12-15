@@ -64,3 +64,21 @@ test('long full description is sent once without truncation and reserves exact U
  await assert.rejects(t.translate({...job,sourceText:'a'.repeat(20001)}),/Invalid translation input/);
  assert.equal(calls,1);
 });
+
+
+import { ticketmasterSourceEligibility } from '../shared/translations/local-language-candidate.js';
+const tmSource=(language,text,evidence='provider-event-locale')=>({sourceLanguage:language,sourceText:text,partner:{[language]:text},sourceEvidence:{[language]:evidence}});
+test('Ticketmaster preview requires provider locale and conservative full-text agreement; six supported languages retain exact source',()=>{
+ for(const [language,text] of Object.entries(samples))assert.equal(ticketmasterSourceEligibility(tmSource(language,text)).eligible,true,language);
+ for(const source of [
+  tmSource('en',samples.cs),tmSource('tm',samples.en),tmSource('und',samples.en),tmSource('fr',samples.en),
+  tmSource('en',samples.en,'provider-feed-label'),tmSource('en','Concert tickets'),
+  {...tmSource('en',samples.en),partner:{en:'different'}},
+  tmSource('en',samples.en+' — '+samples.sk),
+  tmSource('en',samples.en+' — Vstup pre držiteľov preukazu ZŤP a sprievod.'),
+  tmSource('en',samples.en+' — VIP'),
+  tmSource('en',samples.en.repeat(85)+' '+samples.de),
+  tmSource('en',samples.en+' '.repeat(20001))
+ ])assert.equal(ticketmasterSourceEligibility(source).eligible,false,JSON.stringify(source).slice(0,160));
+ assert.equal(ticketmasterSourceEligibility(tmSource('en',samples.en+' — '+samples.en)).eligible,true);
+});

@@ -147,3 +147,54 @@ test('actual history recorder accepts registry only on verified production deplo
   await assert.rejects(unsafe({deploy}),/verified publication activation/);
   assert.equal(writes,1);
 });
+
+
+test('city detail navigation moves off-selection records into native disclosures without losing any current URL',async()=>{
+  const {mkdtemp,mkdir,writeFile,readFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {JSDOM}=await import('jsdom');
+  const {CITIES,renderCityPage}=await import('../scripts/build-city-catalog-preview.mjs');
+  const {groupAdditionalCityDetails,writeCityPublication,writeCityDetailPublication}=await import('../scripts/build-city-publication.mjs');
+  const {verifyCityDetailNavigation}=await import('../scripts/verify-city-detail-navigation.mjs');
+  const {catalogApprovalMap}=await import('../shared/event-details/catalog-publication.js');
+  const first=plan(),history=publish(first),clock=new Date(+now+86400000),d=data(clock);
+  for(const c of d.cities)c.items=[c.inventory[1]];
+  const second=plan(d,history,clock);
+  const cities=d.cities.map(c=>({...CITIES.find(x=>x.slug===c.slug),...c,counts:{concert:1,stage:0,sport:0},items:c.items.map(x=>({...x,slug:'tip-'+cityDetailSlug(x.id).slice(5,25),expiresAt:Date.parse(x.startDate)}))}));
+  const approvedDetails=new Map(cities.flatMap(c=>c.items.map(x=>[x.id,'/udalosti/'+cityDetailSlug(x.id)+'/'])));
+  const groups=groupAdditionalCityDetails(cities,approvedDetails,second.manifest,second.snapshot,clock);
+  assert.equal([...groups.values()].flat().length,6);
+  const root=await mkdtemp(join(tmpdir(),'ajsee-city-navigation-'));
+  const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+  try{
+    await mkdir(join(root,'events'));
+    const events='<html><body><main><section data-event-landings><h2>Akce</h2></section></main></body></html>';
+    for(const file of ['events.html','events/index.html'])await writeFile(join(root,file),events);
+    await writeCityDetailPublication(root,shell,second.manifest,second.snapshot,clock);
+    await writeCityPublication(root,shell,{enabled:true,cities,approvedDetails,additionalDetails:groups});
+    const approvals=catalogApprovalMap(second.manifest);
+    assert.deepEqual(await verifyCityDetailNavigation(root,second.snapshot.records,approvals,clock),{primary:6,additional:6,total:12,legacyList:false});
+    const empty=new JSDOM(renderCityPage(shell,cities[0],{publicRoutes:true,approvedDetails}));
+    try{assert.equal(empty.window.document.querySelector('[data-city-additional-events]'),null);}finally{empty.window.close();}
+    const file=join(root,'akce','praha','index.html'),original=await readFile(file,'utf8');
+    const dom=new JSDOM(original);
+    try{
+      const disclosure=dom.window.document.querySelector('details[data-city-additional-events]');
+      assert.equal(disclosure.open,false);
+      assert.match(disclosure.querySelector('summary').textContent,/Další akce v Praze/);
+      assert.equal(disclosure.querySelectorAll('a[href]').length,1);
+      disclosure.remove();
+      await writeFile(file,dom.serialize());
+      await assert.rejects(verifyCityDetailNavigation(root,second.snapshot.records,approvals,clock),/coverage mismatch/);
+    }finally{dom.window.close();}
+    await writeFile(file,original);
+    // A held record may not appear in the extra list.
+    const held=structuredClone(second.snapshot);
+    const target=held.records.find(r=>r.id===groups.get('praha')[0].id);
+    target.state='held';target.event=null;
+    const clean=groupAdditionalCityDetails(cities,approvedDetails,second.manifest,held,clock);
+    assert.equal(clean.get('praha').length,0);
+    await assert.rejects(verifyCityDetailNavigation(root,held.records,approvals,clock),/coverage mismatch/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

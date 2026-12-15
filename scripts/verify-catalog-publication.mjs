@@ -1,4 +1,5 @@
 // Check the actual final static sitemap and catalogue HTML, not a proposal.
+import { verifyCityDetailNavigation } from './verify-city-detail-navigation.mjs';
 import { effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
@@ -51,7 +52,10 @@ for(const item of manifest.version===2?manifest.entries:cohort.entries){
 }
 if([...locs].some(url=>/^https:\/\/ajsee\.cz\/(?:en|de|sk|pl|hu)\/udalosti\/akce-[0-9a-f]{24}\/?$/.test(url)))throw Error('Unexpected translated city detail');
 if([...locs].filter(url=>cityNamespace.test(url)).length!==(manifest.version===2?indexed:0))throw Error('Unapproved city detail in sitemap');
-for(const file of ['dist/events.html','dist/events/index.html']){
+if(manifest.version===2){
+  const navigation=await verifyCityDetailNavigation('dist',snapshot.records,approvals,now);
+  console.log('[city detail navigation verified] '+JSON.stringify(navigation));
+}else for(const file of ['dist/events.html','dist/events/index.html']){
   const dom=new JSDOM(await readFile(file,'utf8'));
   try{
     const doc=dom.window.document;

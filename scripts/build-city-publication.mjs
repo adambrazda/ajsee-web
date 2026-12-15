@@ -51,12 +51,29 @@ export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=
         ev.venue.city===x.actualCity&&ev.venue.country===x.country&&ev.tickets===x.tickets)approvedDetails.set(x.id,detailPath(record.slug));
     }
   }
-  return {enabled:true,cities,approvedDetails};
+  const additionalDetails=groupAdditionalCityDetails(cities,approvedDetails,detailManifest,snapshot,now);
+  return {enabled:true,cities,approvedDetails,additionalDetails};
+}
+// Keep every currently indexable occurrence discoverable in its own city.
+// The selected cards already link to approved details; do not repeat them.
+export function groupAdditionalCityDetails(cities,approvedDetails,manifest,snapshot,now){
+  const groups=new Map(cities.map(c=>[c.slug,[]]));
+  if(!manifest.enabled||manifest.version!==2)return groups;
+  const approvals=catalogApprovalMap(manifest);
+  for(const record of snapshot.records){
+    if(!catalogCurrent(record,approvals.get(record.slug),now))continue;
+    const group=groups.get(record.baseline.citySlug);
+    if(!group)throw Error('Current detail has no city page: '+record.slug);
+    if(approvedDetails.get(record.id)===detailPath(record.slug))continue;
+    group.push(record);
+  }
+  for(const group of groups.values())group.sort((a,b)=>a.baseline.startDate.localeCompare(b.baseline.startDate)||a.baseline.title.localeCompare(b.baseline.title,'cs')||a.slug.localeCompare(b.slug));
+  return groups;
 }
 export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now){
   validateCatalogApprovals(manifest);
   if(!manifest.enabled||manifest.version!==2)throw Error('City detail publication not enabled');
-  const active=[],approvals=catalogApprovalMap(manifest);
+  const approvals=catalogApprovalMap(manifest);
   for(const record of snapshot.records){
     const approval=approvals.get(record.slug);
     const page=renderCatalogRecord(shell,record,approval,now);
@@ -64,34 +81,15 @@ export async function writeCityDetailPublication(dist,shell,manifest,snapshot,no
     const dir=join(dist,'udalosti',record.slug);
     await mkdir(dir,{recursive:true});
     await writeFile(join(dir,'index.html'),page.html);
-    if(page.indexable)active.push(record);
-  }
-  // Approved occurrences remain discoverable even after rotating off the city top 50.
-  for(const file of ['events.html','events/index.html']){
-    const path=join(dist,file),dom=new JSDOM(await readFile(path,'utf8'));
-    try{
-      const doc=dom.window.document;
-      if(active.length){
-        const section=doc.createElement('section');section.className='event-detail-links';section.dataset.cityDetailLinks='';
-        const heading=doc.createElement('h2');heading.textContent='Podrobnosti událostí';section.append(heading);
-        const list=doc.createElement('ul');
-        for(const record of active){
-          const li=doc.createElement('li'),a=doc.createElement('a');
-          a.href=detailPath(record.slug);a.textContent=record.baseline.title;
-          li.append(a,doc.createTextNode(' · '+record.baseline.city+' · '+record.baseline.date));list.append(li);
-        }
-        section.append(list);doc.querySelector('main').append(section);
-        await writeFile(path,dom.serialize());
-      }
-    }finally{dom.window.close();}
   }
 }
+
 export async function writeCityPublication(dist,shell,plan){
   if(!plan.enabled)return;
   for(const city of plan.cities){
     const path=join(dist,'akce',city.slug);
     await mkdir(path,{recursive:true});
-    await writeFile(join(path,'index.html'),renderCityPage(shell,city,{publicRoutes:true,approvedDetails:plan.approvedDetails}));
+    await writeFile(join(path,'index.html'),renderCityPage(shell,city,{publicRoutes:true,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails?.get(city.slug)||[]}));
   }
   for(const file of ['events.html','events/index.html']){
     const path=join(dist,file),dom=new JSDOM(await readFile(path,'utf8'));

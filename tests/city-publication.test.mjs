@@ -13,6 +13,7 @@ import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
 const now=new Date('2026-12-14T22:00:00Z'),stamp=now.toISOString();
 const config={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{factualListingsConfirmed:true,rightsRef:'TEST-ONLY',approvedAt:stamp}]))};
 const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+const disabledCity={version:1,enabled:false,providers:{}};
 const manifest={version:1,enabled:false,entries:[]},snapshot={version:1,records:[]};
 function feeds(){
   const events=CITIES.map(c=>({id:'smsticket-'+c.slug,partner:'smsticket',title:{cs:'Koncert '+c.name},date:'2027-01-10',time:'19:00',datetime:'2027-01-10T19:00:00',
@@ -23,8 +24,7 @@ function feeds(){
 }
 test('city publication is disabled by default and cannot infer rights or activate on stale sources',()=>{
   validateCityPublication(committed);
-  const disabled={version:1,enabled:false,providers:{}};
-  assert.deepEqual(prepareCityPublication(disabled,null,null,null,now).cities,[]);
+  assert.deepEqual(prepareCityPublication(disabledCity,null,null,null,now).cities,[]);
   assert.throws(()=>validateCityPublication({...config,providers:{}},now));
   const stale=feeds();stale.ticketmaster.coverage.praha.observedAt='2026-12-13T10:00:00Z';
   assert.throws(()=>prepareCityPublication(config,stale,manifest,snapshot,now),/source unavailable/);
@@ -54,8 +54,8 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
     for(const file of ['events.html','events/index.html'])await writeFile(join(dist,file),events);
     const xml=urls=>'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>';
     await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events']));
-    await writeCityPublication(dist,shell,prepareCityPublication(committed,null,null,null,now));
-    assert.equal((await verifyCityPublication(dist,committed)).indexedCities,0);
+    await writeCityPublication(dist,shell,prepareCityPublication(disabledCity,null,null,null,now));
+    assert.equal((await verifyCityPublication(dist,disabledCity)).indexedCities,0);
     await writeCityPublication(dist,shell,prepareCityPublication(config,feeds(),manifest,snapshot,now));
     await assert.rejects(verifyCityPublication(dist,config),/sitemap permission mismatch/);
     await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
@@ -68,7 +68,7 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
         assert.equal(output.window.document.querySelectorAll('#city-catalogue-title').length,1,'The return fragment must resolve to the actual city overview');
       }finally{output.window.close();}
     }
-    await assert.rejects(verifyCityPublication(dist,committed),/sitemap permission mismatch/);
+    await assert.rejects(verifyCityPublication(dist,disabledCity),/sitemap permission mismatch/);
   }finally{await rm(dist,{recursive:true,force:true});}
 });
 

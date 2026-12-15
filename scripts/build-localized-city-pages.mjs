@@ -1,7 +1,7 @@
 // Localized city guides share exactly one curated plan. Event details retain
 // their approved Czech routes until the partner-content localization project.
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join,dirname } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { ORIGIN } from '../shared/event-details/state.js';
 import { CITIES,renderCityPage } from './build-city-catalog-preview.mjs';
@@ -99,7 +99,7 @@ export async function writeLocalizedCityPages(dist,plan){
   const shells=new Map(await Promise.all(CITY_LANGS.map(async lang=>[lang,await readFile(join(dist,'event-detail-assets',lang+'.txt'),'utf8')])));
   for(const city of plan.cities)for(const lang of CITY_LANGS){
     const file=cityFile(dist,city.slug,lang);
-    await mkdir(join(file,'..'),{recursive:true});
+    await mkdir(dirname(file),{recursive:true});
     await writeFile(file,localizeCityPage(shells.get(lang),city,{lang,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails?.get(city.slug)||[]}));
   }
   // Existing homepage tiles are generated once by the shared writer. Localize

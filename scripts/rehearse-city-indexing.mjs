@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { reviewCityDetails,buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
 import { validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
+import { CITY_LANGS,cityLocalePath } from './city-locale-copy.mjs';
+import { writeLocalizedCityPages } from './build-localized-city-pages.mjs';
 import { CITIES,selectCityCatalog } from './build-city-catalog-preview.mjs';
 import { prepareCityPublication,verifyCityPublication,writeAutomaticCityRelease } from './build-city-publication.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
@@ -32,7 +34,7 @@ import { renderCatalogRecord } from '../shared/event-details/catalog-publication
 const exec=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
-const cityUrls=CITIES.map(c=>ORIGIN+'/akce/'+c.slug+'/');
+const cityUrls=CITIES.flatMap(c=>CITY_LANGS.map(lang=>ORIGIN+cityLocalePath(c.slug,lang)));
 const protectedFiles=['dist/index.html',...['en','de','sk','pl','hu'].map(lang=>'dist/'+lang+'/index.html'),'dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','content/city-partner-content-policy.json','dist/event-detail-assets/catalog.json','dist/data/refresh-status.json'];
 
 function urls(xml){
@@ -122,6 +124,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     const enabled=await writeAutomaticCityRelease({dist,shell,config:fixture,committed,policy:enabledPolicy,previous:stored,feeds,now,env:rehearsalEnv});
     assert.deepEqual(enabled.snapshot.cityRegistry,details.cityRegistry);
     mock=enabled.manifest;details=enabled.snapshot;plan=enabled.plan;
+    await writeLocalizedCityPages(dist,plan);
     assert.equal(effectiveCatalogManifest(committed,details,enabledPolicy,now),mock);
     assert.deepEqual((await readJson(join(dist,'data/refresh-status.json'))).cityCatalog,cityRefreshEvidence(details));
     // The final catalogue verifier reads exactly the same configuration paths
@@ -147,8 +150,8 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     for(const name of ['finalize-seo.mjs','inline-local-fonts.mjs','generate-sitemap.cjs','build-contextual-links.mjs','build-indexnow.mjs','build-sitemap-history.mjs'])await runStage(root,name);
     await runStage(root,'verify-catalog-publication.mjs');
     await runStage(root,'build-city-publication.mjs',['--verify']);
-    const result=await verifyCityPublication(dist,fixture);
-    assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly six city URLs and approved rehearsal details');
+    const result=await verifyCityPublication(dist,fixture,{localized:true});
+    assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly 36 localized city URLs and approved rehearsal details');
     const index=await readJson(join(root,'generated/indexnow/manifest.json'));
     assert.deepEqual(Object.keys(index.pages).sort(),expected,'IndexNow must match sitemap');
     const history=await readJson(join(root,'generated/sitemap-history/manifest.json'));

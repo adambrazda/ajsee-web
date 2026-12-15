@@ -128,6 +128,13 @@ export function cityBackLink(slug,{preview=false}={}){
 export function installCityBack(document){
   const link=document.querySelector('[data-city-back]'),win=document.defaultView;
   if(!link||!win)return;
+  // A Czech detail can have been opened from a localized city guide.
+  // Match only the identical city slug on this origin, not arbitrary history.
+  try{
+    const ref=new URL(document.referrer),here=new URL(win.location.href);
+    const target=new URL(link.href),prefix=ref.pathname.match(/^\/(en|de|sk|pl|hu)(\/akce\/[a-z]+\/)$/);
+    if(ref.origin===here.origin&&prefix&&prefix[2]===target.pathname)link.setAttribute('href',ref.pathname);
+  }catch{/* native fallback */}
   link.addEventListener('click',event=>{
     if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     try{

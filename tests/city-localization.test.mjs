@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp,mkdir,readFile,writeFile,rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { CITIES } from '../scripts/build-city-catalog-preview.mjs';
+import { writeCityPublication,verifyCityPublication } from '../scripts/build-city-publication.mjs';
+import { localizeCityPage,writeLocalizedCityPages,verifyLocalizedCityPages } from '../scripts/build-localized-city-pages.mjs';
+import { CITY_LANGS,cityLocalePath,cityLocaleCopy,cityEventsPath } from '../scripts/city-locale-copy.mjs';
+import { installCityBack,cityBackLink,installCityOverviewBack } from '../shared/event-details/city-visuals.js';
+import { installLandingExpiry } from '../shared/event-landing-expiry.js';
+const origin='https://ajsee.cz',now=new Date('2026-12-15T10:00:00Z');
+const shell=lang=>'<!doctype html><html lang="'+lang+'"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+const event={id:'smsticket-locale',provider:'smsticket',slug:'tip-0123456789abcdef0123',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Originální název',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt:now.toISOString(),expiresAt:+now+86400000,tickets:'https://www.smsticket.cz/event?a_box=test',price:{minimum:1250,currency:'CZK'},artwork:'https://www.smsticket.cz/cdn/events/a.jpg'};
+const detail='/udalosti/akce-0123456789abcdef01234567/',other='/udalosti/akce-abcdef0123456789abcdef01/';
+const plan={enabled:true,cities:CITIES.map(c=>({...c,items:c.slug==='praha'?[event,{...event,id:'smsticket-locale-direct',slug:'tip-1234567890abcdef1234',title:'Druhý titul',category:'stage',price:null}]:[],counts:{concert:c.slug==='praha'?1:0,stage:c.slug==='praha'?1:0,sport:0}})),approvedDetails:new Map([[event.id,detail]]),additionalDetails:new Map([['praha',[{slug:other.split('/')[2],baseline:{title:'Původní jiný titul',startDate:event.startDate,time:event.time,venue:event.venue}}]]])};
+const config={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{factualListingsConfirmed:true,rightsRef:'TEST-ONLY',approvedAt:now.toISOString()}]))};
+test('localized city renderer preserves original identities, exact dates, seller URLs, currency and artwork while localizing all controls',()=>{
+  for(const lang of CITY_LANGS.filter(l=>l!=='cs'))for(const city of plan.cities){
+    const t=cityLocaleCopy(lang,city.slug),dom=new JSDOM(localizeCityPage(shell(lang),city,{lang,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails.get(city.slug)||[]}),{url:origin+cityLocalePath(city.slug,lang),runScripts:'outside-only'});
+    try{
+      const d=dom.window.document;
+      assert.equal(d.querySelector('h1').textContent,t.heading(t.place));
+      assert.equal(d.querySelector('meta[name=description]').content,t.description(t.place));
+      assert.equal(d.querySelectorAll('head link[hreflang]').length,7);
+      assert.equal(d.querySelector('[data-city-overview-back]').getAttribute('href'),cityEventsPath(lang)+'#city-catalogue-title');
+      assert.equal(d.querySelector('.city-photo--hero img').alt,t.imageAlt);
+      assert.equal(d.querySelector('[data-city-count]').textContent,t.count+city.items.length);
+      assert.equal(d.querySelector('[data-landing-catalogue]').getAttribute('href'),cityEventsPath(lang)+'?'+new URLSearchParams({city:city.name,cityCc:city.country}));
+      if(city.slug==='praha'){
+        const cards=[...d.querySelectorAll('[data-city-category]')];
+        assert.equal(cards[0].querySelector('h3').textContent,event.title);
+        assert.equal(cards[0].querySelector('time').dateTime,event.startDate);
+        assert.equal(cards[0].querySelector('.detail-text-link').getAttribute('href'),detail);
+        assert.equal(cards[0].querySelector('.detail-text-link').textContent,t.detail);
+        assert.equal(cards[0].querySelector('.detail-text-link').hreflang,'cs');
+        assert.equal(cards[0].querySelectorAll('.city-event-card-copy > p')[2].textContent,t.from+new Intl.NumberFormat(t.locale,{style:'currency',currency:'CZK',maximumFractionDigits:2}).format(1250));
+        assert.equal(cards[1].querySelector('.detail-text-link').getAttribute('href'),event.tickets);
+        assert.match(cards[1].querySelector('.detail-text-link').rel,/sponsored/);
+        assert.equal(d.querySelector('[data-city-additional-events] a').getAttribute('href'),other);
+        dom.window.Date.now=()=>+now;
+        dom.window.eval([...d.querySelectorAll('script')].find(x=>x.textContent.includes('installCityFilters')).textContent);
+        const control=d.querySelector('#city-filter-stage');control.checked=true;control.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+        assert.equal(d.querySelector('[data-city-count]').textContent,t.count+1);
+        assert.equal(cards[0].hidden,true);
+        const stop=installLandingExpiry(d,{now:()=>+now+86400001,schedule:()=>0,cancel:()=>{}});
+        try{assert.equal(d.querySelector('[data-landing-empty]').textContent,t.expired);}
+        finally{stop();}
+      }else assert.equal(d.querySelector('[data-city-empty]').textContent,t.empty);
+    }finally{dom.window.close();}
+  }
+});
+test('real localized writer produces all 36 canonical city pages and localized native home and Events links; missing or corrupted variants fail verification',async()=>{
+  const dist=await mkdtemp(join(tmpdir(),'ajsee-city-localized-'));
+  try{
+    await mkdir(join(dist,'event-detail-assets'),{recursive:true});
+    for(const lang of CITY_LANGS){
+      const dir=lang==='cs'?dist:join(dist,lang);
+      await mkdir(join(dir,'events'),{recursive:true});
+      await writeFile(join(dist,'event-detail-assets',lang+'.txt'),shell(lang));
+      await writeFile(join(dir,'index.html'),'<html lang="'+lang+'"><head><title>Home</title></head><body><main><section class="home-partners--tickets"><h2>Partners</h2></section><section id="existing">Existing</section></main></body></html>');
+      const events='<html lang="'+lang+'"><head><title>Events</title></head><body><main><section id="existing-events">Search</section>'+(lang==='cs'?'<section data-event-landings><h2>Topics</h2></section>':'')+'</main></body></html>';
+      await writeFile(join(dir,'events','index.html'),events);
+      if(lang==='cs')await writeFile(join(dist,'events.html'),events);
+    }
+    await writeCityPublication(dist,shell('cs'),plan);
+    await writeLocalizedCityPages(dist,plan);
+    const locs=new Set([...CITIES.flatMap(c=>CITY_LANGS.map(lang=>origin+cityLocalePath(c.slug,lang))),...['koncerty-praha','divadlo-brno','sport-praha'].map(slug=>origin+'/akce/'+slug+'/'),origin+detail,origin+other]);
+    await writeFile(join(dist,'sitemap.xml'),'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...locs].map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>');
+    assert.equal((await verifyCityPublication(dist,config,{localized:true})).localizedPages,36);
+    assert.equal(await verifyLocalizedCityPages(dist,true,locs),36);
+    const missing=new Set(locs);missing.delete(origin+'/de/akce/praha/');
+    await assert.rejects(verifyLocalizedCityPages(dist,true,missing),/Invalid localized city identity/);
+    const file=join(dist,'de','akce','praha','index.html'),original=await readFile(file,'utf8');
+    await writeFile(file,original.replace('href="'+origin+'/en/akce/praha/"','href="'+origin+'/en/akce/brno/"'));
+    await assert.rejects(verifyLocalizedCityPages(dist,true,locs),/Invalid city alternate cluster/);
+    await writeFile(file,original);
+  }finally{await rm(dist,{recursive:true,force:true});}
+});
+test('localized city return keeps origin language for native fallback and exact stored history, never trusts foreign or different-city referrers',()=>{
+  for(const [ref,expected] of [[origin+'/en/akce/praha/','/en/akce/praha/'],[origin+'/de/akce/brno/','/akce/praha/'],['https://external.test/en/akce/praha/','/akce/praha/']]){
+    const dom=new JSDOM(cityBackLink('praha'),{url:origin+detail,referrer:ref});
+    try{
+      const w=dom.window;let count=0;w.history.back=()=>count++;w.history.pushState({},'',origin+detail);
+      w.sessionStorage.setItem('ajsee-city-return:'+expected,JSON.stringify({target:detail}));
+      installCityBack(w.document);
+      const a=w.document.querySelector('a');
+      assert.equal(a.getAttribute('href'),expected);
+      const click=new w.MouseEvent('click',{bubbles:true,cancelable:true,button:0});a.dispatchEvent(click);
+      assert.equal(count,expected.startsWith('/en/')?1:0);
+    }finally{dom.window.close();}
+  }
+  const dom=new JSDOM(localizeCityPage(shell('en'),plan.cities[0],{lang:'en'}),{url:origin+'/en/akce/praha/',referrer:origin+'/en/'});
+  try{installCityOverviewBack(dom.window.document);assert.equal(dom.window.document.querySelector('[data-city-overview-back]').getAttribute('href'),'/en/#city-catalogue-title');}
+  finally{dom.window.close();}
+});

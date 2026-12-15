@@ -1,5 +1,5 @@
-// Home uses the same server-rendered city cards as Events. Only the home
-// copy and container are localized; all six destinations remain Czech routes.
+// Home uses the same server-rendered city cards as Events. The base writer
+// uses Czech routes; the localized publication stage connects actual language routes.
 import { readFile,writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';

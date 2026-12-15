@@ -13,19 +13,22 @@ import { JSDOM } from 'jsdom';
 import { reviewCityDetails,buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
 import { validateCatalogApprovals } from '../shared/event-details/catalog-publication.js';
 import { CITIES,selectCityCatalog } from './build-city-catalog-preview.mjs';
-import { prepareCityPublication,writeCityPublication,verifyCityPublication,writeCityDetailPublication } from './build-city-publication.mjs';
+import { prepareCityPublication,verifyCityPublication,writeAutomaticCityRelease } from './build-city-publication.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { ORIGIN } from '../shared/indexnow.js';
 import { HISTORY_BASELINE,validateHistory,nextHistory } from '../shared/sitemap-history.js';
 import { knownCityRoutes,retiredCityRoutes } from '../shared/city-route-history.js';
 import { cityDetailSlug,cityLifecycle,cityArchiveEnd } from '../shared/event-details/city-detail-publication.js';
+import { createEventDetailPage } from '../netlify/functions/event-detail-page.js';
+import { cityRefreshEvidence } from '../shared/city-refresh-evidence.js';
+import { effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
 import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 
 const exec=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 const cityUrls=CITIES.map(c=>ORIGIN+'/akce/'+c.slug+'/');
-const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','content/city-partner-content-policy.json','dist/event-detail-assets/catalog.json'];
+const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','content/city-partner-content-policy.json','dist/event-detail-assets/catalog.json','dist/data/refresh-status.json'];
 
 function urls(xml){
   const dom=new JSDOM(xml,{contentType:'text/xml'});
@@ -73,7 +76,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const policy=JSON.parse(originals.get('content/city-partner-content-policy.json').toString('utf8'));
   const inventory=selectCityCatalog(feeds,{now,includeInventory:true});
   const automatic=planAutomaticCityPublication(inventory,feeds,policy,prior,now,{rehearsal:true});
-  const mock=automatic.manifest,details=automatic.snapshot;
+  let mock=automatic.manifest,details=automatic.snapshot;
   const active=details.records.filter(r=>r.state==='current');
   assert.ok(active.length,'No current automatic details for rehearsal');
   console.log('[city automatic rehearsal] '+JSON.stringify({...automatic.stats,productionEnabled:false}));
@@ -84,7 +87,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     factualListingsConfirmed:true,rightsRef:'REHEARSAL-ONLY-NOT-A-LICENSE',approvedAt:now.toISOString()
   }]))};
   const snapshot=await readJson(join(repo,'dist/event-detail-assets/catalog.json'));
-  const plan=prepareCityPublication(fixture,feeds,mock,details,now);
+  let plan=prepareCityPublication(fixture,feeds,mock,details,now);
   assert.equal(plan.cities.length,6);
   assert.equal(plan.approvedDetails.size,active.filter(r=>inventory.some(c=>c.items.some(x=>x.id===r.id))).length);
   assert.throws(()=>prepareCityPublication(fixture,feeds,detailGate,snapshot,new Date(+now+2*3600000+1)),/source unavailable/);
@@ -103,10 +106,41 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
       await cp(join(repo,'content',input),dest,{recursive:true});
     }
     const shell=await readFile(join(dist,'event-detail-assets/cs.txt'),'utf8');
-    await writeFile(join(dist,'event-detail-assets/catalog.json'),JSON.stringify(details));
-    await writeCityDetailPublication(dist,shell,mock,details,now);
-    await writeCityPublication(dist,shell,plan);
+    // Exercise the real enabled writer with a private copy of the exact gates.
+    // No production configuration or credentials are changed or inherited.
+    const committed={...detailGate,enabled:true};
+    const enabledPolicy={...policy,productionEnabled:true};
+    const rehearsalEnv={CONTEXT:'deploy-preview',DEPLOY_ID:stored.deployId};
+    await mkdir(join(dist,'data'),{recursive:true});
+    await writeFile(join(dist,'data/refresh-status.json'),originals.get('dist/data/refresh-status.json'));
+    await assert.rejects(writeAutomaticCityRelease({dist,shell,config:fixture,committed,policy:enabledPolicy,previous:{...stored,publishedDeployId:null},feeds,now,env:rehearsalEnv}),/Verified published route history/);
+    const enabled=await writeAutomaticCityRelease({dist,shell,config:fixture,committed,policy:enabledPolicy,previous:stored,feeds,now,env:rehearsalEnv});
+    assert.deepEqual(enabled.snapshot.cityRegistry,details.cityRegistry);
+    mock=enabled.manifest;details=enabled.snapshot;plan=enabled.plan;
+    assert.equal(effectiveCatalogManifest(committed,details,enabledPolicy,now),mock);
+    assert.deepEqual((await readJson(join(dist,'data/refresh-status.json'))).cityCatalog,cityRefreshEvidence(details));
+    // The final catalogue verifier reads exactly the same configuration paths
+    // as production, but only inside the private temporary directory.
+    for(const [name,value] of [['catalog-publication.json',committed],['city-catalog-publication.json',fixture],['city-partner-content-policy.json',enabledPolicy]]){
+      await writeFile(join(root,'content',name),JSON.stringify(value));
+    }
+    await copyFile(join(repo,'content/catalog-review-cohort.json'),join(root,'content/catalog-review-cohort.json'));
+    const handler=createEventDetailPage({publication:committed,policy:enabledPolicy,now:()=>now,loadAsset:async name=>readFile(join(dist,'event-detail-assets',name),'utf8')});
+    let httpChecks=0;
+    for(const provider of ['smsticket','colosseumticket','ticketmaster']){
+      const record=details.records.find(r=>r.state==='current'&&r.event.partner===provider);
+      if(!record)continue;
+      for(const method of ['GET','HEAD']){
+        const response=await handler(new Request(ORIGIN+'/udalosti/'+record.slug+'/',{method}));
+        assert.equal(response.status,200);assert.equal(response.headers.get('X-Robots-Tag'),null);
+        if(method==='GET')assert.match(await response.text(),/detail-cta/);
+        else assert.equal(response.body,null);
+        httpChecks++;
+      }
+    }
+    console.log('[city activation rehearsal] '+JSON.stringify({enabledWriter:true,verifiedBaseline:true,missingBaselineRejected:true,refreshMarker:true,handlerChecks:httpChecks,privateOnly:true}));
     for(const name of ['finalize-seo.mjs','inline-local-fonts.mjs','generate-sitemap.cjs','build-contextual-links.mjs','build-indexnow.mjs','build-sitemap-history.mjs'])await runStage(root,name);
+    await runStage(root,'verify-catalog-publication.mjs');
     const result=await verifyCityPublication(dist,fixture);
     assert.deepEqual(urls(await readFile(join(dist,'sitemap.xml'),'utf8')),expected,'sitemap must add exactly six city URLs and approved rehearsal details');
     const index=await readJson(join(root,'generated/indexnow/manifest.json'));

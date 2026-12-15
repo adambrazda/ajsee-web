@@ -1,4 +1,8 @@
 // Real city publication pipeline; approval is independent of individual event details.
+import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
+import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
+import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
+import { resolveCityRouteBaseline } from '../shared/city-release-safety.js';
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
@@ -152,14 +156,25 @@ async function main(){
     console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config)));
     return;
   }
-  const detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
+  let detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
+  const policy=await json('content/city-partner-content-policy.json');
+  const automatic=automaticCityEnabled(detailManifest,policy);
+  if(automatic&&!config.enabled)throw Error('Automatic details require city publication');
   if(!config.enabled){if(detailManifest.enabled&&detailManifest.version===2)throw Error('City detail publication requires city publication');console.log('[city publication] disabled; no public city routes');return;}
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   let snapshot=await json('dist/event-detail-assets/catalog.json');
-  if(detailManifest.version===2&&detailManifest.enabled){
+  if(automatic){
+    const {history}=resolveCityRouteBaseline(await json(HISTORY_BASELINE),detailManifest);
+    if(!history)throw Error('Automatic city publication requires verified history');
+    const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
+    detailManifest=result.manifest;snapshot=result.snapshot;
+    await writeCityDetailPublication('dist',shell,detailManifest,snapshot,now);
+    await writeFile('dist/event-detail-assets/catalog.json',JSON.stringify(snapshot));
+    console.log('[city automatic publication] '+JSON.stringify(result.stats));
+  }else if(detailManifest.version===2&&detailManifest.enabled){
     if(detailManifest.entries.some(a=>/^(?:test|rehearsal)/i.test(a.rightsRef)))throw Error('Synthetic approval is forbidden in actual publication');
     if(detailManifest.entries.some(a=>a.partnerContent))throw Error('Real partner content activation requires automated verified approval history integration');
     snapshot={...buildCityDetailRecords(detailManifest,selectCityCatalog(feeds,{now,includeInventory:true}),now),...(snapshot.retiredSlugs?{retiredSlugs:snapshot.retiredSlugs}:{})};

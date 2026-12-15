@@ -36,7 +36,7 @@ export function sameCityBaseline(a,b){
 }
 export function cityDetailCurrent(record,approval,now){
   const ev=record?.event,b=approval?.baseline;
-  if(!ev||!b||!sameCityBaseline(record.baseline,b)||record.id!==approval.id||record.slug!==cityDetailSlug(approval.id)||
+  if((approval?.automatic&&!approval.partnerContent)||!ev||!b||!sameCityBaseline(record.baseline,b)||record.id!==approval.id||record.slug!==cityDetailSlug(approval.id)||
      record.approvedAt!==approval.approvedAt||Date.parse(approval.approvedAt)>+now||record.state!=='current'||
      !freshTimestamp(record.observedAt,now,86400000)||cityDeadline(b)<=+now)return false;
   return ev.id===record.id&&ev.slug===record.slug&&ev.featured===true&&ev.status==='scheduled'&&ev.partner===record.id.split('-')[0]&&

@@ -78,6 +78,7 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '[data-city-catalogue] .city-photo-link{display:block;cursor:pointer}[data-city-catalogue] .city-photo-link:hover img{filter:brightness(.94)}[data-city-catalogue] .city-photo-link:focus-visible{outline:3px solid currentColor;outline-offset:-4px;position:relative;z-index:1}[data-city-catalogue] .city-name-link{color:inherit;text-decoration:none}[data-city-catalogue] .city-name-link:hover{text-decoration:underline}[data-city-catalogue] .city-name-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}'+
 '[data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#dfe9e8}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}'+
 '@media(min-width:640px){[data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){[data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
+'@media(max-width:760px){.detail-main [data-city-overview-bar]{position:sticky;top:var(--city-header-height,calc(var(--header-h,76px) + 1px));z-index:5;display:flex;align-items:center;padding:6px 0 8px;margin-bottom:8px;background:var(--detail-bg,#fafbf8)}.detail-main [data-city-overview-bar] .city-back{margin:0;background:var(--detail-surface,#fff);color:var(--detail-ink,#14303e);font-size:.875rem;max-width:100%;line-height:1.4}.detail-main [data-city-events] :is(a,input,label),.detail-main [data-city-additional-events] :is(a,summary){scroll-margin-top:calc(var(--city-header-height,77px) + var(--city-overview-height,64px) + 12px)}}'+
 '[data-city-category][hidden]{display:none}'+CITY_BACK_CSS+
 '</style>';
 export const CITY_DETAIL_CSS='<style data-city-detail-visuals>'+
@@ -88,6 +89,34 @@ const cityNames={praha:'v Praze',brno:'v Brně',ostrava:'v Ostravě',plzen:'v Pl
 export function cityOverviewBackLink({preview=false}={}){
   const href=preview?'/previews/catalog-cities/':'/events#city-catalogue-title';
   return '<a class="city-back" data-city-overview-back href="'+href+'"><span aria-hidden="true">←</span> Zpět na přehled měst</a>';
+}
+// Retain the single native return link. On mobile its containing bar sticks
+// within the city content, below the measured site header, not over the footer.
+export function installCityOverviewBack(document){
+  const win=document.defaultView,bar=document.querySelector('[data-city-overview-bar]'),link=bar?.querySelector('[data-city-overview-back]');
+  if(!win||!link)return;
+  // A direct visit, external referrer or private preview keeps the safe
+  // existing href. Only an exact same-origin homepage may change the target.
+  try{
+    if(link.getAttribute('href')==='/events#city-catalogue-title'&&document.referrer){
+      const ref=new URL(document.referrer),homePaths=['/','/en/','/de/','/sk/','/pl/','/hu/'];
+      if(ref.origin===win.location.origin&&homePaths.includes(ref.pathname))link.setAttribute('href',ref.pathname+'#city-catalogue-title');
+    }
+  }catch{/* native fallback */}
+  const main=bar.closest('.detail-main'),header=document.querySelector('.site-header');
+  if(!main)return;
+  const measure=()=>{
+    const h=header?.getBoundingClientRect().height||0,b=bar.getBoundingClientRect().height||0;
+    if(h>0)main.style.setProperty('--city-header-height',Math.ceil(h)+'px');
+    if(b>0)main.style.setProperty('--city-overview-height',Math.ceil(b)+'px');
+  };
+  measure();
+  if(typeof win.ResizeObserver==='function'){
+    const observer=new win.ResizeObserver(measure);
+    if(header)observer.observe(header);
+    observer.observe(bar);
+  }
+  win.addEventListener('resize',measure,{passive:true});
 }
 export function cityBackLink(slug,{preview=false}={}){
   if(!Object.hasOwn(cityNames,slug))return '';

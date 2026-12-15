@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { CITY_PHOTOS,cityPhotoUrls,eventThumbnail,cityBackLink,installCityBack,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
+import { CITY_PHOTOS,cityPhotoUrls,eventThumbnail,cityBackLink,installCityOverviewBack,installCityBack,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
 import { CITIES,ROOT,cityNavigation,renderCityPage,renderCityDetail } from '../scripts/build-city-catalog-preview.mjs';
 const now=new Date('2026-12-15T12:00:00Z');
 const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
@@ -148,4 +148,43 @@ test('all six city pages have a visible native overview return before H1 in prev
       assert.equal(d.querySelector('[data-city-back]'),null);
     }finally{dom.window.close();}
   }
+});
+
+
+test('mobile overview bar is sticky below the header, with one native return link across all city pages',()=>{
+  for(const city of cities)for(const publicRoutes of [false,true]){
+    const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes}));
+    try{
+      const d=dom.window.document,bar=d.querySelector('[data-city-overview-bar]');
+      assert.equal(d.querySelectorAll('[data-city-overview-bar]').length,1);
+      assert.equal(bar.querySelectorAll('a[data-city-overview-back]').length,1);
+      assert.equal(bar.parentElement.className,'detail-container');
+      assert.ok(bar.compareDocumentPosition(d.querySelector('[data-city-events]'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.match(d.querySelector('[data-city-visuals]').textContent,/@media\(max-width:760px\)\{\.detail-main \[data-city-overview-bar\]\{position:sticky;top:var\(--city-header-height/);
+      assert.match(d.querySelector('[data-city-visuals]').textContent,/scroll-margin-top:calc\(var\(--city-header-height/);
+      assert.ok(d.querySelector('script').textContent.includes('installCityOverviewBack'));
+    }finally{dom.window.close();}
+  }
+});
+test('city overview return targets the exact originating homepage only; direct or untrusted visits keep the native Events fallback',()=>{
+  const origin='https://preview.example.test';
+  const fallback='/events#city-catalogue-title';
+  const cases=[...['/','/en/','/de/','/sk/','/pl/','/hu/'].map(path=>[origin+path,path+'#city-catalogue-title']),
+    [origin+'/events',fallback],[origin+'/akce/brno/',fallback],[origin+'/unknown/',fallback],['https://external.test/en/',fallback],['',fallback]];
+  for(const [referrer,expected] of cases){
+    const dom=new JSDOM(renderCityPage(shell,cities[0],{publicRoutes:true}),{url:origin+'/akce/praha/',...(referrer?{referrer}:{})});
+    try{
+      const d=dom.window.document;
+      const header=d.createElement('header');header.className='site-header';d.body.prepend(header);
+      header.getBoundingClientRect=()=>({height:81.4});
+      const bar=d.querySelector('[data-city-overview-bar]');bar.getBoundingClientRect=()=>({height:60});
+      installCityOverviewBack(d);
+      assert.equal(bar.querySelector('a').getAttribute('href'),expected);
+      assert.equal(d.querySelector('.detail-main').style.getPropertyValue('--city-header-height'),'82px');
+      assert.equal(d.querySelector('.detail-main').style.getPropertyValue('--city-overview-height'),'60px');
+    }finally{dom.window.close();}
+  }
+  const dom=new JSDOM(renderCityPage(shell,cities[0]),{url:origin+ROOT+'praha/',referrer:origin+'/'});
+  try{installCityOverviewBack(dom.window.document);assert.equal(dom.window.document.querySelector('[data-city-overview-back]').getAttribute('href'),ROOT);}
+  finally{dom.window.close();}
 });

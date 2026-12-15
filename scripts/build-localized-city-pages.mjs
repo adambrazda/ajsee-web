@@ -115,7 +115,7 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
         card.querySelector('time').textContent=date(event);
         ps[2].textContent=event.price?t.from+new Intl.NumberFormat(t.locale,{style:'currency',currency:event.price.currency,maximumFractionDigits:2}).format(event.price.minimum):t.unknown;
         const link=card.querySelector('.detail-text-link'),direct=link.hasAttribute('data-partner');
-        const action=direct?t.tickets+' · '+seller[event.provider]:t.detail;
+        const action=direct?t.tickets+' · '+seller[event.provider]:detailTranslations&&cityDetailHref.test(link.getAttribute('href'))?t.localizedDetail:t.detail;
         link.textContent=action;link.setAttribute('aria-label',action+' · '+event.title);
         if(!direct)for(const a of card.querySelectorAll('a[href]')){const href=a.getAttribute('href');if(detailTranslations&&cityDetailHref.test(href)){a.setAttribute('href',localizedDetailHref(href,lang));a.hreflang=lang;}else a.hreflang='cs';}
       }

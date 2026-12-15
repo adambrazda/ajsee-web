@@ -230,21 +230,36 @@ test('German demand endpoint requires admin, explicit mode and exact current fin
  const result=await h(post(de.key),pilotCtx);assert.equal(result.status,200);assert.equal((await result.json()).description,'Eine vollständige Beschreibung auf Deutsch.');
  const cached=await h(post(de.key),pilotCtx);assert.equal((await cached.json()).translationCalls,0);assert.equal(calls,1);
 });
-test('browser demand is opt-in, sends only fingerprint and locale path, updates text safely and falls back without retry',async()=>{
- for(const mode of ['off','ok','failure']){
-  const dom=new JSDOM('<html lang="de"><section data-ate-demand-key="abc" data-ate-loading="Lädt" data-ate-unavailable="Original bleibt" data-ate-automatic="Automatisch"><p data-ate-description-status="original">Original</p><p lang="cs">Původní text.</p></section></html>',{url:pilotUrl.replace('/en/','/de/')+'?utm_source=test'});
+test('browser demand is click-only, opt-in and deduplicated; toggle restores exact original without transport',async()=>{
+ for(const mode of ['off','ok','failure','cached']){
+  const cached=mode==='cached';
+  const dom=new JSDOM('<html lang="de"><section data-ate-translation-controls="1" data-ate-demand-key="abc" data-ate-loading="Lädt" data-ate-unavailable="Original bleibt" data-ate-automatic="Automatisch" data-ate-original-label="Original" data-ate-translate-label="Übersetzen" data-ate-show-original="Original anzeigen" data-ate-show-translation="Übersetzung anzeigen"><p data-ate-description-status="'+(cached?'automatic':'original')+'">Original</p><button data-ate-translate-button hidden>Übersetzen</button><p id="ate-partner-text" lang="'+(cached?'de':'cs')+'">'+(cached?'Gespeichert':'Původní text.')+'</p>'+(cached?'<template data-ate-original><p lang="cs">Původní text.</p></template>':'')+'</section></html>',{url:pilotUrl.replace('/en/','/de/')+'?utm_source=test'});
   try{
    const win=dom.window,doc=win.document;
-   if(mode!=='off')win.sessionStorage.setItem('ajsee-ate-demand-test','1');
-   win.netlifyIdentity={currentUser:()=>({app_metadata:{roles:['admin']},jwt:async()=>'synthetic'})};
-   let calls=0;
+   if(['ok','failure'].includes(mode))win.sessionStorage.setItem('ajsee-ate-demand-test','1');
+   let authReads=0,calls=0;
+   win.netlifyIdentity={currentUser:()=>{authReads++;return {app_metadata:{roles:['admin']},jwt:async()=>'synthetic'};}};
    const args={win,doc,sleep:async()=>{},fetchFn:async(path,init)=>{calls++;assert.equal(path,'/previews/ate-detail/smsticket/de/');assert.equal(init.body,undefined);assert.equal(init.headers['X-AJSEE-Source-Key'],'abc');return mode==='failure'?Response.json({}, {status:503}):Response.json({status:'translated',targetLanguage:'de',description:'<b>Nur Text</b>'});}};
-   await runOperatorDemand(args);await runOperatorDemand(args);
-   assert.equal(calls,mode==='off'?0:1);
-   const p=doc.querySelector('p[lang]');
-   assert.equal(p.textContent,mode==='ok'?'<b>Nur Text</b>':'Původní text.');
-   assert.equal(p.children.length,0);assert.equal(p.lang,mode==='ok'?'de':'cs');
+   runOperatorDemand(args);runOperatorDemand(args);
+   assert.equal(calls,0);assert.equal(authReads,0);
+   const button=doc.querySelector('button'),p=doc.querySelector('#ate-partner-text');
+   assert.equal(button.hidden,mode==='off');
+   if(mode==='off')continue;
+   button.click();
+   if(!cached)button.click();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(calls,cached?0:1);
    assert.equal(doc.querySelector('section').hasAttribute('aria-busy'),false);
+   if(mode==='failure'){
+    assert.equal(p.textContent,'Původní text.');assert.equal(button.disabled,true);button.click();assert.equal(calls,1);continue;
+   }
+   if(mode==='ok'){
+    assert.equal(p.textContent,'<b>Nur Text</b>');assert.equal(p.children.length,0);assert.equal(p.lang,'de');
+    button.click();
+   }
+   assert.equal(p.textContent,'Původní text.');assert.equal(p.lang,'cs');
+   button.click();assert.equal(p.lang,'de');assert.equal(p.textContent,cached?'Gespeichert':'<b>Nur Text</b>');
+   assert.equal(calls,cached?0:1);
   }finally{dom.window.close();}
  }
 });
@@ -287,7 +302,7 @@ test('regular catalogue renderer uses actual six locale routes and preserves exi
    assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
    assert.equal(d.querySelector('link[rel=canonical]'),null);
    assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
-   if(sample.demandPilot)assert.equal(d.querySelector('[data-ate-demand-key]').dataset.ateCatalogDemand,'1');
+   if(sample.demandPilot){assert.equal(d.querySelector('[data-ate-demand-key]').dataset.ateCatalogDemand,'1');assert.equal(d.querySelector('[data-ate-translate-button]').hidden,true);assert.equal(d.querySelector('[data-ate-translate-button]').getAttribute('aria-controls'),'ate-partner-text');assert.ok(d.querySelector('#ate-partner-text'));} 
    else assert.equal(d.querySelector('[data-ate-demand-key]'),null);
    if(lang==='pl')assert.ok(d.body.textContent.includes('Istniejący wstęp.'));
   }finally{dom.window.close();}

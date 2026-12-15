@@ -102,6 +102,12 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
   .detail-editorial { grid-area: copy; margin-top: 35px; }
   .detail-editorial h2,.detail-related h2 { font-family: 'Plus Jakarta Sans','Inter',system-ui,sans-serif; font-size: 1.45rem; font-weight: 700; line-height: 1.4; letter-spacing: -.014em; text-wrap: balance; }
   .detail-editorial p { margin-top: 14px; color: var(--detail-text); font-size: .97rem; line-height: 1.9; max-width: 66ch; }
+  .detail-translation-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+  .detail-translation-toolbar .detail-price-note { flex: 1 1 200px; margin: 0; font-size: .82rem; }
+  .detail-translate-button { min-height: 44px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--detail-accent); border-radius: 9px; background: transparent; color: var(--detail-accent); font: inherit; font-size: .85rem; font-weight: 600; text-align: center; cursor: pointer; }
+  .detail-translate-button[hidden] { display: none; }
+  .detail-translate-button:not(:disabled):hover { background: var(--detail-soft); }
+  .detail-translate-button:disabled { color: var(--detail-text); border-color: var(--detail-line); cursor: default; }
   .detail-info { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--detail-line); }
   .detail-info summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; font-size: .91rem; font-weight: 600; list-style: none; }
   .detail-info summary::-webkit-details-marker { display: none; }

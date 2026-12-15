@@ -84,6 +84,7 @@ export function installPreviewHeaderLanguages(html,provider,lang,slug=null,{stat
 }
 const loading={"cs":"Popis se překládá …","en":"Translating the description …","de":"Beschreibung wird übersetzt …","sk":"Opis sa prekladá …","pl":"Trwa tłumaczenie opisu …","hu":"A leírás fordítása folyamatban …"};
 const unavailable={"cs":"Překlad nyní není dostupný. Zobrazuje se původní popis.","en":"Translation is currently unavailable. The original description is shown.","de":"Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt.","sk":"Preklad teraz nie je dostupný. Zobrazuje sa pôvodný opis.","pl":"Tłumaczenie jest obecnie niedostępne. Wyświetlany jest oryginalny opis.","hu":"A fordítás jelenleg nem érhető el. Az eredeti leírás jelenik meg."};
+const actions={"cs":["Přeložit do češtiny","Zobrazit originál","Zobrazit překlad"],"en":["Translate to English","Show original","Show translation"],"de":["Ins Deutsche übersetzen","Original anzeigen","Übersetzung anzeigen"],"sk":["Preložiť do slovenčiny","Zobraziť originál","Zobraziť preklad"],"pl":["Przetłumacz na polski","Pokaż oryginał","Pokaż tłumaczenie"],"hu":["Fordítás magyarra","Eredeti megjelenítése","Fordítás megjelenítése"]};
 export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false}={}){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
@@ -91,15 +92,19 @@ export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRo
  const status=native?'native':automatic?'automatic':'original';
  const event={...record.event,partnerContent:description?{...record.event.partnerContent,language:descriptionLanguage,description}:undefined,descriptions:record.event.descriptions};
  const demand=sample.demandPilot&&status==='original';
+ const controls=!!(demand||automatic),action=actions[lang];
  const note='<p class="detail-price-note" role="status" aria-live="polite" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
+ const toolbar=controls?'<div class="detail-translation-toolbar">'+note+'<button type="button" class="detail-translate-button" data-ate-translate-button aria-controls="ate-partner-text" hidden>'+e(automatic?action[1]:action[0])+'</button></div>':note;
+ const original=automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Preview is never a canonical or structured-data publication.
  return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug}),provider,lang,catalogRoute?record.slug:null)
   .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
   .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
-  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(demand?' data-ate-demand-key="'+e(sample.key)+'" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-automatic="'+e(labels[4])+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
-  .replace('</body>',()=> (demand?'<script>window.addEventListener("load",()=>('+runOperatorDemand.toString()+')(),{once:true});</script>':'')+'</body>')
-  .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+note)
+  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(controls?' data-ate-translation-controls="1" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-automatic="'+e(labels[4])+'" data-ate-original-label="'+e(labels[3])+'" data-ate-translate-label="'+e(action[0])+'" data-ate-show-original="'+e(action[1])+'" data-ate-show-translation="'+e(action[2])+'"':'')+(demand?' data-ate-demand-key="'+e(sample.key)+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
+  .replace('</body>',()=> (controls?'<script>('+runOperatorDemand.toString()+')();</script>':'')+'</body>')
+  .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+toolbar)
+  .replace(/(<section class="detail-editorial" aria-labelledby="partner-description"[^>]*>[\s\S]*?)<p lang="([^"]+)">([\s\S]*?)<\/p><\/section>/,(_m,start,language,body)=>start+'<p id="ate-partner-text" lang="'+language+'">'+body+'</p>'+original+'</section>')
   .replace('Informace od prodejce ',()=>e(labels[2])+' ')
   .replace(/(<a class="city-back" data-city-back href=")[^"]+("[^>]*>)[\s\S]*?<\/a>/,(_m,a,b)=>a+(lang==='cs'?'':'/'+lang)+'/akce/'+record.baseline.citySlug+'/'+b+'<span aria-hidden="true">←</span> '+e(labels[6])+'</a>');
 }

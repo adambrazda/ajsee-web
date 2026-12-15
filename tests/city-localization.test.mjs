@@ -180,6 +180,7 @@ test('preview-only city links open the same approved detail directly in the requ
   try{
    const d=dom.window.document,links=[...d.querySelectorAll('[data-city-category] .detail-text-link')];
    assert.equal(links[0].getAttribute('href'),(lang==='cs'?'':'/'+lang)+detail);
+   if(lang!=='cs'){assert.equal(links[0].textContent,cityLocaleCopy(lang,city.slug).localizedDetail);assert.match(links[0].getAttribute('aria-label'),new RegExp('^'+cityLocaleCopy(lang,city.slug).localizedDetail));}
    assert.equal(links[1].getAttribute('href'),event.tickets);
    assert.equal(d.querySelector('[data-city-additional-events] a').getAttribute('href'),(lang==='cs'?'':'/'+lang)+other);
   }finally{dom.window.close();}

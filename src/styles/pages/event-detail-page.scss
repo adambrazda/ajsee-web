@@ -171,6 +171,9 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
     .detail-fact dd { font-size: .91rem; }
     .detail-ticket { margin-top: 22px; padding-top: 20px; }
     .detail-cta { font-size: .86rem; }
+    .detail-translation-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .detail-translation-toolbar .detail-price-note { flex: 0 0 auto; }
+    .detail-translate-button { width: 100%; }
     .detail-editorial { margin-top: 30px; }
     .detail-editorial h2,.detail-related h2 { font-size: 1.3rem; }
     .detail-editorial p { font-size: .94rem; line-height: 1.9; }

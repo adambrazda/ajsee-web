@@ -230,26 +230,29 @@ test('German demand endpoint requires admin, explicit mode and exact current fin
  const result=await h(post(de.key),pilotCtx);assert.equal(result.status,200);assert.equal((await result.json()).description,'Eine vollständige Beschreibung auf Deutsch.');
  const cached=await h(post(de.key),pilotCtx);assert.equal((await cached.json()).translationCalls,0);assert.equal(calls,1);
 });
-test('browser demand is click-only, opt-in and deduplicated; toggle restores exact original without transport',async()=>{
- for(const mode of ['off','ok','failure','cached']){
+test('browser demand is click-only in a fresh tab, requires admin and deduplicates; toggle restores exact original without transport',async()=>{
+ for(const mode of ['anonymous','non-admin','ok','failure','cached']){
   const cached=mode==='cached';
-  const dom=new JSDOM('<html lang="de"><section data-ate-translation-controls="1" data-ate-demand-key="abc" data-ate-loading="Lädt" data-ate-unavailable="Original bleibt" data-ate-automatic="Automatisch" data-ate-original-label="Original" data-ate-translate-label="Übersetzen" data-ate-show-original="Original anzeigen" data-ate-show-translation="Übersetzung anzeigen"><p data-ate-description-status="'+(cached?'automatic':'original')+'">Original</p><button data-ate-translate-button hidden>Übersetzen</button><p id="ate-partner-text" lang="'+(cached?'de':'cs')+'">'+(cached?'Gespeichert':'Původní text.')+'</p>'+(cached?'<template data-ate-original><p lang="cs">Původní text.</p></template>':'')+'</section></html>',{url:pilotUrl.replace('/en/','/de/')+'?utm_source=test'});
+  const dom=new JSDOM('<html lang="de"><section data-ate-translation-controls="1" data-ate-demand-key="abc" data-ate-loading="Lädt" data-ate-unavailable="Original bleibt" data-ate-sign-in="Bitte anmelden" data-ate-automatic="Automatisch" data-ate-original-label="Original" data-ate-translate-label="Übersetzen" data-ate-show-original="Original anzeigen" data-ate-show-translation="Übersetzung anzeigen"><p data-ate-description-status="'+(cached?'automatic':'original')+'">Original</p><button data-ate-translate-button hidden>Übersetzen</button><p id="ate-partner-text" lang="'+(cached?'de':'cs')+'">'+(cached?'Gespeichert':'Původní text.')+'</p>'+(cached?'<template data-ate-original><p lang="cs">Původní text.</p></template>':'')+'</section></html>',{url:pilotUrl.replace('/en/','/de/')+'?utm_source=test'});
   try{
    const win=dom.window,doc=win.document;
-   if(['ok','failure'].includes(mode))win.sessionStorage.setItem('ajsee-ate-demand-test','1');
+   // A new tab/device, or blocked sessionStorage, must not hide the control.
+   assert.equal(win.sessionStorage.getItem('ajsee-ate-demand-test'),null);
+   Object.defineProperty(win,'sessionStorage',{get(){throw Error('Storage unavailable');}});
    let authReads=0,calls=0;
-   win.netlifyIdentity={currentUser:()=>{authReads++;return {app_metadata:{roles:['admin']},jwt:async()=>'synthetic'};}};
+   win.netlifyIdentity={currentUser:()=>{authReads++;return mode==='anonymous'?null:{app_metadata:{roles:[mode==='non-admin'?'editor':'admin']},jwt:async()=>'synthetic'};}};
    const args={win,doc,sleep:async()=>{},fetchFn:async(path,init)=>{calls++;assert.equal(path,'/previews/ate-detail/smsticket/de/');assert.equal(init.body,undefined);assert.equal(init.headers['X-AJSEE-Source-Key'],'abc');return mode==='failure'?Response.json({}, {status:503}):Response.json({status:'translated',targetLanguage:'de',description:'<b>Nur Text</b>'});}};
    runOperatorDemand(args);runOperatorDemand(args);
    assert.equal(calls,0);assert.equal(authReads,0);
    const button=doc.querySelector('button'),p=doc.querySelector('#ate-partner-text');
-   assert.equal(button.hidden,mode==='off');
-   if(mode==='off')continue;
+   assert.equal(button.hidden,false);
    button.click();
    if(!cached)button.click();
    await new Promise(resolve=>setImmediate(resolve));
-   assert.equal(calls,cached?0:1);
+   const denied=['anonymous','non-admin'].includes(mode);
+   assert.equal(calls,cached||denied?0:1);
    assert.equal(doc.querySelector('section').hasAttribute('aria-busy'),false);
+   if(denied){assert.equal(p.textContent,'Původní text.');assert.equal(doc.querySelector('[data-ate-description-status]').textContent,'Bitte anmelden');assert.equal(button.disabled,true);continue;}
    if(mode==='failure'){
     assert.equal(p.textContent,'Původní text.');assert.equal(button.disabled,true);button.click();assert.equal(calls,1);continue;
    }
@@ -302,7 +305,7 @@ test('regular catalogue renderer uses actual six locale routes and preserves exi
    assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
    assert.equal(d.querySelector('link[rel=canonical]'),null);
    assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
-   if(sample.demandPilot){assert.equal(d.querySelector('[data-ate-demand-key]').dataset.ateCatalogDemand,'1');assert.equal(d.querySelector('[data-ate-translate-button]').hidden,true);assert.equal(d.querySelector('[data-ate-translate-button]').getAttribute('aria-controls'),'ate-partner-text');assert.ok(d.querySelector('#ate-partner-text'));} 
+   if(sample.demandPilot){assert.equal(d.querySelector('[data-ate-demand-key]').dataset.ateCatalogDemand,'1');assert.equal(d.querySelector('[data-ate-translate-button]').hidden,true);assert.equal(d.querySelector('[data-ate-translate-button]').getAttribute('aria-controls'),'ate-partner-text');assert.ok(d.querySelector('#ate-partner-text'));assert.equal(d.querySelector('[data-ate-description-status]').textContent,d.querySelector('[data-ate-demand-key]').dataset.ateOriginalLabel);assert.ok(d.querySelector('[data-ate-demand-key]').dataset.ateSignIn);} 
    else assert.equal(d.querySelector('[data-ate-demand-key]'),null);
    if(lang==='pl')assert.ok(d.body.textContent.includes('Istniejący wstęp.'));
   }finally{dom.window.close();}

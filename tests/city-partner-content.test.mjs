@@ -476,3 +476,64 @@ test('runtime migration reconstructs exact candidate and copies to durable test 
  await assert.rejects(migratePreviewRelease({...params,getStoreFn:options=>options.name===PREVIEW_STORE?params.getStoreFn(options):{getWithMetadata:async()=>null,setJSON:async()=>{throw Error('SECRET');}}}),/test-write/);
  assert.deepEqual(warnings.at(-1),{status:'failed',stage:'test-write',reason:'operation-failed',translationCalls:0,productionWrites:0});
 });
+
+
+import {productionCatalogClusters,renderPublicCatalogVariant} from '../shared/translations/catalog-public-renderer.js';
+import {readV2Inventory,captureV2PublicationCache,consumeV2PublicationCache} from '../shared/translations/v2-publication-handoff.js';
+import {fingerprint} from '../scripts/build-indexnow.mjs';
+test('production-shaped release reads V2 directly, preserves Czech baseline and renders only eligible canonical languages',async()=>{
+ const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
+ const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+ const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const cs='Přijďte na jedinečný hudební večer, během kterého se můžete těšit na nejznámější skladby. Návštěvníci zažijí představení, které přinese zážitek.';
+ const source={sourceLanguage:'sk',sourceText:native,partner:{sk:native},sourceEvidence:{sk:'provider-feed-label'}},fullSourcesById=new Map([[record.id,source]]);
+ const sample=l=>catalogPreviewSample({record,approval:manifest.entries[0],source,lang:l,translationPolicy,now});
+ const rows=[['en',en],['cs',cs]].map(([l,description])=>({slot:'detail-'+sample(l).key,data:{status:'complete',key:sample(l).key,targetLanguage:l,description}}));
+ const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId:previewContext.deploy.id,makeSample:catalogPreviewSample};
+ const legacy=buildLocalizedRelease({...args,rows});
+ const destination=memoryStore();await migrateAndVerifyRelease(legacy.release,destination);
+ const store={list:async()=>({blobs:[...destination.map.keys()].map(key=>({key}))}),getWithMetadata:k=>destination.getWithMetadata(k),setJSON:()=>assert.fail('write')};
+ const v2Records=await readV2Inventory(store);
+ assert.equal(v2Records.length,2);
+ const candidate=buildLocalizedRelease({...args,v2Records});
+ assert.deepEqual(candidate.release,legacy.release);
+ assert.throws(()=>buildLocalizedRelease({...args,v2Records:[{...v2Records[0],sourceHash:'a'.repeat(64)}]}),/V2 source identity mismatch/);
+ const clusters=productionCatalogClusters({...args,release:candidate.release}),cluster=clusters.get(record.slug);
+ assert.deepEqual(cluster.languages,['en','sk']);
+ const releaseShell=l=>shell.replace('lang="cs"','lang="'+l+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>');
+ for(const l of cluster.languages){
+  const html=renderPublicCatalogVariant(releaseShell(l),cluster,l,now);
+  const url=cluster.sitemapCandidates.find(x=>x.language===l).loc;
+  assert.match(fingerprint(html,url),/^[a-f0-9]{64}$/);
+  const dom=new JSDOM(html);try{
+   const d=dom.window.document;
+   assert.equal(d.querySelector('#ate-partner-text').textContent,l==='en'?en:native);
+   assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),['en','sk']);
+   for(const nav of d.querySelectorAll('[data-ate-language-switcher]'))assert.deepEqual([...nav.querySelectorAll('a[hreflang]')].map(a=>a.hreflang),['en','sk']);
+   assert.equal(d.querySelector('[data-ate-demand-key], [data-ate-translate-button]'),null);
+   assert.equal(d.querySelector('meta[name=robots]'),null);
+   if(l==='en')assert.equal(d.querySelector('.detail-original-description p').textContent,native);
+  }finally{dom.window.close();}
+ }
+ assert.throws(()=>renderPublicCatalogVariant(releaseShell('cs'),cluster,'cs',now),/Missing public variant/);
+ const route=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
+ const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz'+route('cs')+'</loc></url></urlset>';
+ assert.equal(projectLocalizedSitemap(base,clusters).additional,2);
+ assert.equal(productionCatalogClusters({...args,release:candidate.release,now:new Date(+now+86400001)}).size,0);
+ const fileMap=new Map(),io={rm:async p=>{fileMap.delete(p);},mkdir:async()=>{},writeFile:async(p,s)=>{fileMap.set(p,s);},stat:async p=>({isFile:()=>true,size:Buffer.byteLength(fileMap.get(p))}),readFile:async p=>fileMap.get(p)};
+ const env={CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:previewContext.deploy.id};
+ await captureV2PublicationCache({env,io,getStoreFn:options=>{assert.equal(options.name,TEST_TRANSLATION_V2_STORE);return store;},log:{info(){}}});
+ assert.deepEqual(await consumeV2PublicationCache({env,io}),v2Records);
+ assert.equal(fileMap.size,0);
+ await captureV2PublicationCache({env:{...env,CONTEXT:'production'},io,getStoreFn:()=>assert.fail('production store')});
+ assert.equal(fileMap.size,0);
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name})=>{assert.equal(name,TEST_TRANSLATION_V2_STORE);return store;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadProductionCandidate:async()=>candidate.release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>({roles:['admin']}),fetchImpl:()=>assert.fail('network')}});
+ const req=(l,mode)=>h(new Request(previewOrigin+route(l)+'?ate-seo='+mode,{headers:{'x-ajsee-seo-rehearsal':'1'}}),previewContext);
+ const report=await (await req('en','public-report')).json();
+ assert.equal(report.verifiedMigrations,2);assert.equal(report.additionalUrls,2);assert.equal(report.published,false);
+ const html=await req('en','public-html');assert.equal(html.status,200);assert.equal(html.headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.match(await html.text(),/<meta name="robots" content="noindex, nofollow">/);
+ assert.equal((await req('cs','public-html')).status,409);
+ assert.equal((await req('en','public-sitemap')).status,200);
+});

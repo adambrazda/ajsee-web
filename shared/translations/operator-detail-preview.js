@@ -70,10 +70,11 @@ export async function translateOperatorSample({store,sample,translate,clock}){
 }
 // Same desktop/mobile markup and native navigation contract as the localized city guides.
 const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
-export function installPreviewHeaderLanguages(html,provider,lang,slug=null,{staticPreview=false}={}){
+export function installPreviewHeaderLanguages(html,provider,lang,slug=null,{staticPreview=false,allowedLanguages=TRANSLATION_LANGUAGES}={}){
  if(staticPreview&&(lang!=='cs'||!/^akce-[a-f0-9]{24}$/.test(slug||'')))throw Error('Invalid static catalogue preview identity');
+ if(!Array.isArray(allowedLanguages)||!allowedLanguages.includes(lang)||new Set(allowedLanguages).size!==allowedLanguages.length||allowedLanguages.some(l=>!TRANSLATION_LANGUAGES.includes(l)))throw Error('Invalid detail language navigation');
  const flag=l=>'<img src="/images/flags/'+flags[l]+'.svg" alt="" width="22" height="16"'+(l===lang?' class="lang-current-flag"':'')+'>';
- const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"'+(staticPreview?' data-ate-catalog-preview-nav="1"':'')+'><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+(slug?detailPath(slug,l):PREVIEW_ROOT+provider+'/'+l+'/')+'"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
+ const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"'+(staticPreview?' data-ate-catalog-preview-nav="1"':'')+'><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+allowedLanguages.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+(slug?detailPath(slug,l):PREVIEW_ROOT+provider+'/'+l+'/')+'"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
  let installed=false;
  const out=html.replace(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/,header=>{
   if(header.includes('language-switcher')||!header.includes('</nav>'))throw Error('Invalid preview header anchor');
@@ -87,27 +88,27 @@ const loading={"cs":"Popis se překládá …","en":"Translating the description
 const unavailable={"cs":"Překlad nyní není dostupný. Zobrazuje se původní popis.","en":"Translation is currently unavailable. The original description is shown.","de":"Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt.","sk":"Preklad teraz nie je dostupný. Zobrazuje sa pôvodný opis.","pl":"Tłumaczenie jest obecnie niedostępne. Wyświetlany jest oryginalny opis.","hu":"A fordítás jelenleg nem érhető el. Az eredeti leírás jelenik meg."};
 const signIn={"cs":"Pro testování překladu se přihlaste do administrace náhledu.","en":"Sign in to the preview administration to test translation.","de":"Melden Sie sich zum Testen der Übersetzung in der Vorschau-Administration an.","sk":"Na testovanie prekladu sa prihláste do administrácie náhľadu.","pl":"Aby przetestować tłumaczenie, zaloguj się do panelu administracyjnego wersji testowej.","hu":"A fordítás teszteléséhez jelentkezzen be az előnézet adminisztrációs felületére."};
 const actions={"cs":["Přeložit do češtiny","Zobrazit originál","Zobrazit překlad"],"en":["Translate to English","Show original","Show translation"],"de":["Ins Deutsche übersetzen","Original anzeigen","Übersetzung anzeigen"],"sk":["Preložiť do slovenčiny","Zobraziť originál","Zobraziť preklad"],"pl":["Przetłumacz na polski","Pokaż oryginał","Pokaż tłumaczenie"],"hu":["Fordítás magyarra","Eredeti megjelenítése","Fordítás megjelenítése"]};
-export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null,seoLanguages=null}={}){
+export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null,seoLanguages=null,publicPage=false}={}){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
  const status=native?'native':automatic?'automatic':'original';
  const event={...record.event,partnerContent:description?{...record.event.partnerContent,language:descriptionLanguage,description}:undefined,descriptions:record.event.descriptions};
  const demand=sample.demandPilot&&status==='original';
- const controls=!!(demand||automatic),action=actions[lang];
+ const controls=!publicPage&&!!(demand||automatic),action=actions[lang];
  const note='<p class="detail-price-note" role="status" aria-live="polite" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'||demand?labels[3]:labels[5])+'</p>';
  const toolbar=controls?'<div class="detail-translation-toolbar">'+note+'<button type="button" class="detail-translate-button" data-ate-translate-button aria-controls="ate-partner-text" hidden>'+e(automatic?action[1]:action[0])+'</button></div>':note;
- const original=automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
+ const original=automatic&&publicPage?'<details class="detail-original-description"><summary>'+e(action[1])+'</summary><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></details>':automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Only the explicit admin SEO rehearsal may retain proposed metadata.
  // Both modes remain noindex; never expose a rehearsal as a public page.
  const rehearsal=catalogRoute&&Array.isArray(seoLanguages)&&seoLanguages.includes(lang)&&descriptionLanguage===lang&&(native||automatic);
- if(seoLanguages!==null&&!rehearsal)throw Error('Ineligible SEO rehearsal');
- let html=installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null,catalogSeoLanguages:rehearsal?seoLanguages:null}),provider,lang,catalogRoute?record.slug:null);
+ if(seoLanguages!==null&&!rehearsal||publicPage&&!rehearsal)throw Error('Ineligible SEO rehearsal');
+ let html=installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null,catalogSeoLanguages:rehearsal?seoLanguages:null}),provider,lang,catalogRoute?record.slug:null,publicPage?{allowedLanguages:seoLanguages}:{});
  if(!rehearsal)html=html.replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'');
  return html
-  .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
-  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(controls?' data-ate-translation-controls="1" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-sign-in="'+e(signIn[lang])+'" data-ate-automatic="'+e(labels[4])+'" data-ate-original-label="'+e(labels[3])+'" data-ate-translate-label="'+e(action[0])+'" data-ate-show-original="'+e(action[1])+'" data-ate-show-translation="'+e(action[2])+'"':'')+(demand?' data-ate-demand-key="'+e(sample.key)+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
+  .replace('</head>',publicPage?'</head>':'<meta name="robots" content="noindex, nofollow"></head>')
+  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(controls?' data-ate-translation-controls="1" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-sign-in="'+e(signIn[lang])+'" data-ate-automatic="'+e(labels[4])+'" data-ate-original-label="'+e(labels[3])+'" data-ate-translate-label="'+e(action[0])+'" data-ate-show-original="'+e(action[1])+'" data-ate-show-translation="'+e(action[2])+'"':'')+(!publicPage&&demand?' data-ate-demand-key="'+e(sample.key)+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
   .replace('</body>',()=> (controls?'<script>('+runOperatorDemand.toString()+')();</script>':'')+'</body>')
   .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+toolbar)
   .replace(/(<section class="detail-editorial" aria-labelledby="partner-description"[^>]*>[\s\S]*?)<p lang="([^"]+)">([\s\S]*?)<\/p><\/section>/,(_m,start,language,body)=>start+'<p id="ate-partner-text" lang="'+language+'">'+body+'</p>'+original+'</section>')

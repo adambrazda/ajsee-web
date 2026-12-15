@@ -11,6 +11,10 @@ import {catalogPreviewSample} from '../shared/translations/catalog-translation-p
 import {consumeTranslationCache} from '../shared/translations/cache-build-handoff.js';
 import {buildLocalizedRelease,readLocalizedRelease} from '../shared/translations/catalog-localized-release.js';
 import {projectLocalizedSitemap} from './project-localized-sitemap.mjs';
+import {consumeV2PublicationCache} from '../shared/translations/v2-publication-handoff.js';
+import {productionCatalogClusters,renderPublicCatalogVariant} from '../shared/translations/catalog-public-renderer.js';
+import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js';
+import {fingerprint} from './build-indexnow.mjs';
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
  if(!catalogPreviewBuild(env))return;
  const snapshot=JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8'));
@@ -22,9 +26,26 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  const args={manifest,snapshot,fullSourcesById,rows,translationPolicy,now,deployId,makeSample:catalogPreviewSample};
  const {release,summary}=buildLocalizedRelease(args);
  const clusters=readLocalizedRelease({...args,release});
- const projection=projectLocalizedSitemap(await readFile('dist/sitemap.xml','utf8'),clusters);
+ const base=await readFile('dist/sitemap.xml','utf8');
+ const projection=projectLocalizedSitemap(base,clusters);
  await mkdir('generated/ate-full-source',{recursive:true,mode:0o700});
  await writeFile('generated/ate-full-source/seo-release.json',JSON.stringify(release),{mode:0o600});
  await writeFile('generated/ate-full-source/seo-sitemap.xml',projection.xml,{mode:0o600});
  console.log('[ATE localized sitemap shadow] '+JSON.stringify({...summary,cacheStatus,cacheReason,legacySlots:rows.length,baseline:projection.baseline,total:projection.total,additional:projection.additional,storeWrites:0}));
+ const v2Records=await consumeV2PublicationCache({env});
+ if(v2Records===null){console.warn('[ATE production candidate] '+JSON.stringify({status:'v2-unavailable',published:false}));return;}
+ const v2Args={...args,rows:[],v2Records};
+ const candidate=buildLocalizedRelease(v2Args);
+ const publicClusters=productionCatalogClusters({...v2Args,release:candidate.release});
+ const publicProjection=projectLocalizedSitemap(base,publicClusters);
+ const titles=await loadCityTitleSources({snapshot,deployId});
+ const shells=new Map(),pages={};
+ for(const cluster of publicClusters.values())for(const item of cluster.sitemapCandidates){
+  if(!shells.has(item.language))shells.set(item.language,await readFile('dist/event-detail-assets/'+item.language+'.txt','utf8'));
+  const html=renderPublicCatalogVariant(shells.get(item.language),cluster,item.language,now,{titleSources:titles});
+  pages[item.loc]=fingerprint(html,item.loc);
+ }
+ await writeFile('generated/ate-full-source/production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
+ await writeFile('generated/ate-full-source/production-sitemap.xml',publicProjection.xml,{mode:0o600});
+ console.log('[ATE production candidate] '+JSON.stringify({status:'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
 }

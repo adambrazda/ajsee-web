@@ -18,6 +18,8 @@ import { createFreeQuotaStore } from './free-quota-store.js';
 import { catalogPreviewContext } from './catalog-preview-context.js';
 import { readLocalizedRelease } from './catalog-localized-release.js';
 import { migratePreviewRelease } from './migrate-preview-release.js';
+import { productionCatalogClusters,renderPublicCatalogVariant } from './catalog-public-renderer.js';
+import { verifyMigrationDestination } from './catalog-verified-publication.js';
 import { readVerifiedLocalizedPublication,TEST_TRANSLATION_V2_STORE } from './catalog-verified-publication.js';
 import { projectLocalizedSitemap } from '../../scripts/project-localized-sitemap.mjs';
 import { nativeCatalogSeoDescription,cachedCatalogSeoDescription,catalogSeoCluster } from './catalog-seo.js';
@@ -101,7 +103,7 @@ async function loadSources({manifest,snapshot,deployId,now}){
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
 }
-export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
+export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadProductionCandidate=async()=>JSON.parse(await readFile('generated/ate-full-source/production-candidate.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
  return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
   const url=new URL(request.url),now=clock();
   if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
@@ -109,7 +111,7 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
   const seoMode=url.searchParams.has('ate-seo')?url.searchParams.get('ate-seo'):null;
   const migration=seoMode==='migrate';
   if(seoMode!==null){
-   if((migration?request.method!=='POST':request.method!=='GET')||!['report','html','release-report','release-html','migrated-report','migrated-html','migrated-sitemap','migrate'].includes(seoMode)||url.search!=='?ate-seo='+seoMode||!url.pathname.endsWith('/')||
+   if((migration?request.method!=='POST':request.method!=='GET')||!['report','html','release-report','release-html','migrated-report','migrated-html','migrated-sitemap','migrate','public-report','public-html','public-sitemap'].includes(seoMode)||url.search!=='?ate-seo='+seoMode||!url.pathname.endsWith('/')||
       request.headers.get('x-ajsee-seo-rehearsal')!=='1'||request.headers.get('sec-fetch-site')==='cross-site'||
       (request.headers.has('origin')&&request.headers.get('origin')!==url.origin))return reply(403,{error:'invalid-seo-request'});
    if(migration&&(request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('x-ajsee-migration-confirm')!=='copy-existing-v2-test'))return reply(403,{error:'invalid-migration-request'});
@@ -132,6 +134,19 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
      const clusters=readLocalizedRelease(args);
      const projection=projectLocalizedSitemap(await loadSitemapBase(),clusters);
      return reply(200,{...result,sitemapUrls:projection.total,additionalUrls:projection.additional});
+    }
+    if(seoMode.startsWith('public-')){
+     const args={release:await loadProductionCandidate(),manifest,snapshot,fullSourcesById:sources,translationPolicy,now,deployId:context.deploy.id,makeSample:catalogPreviewSample};
+     const clusters=productionCatalogClusters(args);
+     const verified=await verifyMigrationDestination(args.release.migration,getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'}));
+     const projection=projectLocalizedSitemap(await loadSitemapBase(),clusters);
+     if(seoMode==='public-sitemap')return new Response(projection.xml,{headers:{...headers,'Content-Type':'application/xml; charset=utf-8'}});
+     const cluster=clusters.get(record.slug);
+     if(seoMode==='public-report')return reply(200,{verifiedMigrations:verified,sitemapUrls:projection.total,additionalUrls:projection.additional,eligibleLanguages:cluster?.languages||[],translationCalls:0,published:false});
+     if(!cluster?.variants.has(lang))return reply(409,{error:'not-seo-eligible',published:false});
+     const titles=await loadTitleSources({snapshot,deployId:context.deploy.id});
+     const html=renderPublicCatalogVariant(await loadShell(lang),cluster,lang,now,{titleSources:titles});
+     return new Response(html.replace('</head>','<meta name="robots" content="noindex, nofollow"></head>'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
     }
     const migrated=seoMode.startsWith('migrated-'),frozen=migrated||seoMode.startsWith('release-');
     let cluster,verified=0;

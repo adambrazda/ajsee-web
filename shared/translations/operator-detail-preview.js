@@ -59,20 +59,32 @@ export async function translateOperatorSample({store,sample,translate,clock}){
  if(settled?.modified!==true)throw Error('Operator settlement uncertain');
  return {status:'translated',translationCalls:1};
 }
+// Same desktop/mobile markup and native navigation contract as the localized city guides.
+const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
+function installPreviewHeaderLanguages(html,provider,lang){
+ const flag=l=>'<img src="/images/flags/'+flags[l]+'.svg" alt="" width="22" height="16"'+(l===lang?' class="lang-current-flag"':'')+'>';
+ const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+PREVIEW_ROOT+provider+'/'+l+'/"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
+ let installed=false;
+ const out=html.replace(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/,header=>{
+  if(header.includes('language-switcher')||!header.includes('</nav>'))throw Error('Invalid preview header anchor');
+  installed=true;
+  return header.replace('</nav>',()=>switcher('mobile')+'</nav>'+switcher('desktop'));
+ });
+ if(!installed)throw Error('Missing preview header');
+ return out;
+}
 export function renderOperatorDetail(shell,sample,lang,translated,now){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
  const status=native?'native':automatic?'automatic':'original';
  const event={...record.event,partnerContent:{...record.event.partnerContent,language:descriptionLanguage,description},descriptions:lang==='cs'?record.event.descriptions:{}};
- const nav='<nav aria-label="'+e(labels[0])+'" data-ate-language style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">'+TRANSLATION_LANGUAGES.map(l=>'<a class="city-back" lang="'+l+'" href="'+PREVIEW_ROOT+provider+'/'+l+'/"'+(l===lang?' aria-current="page"':'')+'>'+e(names[l])+'</a>').join('')+'</nav>';
  const note='<p class="detail-price-note" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Preview is never a canonical or structured-data publication.
- return renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug})
+ return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug}),provider,lang)
   .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
   .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
-  .replace('<header class="detail-heading">',()=>nav+'<header class="detail-heading">')
   .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+note)
   .replace('Informace od prodejce ',()=>e(labels[2])+' ')
   .replace(/(<a class="city-back" data-city-back href=")[^"]+("[^>]*>)[\s\S]*?<\/a>/,(_m,a,b)=>a+(lang==='cs'?'':'/'+lang)+'/akce/'+record.baseline.citySlug+'/'+b+'<span aria-hidden="true">←</span> '+e(labels[6])+'</a>');

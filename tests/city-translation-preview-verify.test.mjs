@@ -145,3 +145,31 @@ test('operator detail ignores navigation query parameters on GET and HEAD but re
  }
  assert.equal(reads,6);
 });
+
+import {JSDOM} from 'jsdom';
+import {renderOperatorDetail} from '../shared/translations/operator-detail-preview.js';
+test('operator detail uses standard AJSEE desktop and mobile header language dropdowns, retaining same provider and occurrence',async()=>{
+ const langs=['cs','en','de','sk','pl','hu'];
+ const now=new Date('2026-12-15T12:00:00Z');
+ for(const provider of ['smsticket','colosseumticket','ticketmaster'])for(const lang of langs){
+  const sample={...pilotSample,record:{baseline:{citySlug:'praha'},event:{id:provider+'-sample',partner:provider,slug:'akce-0123456789abcdef01234567',title:'Original event title',featured:true,category:'concert',status:'scheduled',startDate:'2027-01-10T19:00:00+01:00',venue:{name:'Test venue',city:'Praha',country:'CZ'},image:{url:'https://ajsee.cz/images/fallbacks/concert0.jpg',alt:''},tickets:'https://www.smsticket.cz/event?a_box=test',descriptions:{cs:'Původní úvod.'},partnerContent:{language:'cs',description:SMOKE_TEXT}}}};
+  const shell='<html lang="'+lang+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"><ul></ul></nav><div class="menu-overlay-bg"></div></div></header><!--AJSEE_EVENT_BODY--></body></html>';
+  const dom=new JSDOM(renderOperatorDetail(shell,sample,lang,null,now));
+  try{
+   const d=dom.window.document;
+   assert.equal(d.querySelectorAll('[data-ate-language-switcher]').length,2);
+   assert.equal(d.querySelectorAll('[data-ate-language]').length,0);
+   assert.equal(d.querySelector('h1').textContent,'Original event title');
+   assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
+   for(const selector of ['.site-header .header-inner > .desktop-switcher','.site-header .main-nav > .mobile-switcher']){
+    const wrapper=d.querySelector(selector);assert.ok(wrapper);
+    const dropdown=wrapper.querySelector('details'),links=[...wrapper.querySelectorAll('a.lang-btn')];
+    assert.equal(dropdown.open,false);dropdown.querySelector('summary').click();assert.equal(dropdown.open,true);
+    assert.deepEqual(links.map(a=>a.getAttribute('href')),langs.map(l=>'/previews/ate-detail/'+provider+'/'+l+'/'));
+    assert.equal(wrapper.querySelector('a[aria-current="page"]').dataset.lang,lang);
+    assert.equal(wrapper.querySelector('summary img').getAttribute('alt'),'');
+    dropdown.querySelector('summary').click();assert.equal(dropdown.open,false);
+   }
+  }finally{dom.window.close();}
+ }
+});

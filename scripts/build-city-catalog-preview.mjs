@@ -22,7 +22,7 @@ import { escapeHtml as e,dateText } from './event-detail-pilot.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
 import { approvedArtwork } from '../shared/event-details/city-partner-content.js';
-import { cityPhotoMarkup,eventThumbnail,CITY_VISUAL_CSS,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
+import { cityPhotoMarkup,eventThumbnail,CITY_VISUAL_CSS,CITY_DETAIL_CSS,cityBackLink,installCityBack,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
 import { partnerTicketLinkRel } from '../src/partner-outbound.js';
 
 export const ROOT='/previews/catalog-cities/';
@@ -145,7 +145,7 @@ const cityHref=x=>ROOT+x.slug+'/';
 export function cityNavigation(cities,{publicRoutes=false}={}){
   return CITY_VISUAL_CSS+'<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid city-card-grid">'+cities.map(c=>{
     const href=publicRoutes?'/akce/'+c.slug+'/':cityHref(c);
-    return '<article class="detail-related-card city-card">'+cityPhotoMarkup(c.slug)+'<div class="city-card-copy"><h3><a href="'+href+'">'+e(c.name)+'</a></h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p><a class="detail-text-link city-action" href="'+href+'" aria-label="Prohlédnout akce '+e(c.where)+'">Prohlédnout akce <span aria-hidden="true">→</span></a></div></article>';
+    return '<article class="detail-related-card city-card">'+cityPhotoMarkup(c.slug)+'<div class="city-card-copy"><h3>'+e(c.name)+'</h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p><a class="detail-text-link city-action" href="'+href+'" aria-label="Prohlédnout akce '+e(c.where)+'">Prohlédnout akce <span aria-hidden="true">→</span></a></div></article>';
   }).join('')+'</div></section>';
 }
 // Native radio controls work without a JS click handler via the CSS :has
@@ -235,7 +235,10 @@ export function renderCityDetail(shell,x,city,now,material=null){
   const dom=new JSDOM(renderCatalogPreview(shell,seed,[],now));
   try{
     const doc=dom.window.document;
-    const back=doc.querySelector('main > section a');if(back){back.href=cityHref(city);back.textContent='Zpět na nabídku města';}
+    const back=doc.querySelector('main > section a');if(back)back.remove();
+    doc.querySelector('.detail-heading').insertAdjacentHTML('beforebegin',cityBackLink(city.slug,{preview:true}));
+    doc.head.insertAdjacentHTML('beforeend',CITY_DETAIL_CSS);
+    doc.body.insertAdjacentHTML('beforeend','<script>('+installCityBack.toString()+')(document);</script>');
     return dom.serialize();
   }finally{dom.window.close();}
 }

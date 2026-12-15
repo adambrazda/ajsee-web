@@ -118,6 +118,8 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
         titles.add(doc.title);descriptions.add(doc.querySelector('meta[name=description]').content);
         const cards=[...doc.querySelectorAll('[data-city-category]')];
         assert.equal(cards.length,city.items.length);
+        assert.ok(doc.querySelector('.city-photo--hero img'));
+        assert.equal(doc.querySelectorAll('[data-city-category] .city-event-thumbnail img').length,cards.length);
         for(const [i,card] of cards.entries()){
           const link=card.querySelector('.detail-text-link');
           const item=city.items[i],target=plan.approvedDetails.get(item.id);
@@ -144,6 +146,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
         assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
         assert.equal(doc.querySelector('#partner-description + p + p')?.textContent,record.event.partnerContent.description);
         assert.equal(doc.querySelector('.detail-image')?.getAttribute('src'),record.event.image.url);
+        assert.equal(doc.querySelector('[data-city-back]')?.getAttribute('href'),'/akce/'+record.baseline.citySlug+'/');
         assert.equal(doc.querySelector('#partner-description + p + p')?.lang,record.event.partnerContent.language);
       }finally{dom.window.close();}
     }

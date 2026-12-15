@@ -1,5 +1,6 @@
 // Production-capable contract, default disabled. No approval inferred from a feed,
 // preview, or the absence of warnings. Build and HTTP share the same eligibility.
+import { cityBackLink,CITY_DETAIL_CSS,installCityBack } from './city-visuals.js';
 import { createHash } from 'node:crypto';
 import { ORIGIN, detailPath, freshTimestamp, localDateTime, pageCacheSeconds } from './state.js';
 import { HEAD_TOKEN, BODY_TOKEN, renderEventPage } from './page.js';
@@ -88,7 +89,8 @@ export function renderCatalogRecord(shell, record, approval, now = new Date()) {
     return {html,indexable,seconds,status:200};
   }
   const b=record.baseline;
-  const head='<title>'+e(b.title)+' | AJSEE</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="'+ORIGIN+detailPath(record.slug)+'">';
-  const body='<main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container"><h1 class="detail-title">'+e(b.title)+'</h1><p class="detail-status" role="status">'+(lifecycle==='archived'?'Původně plánovaný termín již uplynul. Konání akce tím nepotvrzujeme.':'Aktuální termín a prodej vstupenek nyní nejsou potvrzeny.')+'</p><p>Původní záznam: '+e(b.venue)+', '+e(b.city)+' · '+e(b.date)+' '+e(b.time)+(b.endDate?' – '+e(b.endDate):'')+'.</p><p><a class="detail-text-link" href="/events">Prozkoumat aktuální nabídku událostí</a></p></div></main>';
+  const back=cityBackLink(b.citySlug);
+  const head='<title>'+e(b.title)+' | AJSEE</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="'+ORIGIN+detailPath(record.slug)+'">'+(back?CITY_DETAIL_CSS:'');
+  const body='<main id="main" class="detail-main" tabindex="-1" data-ajsee-main><div class="detail-container">'+back+'<h1 class="detail-title">'+e(b.title)+'</h1><p class="detail-status" role="status">'+(lifecycle==='archived'?'Původně plánovaný termín již uplynul. Konání akce tím nepotvrzujeme.':'Aktuální termín a prodej vstupenek nyní nejsou potvrzeny.')+'</p><p>Původní záznam: '+e(b.venue)+', '+e(b.city)+' · '+e(b.date)+' '+e(b.time)+(b.endDate?' – '+e(b.endDate):'')+'.</p><p><a class="detail-text-link" href="/events">Prozkoumat aktuální nabídku událostí</a></p></div></main>'+(back?'<script>('+installCityBack.toString()+')(document);</script>':'');
   return {html:shell.replace(HEAD_TOKEN,()=>head).replace(BODY_TOKEN,()=>body).replace(/<body\b[^>]*>/i,tag=>tag+skipLinkMarkup('cs')),indexable:false,seconds:0,status:200};
 }

@@ -1,3 +1,4 @@
+import { validCityRefreshEvidence } from './city-refresh-evidence.js';
 import { acceptsRefresh, validRunId, SOURCE_KEYS } from './daily-refresh.js';
 import { readPublishedDeploy, validDeployId } from './published-deploy.js';
 
@@ -21,10 +22,14 @@ export function classifyPublication(status, deployId, now = Date.now()) {
       typeof status.generatedAt !== 'string' || !Number.isFinite(built) || built > now + 5000 ||
       typeof status.criticalComplete !== 'boolean' || typeof status.complete !== 'boolean' ||
       !Array.isArray(status.degradedSources) ||
+      (status.cityCatalog!==undefined&&!validCityRefreshEvidence(status.cityCatalog)) ||
       !SOURCE_KEYS.every(key => typeof status.sources?.[key]?.fresh === 'boolean')) return {state:'invalid'};
   if (built < slot - 5000) {
     // Do not carry forward a previous scheduled hook or a partially degraded
     // release. The cutoff is tied to the slot, not the monitoring invocation.
+    // City details have a 24-hour observation TTL. An evening release cannot
+    // cover the next slot once automatic catalog publication is active.
+    if(status.cityCatalog?.enabled===true)return {state:'stale'};
     const cutoff = slot - CARRYOVER_MS;
     if (status.runId !== null || status.complete !== true || status.criticalComplete !== true ||
         built < cutoff) return {state:'stale'};

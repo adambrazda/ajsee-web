@@ -33,6 +33,9 @@ export function catalogPreviewSample({record,approval,source,lang,translationPol
 export async function catalogCacheSample({sample,store,snapshot,fullSourcesById,translationPolicy=policy,now}){
  if(!sample.key)return sample;
  const provider=sample.record.event.partner,lang=sample.targetLanguage;
+ const genericSlot='detail-'+sample.key;
+ const generic=await store.getWithMetadata(genericSlot,{type:'json'});
+ if(generic)return {...sample,cacheSlot:genericSlot};
  // Reuse both successful and uncertain legacy claims by exact fingerprint.
  const legacySlot=lang==='de'?'sample-'+provider+'-de':lang==='en'?'sample-'+provider:null;
  if(legacySlot){

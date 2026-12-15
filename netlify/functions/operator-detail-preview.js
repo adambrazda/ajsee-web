@@ -37,12 +37,13 @@ export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang
    const base=(await loadSamples(context.deploy.id,clock())).get(provider);
    if(!base)return reply(404,{error:'sample-unavailable'});
    const demand=operatorDemandSample(base,lang);
-   const sample=demand||base;
+   let sample=demand||base;
    const native=sample.source.partner[lang];
    if(request.method==='POST'){
     if(lang!==sample.targetLanguage||native||demandMode!==Boolean(demand)||
        (demandMode&&request.headers.get('x-ajsee-source-key')!==sample.key))return reply(409,{error:'not-approved-pilot-target',targetLanguage:base.targetLanguage});
     const store=getStoreFn({name:PREVIEW_STORE,consistency:'strong'});
+    if(await store.getWithMetadata('detail-'+sample.key,{type:'json'}))sample={...sample,cacheSlot:'detail-'+sample.key};
     const result=await translateOperatorSample({store,sample,clock,translate:async job=>{
      const subscriptionId=readEnv('AZURE_SUBSCRIPTION_ID');
      const verifyFreeResource=createAzureF0Verifier({subscriptionId,tenantId:readEnv('AZURE_TENANT_ID'),clientId:readEnv('AZURE_CLIENT_ID'),clientSecret:readEnv('AZURE_CLIENT_SECRET'),key:readEnv('AZURE_TRANSLATOR_KEY'),region:readEnv('AZURE_TRANSLATOR_REGION'),fetchImpl});
@@ -54,7 +55,7 @@ export function createOperatorDetailPreview({loadSamples=loadData,loadShell=lang
     return reply(result.status==='already-claimed'?409:200,{...result,sourceLanguage:sample.source.sourceLanguage,targetLanguage:sample.targetLanguage,sourceCharacters:sample.source.sourceText.length,translationEnabled:false,...(description?{description}:{})});
    }
    let translated=null;
-   if(!native&&lang===sample.targetLanguage)try{translated=await readOperatorTranslation(getStoreFn({name:PREVIEW_STORE,consistency:'strong'}),sample);}catch{/* fallback */}
+   if(!native&&lang===sample.targetLanguage)try{const store=getStoreFn({name:PREVIEW_STORE,consistency:'strong'});if(await store.getWithMetadata('detail-'+sample.key,{type:'json'}))sample={...sample,cacheSlot:'detail-'+sample.key};translated=await readOperatorTranslation(store,sample);}catch{/* fallback */}
    const html=renderOperatorDetail(await loadShell(lang),sample,lang,translated,clock());
    return new Response(request.method==='HEAD'?null:html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
   }catch{return reply(503,{error:'preview-unavailable-do-not-retry-translation'});}

@@ -107,7 +107,7 @@ const timeText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { time
 const dayText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', weekday: 'long' }).format(new Date(iso)) + (iso.includes('T') ? ' · ' + timeText(iso, lang) : '');
 const dateOnlyText = (date, lang) => dateText(date + 'T12:00:00Z', lang);
 
-export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true, catalog = false, cityBack = '' } = {}) {
+export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true, catalog = false, cityBack = '', displayTitle = null } = {}) {
   event = localizeEvent(event, lang);
   const e = escapeHtml, text = lang === 'cs' ? czechText : escapeHtml, partner = catalog && event.partner === 'smsticket' ? 'Ticket.cz' : PARTNERS[event.partner];
   const labels = (COPY[lang] || COPY.cs).labels;
@@ -126,13 +126,14 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
     <nav class="detail-breadcrumbs" aria-label="${e(t('breadcrumbs'))}"><a href="${lang === 'cs' ? '/' : '/' + lang + '/'}">AJSEE</a>${icon('chevron')}<a href="${eventsHref}">${text(t('events'))}</a>${icon('chevron')}<span aria-current="page">${text(event.category)}</span></nav>
     ${cityBack}
     <header class="detail-heading"><p class="detail-eyebrow">${text(event.category)}<span aria-hidden="true">·</span>${text(event.venue.city)}</p>
-      <h1 class="detail-title">${text(event.title)}</h1>
+      <h1 class="detail-title">${text(displayTitle?.title||event.title)}</h1>
+      ${displayTitle?`<p class="city-original-title" data-original-title="1">${e(displayTitle.label)}: ${e(event.title)}</p>`:''}
       ${event.subtitle ? `<p class="detail-subtitle">${text(event.subtitle)}</p>` : ''}
       ${event.introduction ? `<p class="detail-lead">${text(event.introduction)}</p>` : ''}
     </header>
     ${stateCopy ? `<p class="detail-status" role="status">${text(stateCopy)}</p>` : ''}
     <div class="detail-layout">
-        <figure class="detail-artwork"${catalog&&event.image.providerArtwork?' data-city-artwork':''}><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(catalog && event.image.providerArtwork ? t('catalogArtworkAlt', { title: event.title }) : event.image.alt)}" ${event.image.providerArtwork ? '' : 'width="1200" height="800"'} decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(catalog ? (event.image.providerArtwork ? t('catalogArtworkCredit', { partner }) : t('catalogIllustrationCredit')) : t('source', { partner }))}</figcaption></figure>
+        <figure class="detail-artwork"${catalog&&event.image.providerArtwork?' data-city-artwork':''}><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(catalog && event.image.providerArtwork ? t('catalogArtworkAlt', { title: displayTitle?.title||event.title }) : event.image.alt)}" ${event.image.providerArtwork ? '' : 'width="1200" height="800"'} decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(catalog ? (event.image.providerArtwork ? t('catalogArtworkCredit', { partner }) : t('catalogIllustrationCredit')) : t('source', { partner }))}</figcaption></figure>
       <aside class="detail-panel" aria-labelledby="ticket-heading"><h2 id="ticket-heading">${text(t(purchasable ? 'plan' : 'facts'))}</h2>
         <dl class="detail-facts"><div class="detail-fact"><dt>${icon('calendar')}${text(t('when'))}</dt><dd><time datetime="${e(event.startDate)}">${text(dateLabel)}${event.endDate ? '' : `<span>${text(dayText(event.startDate, lang))}</span>`}</time></dd></div>
           <div class="detail-fact"><dt>${icon('location')}${text(t('where'))}</dt><dd>${text(event.venue.name)}${placeExtra ? `<span>${text(placeExtra)}</span>` : ''}</dd></div></dl>

@@ -345,3 +345,27 @@ test('isolated Ticketmaster sample cannot bypass the regular catalogue language 
  const res=await h(new Request(pilotUrl.replace('smsticket','ticketmaster'),{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-real-partner-sample'}}),pilotCtx);
  assert.equal(res.status,409);assert.equal((await res.json()).error,'use-regular-catalogue');
 });
+
+
+import {resolveCityTitle} from '../shared/translations/city-title-localization.js';
+test('preview display name changes H1 and metadata but retains original title in analytics and noindex',()=>{
+ const original='Pokáč – akustický koncert';
+ const record={slug:'akce-0123456789abcdef01234567',baseline:{citySlug:'praha'},event:{id:'smsticket-sample',partner:'smsticket',slug:'akce-0123456789abcdef01234567',title:original,featured:true,category:'concert',status:'scheduled',startDate:'2027-01-10T19:00:00+01:00',venue:{name:'Test venue',city:'Praha',country:'CZ'},image:{url:'https://ajsee.cz/images/fallbacks/concert0.jpg',alt:''},tickets:'https://www.smsticket.cz/event?a_box=test',descriptions:{cs:'Původní úvod.'},partnerContent:{language:'cs',description:SMOKE_TEXT}}};
+ const now=new Date('2026-12-15T12:00:00Z'),lang='en';
+ const shell='<html lang="en"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header><!--AJSEE_EVENT_BODY--></body></html>';
+ const sample={...pilotSample,record,targetLanguage:lang,demandPilot:true};
+ const displayTitle=resolveCityTitle({original,provider:'smsticket',category:'concert'},lang);
+ const dom=new JSDOM(renderOperatorDetail(shell,sample,lang,null,now,{catalogRoute:true,displayTitle}));
+ try{
+  const d=dom.window.document;
+  assert.equal(d.querySelector('h1').textContent,displayTitle.title);
+  assert.ok(d.title.startsWith(displayTitle.title));
+  assert.ok(d.querySelector('meta[property="og:title"]').content.startsWith(displayTitle.title));
+  assert.equal(d.querySelector('[data-original-title]').textContent,'Original title: '+original);
+  assert.equal(d.querySelector('.detail-cta').dataset.eventTitle,original);
+  assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
+  assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
+  assert.equal(d.querySelector('script[type="application/ld+json"]'),null);
+ }finally{dom.window.close();}
+ assert.equal(record.event.title,original);
+});

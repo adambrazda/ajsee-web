@@ -14,16 +14,18 @@ export function isEventDetailIndexable(event, now = new Date()) {
   return !event.featured && ['scheduled', 'rescheduled', 'cancelled', 'postponed'].includes(eventState(event, now));
 }
 
-export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null, catalog = false, citySlug = null, cityPreview = false } = {}) {
+export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new Date(), contextualLinks = null, catalog = false, citySlug = null, cityPreview = false, displayTitle = null } = {}) {
   if (!LANGUAGES.includes(lang) || !shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw new Error('Incomplete event page shell');
   const event = resolveEvent(seed, snapshot, now), copy = localizeEvent(event, lang);
   const canonical = ORIGIN + detailPath(event.slug, lang);
+  const localizedTitle=catalog&&displayTitle?.original===event.title&&displayTitle.title!==event.title?displayTitle:null;
+  const headingTitle=localizedTitle?.title||event.title;
   // Optional curated localized SEO label; preserve the official name in H1 and Event schema.
   // Use the resolved occurrence's city and year rather than a hard-coded date.
   const shortLabel = !event.featured && typeof copy.seoTitle === 'string' ? copy.seoTitle.trim() : '';
   const title = shortLabel
     ? `${shortLabel} – ${event.venue.city} ${new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', year: 'numeric' }).format(new Date(event.startDate))} | AJSEE`
-    : `${event.title} – ${event.venue.city}, ${dateText(event.startDate, lang)} | AJSEE`;
+    : `${headingTitle} – ${event.venue.city}, ${dateText(event.startDate, lang)} | AJSEE`;
   const e = escapeHtml;
   const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
   const state = eventState(event, now);
@@ -46,7 +48,7 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
         { '@type': 'ListItem', position: 3, name: event.title, item: canonical } ] } ] })}</script>${catalog?CITY_DETAIL_CSS:''}`;
   const names = { cs: 'Čeština', en: 'English', de: 'Deutsch', sk: 'Slovenčina', pl: 'Polski', hu: 'Magyar' };
   const languages = `<details class="detail-languages"><summary aria-label="${e(COPY[lang].labels.languages)}">${names[lang]}</summary><ul>${LANGUAGES.map(language => `<li><a href="${detailPath(event.slug, language)}" lang="${language}" hreflang="${language}"${lang === language ? ' aria-current="true"' : ''}>${names[language]}</a></li>`).join('')}</ul></details>`;
-  const html = shell.replace(HEAD_TOKEN, () => head).replace('</header>', () => (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, () => renderEventDetail(event, { now, lang, includeSkipLink:false, catalog, cityBack })+(cityBack?'<script>('+installCityBack.toString()+')(document);</script>':''))
+  const html = shell.replace(HEAD_TOKEN, () => head).replace('</header>', () => (catalog ? '' : languages) + '</header>').replace(BODY_TOKEN, () => renderEventDetail(event, { now, lang, includeSkipLink:false, catalog, cityBack, displayTitle:localizedTitle })+(cityBack?'<script>('+installCityBack.toString()+')(document);</script>':''))
     .replace(/<body\b[^>]*>/i, tag => tag + skipLinkMarkup(lang));
   return catalog ? html : appendEventContextualLinks(html, event, lang, contextualLinks);
 }

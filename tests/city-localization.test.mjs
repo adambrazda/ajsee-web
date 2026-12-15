@@ -198,3 +198,46 @@ test('all six localized city pages retain compact uncropped event card styling',
   }finally{dom.window.close();}
  }
 });
+
+
+import {resolveCityTitle} from '../shared/translations/city-title-localization.js';
+import {createCityTitleBundle,readCityTitleBundle} from '../shared/translations/city-title-bundle.js';
+test('title dictionary translates only exact generic concert terms and delimited suffixes, preserving names and Czech baseline',()=>{
+ const source={provider:'smsticket',category:'concert',original:'Pokáč – akustický koncert',native:{}};
+ assert.equal(resolveCityTitle(source,'en').title,'Pokáč – Acoustic Concert');
+ assert.equal(resolveCityTitle(source,'de').title,'Pokáč – Akustikkonzert');
+ assert.equal(resolveCityTitle(source,'cs').title,source.original);
+ for(const original of ['Scorpions – Coming Home Tour','Céline Dion','Tosca','Ples upírů','Akustický koncert s Pokáčem','Vánoční koncert 2027','<script>']){
+  assert.equal(resolveCityTitle({...source,original},'en').title,original);
+ }
+ assert.equal(resolveCityTitle({...source,category:'sport'},'en').title,source.original);
+ assert.equal(resolveCityTitle({...source,provider:'ticketmaster',native:{en:'Wrong'}},'en').title,'Pokáč – Acoustic Concert');
+ assert.equal(resolveCityTitle({...source,provider:'colosseumticket',native:{sk:'Pokáč – akustické vystúpenie'}},'sk').title,'Pokáč – akustické vystúpenie');
+});
+test('preview city card and additional detail use localized display name only; preserve original and commercial links',()=>{
+ const original='Pokáč – akustický koncert',sample={...event,title:original};
+ const city={...plan.cities[0],items:[sample]};
+ const source={id:event.id,slug:detail.split('/')[2],provider:'smsticket',category:'concert',original,native:{}};
+ const titleSources=new Map([[source.slug,source]]);
+ for(const lang of CITY_LANGS){
+  const dom=new JSDOM(localizeCityPage(shell(lang),city,{lang,approvedDetails:plan.approvedDetails,detailTranslations:true,titleSources}));
+  try{
+   const d=dom.window.document,title=resolveCityTitle(source,lang),card=d.querySelector('[data-city-category]');
+   assert.equal(card.querySelector('h3').textContent,title.title);
+   assert.equal(card.querySelector('.detail-text-link').getAttribute('href'),(lang==='cs'?'':'/'+lang)+detail);
+   assert.equal(card.querySelector('[data-original-title]')?.textContent,title.kind==='original'?undefined:title.label+': '+original);
+   assert.equal(card.querySelector('time').dateTime,event.startDate);
+  }finally{dom.window.close();}
+ }
+ const legacy=new JSDOM(localizeCityPage(shell('en'),city,{lang:'en',approvedDetails:plan.approvedDetails,titleSources}));
+ try{assert.equal(legacy.window.document.querySelector('.city-event-card h3').textContent,original);}finally{legacy.window.close();}
+});
+test('title bundle rejects incorrect deploy or changed occurrence snapshot',()=>{
+ const snapshot={records:[]},deployId='synthetic-deploy-0001';
+ const {bundle,inventory}=createCityTitleBundle({manifest:{entries:[]},snapshot,deployId,now,feeds:{smsticket:{events:[{id:'a',partner:'smsticket',title:{cs:'A',en:'A'}}]},colosseumticket:{events:[{id:'b',partner:'colosseumticket',title:{cs:'B',sk:'C'}}]}}});
+ assert.equal(inventory.smsticket.identicalMultiKeyRows,1);
+ assert.equal(inventory.colosseumticket.distinctVariantRows,1);
+ assert.equal(readCityTitleBundle(bundle,{snapshot,deployId}).size,0);
+ assert.throws(()=>readCityTitleBundle(bundle,{snapshot,deployId:'different-deploy-0002'}),/Invalid title bundle/);
+ assert.throws(()=>readCityTitleBundle(bundle,{snapshot:{records:[],changed:true},deployId}),/Invalid title bundle/);
+});

@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { getUser,verifyRequestOrigin } from '@netlify/identity';
 import policy from '../../content/city-translation-policy.json' with {type:'json'};
+import { loadCityTitleSources } from './city-title-bundle.js';
+import { resolveCityTitle } from './city-title-localization.js';
 import { readFullSourceBundle } from './full-source-bundle.js';
 import { translationKey,validateTranslationPolicy } from '../event-details/city-translation-plan.js';
 import { TRANSLATION_LANGUAGES } from './demand.js';
@@ -69,7 +71,7 @@ async function loadSources({manifest,snapshot,deployId,now}){
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
 }
-export function createCatalogTranslationPreview({loadFullSources=loadSources,readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
+export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
  return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
   const url=new URL(request.url),now=clock();
   if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
@@ -106,7 +108,13 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,rea
     description=await readOperatorTranslation(store,sample);
    }
   }catch{if(post)return reply(503,{error:'preview-unavailable-do-not-retry-translation'});sample={...sample,demandPilot:false};}
-  const html=renderOperatorDetail(await loadShell(lang),sample,lang,description,now,{catalogRoute:true});
+  let title=null;
+  try{
+   const titles=await loadTitleSources({snapshot,deployId:context.deploy.id});
+   const source=titles.get(record.slug);
+   if(source?.id===record.id&&source.original===record.event.title)title=resolveCityTitle(source,lang);
+  }catch{/* Keep the original when private title evidence is unavailable. */}
+  const html=renderOperatorDetail(await loadShell(lang),sample,lang,description,now,{catalogRoute:true,displayTitle:title});
   return new Response(request.method==='HEAD'?null:html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
  };
 }

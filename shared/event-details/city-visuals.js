@@ -82,10 +82,12 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;min-width:0;align-self:start;overflow:hidden;border-radius:10px;background:var(--detail-soft,#eef4f1)}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}'+
 '@media(min-width:640px){.detail-main [data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){.detail-main [data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
 '@media(max-width:760px){.detail-main [data-city-overview-bar]{position:sticky;top:var(--city-header-height,calc(var(--header-h,76px) + 1px));z-index:5;display:flex;align-items:center;padding:6px 0 8px;margin-bottom:8px;background:var(--detail-bg,#fafbf8)}.detail-main [data-city-overview-bar] .city-back{margin:0;background:var(--detail-surface,#fff);color:var(--detail-ink,#14303e);font-size:.875rem;max-width:100%;line-height:1.4}.detail-main [data-city-events] :is(a,input,label),.detail-main [data-city-additional-events] :is(a,summary){scroll-margin-top:calc(var(--city-header-height,77px) + var(--city-overview-height,64px) + 12px)}}'+
+'.detail-main .city-original-title{display:block;font-size:.875rem;line-height:1.4;margin:0;color:var(--detail-ink,#14303e);overflow-wrap:anywhere;font-weight:400}'+
 '[data-city-category][hidden]{display:none}'+CITY_BACK_CSS+
 '</style>';
 export const CITY_DETAIL_CSS='<style data-city-detail-visuals>'+
 '.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap{background:#e8efee;border:0;overflow:hidden;aspect-ratio:8/5;display:flex;align-items:center;justify-content:center}.detail-main .detail-artwork[data-city-artwork] .detail-image{width:100%;height:100%;object-fit:contain;display:block;background:transparent}.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap img{max-width:100%;max-height:100%}'+
+'.detail-main .city-original-title{font-size:.875rem;line-height:1.4;margin:0;color:var(--detail-ink,#14303e);overflow-wrap:anywhere;font-weight:400}'+
 CITY_BACK_CSS+
 '</style>';
 const cityNames={praha:'v Praze',brno:'v Brně',ostrava:'v Ostravě',plzen:'v Plzni',zlin:'ve Zlíně',bratislava:'v Bratislavě'};

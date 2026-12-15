@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "enabled": false,
+  "externalProcessingEnabled": false,
+  "recipeVersion": "title-v1",
+  "providers": {
+    "smsticket": {
+      "descriptiveTitleTranslationAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TITLE-TRANSLATION-2026-12-15",
+      "confirmedOn": "2026-12-15"
+    },
+    "colosseumticket": {
+      "descriptiveTitleTranslationAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TITLE-TRANSLATION-2026-12-15",
+      "confirmedOn": "2026-12-15"
+    },
+    "ticketmaster": {
+      "descriptiveTitleTranslationAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TITLE-TRANSLATION-2026-12-15",
+      "confirmedOn": "2026-12-15"
+    }
+  }
+}

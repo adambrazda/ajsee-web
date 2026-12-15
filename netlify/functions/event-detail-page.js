@@ -2,6 +2,8 @@ import { getStore } from '@netlify/blobs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
+import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
+import { effectiveCatalogManifest } from '../../shared/city-automatic-manifest.js';
 import catalogManifest from '../../content/catalog-publication.json' with { type: 'json' };
 import { catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
@@ -28,7 +30,7 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
   }
 }
 
-export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest } = {}) {
+export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy } = {}) {
   return async request => {
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     const match = new URL(request.url).pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
@@ -37,9 +39,13 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
     try {
-      const approval = !oldEvent && lang === 'cs' ? catalogApprovalForSlug(publication,slug) : null;
+      const cityRoute=CITY_DETAIL_SLUG.test(slug);
+      if(cityRoute&&lang!=='cs')return notFound();
+      const citySnapshot=cityRoute?JSON.parse(await loadAsset('catalog.json')):null;
+      const effective=cityRoute?effectiveCatalogManifest(publication,citySnapshot,policy):publication;
+      const approval = !oldEvent && lang === 'cs' ? catalogApprovalForSlug(effective,slug) : null;
       if (approval) {
-        const snapshot=JSON.parse(await loadAsset('catalog.json'));
+        const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         const record=snapshot.version===1 && snapshot.records.find(row=>row.id===approval.id && row.slug===slug);
         if (!record) throw Error('Missing approved catalogue asset');
         if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
@@ -54,7 +60,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
       }
       if(CITY_DETAIL_SLUG.test(slug)){
         if(lang!=='cs')return notFound();
-        const snapshot=JSON.parse(await loadAsset('catalog.json'));
+        const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         if(snapshot.version!==1||!validateCityRouteHistory(snapshot.retiredSlugs??[]).includes(slug))return notFound();
         const gone=renderCatalogGone(await loadAsset('cs.txt'));
         return new Response(request.method==='HEAD'?null:gone.html,{status:410,headers:{

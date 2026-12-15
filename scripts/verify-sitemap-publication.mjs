@@ -1,3 +1,5 @@
+import { effectiveCatalogManifest } from '../shared/city-automatic-manifest.js';
+import { transitionCityRegistry } from '../shared/city-identity-registry.js';
 import fs from 'node:fs/promises';
 import { assertCityHistoryProjection } from '../shared/city-release-safety.js';
 import { HISTORY_BASELINE,HISTORY_MANIFEST } from '../shared/sitemap-history.js';
@@ -9,7 +11,11 @@ if(['production','deploy-preview'].includes(process.env.CONTEXT)){
   if(approval.version===2){
     const previous=JSON.parse(await fs.readFile(HISTORY_BASELINE,'utf8'));
     const snapshot=JSON.parse(await fs.readFile('dist/event-detail-assets/catalog.json','utf8'));
-    assertCityHistoryProjection({previous,approval,projection:manifest,snapshot});
+    const policy=JSON.parse(await fs.readFile('content/city-partner-content-policy.json','utf8'));
+    const effective=effectiveCatalogManifest(approval,snapshot,policy);
+    assertCityHistoryProjection({previous,approval:effective,projection:manifest,snapshot});
+    if(JSON.stringify(manifest.cityRegistry)!==JSON.stringify(snapshot.cityRegistry))throw Error('Automatic registry differs from bundled snapshot');
+    if(snapshot.cityRegistry)transitionCityRegistry(previous.history,manifest.cityRegistry,manifest.pages,new Date(manifest.observedAt));
     console.info('[city release safety] verified baseline and historical identities retained');
   }
 }

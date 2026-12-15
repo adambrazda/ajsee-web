@@ -48,10 +48,17 @@ export function cityPhotoUrls(photo){
   const root='https://upload.wikimedia.org/wikipedia/commons/thumb/'+h[0]+'/'+h.slice(0,2)+'/'+encoded+'/';
   return {small:root+'330px-'+encoded,large:root+'960px-'+encoded,source:'https://commons.wikimedia.org/wiki/File:'+encoded,license:'https://creativecommons.org/licenses/'+(photo.licenseType==='by'?'by':'by-sa')+'/'+photo.license+'/'};
 }
-export function cityPhotoMarkup(slug,{hero=false}={}){
+// Original dimensions from the two approved Commons file pages. Only these
+// heroes need the full composition; thumbnails and the other four heroes stay unchanged.
+const FULL_CITY_HERO=Object.freeze({ostrava:[3805,2480],plzen:[4080,2296]});
+export function cityPhotoMarkup(slug,{hero=false,href='',cityName=''}={}){
   const photo=CITY_PHOTOS[slug];if(!photo)return '';
   const u=cityPhotoUrls(photo);
-  return '<figure class="city-photo'+(hero?' city-photo--hero':'')+'"><img src="'+e(hero?u.large:u.small)+'" srcset="'+e(u.small+' 330w, '+u.large+' 960w')+'" sizes="'+(hero?'(min-width: 1000px) 960px, 100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')+'" width="960" height="'+(hero?400:540)+'" alt="'+e(photo.alt)+'" referrerpolicy="no-referrer" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')+'><figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC '+(photo.licenseType==='by'?'BY':'BY-SA')+' '+e(photo.license)+'</a> · výřez</figcaption></figure>';
+  const full=hero&&Object.hasOwn(FULL_CITY_HERO,slug);
+  const height=full?Math.round(960*FULL_CITY_HERO[slug][1]/FULL_CITY_HERO[slug][0]):hero?400:540;
+  const image='<img src="'+e(hero?u.large:u.small)+'" srcset="'+e(u.small+' 330w, '+u.large+' 960w')+'" sizes="'+(hero?'(min-width: 1000px) 960px, 100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')+'" width="960" height="'+height+'" alt="'+e(photo.alt)+'" referrerpolicy="no-referrer" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')+'>';
+  const linked=!hero&&href?'<a class="city-photo-link" href="'+e(href)+'" aria-label="'+e('Akce – '+cityName)+'">'+image+'</a>':image;
+  return '<figure class="city-photo'+(hero?' city-photo--hero':'')+(full?' city-photo--full':'')+'">'+linked+'<figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC '+(photo.licenseType==='by'?'BY':'BY-SA')+' '+e(photo.license)+'</a>'+(full?'':' · výřez')+'</figcaption></figure>';
 }
 export function eventThumbnail(item){
   const original=approvedArtwork(item.provider,item.artwork);
@@ -66,6 +73,8 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '[data-city-catalogue] .city-card{display:flex;flex-direction:column;min-width:0;gap:8px;overflow:hidden;padding:0;border-radius:20px}'+
 '[data-city-catalogue] .city-card-copy{display:flex;flex-direction:column;flex:1;padding:0 18px 18px;gap:8px}[data-city-catalogue] .city-card-copy p,[data-city-catalogue] .city-card-copy h3{margin:0}[data-city-catalogue] .city-card-copy .city-action{margin-top:auto;padding-top:8px}'+
 '.city-photo{margin:0;min-width:0}.city-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#dfe9e8}.city-photo figcaption{font-size:.75rem;line-height:1.45;padding:5px 12px;color:inherit}.city-photo figcaption a{text-decoration:underline;color:inherit}.city-photo--hero{margin:16px 0 24px}.city-photo--hero img{aspect-ratio:12/5;max-height:420px;border-radius:20px}.city-photo--hero figcaption{padding-inline:0}'+
+'.city-photo--hero.city-photo--full{width:100%;max-width:960px;margin-inline:auto}.city-photo--hero.city-photo--full img{aspect-ratio:auto;max-height:none;height:auto;object-fit:contain;background:transparent}'+
+'[data-city-catalogue] .city-photo-link{display:block;cursor:pointer}[data-city-catalogue] .city-photo-link:hover img{filter:brightness(.94)}[data-city-catalogue] .city-photo-link:focus-visible{outline:3px solid currentColor;outline-offset:-4px;position:relative;z-index:1}[data-city-catalogue] .city-name-link{color:inherit;text-decoration:none}[data-city-catalogue] .city-name-link:hover{text-decoration:underline}[data-city-catalogue] .city-name-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}'+
 '[data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#dfe9e8}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}'+
 '@media(min-width:640px){[data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){[data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
 '[data-city-category][hidden]{display:none}'+

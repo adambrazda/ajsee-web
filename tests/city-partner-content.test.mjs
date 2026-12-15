@@ -325,3 +325,51 @@ test('admin SEO rehearsal reads exact cached and native text, emits reciprocal c
  assert.equal((await h(new Request('https://ajsee.cz'+path('cs')+'?ate-seo=report'))).status,404);
  assert.equal(reads,before);
 });
+
+
+import {migrationRecord,copyMigrationRecords,readLegacyMigrationRows} from '../shared/translations/catalog-translation-migration.js';
+import {buildLocalizedRelease,readLocalizedRelease} from '../shared/translations/catalog-localized-release.js';
+import {projectLocalizedSitemap} from '../scripts/project-localized-sitemap.mjs';
+test('migration and localized sitemap share exact immutable release, preserve previous text and block uncertain claims',async()=>{
+ const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
+ const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+ const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const source={sourceLanguage:'sk',sourceText:native,partner:{sk:native},sourceEvidence:{sk:'provider-feed-label'}},fullSourcesById=new Map([[record.id,source]]);
+ const sample=l=>catalogPreviewSample({record,approval:manifest.entries[0],source,lang:l,translationPolicy,now});
+ const rows=[{slot:'sample-colosseumticket',data:{status:'complete',key:sample('en').key,targetLanguage:'en',description:en}},
+ {slot:'detail-'+sample('de').key,data:{status:'reserved',key:sample('de').key,targetLanguage:'de',at:stamp}}];
+ const old=memoryStore();for(const r of rows)await old.setJSON(r.slot,r.data,{onlyIfNew:true});
+ const legacy=await readLegacyMigrationRows({...old,list:async()=>({blobs:rows.map(r=>({key:r.slot}))})});
+ const args={manifest,snapshot,fullSourcesById,rows:legacy,translationPolicy,now,deployId:previewContext.deploy.id,makeSample:catalogPreviewSample};
+ const {release,summary}=buildLocalizedRelease(args);
+ assert.equal(summary.migrationComplete,1);assert.equal(summary.migrationBlocked,1);assert.equal(summary.eligibleUrls,2);
+ const destination=memoryStore();
+ assert.deepEqual(await copyMigrationRecords(release.migration,destination),{copied:2,unchanged:0,conflicts:0});
+ assert.deepEqual(await copyMigrationRecords(release.migration,destination),{copied:0,unchanged:2,conflicts:0});
+ assert.equal(destination.map.get('detail-'+sample('en').key).data.description,en);
+ assert.equal(old.map.get('sample-colosseumticket').data.description,en);
+ const conflict=migrationRecord(sample('en'),[...rows,{slot:'detail-'+sample('en').key,data:{...rows[0].data,description:en+' Changed.'}}]);
+ assert.equal(conflict.status,'blocked');assert.equal((await copyMigrationRecords([conflict],destination)).conflicts,1);
+ const clusters=readLocalizedRelease({...args,release});
+ const cluster=clusters.get(record.slug);assert.deepEqual(cluster.languages,['en','sk']);
+ const path=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
+ const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz/</loc></url><url><loc>https://ajsee.cz'+path('cs')+'</loc><priority>0.5</priority></url></urlset>';
+ const shadow=projectLocalizedSitemap(base,clusters);
+ assert.equal(shadow.baseline,2);assert.equal(shadow.additional,2);assert.equal(shadow.total,4);
+ const xml=new JSDOM(shadow.xml,{contentType:'application/xml'});
+ try{const d=xml.window.document;
+  for(const l of ['en','sk']){
+   const node=[...d.getElementsByTagNameNS('*','url')].find(n=>n.getElementsByTagNameNS('*','loc')[0].textContent==='https://ajsee.cz'+path(l));
+   assert.deepEqual([...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].map(a=>a.getAttribute('hreflang')),['en','sk']);
+  }
+ }finally{xml.window.close();}
+ assert.equal(readLocalizedRelease({...args,release,now:new Date(+now+86400001)}).size,0);
+ assert.throws(()=>readLocalizedRelease({...args,release,deployId:'another-deploy-0001'}),/mismatch/);
+ assert.throws(()=>readLocalizedRelease({...args,release:{...release,entries:[{...release.entries[0],variants:{en:{kind:'cached',key:sample('en').key,description:en+' Changed'}}}]}}),/Invalid release cached/);
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:()=>assert.fail('live store'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell.replace('lang="cs"','lang="'+name.slice(0,2)+'"'),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadTitleSources:async()=>new Map(),getUserFn:async()=>({roles:['admin']}),fetchImpl:()=>assert.fail('network')}});
+ const req=l=>h(new Request(previewOrigin+path(l)+'?ate-seo=release-html',{headers:{'x-ajsee-seo-rehearsal':'1'}}),previewContext);
+ const response=await req('en');assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+ const html=new JSDOM(await response.text());try{assert.equal(html.window.document.querySelector('#ate-partner-text').textContent,en);assert.deepEqual([...html.window.document.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),['en','sk']);}finally{html.window.close();}
+ assert.equal((await req('de')).status,409);
+});

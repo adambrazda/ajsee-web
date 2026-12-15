@@ -1,3 +1,4 @@
+import { buildLocalizedSeoShadow } from './build-localized-seo-shadow.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,6 +93,7 @@ export async function buildSitemapHistory() {
     await fs.writeFile('dist/sitemap.xml',candidateXml);
     console[baseline?'info':'warn']('[sitemap-history] static sitemap activated',activation);
   }
+  await buildLocalizedSeoShadow();
   console.log('[sitemap-history] shadow projection', { baseline:!!baseline, ...proposal.counts });
   console.log('[sitemap-history] private candidate:', Object.keys(pages).length, 'URLs; no production writes during build');
 }

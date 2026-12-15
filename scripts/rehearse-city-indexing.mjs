@@ -55,7 +55,7 @@ async function runStage(root,name){
   if(stderr.trim())console.log('[city rehearsal stage] '+name+' stderr:\n'+stderr.trim());
 }
 
-export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
+export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   if(process.env.CONTEXT!=='deploy-preview')throw Error('City indexing rehearsal is deploy-preview only');
   const originals=new Map(await Promise.all(protectedFiles.map(async file=>[file,await readFile(join(repo,file))])));
   const cityGate=JSON.parse(originals.get('content/city-catalog-publication.json').toString('utf8'));
@@ -64,7 +64,8 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
   await verifyCityPublication(join(repo,'dist'),cityGate);
   const baseline=urls(originals.get('dist/sitemap.xml').toString('utf8'));
   const review=reviewCityDetails(selectCityCatalog(feeds,{now}));
-  const mock=validateCatalogApprovals({version:2,enabled:true,entries:review.map(x=>({id:x.id,baseline:x.baseline,approvedAt:now.toISOString(),rightsRef:'REHEARSAL-ONLY-NOT-A-LICENSE',editorialApproved:true,rightsConfirmed:true,identityReviewed:true,description:('Izolovaný integrační test – syntetický redakční text pro ověření technické publikace '+x.id+'. ').repeat(4).trim()}))});
+  assert.ok(material&&material.entries.length>0,'No eligible real partner content for rehearsal');
+  const mock=validateCatalogApprovals({version:2,enabled:true,entries:material.entries});
   const details=buildCityDetailRecords(mock,selectCityCatalog(feeds,{now,includeInventory:true}),now);
   assert.ok(details.records.every(r=>r.state==='current'));
   const detailUrls=details.records.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
@@ -141,6 +142,9 @@ export async function rehearseCityIndexing(feeds,{now=new Date()}={}){
         assert.equal(doc.querySelector('link[rel=canonical]').href,ORIGIN+'/udalosti/'+record.slug+'/');
         assert.equal(doc.querySelector('meta[name=robots]'),null);assert.equal(doc.querySelectorAll('link[hreflang]').length,0);
         assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
+        assert.equal(doc.querySelector('#partner-description + p + p')?.textContent,record.event.partnerContent.description);
+        assert.equal(doc.querySelector('.detail-image')?.getAttribute('src'),record.event.image.url);
+        assert.equal(doc.querySelector('#partner-description + p + p')?.lang,record.event.partnerContent.language);
       }finally{dom.window.close();}
     }
     // Exercise the real history recorder's pure transition against the

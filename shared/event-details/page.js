@@ -27,9 +27,9 @@ export function renderEventPage(shell, seed, snapshot, { lang = 'cs', now = new 
   const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
   const state = eventState(event, now);
   const schema = buildEventSchema(event, { lang, publicPage: true, now });
-  if (catalog) delete schema.image; // The catalog uses illustrative artwork, not event photography.
-  const description = copy.introduction || `${event.title} · ${event.venue.name} · ${dateText(event.startDate, lang)}`;
-  schema.description = description;
+  if (catalog && !event.image.providerArtwork) delete schema.image; // The catalog uses illustrative artwork, not event photography.
+  const description = (catalog && event.partnerContent ? (copy.introduction.length>160?copy.introduction.slice(0,157).replace(/\s+\S*$/,'')+'…':copy.introduction) : copy.introduction) || `${event.title} · ${event.venue.name} · ${dateText(event.startDate, lang)}`;
+  schema.description = catalog&&event.partnerContent?.description ? copy.introduction+' '+event.partnerContent.description : description;
   const head = `<title>${e(title)}</title><meta name="description" content="${e(description)}"><link rel="canonical" href="${e(canonical)}">
     ${(catalog || isEventDetailIndexable(event, now)) ? '' : '<meta name="robots" content="noindex, follow">'}
     ${catalog ? '' : LANGUAGES.map(language => `<link rel="alternate" hreflang="${language}" href="${ORIGIN + detailPath(event.slug, language)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${ORIGIN + detailPath(event.slug)}">`}

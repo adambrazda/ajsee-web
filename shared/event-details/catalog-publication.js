@@ -26,6 +26,10 @@ export function validateCatalogApprovals(manifest) {
   }
   return manifest;
 }
+export function catalogApprovalMap(manifest){
+  validateCatalogApprovals(manifest);
+  return new Map(manifest.enabled?manifest.entries.map(a=>[manifest.version===2?cityDetailSlug(a.id):slugFor(a.id),a]):[]);
+}
 export function catalogApprovalForSlug(manifest, slug) {
   validateCatalogApprovals(manifest);
   return manifest.enabled ? manifest.entries.find(a => (manifest.version===2?cityDetailSlug(a.id):slugFor(a.id)) === slug) : undefined;

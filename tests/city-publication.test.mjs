@@ -7,6 +7,9 @@ import { JSDOM } from 'jsdom';
 import { CITIES,renderCityPage } from '../scripts/build-city-catalog-preview.mjs';
 import { validateCityPublication,prepareCityPublication,writeCityPublication,verifyCityPublication } from '../scripts/build-city-publication.mjs';
 import committed from '../content/city-catalog-publication.json' with {type:'json'};
+import detailGate from '../content/catalog-publication.json' with {type:'json'};
+import contentPolicy from '../content/city-partner-content-policy.json' with {type:'json'};
+import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
 const now=new Date('2026-12-14T22:00:00Z'),stamp=now.toISOString();
 const config={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{factualListingsConfirmed:true,rightsRef:'TEST-ONLY',approvedAt:stamp}]))};
 const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
@@ -19,8 +22,9 @@ function feeds(){
     ticketmaster:{events:[],count:0,coverage:Object.fromEntries(CITIES.map(c=>[c.slug,{state:'ok',observedAt:stamp}]))}};
 }
 test('city publication is disabled by default and cannot infer rights or activate on stale sources',()=>{
-  assert.equal(committed.enabled,false);
-  assert.deepEqual(prepareCityPublication(committed,null,null,null,now).cities,[]);
+  validateCityPublication(committed);
+  const disabled={version:1,enabled:false,providers:{}};
+  assert.deepEqual(prepareCityPublication(disabled,null,null,null,now).cities,[]);
   assert.throws(()=>validateCityPublication({...config,providers:{}},now));
   const stale=feeds();stale.ticketmaster.coverage.praha.observedAt='2026-12-13T10:00:00Z';
   assert.throws(()=>prepareCityPublication(config,stale,manifest,snapshot,now),/source unavailable/);
@@ -66,4 +70,17 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
     }
     await assert.rejects(verifyCityPublication(dist,committed),/sitemap permission mismatch/);
   }finally{await rm(dist,{recursive:true,force:true});}
+});
+
+test('committed city activation is atomic: all three gates disabled or all three explicitly enabled',()=>{
+  const flags=[committed.enabled,detailGate.enabled,contentPolicy.productionEnabled];
+  assert.ok(flags.every(x=>x===false)||flags.every(x=>x===true),'Partial city activation is forbidden');
+  if(flags[0]){
+    assert.equal(automaticCityEnabled(detailGate,contentPolicy),true);
+    assert.equal(detailGate.entries.length,0);
+    for(const p of ['smsticket','colosseumticket','ticketmaster']){
+      assert.equal(committed.providers[p].factualListingsConfirmed,true);
+      assert.doesNotMatch(committed.providers[p].rightsRef,/^(?:test|rehearsal)/i);
+    }
+  }
 });

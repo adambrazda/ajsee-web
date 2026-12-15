@@ -31,4 +31,4 @@ jobs:
         with:
           node-version: '24.23.0'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs tests/city-translation-engine.test.mjs tests/city-translation-quota.test.mjs
+      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs tests/city-translation-engine.test.mjs tests/city-translation-quota.test.mjs tests/city-translation-azure-verify.test.mjs

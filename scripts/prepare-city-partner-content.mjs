@@ -4,8 +4,8 @@ import { cityBaseline,reviewCityDetails,cityDetailSlug } from '../shared/event-d
 import { dateText } from './event-detail-pilot.mjs';
 import { freshTimestamp } from '../shared/event-details/state.js';
 
-export function verifyContentPolicy(policy,now=new Date()){
-  if(policy?.version!==1||policy.productionEnabled!==false||policy.ownerConfirmed!==true||
+export function verifyContentPolicy(policy,now=new Date(),{production=false}={}){
+  if(policy?.version!==1||policy.productionEnabled!==production||policy.ownerConfirmed!==true||
     !Number.isFinite(Date.parse(policy.confirmedAt))||Date.parse(policy.confirmedAt)>+now||
     Object.keys(policy.providers||{}).length!==3||
     CONTENT_PROVIDERS.some(p=>policy.providers[p]?.descriptions!==true||policy.providers[p]?.artwork!==true))throw Error('Missing explicit partner content permission');
@@ -33,8 +33,8 @@ export function factualLead(b){
   const term=dateText(b.startDate,'cs')+(b.endDate?' – '+dateText(b.endDate,'cs'):'');
   return b.title+' · '+term+' · '+b.venue+', '+b.city+'. Na AJSEE najdete termín, místo konání a odkaz na nákup vstupenek u partnerského prodejce.';
 }
-export function planPartnerContent(cities,feeds,policy,now=new Date()){
-  verifyContentPolicy(policy,now);
+export function planPartnerContent(cities,feeds,policy,now=new Date(),{production=false}={}){
+  verifyContentPolicy(policy,now,{production});
   const rows=new Map(),dupes=new Set();
   for(const p of CONTENT_PROVIDERS)for(const row of feeds[p]?.events||[]){
     if(row.partner!==p||typeof row.id!=='string')continue;

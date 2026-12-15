@@ -110,8 +110,8 @@ test('build reader clears stale files, only reads allowed contexts and falls bac
 });
 
 test('Netlify plugin entry exports only supported lifecycle events',()=>{
-  // onPostBuild is the explicitly registered, preview-only migration hook.
-  assert.deepEqual(Object.keys(historyPlugin).sort(),['onEnd','onPostBuild','onPreBuild']);
+  // The build plugin is read-only; authenticated runtime performs migration.
+  assert.deepEqual(Object.keys(historyPlugin).sort(),['onEnd','onPreBuild']);
   for(const hook of Object.values(historyPlugin)) assert.equal(typeof hook,'function');
 });
 

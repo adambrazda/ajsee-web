@@ -411,14 +411,22 @@ test('verified migrated publication uses separate store, verifies byte-exact cop
  assert.equal((await readVerifiedLocalizedPublication({...args,release,now:new Date(+now+86400001)},destination)).clusters.size,0);
  const route=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
  const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz'+route('cs')+'</loc></url></urlset>';
- let admin=false,opens=0;
+ let admin=false,opens=0,legacyReads=0;
  const readOnly={getWithMetadata:k=>destination.getWithMetadata(k),setJSON:()=>assert.fail('write')};
  const releaseShell=l=>shell.replace('lang="cs"','lang="'+l+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>');
- const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:()=>assert.fail('site-wide store'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{getDeployStoreFn:({name,deployID,consistency})=>{opens++;assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(deployID,previewContext.deploy.id);assert.equal(consistency,'strong');return readOnly;},readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')}});
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name,consistency})=>{assert.equal(consistency,'strong');if(name===PREVIEW_STORE){legacyReads++;return {list:async()=>({blobs:[{key:rows[0].slot}]}),getWithMetadata:async()=>({data:rows[0].data}),setJSON:()=>assert.fail('legacy write')};}opens++;assert.equal(name,TEST_TRANSLATION_V2_STORE);return readOnly;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{verifyOriginFn:()=>{},readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')}});
  const req=(lang,mode,origin=previewOrigin,context=previewContext)=>h(new Request(origin+route(lang)+'?ate-seo='+mode,{headers:{'x-ajsee-seo-rehearsal':'1'}}),context);
- assert.equal((await req('en','migrated-report')).status,403);assert.equal(opens,0);
+ const migrate=(headers={},method='POST',origin=previewOrigin,context=previewContext)=>h(new Request(origin+route('en')+'?ate-seo=migrate',{method,headers:{'x-ajsee-seo-rehearsal':'1','x-ajsee-migration-confirm':'copy-existing-v2-test',origin,...headers}}),context);
+ assert.equal((await req('en','migrated-report')).status,403);assert.equal((await migrate()).status,403);assert.equal(opens,0);assert.equal(legacyReads,0);
  admin=true;
- assert.equal((await req('en','migrated-report','https://ajsee.cz',undefined)).status,404);assert.equal(opens,0);
+ assert.equal((await migrate({},'GET')).status,403);
+ assert.equal((await migrate({'x-ajsee-migration-confirm':'no'})).status,403);
+ assert.equal((await migrate({origin:'https://example.com'})).status,403);
+ assert.equal((await migrate({},'POST','https://ajsee.cz',undefined)).status,405);
+ assert.equal(opens,0);assert.equal(legacyReads,0);
+ const migrationResponse=await migrate();assert.equal(migrationResponse.status,200);
+ const migrationResult=await migrationResponse.json();assert.equal(migrationResult.verified,1);assert.equal(migrationResult.unchanged,1);assert.equal(migrationResult.translationCalls,0);assert.equal(migrationResult.published,false);
+ const beforeProduction=opens;assert.equal((await req('en','migrated-report','https://ajsee.cz',undefined)).status,404);assert.equal(opens,beforeProduction);
  const report=await (await req('en','migrated-report')).json();
  assert.equal(report.verifiedMigrations,1);assert.equal(report.published,false);
  const xmlResponse=await req('en','migrated-sitemap');
@@ -435,42 +443,36 @@ test('verified migrated publication uses separate store, verifies byte-exact cop
  assert.equal((await req('en','migrated-sitemap')).status,503);
  assert.equal((await req('en','migrated-report')).status,503);
 });
-test('live migration hook is inert outside exact PR 377 context before files or stores',async()=>{
- for(const env of [{CONTEXT:'production',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'378',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:'bad'}]){
-  assert.equal(await migratePreviewRelease({env,load:()=>assert.fail('file'),getStoreFn:()=>assert.fail('store'),getDeployStoreFn:()=>assert.fail('deploy store')}),undefined);
+
+test('runtime migration rejects foreign or published context before source or stores',async()=>{
+ for(const context of [{...previewContext,deploy:{...previewContext.deploy,published:true}},{...previewContext,deploy:{...previewContext.deploy,context:'production'}},undefined]){
+  await assert.rejects(migratePreviewRelease({url:new URL(previewOrigin),context,loadFullSources:()=>assert.fail('source'),getStoreFn:()=>assert.fail('store')}),/context forbidden/);
  }
 });
-
-
-test('hosted migration hook reconstructs exact source, copies only into test store and rejects a changed legacy candidate',async()=>{
+test('runtime migration reconstructs exact candidate and copies to durable test store without changing legacy',async()=>{
  const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
  const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
  const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
  const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
- const {createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint}=await import('../shared/translations/full-source-bundle.js');
- const deployId=previewContext.deploy.id,env={CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:deployId};
- const bundle=createFullSourceBundle({manifest,snapshot,deployId,now,sources:new Map([[record.id,{provider:record.event.partner,approvedContentHash:approvedContentFingerprint(manifest.entries[0].partnerContent),sourceLanguage:'sk',sourceText:native,variants:{sk:native},sourceEvidence:{sk:'provider-feed-label'},completeness:'available-provider-text'}]])});
- const fullSourcesById=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
- assert.equal(fullSourcesById.size,1);
- const sample=catalogPreviewSample({record,approval:manifest.entries[0],source:fullSourcesById.get(record.id),lang:'en',translationPolicy,now});
+ const source={sourceLanguage:'sk',sourceText:native,partner:{sk:native},sourceEvidence:{sk:'provider-feed-label'}},fullSourcesById=new Map([[record.id,source]]);
+ const sample=catalogPreviewSample({record,approval:manifest.entries[0],source,lang:'en',translationPolicy,now});
  const slot='detail-'+sample.key,rows=[{slot,data:{status:'complete',key:sample.key,targetLanguage:'en',description:en}}];
- const {release}=buildLocalizedRelease({manifest,snapshot,fullSourcesById,rows,translationPolicy,now,deployId,makeSample:catalogPreviewSample});
- const files={'dist/event-detail-assets/catalog.json':snapshot,'generated/ate-full-source/sources.json':bundle,'generated/ate-full-source/seo-release.json':release};
+ const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId:previewContext.deploy.id,makeSample:catalogPreviewSample};
+ const {release}=buildLocalizedRelease({...args,rows});
  const destination=memoryStore();let reads=0,opens=0,changed=false;
- const args={env,clock:()=>now,committedManifest:manifest,committedContentPolicy:policy,committedTranslationPolicy:translationPolicy,
- load:async name=>JSON.stringify(files[name]),log:{info(){},warn(){}},getStoreFn:({name,consistency})=>{
+ const warnings=[];
+ const params={url:new URL(previewOrigin),context:previewContext,args:{...args,release},loadFullSources:async({now:builtAt})=>{assert.equal(+builtAt,+now);return fullSourcesById;},log:{info(){},warn:(label,value)=>warnings.push(value)},getStoreFn:({name,consistency})=>{
   assert.equal(consistency,'strong');
-  assert.equal(name,PREVIEW_STORE);reads++;return {list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:changed?{...rows[0].data,description:en+' Changed.'}:rows[0].data}),setJSON:()=>assert.fail('legacy write')};
- },getDeployStoreFn:({name,deployID,consistency})=>{
-  assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(deployID,env.DEPLOY_ID);assert.equal(consistency,'strong');opens++;return destination;
+  if(name===PREVIEW_STORE){reads++;return {list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:changed?{...rows[0].data,description:en+' Changed.'}:rows[0].data}),setJSON:()=>assert.fail('legacy write')};}
+  assert.equal(name,TEST_TRANSLATION_V2_STORE);opens++;return destination;
  }};
- assert.deepEqual(await migratePreviewRelease(args),{copied:1,unchanged:0,conflicts:0,verified:1});
- assert.deepEqual(await migratePreviewRelease(args),{copied:0,unchanged:1,conflicts:0,verified:1});
+ const first=await migratePreviewRelease(params);
+ assert.equal(first.copied,1);assert.equal(first.verified,1);assert.equal(first.productionWrites,0);
+ const second=await migratePreviewRelease(params);assert.equal(second.unchanged,1);assert.equal(second.copied,0);
  changed=true;
- await assert.rejects(migratePreviewRelease(args),/candidate-match/);
+ await assert.rejects(migratePreviewRelease(params),/candidate-match/);
  assert.equal(reads,3);assert.equal(opens,2);assert.equal(destination.map.get(slot).data.description,en);
  changed=false;
- const warnings=[];
- await assert.rejects(migratePreviewRelease({...args,log:{info(){},warn:(label,value)=>warnings.push(value)},getDeployStoreFn:()=>({getWithMetadata:async()=>null,setJSON:async()=>{throw Error('SECRET');}})}),/test-write/);
- assert.deepEqual(warnings,[{status:'failed',stage:'test-write',reason:'operation-failed',translationCalls:0,productionWrites:0}]);
+ await assert.rejects(migratePreviewRelease({...params,getStoreFn:options=>options.name===PREVIEW_STORE?params.getStoreFn(options):{getWithMetadata:async()=>null,setJSON:async()=>{throw Error('SECRET');}}}),/test-write/);
+ assert.deepEqual(warnings.at(-1),{status:'failed',stage:'test-write',reason:'operation-failed',translationCalls:0,productionWrites:0});
 });

@@ -19,10 +19,11 @@ const plan={candidates:[{id}]};
 const seeds=new Map([[id,seed]]);
 const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><header></header><!--AJSEE_EVENT_BODY--></body></html>';
 const snapshot=()=>buildCatalogRecords(enabled,cohort,report,plan,seeds,now);
-test('committed publication gate is disabled and no review record is published implicitly',()=>{
-  assert.equal(manifest.enabled,false);
-  assert.deepEqual(buildCatalogRecords(manifest,null,null,null,null),{version:1,records:[]});
-  assert.equal(catalogApprovalForSlug(manifest,slug),undefined);
+test('disabled gate publishes no review records and committed approval registry is valid',()=>{
+  validateCatalogApprovals(manifest);
+  const disabled={version:2,enabled:false,entries:[]};
+  assert.deepEqual(buildCatalogRecords(disabled,null,null,null,null),{version:1,records:[]});
+  assert.equal(catalogApprovalForSlug(disabled,slug),undefined);
   assert.throws(()=>validateCatalogApprovals({...enabled,entries:[{...approval,rightsConfirmed:false}]}));
   assert.throws(()=>buildCatalogRecords(enabled,{entries:[{id,reviewFlags:['workshop']}]},report,plan,seeds,now));
 });

@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {MAX_TRANSLATION_OUTPUT} from './translation-limits.js';
 import {TRANSLATION_LANGUAGES} from './demand.js';
+export const LEGACY_TRANSLATION_STORE='city-translation-operator-preview-v1';
 export const TRANSLATION_V2_STORE='city-detail-translations-v2';
 export const MAX_MIGRATION_ROWS=5000;
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -53,21 +54,43 @@ export async function copyMigrationRecords(records,destination){
  }
  return stats;
 }
-export async function readLegacyMigrationRows(store){
- const result=await store.list();
- if(!Array.isArray(result?.blobs)||result.blobs.length>MAX_MIGRATION_ROWS)throw Error('Invalid migration inventory');
- const slots=result.blobs.map(x=>x.key);
- if(new Set(slots).size!==slots.length||slots.some(k=>!validSlot(k)))throw Error('Unexpected migration slot');
- const rows=[];
- for(let i=0;i<slots.length;i+=8){
-  const batch=await Promise.all(slots.slice(i,i+8).map(async slot=>{
-   const entry=await store.getWithMetadata(slot,{type:'json'});
-   if(!entry?.data||!hex(entry.data.key)||!TRANSLATION_LANGUAGES.includes(entry.data.targetLanguage)||
-    (slot.startsWith('detail-')&&slot!=='detail-'+entry.data.key))throw Error('Invalid migration source');
-   return {slot,data:entry.data};
-  }));
-  rows.push(...batch);
+// Only fixed reason codes cross the build boundary. No raw service errors.
+export class MigrationReadError extends Error {
+ constructor(reason){super(reason);this.name='MigrationReadError';this.reason=reason;}
+}
+export function validateLegacyMigrationRows(rows){
+ if(!Array.isArray(rows)||rows.length>MAX_MIGRATION_ROWS)throw new MigrationReadError('invalid-inventory');
+ const seen=new Set(),safe=[];
+ for(const row of rows){
+  const {slot,data}=row||{};
+  if(!validSlot(slot)||seen.has(slot)||!data||!hex(data.key)||!TRANSLATION_LANGUAGES.includes(data.targetLanguage)||
+    (slot.startsWith('detail-')&&slot!=='detail-'+data.key))throw new MigrationReadError('invalid-row');
+  seen.add(slot);
+  // Retain every exact claim; invalid or unknown content stays blocked.
+  const complete=data.status==='complete'&&plain(data.description);
+  safe.push({slot,data:{key:data.key,targetLanguage:data.targetLanguage,status:complete?'complete':'reserved',...(complete?{description:data.description}:{})}});
  }
- if(Buffer.byteLength(JSON.stringify(rows))>16*1024*1024)throw Error('Migration source size exceeded');
- return rows;
+ if(Buffer.byteLength(JSON.stringify(safe))>16*1024*1024)throw new MigrationReadError('size-limit');
+ return safe;
+}
+export async function readLegacyMigrationRows(store){
+ let result;
+ try{result=await store.list();}catch{throw new MigrationReadError('list-failed');}
+ if(!Array.isArray(result?.blobs)||result.blobs.length>MAX_MIGRATION_ROWS)throw new MigrationReadError('invalid-inventory');
+ const slots=result.blobs.map(x=>x.key);
+ if(new Set(slots).size!==slots.length||slots.some(k=>!validSlot(k)))throw new MigrationReadError('unexpected-slot');
+ const rows=[];
+ let size=0;
+ for(let i=0;i<slots.length;i+=8){
+  let batch;
+  try{batch=await Promise.all(slots.slice(i,i+8).map(async slot=>{
+   const entry=await store.getWithMetadata(slot,{type:'json'});
+   return {slot,data:entry?.data};
+  }));}catch{throw new MigrationReadError('read-failed');}
+  const safe=validateLegacyMigrationRows(batch);
+  size+=Buffer.byteLength(JSON.stringify(safe));
+  if(size>16*1024*1024)throw new MigrationReadError('size-limit');
+  rows.push(...safe);
+ }
+ return validateLegacyMigrationRows(rows);
 }

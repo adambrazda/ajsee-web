@@ -57,3 +57,6 @@ public/images/home-cards/
 
 # Private deploy-bound full translation source rehearsal
 /generated/ate-full-source/
+
+# One-use private build plugin handoff (not bundled or published)
+/generated/ate-cache-handoff/

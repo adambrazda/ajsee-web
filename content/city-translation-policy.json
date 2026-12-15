@@ -6,22 +6,22 @@
   "maxSourceCharacters": 100000,
   "providers": {
     "smsticket": {
-      "translationsAllowed": false,
-      "externalProcessingAllowed": false,
-      "rightsRef": null,
-      "confirmedAt": null
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
     },
     "colosseumticket": {
-      "translationsAllowed": false,
-      "externalProcessingAllowed": false,
-      "rightsRef": null,
-      "confirmedAt": null
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
     },
     "ticketmaster": {
-      "translationsAllowed": false,
-      "externalProcessingAllowed": false,
-      "rightsRef": null,
-      "confirmedAt": null
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
     }
   }
 }

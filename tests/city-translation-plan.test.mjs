@@ -7,6 +7,7 @@ import { buildCityDetailRecords } from '../shared/event-details/city-detail-publ
 const now=new Date('2026-12-15T12:00:00Z'),stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
 const text='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení.';
 const rights={version:1,productionEnabled:false,ownerConfirmed:true,confirmedAt:stamp,providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
+const deniedProvider={translationsAllowed:false,externalProcessingAllowed:false,rightsRef:null,confirmedAt:null};
 const policy={...disabledPolicy,enabled:true,providers:Object.fromEntries(providers.map(p=>[p,{translationsAllowed:true,externalProcessingAllowed:true,rightsRef:'TEST ONLY',confirmedAt:stamp}]))};
 function fixture({language='cs',description=text}={}){
   const items=[0,1].map(i=>({id:'smsticket-translation-'+i,provider:'smsticket',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Koncert test '+i,category:'concert',date:'2027-01-1'+i,time:'19:00',startDate:'2027-01-1'+i+'T19:00:00+01:00',observedAt:stamp,tickets:'https://www.smsticket.cz/event?a_box=test',price:null}));
@@ -51,7 +52,7 @@ test('cached work is reused only for exact source content, provider, target and 
   assert.throws(()=>plan(fixture(),{cache:{version:1,entries:[row,row]}}),/Invalid cached translation/);
 });
 test('missing rights, unknown source language and held occurrences do not enter translation work',()=>{
-  const noRights={...policy,providers:{...policy.providers,smsticket:disabledPolicy.providers.smsticket}};
+  const noRights={...policy,providers:{...policy.providers,smsticket:deniedProvider}};
   assert.equal(plan(fixture(),{policy:noRights}).stats.rightsBlocked,2);
   assert.equal(plan(fixture(),{policy:noRights}).jobs.length,0);
   const und=plan(fixture({language:'und'}));

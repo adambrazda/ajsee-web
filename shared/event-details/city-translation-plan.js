@@ -33,7 +33,7 @@ export function translationKey(provider,sourceLanguage,sourceText,targetLanguage
     !plain(sourceText,2000)||!/^[a-zA-Z0-9_-]{1,32}$/.test(recipeVersion||''))throw Error('Invalid translation input');
   return digest([provider,sourceLanguage,sourceText,targetLanguage,recipeVersion]);
 }
-function validateCache(cache,now){
+export function validateTranslationCache(cache,now){
   if(!allowedKeys(cache,['version','entries'])||cache.version!==1||!Array.isArray(cache.entries)||cache.entries.length>50000)throw Error('Invalid translation cache');
   const map=new Map();
   for(const row of cache.entries){
@@ -45,15 +45,16 @@ function validateCache(cache,now){
   }
   return map;
 }
-export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},now=new Date()}){
+export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},blockedKeys=new Set(),now=new Date()}){
   validateTranslationPolicy(policy,now);
   const stats={enabled:policy.enabled,current:0,held:0,rightsBlocked:0,unknownLanguage:0,native:0,cached:0,pending:0,deferred:0,jobs:0,sourceCharacters:0};
   // Disabled means no access to the snapshot/cache, and no outbound work.
   if(!policy.enabled)return {jobs:[],details:[],stats};
+  if(!(blockedKeys instanceof Set)||blockedKeys.size>50000||[...blockedKeys].some(k=>!hex(k)))throw Error('Invalid blocked translation keys');
   validateCatalogApprovals(manifest);
   if(manifest.version!==2||!manifest.enabled||snapshot?.version!==1||!Array.isArray(snapshot.records)||
     snapshot.records.length!==manifest.entries.length)throw Error('Invalid translation publication input');
-  const approvals=new Map(manifest.entries.map(a=>[a.id,a])),records=new Set(),stored=validateCache(cache,now),jobsByKey=new Map(),details=[];
+  const approvals=new Map(manifest.entries.map(a=>[a.id,a])),records=new Set(),stored=validateTranslationCache(cache,now),jobsByKey=new Map(),details=[];
   for(const record of [...snapshot.records].sort((a,b)=>a.id.localeCompare(b.id))){
     const approval=approvals.get(record.id);
     if(!approval||records.has(record.id))throw Error('Translation snapshot identity mismatch');
@@ -73,6 +74,7 @@ export function planCityTranslations({manifest,snapshot,policy,cache={version:1,
         row.recipeVersion===policy.recipeVersion&&row.description!==c.description){
         locales[targetLanguage]={status:'cached',key};stats.cached++;continue;
       }
+      if(blockedKeys.has(key)){locales[targetLanguage]={status:'deferred',key};stats.deferred++;continue;}
       if(!jobsByKey.has(key)){
         if(jobsByKey.size>=policy.maxJobs||stats.sourceCharacters+c.description.length>policy.maxSourceCharacters){
           locales[targetLanguage]={status:'deferred',key};stats.deferred++;continue;

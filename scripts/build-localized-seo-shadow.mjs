@@ -1,11 +1,11 @@
-// Hosted PR 377 only: read old cache, produce a private candidate, never write
-// a production store or alter the actual sitemap/IndexNow history.
+// Hosted PR 377 and explicitly gated production preparation: private only.
+// Never alter the actual sitemap/IndexNow history or write a store.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {effectiveCatalogManifest} from '../shared/city-automatic-manifest.js';
 import publication from '../content/catalog-publication.json' with {type:'json'};
 import contentPolicy from '../content/city-partner-content-policy.json' with {type:'json'};
 import translationPolicy from '../content/city-translation-policy.json' with {type:'json'};
-import {catalogPreviewBuild} from '../shared/translations/catalog-preview-context.js';
+import {catalogPreviewBuild,productionPreparationBuild} from '../shared/translations/catalog-preview-context.js';
 import {readFullSourceBundle} from '../shared/translations/full-source-bundle.js';
 import {catalogPreviewSample} from '../shared/translations/catalog-translation-preview.js';
 import {consumeTranslationCache} from '../shared/translations/cache-build-handoff.js';
@@ -16,22 +16,26 @@ import {productionCatalogClusters,renderPublicCatalogVariant} from '../shared/tr
 import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js';
 import {fingerprint} from './build-indexnow.mjs';
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
- if(!catalogPreviewBuild(env))return;
+ const preview=catalogPreviewBuild(env);
+ if(!preview&&!productionPreparationBuild(env))return;
  const snapshot=JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8'));
  const manifest=effectiveCatalogManifest(publication,snapshot,contentPolicy,now);
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  const deployId=env.DEPLOY_ID;
  const fullSourcesById=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
- const {rows,cacheStatus,cacheReason}=await consumeTranslationCache({env});
- const args={manifest,snapshot,fullSourcesById,rows,translationPolicy,now,deployId,makeSample:catalogPreviewSample};
- const {release,summary}=buildLocalizedRelease(args);
- const clusters=readLocalizedRelease({...args,release});
+ const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId,makeSample:catalogPreviewSample};
  const base=await readFile('dist/sitemap.xml','utf8');
- const projection=projectLocalizedSitemap(base,clusters);
  await mkdir('generated/ate-full-source',{recursive:true,mode:0o700});
+ if(preview){
+ const {rows,cacheStatus,cacheReason}=await consumeTranslationCache({env});
+ const legacyArgs={...args,rows};
+ const {release,summary}=buildLocalizedRelease(legacyArgs);
+ const clusters=readLocalizedRelease({...legacyArgs,release});
+ const projection=projectLocalizedSitemap(base,clusters);
  await writeFile('generated/ate-full-source/seo-release.json',JSON.stringify(release),{mode:0o600});
  await writeFile('generated/ate-full-source/seo-sitemap.xml',projection.xml,{mode:0o600});
  console.log('[ATE localized sitemap shadow] '+JSON.stringify({...summary,cacheStatus,cacheReason,legacySlots:rows.length,baseline:projection.baseline,total:projection.total,additional:projection.additional,storeWrites:0}));
+ }
  const v2Records=await consumeV2PublicationCache({env});
  if(v2Records===null){console.warn('[ATE production candidate] '+JSON.stringify({status:'v2-unavailable',published:false}));return;}
  const v2Args={...args,rows:[],v2Records};

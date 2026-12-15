@@ -66,3 +66,19 @@ test('empty cache is distinguishable from unavailable; uncertain and malformed c
  const result=await consumeTranslationCache({env,file});
  assert.deepEqual(result.rows,[{slot,data:{key,targetLanguage:'en',status:'reserved'}}]);
 });
+
+import {publicationV2Store,captureV2PublicationCache,consumeV2PublicationCache} from '../shared/translations/v2-publication-handoff.js';
+import {TRANSLATION_V2_STORE} from '../shared/translations/catalog-translation-migration.js';
+import {TEST_TRANSLATION_V2_STORE} from '../shared/translations/catalog-verified-publication.js';
+test('V2 preparation reads only the explicitly selected store; cross-context handoff fails closed',async t=>{
+ const file=await fixture(t),prod={CONTEXT:'production',BRANCH:'main',DEPLOY_ID:env.DEPLOY_ID,AJSEE_ATE_PREPARE_PRODUCTION:'true'};
+ assert.equal(publicationV2Store(env),TEST_TRANSLATION_V2_STORE);assert.equal(publicationV2Store(prod),TRANSLATION_V2_STORE);
+ assert.equal(publicationV2Store({...prod,AJSEE_ATE_PREPARE_PRODUCTION:'false'}),null);
+ let opened=[];const getStoreFn=o=>{opened.push(o.name);return {list:async()=>({blobs:[]}),setJSON:()=>assert.fail('write')};};
+ await captureV2PublicationCache({env:prod,file,log,getStoreFn});
+ assert.equal(await consumeV2PublicationCache({env,file}),null);
+ await captureV2PublicationCache({env:prod,file,log,getStoreFn});
+ assert.deepEqual(await consumeV2PublicationCache({env:prod,file}),[]);
+ await captureV2PublicationCache({env:{...prod,BRANCH:'other'},file,log,getStoreFn});
+ assert.deepEqual(opened,[TRANSLATION_V2_STORE,TRANSLATION_V2_STORE]);
+});

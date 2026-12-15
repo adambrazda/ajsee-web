@@ -105,3 +105,14 @@ test('private source preview refuses missing complete SMS, duplicate source and 
   finally{await rm(dir,{recursive:true,force:true});}
  }
 });
+
+import {productionPreparationBuild,fullSourcePreparationBuild} from '../shared/translations/catalog-preview-context.js';
+test('production source preparation is explicit, main-only and deploy-bound; preview is preserved',()=>{
+ const env={CONTEXT:'production',BRANCH:'main',DEPLOY_ID:'abcdefghijkl',AJSEE_ATE_PREPARE_PRODUCTION:'true'};
+ assert.equal(productionPreparationBuild(env),true);
+ assert.ok(previewDescriptionPath(env));
+ for(const bad of [{...env,AJSEE_ATE_PREPARE_PRODUCTION:'false'},{...env,BRANCH:'feature'},{...env,DEPLOY_ID:'bad'},{...env,CONTEXT:'branch-deploy'}]){
+  assert.equal(productionPreparationBuild(bad),false);assert.equal(previewDescriptionPath(bad),null);
+ }
+ assert.equal(fullSourcePreparationBuild({CONTEXT:'deploy-preview'}),true);
+});

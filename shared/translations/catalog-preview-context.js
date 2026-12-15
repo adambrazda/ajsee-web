@@ -4,3 +4,7 @@ export const catalogPreviewBuild=(env=process.env)=>env.CONTEXT==='deploy-previe
 export function catalogPreviewContext(url,context){
  return url.origin===CATALOG_PREVIEW_ORIGIN&&context?.site?.name==='ajsee-demo'&&context?.deploy?.context==='deploy-preview'&&context?.deploy?.published===false&&typeof context.deploy.id==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(context.deploy.id);
 }
+
+// Preparation only: no route, sitemap, translation or write authorization.
+export const productionPreparationBuild=(env=process.env)=>env.CONTEXT==='production'&&env.BRANCH==='main'&&env.AJSEE_ATE_PREPARE_PRODUCTION==='true'&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID||'');
+export const fullSourcePreparationBuild=(env=process.env)=>env.CONTEXT==='deploy-preview'||productionPreparationBuild(env);

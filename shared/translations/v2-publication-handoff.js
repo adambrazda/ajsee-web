@@ -1,14 +1,15 @@
-// Read-only handoff of the durable V2 test store, never legacy or production.
+// Read-only, context-separated handoff. No legacy access or store writes.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {catalogPreviewBuild} from './catalog-preview-context.js';
+import {catalogPreviewBuild,productionPreparationBuild} from './catalog-preview-context.js';
 import {TEST_TRANSLATION_V2_STORE} from './catalog-verified-publication.js';
-import {assertMigrationRecord,MAX_MIGRATION_ROWS} from './catalog-translation-migration.js';
+import {assertMigrationRecord,MAX_MIGRATION_ROWS,TRANSLATION_V2_STORE} from './catalog-translation-migration.js';
 export const V2_HANDOFF='generated/ate-cache-handoff/v2.json';
 const maxBytes=16*1024*1024;
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const enabled=env=>catalogPreviewBuild(env)&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID||'');
+export const publicationV2Store=env=>productionPreparationBuild(env)?TRANSLATION_V2_STORE:catalogPreviewBuild(env)&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID||'')?TEST_TRANSLATION_V2_STORE:null;
+const enabled=env=>publicationV2Store(env)!==null;
 export function validateV2Inventory(records){
  if(!Array.isArray(records)||records.length>MAX_MIGRATION_ROWS)throw Error('Invalid v2 inventory');
  const seen=new Set();
@@ -38,11 +39,11 @@ export async function captureV2PublicationCache({env=process.env,getStoreFn,io=f
  if(!enabled(env))return;
  await io.rm(file,{force:true});
  let records=[],status='read';
- try{records=await readV2Inventory(getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'}));}
+ try{records=await readV2Inventory(getStoreFn({name:publicationV2Store(env),consistency:'strong'}));}
  catch{status='unavailable';}
  try{
   await io.mkdir(path.dirname(file),{recursive:true,mode:0o700});
-  await io.writeFile(file,JSON.stringify({version:1,deployId:env.DEPLOY_ID,status,records,hash:hash(records)}),{flag:'wx',mode:0o600});
+  await io.writeFile(file,JSON.stringify({version:1,deployId:env.DEPLOY_ID,store:publicationV2Store(env),status,records,hash:hash(records)}),{flag:'wx',mode:0o600});
  }catch{await io.rm(file,{force:true});status='unavailable';records=[];}
  log.info('[ATE v2 prebuild]',{status,records:records.length,storeWrites:0});
 }
@@ -51,7 +52,7 @@ export async function consumeV2PublicationCache({env=process.env,io=fs,file=V2_H
  try{
   const stat=await io.stat(file);if(!stat.isFile()||stat.size>maxBytes+4096)return null;
   const e=JSON.parse(await io.readFile(file,'utf8'));
-  if(e?.version!==1||e.deployId!==env.DEPLOY_ID||e.status!=='read'||e.hash!==hash(e.records))return null;
+  if(e?.version!==1||e.deployId!==env.DEPLOY_ID||e.store!==publicationV2Store(env)||e.status!=='read'||e.hash!==hash(e.records))return null;
   return validateV2Inventory(e.records);
  }catch{return null;}
  finally{await io.rm(file,{force:true});}

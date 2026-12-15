@@ -1,10 +1,11 @@
 // Same-build, private, ephemeral SMS full-description handoff. No public asset.
+import { fullSourcePreparationBuild } from '../shared/translations/catalog-preview-context.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFile,writeFile,rm,stat } from 'node:fs/promises';
 const MAX_BYTES=32*1024*1024;
 export function previewDescriptionPath(env=process.env){
-  return env.CONTEXT==='deploy-preview'&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID||'')?join(tmpdir(),'ajsee-ate-'+env.DEPLOY_ID+'.json'):null;
+  return fullSourcePreparationBuild(env)&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID||'')?join(tmpdir(),'ajsee-ate-'+env.DEPLOY_ID+'.json'):null;
 }
 export async function writePreviewDescriptions(file,syncedAt,rows){
   const payload=JSON.stringify({syncedAt,rows});

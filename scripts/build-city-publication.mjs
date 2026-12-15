@@ -1,4 +1,4 @@
-import { catalogPreviewBuild } from '../shared/translations/catalog-preview-context.js';
+import { catalogPreviewBuild, fullSourcePreparationBuild, productionPreparationBuild } from '../shared/translations/catalog-preview-context.js';
 import { installPreviewHeaderLanguages } from '../shared/translations/operator-detail-preview.js';
 import { buildCityTitlePreview,loadCityTitleSources } from '../shared/translations/city-title-bundle.js';
 import { buildFullSourcePreview } from './build-full-source-preview.mjs';
@@ -205,7 +205,7 @@ async function main(){
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
   let fullSms=new Map();
-  if(process.env.CONTEXT==='deploy-preview'){
+  if(fullSourcePreparationBuild()){
     console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));
     fullSms=await readPreviewDescriptions(previewDescriptionPath(),feeds.smsticket);
     console.log('[ATE source normalization] '+JSON.stringify(auditNormalizedDescriptions(feeds,fullSms)));
@@ -215,13 +215,13 @@ async function main(){
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
     let titleSources=new Map();
-    if(catalogPreviewBuild()){
+    if(catalogPreviewBuild()||productionPreparationBuild()){
       const titles=await buildCityTitlePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,now,deployId:process.env.DEPLOY_ID});
       titleSources=titles.sources;
       console.log('[ATE title inventory] '+JSON.stringify(titles.summary));
     }
-    await writeLocalizedCityPages('dist',result.plan,{detailTranslations:catalogPreviewBuild(),titleSources});
-    if(process.env.CONTEXT==='deploy-preview'){
+    await writeLocalizedCityPages('dist',result.plan,{detailTranslations:catalogPreviewBuild(),titleSources:catalogPreviewBuild()?titleSources:new Map()});
+    if(fullSourcePreparationBuild()){
       const sourceSummary=await buildFullSourcePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,fullSms,now,deployId:process.env.DEPLOY_ID});
       console.log('[ATE private source linkage] '+JSON.stringify(sourceSummary));
       const translationPolicy=await json('content/city-translation-policy.json');

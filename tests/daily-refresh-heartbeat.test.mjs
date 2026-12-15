@@ -94,3 +94,13 @@ test('a verification that runs out of its grace window sends no late success',as
   await assert.rejects(f.handler(null,ctx),/exceeded its window/);
   assert.equal(f.calls.length,0);
 });
+
+test('automatic city publication requires matching persisted registry before a success ping',async()=>{
+  const p=publication();p.status.cityCatalog={version:1,enabled:true,registered:0,current:0};
+  const history={version:2,deployId:id,publishedAt:p.status.generatedAt,pages:{'https://ajsee.cz/events':{hash:'a'.repeat(64),date:null}},retired:{},cityRegistry:{version:1,entries:[]}};
+  for(const [saved,ok] of [[history,true],[{...history,deployId:'d'.repeat(24)},false],[null,false],[{...history,cityRegistry:undefined},false]]){
+    const f=fixture({readPublication:async()=>p,getStoreFn:()=>({get:async()=>saved})});
+    if(ok){await f.handler(null,ctx);assert.equal(f.calls.length,1);}
+    else{await assert.rejects(f.handler(null,ctx),/registry not recorded/);assert.equal(f.calls.length,0);}
+  }
+});

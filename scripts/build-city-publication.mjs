@@ -1,3 +1,4 @@
+import { buildFullSourcePreview } from './build-full-source-preview.mjs';
 import { auditNormalizedDescriptions } from './normalize-translation-sources.mjs';
 import { previewDescriptionPath,readPreviewDescriptions } from './ate-preview-source.mjs';
 import { auditTranslationInventory } from './audit-translation-inventory.mjs';
@@ -199,9 +200,10 @@ async function main(){
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
+  let fullSms=new Map();
   if(process.env.CONTEXT==='deploy-preview'){
     console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));
-    const fullSms=await readPreviewDescriptions(previewDescriptionPath(),feeds.smsticket);
+    fullSms=await readPreviewDescriptions(previewDescriptionPath(),feeds.smsticket);
     console.log('[ATE source normalization] '+JSON.stringify(auditNormalizedDescriptions(feeds,fullSms)));
   }
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
@@ -210,6 +212,8 @@ async function main(){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
     await writeLocalizedCityPages('dist',result.plan);
     if(process.env.CONTEXT==='deploy-preview'){
+      const sourceSummary=await buildFullSourcePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,fullSms,now,deployId:process.env.DEPLOY_ID});
+      console.log('[ATE private source linkage] '+JSON.stringify(sourceSummary));
       const translationPolicy=await json('content/city-translation-policy.json');
       const pilot=planCityTranslationPilot({manifest:result.manifest,snapshot:result.snapshot,policy:translationPolicy,now});
       // Log counts only: no partner descriptions, URLs, credentials or paid work.

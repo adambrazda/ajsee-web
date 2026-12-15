@@ -63,3 +63,45 @@ test('real SMS import captures original description without enlarging or changin
  assert.deepEqual(result,original);assert.equal(captured[0][0],'smsticket-1');assert.equal(captured[0][1],raw);
  assert.ok(result.events[0].description.cs.length<=901);assert.equal(result.events[0].description.cs.includes('KONEC'),false);
 });
+
+import { readFile } from 'node:fs/promises';
+import { planPartnerContent } from '../scripts/prepare-city-partner-content.mjs';
+import { buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
+import { buildFullSourcePreview } from '../scripts/build-full-source-preview.mjs';
+import { readFullSourceBundle } from '../shared/translations/full-source-bundle.js';
+const sourceNow=new Date('2026-12-15T12:00:00Z'),sourceDeploy='abcdefghijkl',sourceStamp=sourceNow.toISOString();
+const fullText='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení. '.repeat(20).trim()+' KONEC';
+function sourceFixture(){
+ const providers=['smsticket','colosseumticket','ticketmaster'];
+ const item={id:'smsticket-full-1',provider:'smsticket',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Koncert test',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt:sourceStamp,tickets:'https://www.smsticket.cz/event?a_box=test',price:null};
+ const city={slug:'praha',sources:Object.fromEntries(providers.map(p=>[p,sourceStamp])),items:[item]};
+ const rights={version:1,productionEnabled:false,ownerConfirmed:true,confirmedAt:sourceStamp,providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
+ const feeds={smsticket:{events:[{id:item.id,partner:item.provider,description:{cs:fullText.slice(0,800)},image:'https://www.smsticket.cz/cdn/events/a.jpg'}]},colosseumticket:{events:[]},ticketmaster:{events:[]}};
+ const material=planPartnerContent([city],feeds,rights,sourceNow);
+ const manifest={version:2,enabled:true,entries:material.entries};
+ const snapshot=buildCityDetailRecords(manifest,[city],sourceNow,{partnerContentById:material.byId});
+ return {manifest,snapshot,feeds,fullSms:new Map([[item.id,fullText]]),now:sourceNow,deployId:sourceDeploy,id:item.id};
+}
+test('private source preview links the complete text to current approved identity without changing catalogue',async()=>{
+ const x=sourceFixture(),before=JSON.stringify(x.snapshot),dir=await mkdtemp(join(tmpdir(),'ate-full-'));
+ try{
+  const result=await buildFullSourcePreview({...x,dir});
+  assert.equal(result.linked,1);assert.equal(result.long,1);assert.equal(result.translationCalls,0);assert.equal(JSON.stringify(x.snapshot),before);assert.equal(JSON.stringify(result).includes('KONEC'),false);
+  const bundle=JSON.parse(await readFile(join(dir,'sources.json'),'utf8'));
+  const verified=readFullSourceBundle({...x,bundle});
+  assert.equal(verified.get(x.id).sourceText,fullText);
+  assert.throws(()=>readFullSourceBundle({...x,bundle,deployId:'otherdeployment'}),/mismatch/);
+  assert.throws(()=>readFullSourceBundle({...x,bundle,snapshot:{...x.snapshot,extra:true}}),/mismatch/);
+  assert.throws(()=>readFullSourceBundle({...x,bundle:{...bundle,rows:[{...bundle.rows[0],approvedContentHash:'bad'}]}}),/Invalid private source/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('private source preview refuses missing complete SMS, duplicate source and changed approved text',async()=>{
+ for(const scenario of ['missing','duplicate','changed']){
+  const x=sourceFixture(),dir=await mkdtemp(join(tmpdir(),'ate-full-'));
+  if(scenario==='missing')x.fullSms.clear();
+  if(scenario==='duplicate')x.feeds.smsticket.events.push(x.feeds.smsticket.events[0]);
+  if(scenario==='changed')x.feeds.smsticket.events[0].description.cs+=' Changed';
+  try{assert.equal((await buildFullSourcePreview({...x,dir})).linked,0);}
+  finally{await rm(dir,{recursive:true,force:true});}
+ }
+});

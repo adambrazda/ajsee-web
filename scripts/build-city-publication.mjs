@@ -1,4 +1,5 @@
 // Real city publication pipeline; approval is independent of individual event details.
+import { cityRefreshEvidence } from '../shared/city-refresh-evidence.js';
 import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
 import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
 import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
@@ -153,6 +154,9 @@ export async function verifyCityPublication(dist,config){
 async function main(){
   const config=validateCityPublication(await json('content/city-catalog-publication.json'));
   if(process.argv.includes('--verify')){
+    const snapshot=await json('dist/event-detail-assets/catalog.json');
+    const marker=await json('dist/data/refresh-status.json');
+    if(JSON.stringify(marker.cityCatalog)!==JSON.stringify(cityRefreshEvidence(snapshot)))throw Error('City refresh marker does not match the verified snapshot');
     console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config)));
     return;
   }
@@ -183,6 +187,11 @@ async function main(){
   }
   const plan=prepareCityPublication(config,feeds,detailManifest,snapshot,now);
   await writeCityPublication('dist',shell,plan);
+  if(automatic){
+    const markerPath='dist/data/refresh-status.json',marker=await json(markerPath);
+    if(marker.deployId!==process.env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
+    await writeFile(markerPath,JSON.stringify({...marker,cityCatalog:cityRefreshEvidence(snapshot)})+'\n');
+  }
   console.log('[city publication] '+JSON.stringify({enabled:true,cities:plan.cities.length,items:plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

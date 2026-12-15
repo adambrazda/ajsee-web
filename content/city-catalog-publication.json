@@ -1,5 +1,21 @@
 {
   "version": 1,
-  "enabled": false,
-  "providers": {}
+  "enabled": true,
+  "providers": {
+    "smsticket": {
+      "factualListingsConfirmed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-CONTENT-POLICY-V1",
+      "approvedAt": "2026-12-15T00:00:00+01:00"
+    },
+    "colosseumticket": {
+      "factualListingsConfirmed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-CONTENT-POLICY-V1",
+      "approvedAt": "2026-12-15T00:00:00+01:00"
+    },
+    "ticketmaster": {
+      "factualListingsConfirmed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-CONTENT-POLICY-V1",
+      "approvedAt": "2026-12-15T00:00:00+01:00"
+    }
+  }
 }

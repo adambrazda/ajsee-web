@@ -82,3 +82,24 @@ test('V2 preparation reads only the explicitly selected store; cross-context han
  await captureV2PublicationCache({env:{...prod,BRANCH:'other'},file,log,getStoreFn});
  assert.deepEqual(opened,[TRANSLATION_V2_STORE,TRANSLATION_V2_STORE]);
 });
+
+import {projectLocalizedIndexNow} from '../scripts/project-localized-indexnow.mjs';
+const indexSlug='akce-'+'a'.repeat(24),indexCs='https://ajsee.cz/udalosti/'+indexSlug+'/',indexEn='https://ajsee.cz/en/udalosti/'+indexSlug+'/',indexHome='https://ajsee.cz/';
+const indexXml=urls=>'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>';
+const h1='1'.repeat(64),h2='2'.repeat(64),h3='3'.repeat(64);
+const indexInput={baseline:{version:1,pages:{[indexHome]:h1,[indexCs]:h1}},baseXml:indexXml([indexHome,indexCs]),candidateXml:indexXml([indexHome,indexCs,indexEn]),renderedPages:{[indexCs]:h2,[indexEn]:h3},deployId:env.DEPLOY_ID};
+test('private IndexNow projection covers the exact sitemap and reverses additions and changed hashes',()=>{
+ const result=projectLocalizedIndexNow(indexInput);
+ assert.deepEqual(result.manifest.pages,{[indexHome]:h1,[indexCs]:h2,[indexEn]:h3});
+ assert.deepEqual(result.rollback.remove,[indexEn]);assert.deepEqual(result.rollback.restore,{[indexCs]:h1});
+ assert.deepEqual(result.rollback.notify,[indexEn,indexCs].sort());
+ assert.deepEqual(result.summary,{baseline:2,total:3,additional:1,changed:2,rollbackVerified:true});
+ assert.equal(indexInput.baseline.pages[indexCs],h1);
+});
+test('private IndexNow projection refuses missing HTML, non-catalogue rewrites and baseline loss',()=>{
+ for(const input of [{...indexInput,renderedPages:{[indexCs]:h2}},{...indexInput,renderedPages:{...indexInput.renderedPages,[indexHome]:h2}},{...indexInput,candidateXml:indexXml([indexCs,indexEn])},{...indexInput,baseXml:indexXml([indexCs])}])assert.throws(()=>projectLocalizedIndexNow(input));
+});
+test('private IndexNow projection does not add a foreign city URL without its exact Czech occurrence',()=>{
+ const other='https://ajsee.cz/en/udalosti/akce-'+'b'.repeat(24)+'/';
+ assert.throws(()=>projectLocalizedIndexNow({...indexInput,candidateXml:indexXml([indexHome,indexCs,other]),renderedPages:{[other]:h3}}));
+});

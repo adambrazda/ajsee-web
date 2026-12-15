@@ -15,6 +15,8 @@ import {consumeV2PublicationCache} from '../shared/translations/v2-publication-h
 import {productionCatalogClusters,renderPublicCatalogVariant} from '../shared/translations/catalog-public-renderer.js';
 import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js';
 import {fingerprint} from './build-indexnow.mjs';
+import {MANIFEST} from '../shared/indexnow.js';
+import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
  const preview=catalogPreviewBuild(env);
  if(!preview&&!productionPreparationBuild(env))return;
@@ -49,6 +51,11 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
   const html=renderPublicCatalogVariant(shells.get(item.language),cluster,item.language,now,{titleSources:titles});
   pages[item.loc]=fingerprint(html,item.loc);
  }
+ const baseline=JSON.parse(await readFile(MANIFEST,'utf8'));
+ const indexProjection=projectLocalizedIndexNow({baseline,baseXml:base,candidateXml:publicProjection.xml,renderedPages:pages,deployId});
+ await writeFile('generated/ate-full-source/production-indexnow.json',JSON.stringify(indexProjection.manifest),{mode:0o600});
+ await writeFile('generated/ate-full-source/production-rollback.json',JSON.stringify(indexProjection.rollback),{mode:0o600});
+ console.log('[ATE IndexNow rollback candidate] '+JSON.stringify({...indexProjection.summary,submitted:0,published:false}));
  await writeFile('generated/ate-full-source/production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
  await writeFile('generated/ate-full-source/production-sitemap.xml',publicProjection.xml,{mode:0o600});
  console.log('[ATE production candidate] '+JSON.stringify({status:'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));

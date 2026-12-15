@@ -17,6 +17,7 @@ on:
       - 'tests/city-partner-content.test.mjs'
       - 'tests/sitemap-history.test.mjs'
       - 'scripts/project-localized-sitemap.mjs'
+      - 'scripts/project-localized-indexnow.mjs'
       - 'scripts/build-localized-seo-shadow.mjs'
       - 'scripts/build-sitemap-history.mjs'
       - 'plugins/sitemap-history-reader/**'

@@ -1,6 +1,7 @@
 // Isolated PR 377 pilot. No production cache, no public translation trigger.
 import { translationKey,validateTranslationPolicy } from '../event-details/city-translation-plan.js';
 import { renderEventPage } from '../event-details/page.js';
+import { detailPath } from '../event-details/state.js';
 import { escapeHtml as e } from '../../scripts/event-detail-pilot.mjs';
 import { TRANSLATION_LANGUAGES } from './demand.js';
 import { MAX_TRANSLATION_OUTPUT } from './translation-limits.js';
@@ -43,7 +44,7 @@ export function operatorDemandSample(sample,lang){
  if(lang!=='de'||!['smsticket','colosseumticket'].includes(sample.record.event.partner)||sample.source.sourceLanguage!=='cs'||sample.source.partner[lang]||!sample.recipeVersion)return null;
  return {...sample,targetLanguage:lang,key:translationKey(sample.record.event.partner,sample.source.sourceLanguage,sample.source.sourceText,lang,sample.recipeVersion),demandPilot:true};
 }
-const operatorSlot=sample=>'sample-'+sample.record.event.partner+(sample.demandPilot?'-'+sample.targetLanguage:'');
+const operatorSlot=sample=>sample.cacheSlot||('sample-'+sample.record.event.partner+(sample.demandPilot?'-'+sample.targetLanguage:''));
 export async function readOperatorTranslation(store,sample){
  const row=(await store.getWithMetadata(operatorSlot(sample),{type:'json'}))?.data;
  if(row?.status!=='complete'||row.key!==sample.key||row.targetLanguage!==sample.targetLanguage||
@@ -68,9 +69,9 @@ export async function translateOperatorSample({store,sample,translate,clock}){
 }
 // Same desktop/mobile markup and native navigation contract as the localized city guides.
 const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
-function installPreviewHeaderLanguages(html,provider,lang){
+export function installPreviewHeaderLanguages(html,provider,lang,slug=null){
  const flag=l=>'<img src="/images/flags/'+flags[l]+'.svg" alt="" width="22" height="16"'+(l===lang?' class="lang-current-flag"':'')+'>';
- const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+PREVIEW_ROOT+provider+'/'+l+'/"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
+ const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+(slug?detailPath(slug,l):PREVIEW_ROOT+provider+'/'+l+'/')+'"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
  let installed=false;
  const out=html.replace(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/,header=>{
   if(header.includes('language-switcher')||!header.includes('</nav>'))throw Error('Invalid preview header anchor');
@@ -80,20 +81,22 @@ function installPreviewHeaderLanguages(html,provider,lang){
  if(!installed)throw Error('Missing preview header');
  return out;
 }
-export function renderOperatorDetail(shell,sample,lang,translated,now){
+const loading={"cs":"Popis se překládá …","en":"Translating the description …","de":"Beschreibung wird übersetzt …","sk":"Opis sa prekladá …","pl":"Trwa tłumaczenie opisu …","hu":"A leírás fordítása folyamatban …"};
+const unavailable={"cs":"Překlad nyní není dostupný. Zobrazuje se původní popis.","en":"Translation is currently unavailable. The original description is shown.","de":"Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt.","sk":"Preklad teraz nie je dostupný. Zobrazuje sa pôvodný opis.","pl":"Tłumaczenie jest obecnie niedostępne. Wyświetlany jest oryginalny opis.","hu":"A fordítás jelenleg nem érhető el. Az eredeti leírás jelenik meg."};
+export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false}={}){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
  const status=native?'native':automatic?'automatic':'original';
- const event={...record.event,partnerContent:{...record.event.partnerContent,language:descriptionLanguage,description},descriptions:lang==='cs'?record.event.descriptions:{}};
+ const event={...record.event,partnerContent:description?{...record.event.partnerContent,language:descriptionLanguage,description}:undefined,descriptions:record.event.descriptions};
  const demand=sample.demandPilot&&status==='original';
  const note='<p class="detail-price-note" role="status" aria-live="polite" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Preview is never a canonical or structured-data publication.
- return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug}),provider,lang)
+ return installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug}),provider,lang,catalogRoute?record.slug:null)
   .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
   .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
-  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(demand?' data-ate-demand-key="'+e(sample.key)+'" data-ate-loading="Beschreibung wird übersetzt …" data-ate-unavailable="Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt." data-ate-automatic="Automatische Übersetzung"':'')+'>')
+  .replace('<section class="detail-editorial" aria-labelledby="partner-description">',()=>'<section class="detail-editorial" aria-labelledby="partner-description"'+(demand?' data-ate-demand-key="'+e(sample.key)+'" data-ate-loading="'+e(loading[lang])+'" data-ate-unavailable="'+e(unavailable[lang])+'" data-ate-automatic="'+e(labels[4])+'"'+(catalogRoute?' data-ate-catalog-demand="1"':''):'')+'>')
   .replace('</body>',()=> (demand?'<script>window.addEventListener("load",()=>('+runOperatorDemand.toString()+')(),{once:true});</script>':'')+'</body>')
   .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+note)
   .replace('Informace od prodejce ',()=>e(labels[2])+' ')

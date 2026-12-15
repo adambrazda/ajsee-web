@@ -172,3 +172,16 @@ test('localized city return keeps origin language for native fallback and exact 
   try{installCityOverviewBack(dom.window.document);assert.equal(dom.window.document.querySelector('[data-city-overview-back]').getAttribute('href'),'/en/#city-catalogue-title');}
   finally{dom.window.close();}
 });
+
+test('preview-only city links open the same approved detail directly in the requested language; seller links stay untouched',()=>{
+ const city=plan.cities[0];
+ for(const lang of CITY_LANGS){
+  const dom=new JSDOM(localizeCityPage(shell(lang),city,{lang,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails.get(city.slug)||[],detailTranslations:true}));
+  try{
+   const d=dom.window.document,links=[...d.querySelectorAll('[data-city-category] .detail-text-link')];
+   assert.equal(links[0].getAttribute('href'),(lang==='cs'?'':'/'+lang)+detail);
+   assert.equal(links[1].getAttribute('href'),event.tickets);
+   assert.equal(d.querySelector('[data-city-additional-events] a').getAttribute('href'),(lang==='cs'?'':'/'+lang)+other);
+  }finally{dom.window.close();}
+ }
+});

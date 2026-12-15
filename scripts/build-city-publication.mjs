@@ -1,3 +1,5 @@
+import { catalogPreviewBuild } from '../shared/translations/catalog-preview-context.js';
+import { installPreviewHeaderLanguages } from '../shared/translations/operator-detail-preview.js';
 import { buildFullSourcePreview } from './build-full-source-preview.mjs';
 import { auditNormalizedDescriptions } from './normalize-translation-sources.mjs';
 import { previewDescriptionPath,readPreviewDescriptions } from './ate-preview-source.mjs';
@@ -78,7 +80,7 @@ export function groupAdditionalCityDetails(cities,approvedDetails,manifest,snaps
   for(const group of groups.values())group.sort((a,b)=>a.baseline.startDate.localeCompare(b.baseline.startDate)||a.baseline.title.localeCompare(b.baseline.title,'cs')||a.slug.localeCompare(b.slug));
   return groups;
 }
-export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now){
+export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now,{detailTranslations=false}={}){
   validateCatalogApprovals(manifest);
   if(!manifest.enabled||manifest.version!==2)throw Error('City detail publication not enabled');
   const approvals=catalogApprovalMap(manifest);
@@ -88,7 +90,7 @@ export async function writeCityDetailPublication(dist,shell,manifest,snapshot,no
     if(page.status===410)continue; // runtime handler supplies real HTTP 410, never a static 200 tombstone
     const dir=join(dist,'udalosti',record.slug);
     await mkdir(dir,{recursive:true});
-    await writeFile(join(dir,'index.html'),page.html);
+    await writeFile(join(dir,'index.html'),detailTranslations&&page.indexable?installPreviewHeaderLanguages(page.html,record.event.partner,'cs',record.slug):page.html);
   }
 }
 
@@ -111,7 +113,7 @@ export async function writeCityPublication(dist,shell,plan){
   }
   await writeHomeCityNavigation(dist,plan.cities);
 }
-export async function verifyCityPublication(dist,config,{localized=false}={}){
+export async function verifyCityPublication(dist,config,{localized=false,detailTranslations=false}={}){
   validateCityPublication(config);
   const sitemap=new JSDOM(await readFile(join(dist,'sitemap.xml'),'utf8'),{contentType:'text/xml'});
   let locs;
@@ -160,7 +162,7 @@ export async function verifyCityPublication(dist,config,{localized=false}={}){
     }finally{dom.window.close();}
   }
   await verifyHomeCityPages(dist,config.enabled,{localized});
-  const localizedPages=localized?await verifyLocalizedCityPages(dist,config.enabled,locs):0;
+  const localizedPages=localized?await verifyLocalizedCityPages(dist,config.enabled,locs,{detailTranslations}):0;
   return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size,...(localized?{localizedPages}:{})};
 }
 // The same activation writer runs in the real hosted build and the private
@@ -175,7 +177,7 @@ export async function writeAutomaticCityRelease({dist,shell,config,committed,pol
   if(marker.deployId!==env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
   const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
   const plan=prepareCityPublication(config,feeds,result.manifest,result.snapshot,now);
-  await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now);
+  await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now,{detailTranslations:catalogPreviewBuild(env)});
   await writeCityPublication(dist,shell,plan);
   await writeFile(join(dist,'event-detail-assets/catalog.json'),JSON.stringify(result.snapshot));
   await writeFile(markerPath,JSON.stringify({...marker,cityCatalog:cityRefreshEvidence(result.snapshot)})+'\n');
@@ -188,7 +190,7 @@ async function main(){
     const snapshot=await json('dist/event-detail-assets/catalog.json');
     const marker=await json('dist/data/refresh-status.json');
     if(JSON.stringify(marker.cityCatalog)!==JSON.stringify(cityRefreshEvidence(snapshot)))throw Error('City refresh marker does not match the verified snapshot');
-    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config,{localized:true})));
+    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config,{localized:true,detailTranslations:catalogPreviewBuild()})));
     return;
   }
   let detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
@@ -210,7 +212,7 @@ async function main(){
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
-    await writeLocalizedCityPages('dist',result.plan);
+    await writeLocalizedCityPages('dist',result.plan,{detailTranslations:catalogPreviewBuild()});
     if(process.env.CONTEXT==='deploy-preview'){
       const sourceSummary=await buildFullSourcePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,fullSms,now,deployId:process.env.DEPLOY_ID});
       console.log('[ATE private source linkage] '+JSON.stringify(sourceSummary));

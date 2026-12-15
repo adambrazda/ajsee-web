@@ -1,0 +1,92 @@
+// Exact PR 377 catalogue rehearsal. No public or production translation trigger.
+import { readFile } from 'node:fs/promises';
+import { getUser,verifyRequestOrigin } from '@netlify/identity';
+import policy from '../../content/city-translation-policy.json' with {type:'json'};
+import { readFullSourceBundle } from './full-source-bundle.js';
+import { translationKey,validateTranslationPolicy } from '../event-details/city-translation-plan.js';
+import { TRANSLATION_LANGUAGES } from './demand.js';
+import { MAX_TRANSLATION_SOURCE } from './translation-limits.js';
+import { catalogCurrent } from '../event-details/catalog-publication.js';
+import { selectOperatorSamples,operatorDemandSample,readOperatorTranslation,translateOperatorSample,renderOperatorDetail,PREVIEW_STORE } from './operator-detail-preview.js';
+import { createAzureF0Verifier } from './azure-f0-verify.js';
+import { createAzureF0Translator } from './azure-f0.js';
+import { createFreeQuotaReservation } from './free-quota.js';
+import { createFreeQuotaStore } from './free-quota-store.js';
+import { catalogPreviewContext } from './catalog-preview-context.js';
+const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
+const reply=(status,data)=>Response.json(data,{status,headers});
+const noSource={sourceLanguage:'und',sourceText:'',partner:{}};
+const canTranslate=(provider,source,lang)=>['smsticket','colosseumticket'].includes(provider)&&['cs','sk'].includes(source.sourceLanguage)&&TRANSLATION_LANGUAGES.includes(lang)&&source.sourceLanguage!==lang&&!source.partner[lang]&&source.sourceText.length>=80&&source.sourceText.length<=MAX_TRANSLATION_SOURCE;
+export function catalogPreviewSample({record,approval,source,lang,translationPolicy=policy,now}){
+ validateTranslationPolicy(translationPolicy,now);
+ if(!catalogCurrent(record,approval,now))return null;
+ const provider=record.event.partner,rights=translationPolicy.providers[provider];
+ const original=record.event.partnerContent;
+ const fallback=original?{sourceLanguage:original.language,sourceText:original.description,partner:TRANSLATION_LANGUAGES.includes(original.language)?{[original.language]:original.description}:{}}:noSource;
+ // Keep the approved original even when the complete source is missing.
+ const chosen=source||fallback;
+ const authorized=!!(source&&rights?.translationsAllowed&&rights.externalProcessingAllowed);
+ const demandPilot=authorized&&canTranslate(provider,chosen,lang);
+ const key=demandPilot?translationKey(provider,chosen.sourceLanguage,chosen.sourceText,lang,translationPolicy.recipeVersion):null;
+ return {record,source:chosen,targetLanguage:lang,key,recipeVersion:translationPolicy.recipeVersion,demandPilot};
+}
+export async function catalogCacheSample({sample,store,snapshot,fullSourcesById,translationPolicy=policy,now}){
+ if(!sample.key)return sample;
+ const provider=sample.record.event.partner,lang=sample.targetLanguage;
+ // Reuse both successful and uncertain legacy claims by exact fingerprint.
+ const legacySlot=lang==='de'?'sample-'+provider+'-de':lang==='en'?'sample-'+provider:null;
+ if(legacySlot){
+  const row=await store.getWithMetadata(legacySlot,{type:'json'});
+  if(row?.data?.key===sample.key&&row.data.targetLanguage===lang)return {...sample,cacheSlot:legacySlot};
+  if(!row){
+   const selected=selectOperatorSamples({snapshot,fullSourcesById,policy:translationPolicy,now}).get(provider);
+   const legacy=lang==='de'&&selected?operatorDemandSample(selected,lang):selected;
+   if(legacy?.key===sample.key&&legacy.targetLanguage===lang)return {...sample,cacheSlot:legacySlot};
+  }
+ }
+ return {...sample,cacheSlot:'detail-'+sample.key};
+}
+async function loadSources({manifest,snapshot,deployId,now}){
+ const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
+ return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
+}
+export function createCatalogTranslationPreview({loadFullSources=loadSources,readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
+ return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
+  const url=new URL(request.url),now=clock();
+  if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
+  const post=request.method==='POST';
+  if(post){
+   if(url.search||!url.pathname.endsWith('/')||request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||request.headers.get('x-ajsee-operator-translate')!=='catalog-missing-locale')return reply(403,{error:'invalid-request'});
+   try{verifyOriginFn(request);if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
+  }
+  if(readEnv('AJSEE_TRANSLATION_ENABLED')!=='false'||translationPolicy.enabled!==false)return reply(409,{error:'translation-must-remain-disabled'});
+  if(!catalogCurrent(record,approval,now))return reply(404,{error:'sample-unavailable'});
+  let sources;
+  try{sources=await loadFullSources({manifest,snapshot,deployId:context.deploy.id,now});}
+  catch{if(post)return reply(503,{error:'source-unavailable'});sources=new Map();}
+  let sample=catalogPreviewSample({record,approval,source:sources.get(record.id),lang,translationPolicy,now});
+  if(!sample)return reply(404,{error:'sample-unavailable'});
+  if(post&&(!sample.key||request.headers.get('x-ajsee-source-key')!==sample.key))return reply(409,{error:'not-approved-pilot-target'});
+  let description=null;
+  try{
+   if(sample.key){
+    const store=getStoreFn({name:PREVIEW_STORE,consistency:'strong'});
+    sample=await catalogCacheSample({sample,store,snapshot,fullSourcesById:sources,translationPolicy,now});
+    if(post){
+     const result=await translateOperatorSample({store,sample,clock,translate:async job=>{
+      const subscriptionId=readEnv('AZURE_SUBSCRIPTION_ID');
+      const verifyFreeResource=createAzureF0Verifier({subscriptionId,tenantId:readEnv('AZURE_TENANT_ID'),clientId:readEnv('AZURE_CLIENT_ID'),clientSecret:readEnv('AZURE_CLIENT_SECRET'),key:readEnv('AZURE_TRANSLATOR_KEY'),region:readEnv('AZURE_TRANSLATOR_REGION'),fetchImpl});
+      const reserveFreeCharacters=createFreeQuotaReservation({subscriptionId,store:createFreeQuotaStore({getStoreFn}),clock});
+      return createAzureF0Translator({verifyFreeResource,reserveFreeCharacters,fetchImpl}).translate(job);
+     }});
+     if(result.status==='already-claimed')return reply(409,result);
+     description=await readOperatorTranslation(store,sample);
+     return description?reply(200,{...result,targetLanguage:lang,description,translationEnabled:false}):reply(503,{error:'cached-result-unavailable'});
+    }
+    description=await readOperatorTranslation(store,sample);
+   }
+  }catch{if(post)return reply(503,{error:'preview-unavailable-do-not-retry-translation'});sample={...sample,demandPilot:false};}
+  const html=renderOperatorDetail(await loadShell(lang),sample,lang,description,now,{catalogRoute:true});
+  return new Response(request.method==='HEAD'?null:html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
+ };
+}

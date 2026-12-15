@@ -22,7 +22,7 @@ export async function runOperatorDemand({win=window,doc=document,fetchFn=fetch,s
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),25000);
   try{
-   const response=await fetchFn(win.location.pathname,{method:'POST',headers:{Authorization:'Bearer '+await user.jwt(),'X-AJSEE-Operator-Translate':'one-missing-locale','X-AJSEE-Source-Key':root.dataset.ateDemandKey},cache:'no-store',signal:controller.signal});
+   const response=await fetchFn(win.location.pathname,{method:'POST',headers:{Authorization:'Bearer '+await user.jwt(),'X-AJSEE-Operator-Translate':root.dataset.ateCatalogDemand==='1'?'catalog-missing-locale':'one-missing-locale','X-AJSEE-Source-Key':root.dataset.ateDemandKey},cache:'no-store',signal:controller.signal});
    if(!response.ok)return fallback();
    const data=await response.json();
    if(!['cached','translated'].includes(data.status)||data.targetLanguage!==doc.documentElement.lang||typeof data.description!=='string'||!data.description.trim())return fallback();

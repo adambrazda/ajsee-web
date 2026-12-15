@@ -248,3 +248,48 @@ test('browser demand is opt-in, sends only fingerprint and locale path, updates 
   }finally{dom.window.close();}
  }
 });
+
+import {catalogPreviewBuild,catalogPreviewContext} from '../shared/translations/catalog-preview-context.js';
+import {catalogCacheSample} from '../shared/translations/catalog-translation-preview.js';
+import {translationKey} from '../shared/event-details/city-translation-plan.js';
+test('regular catalogue preview gate refuses other hosts, other deploys and production builds',()=>{
+ assert.equal(catalogPreviewBuild({CONTEXT:'deploy-preview',REVIEW_ID:'377'}),true);
+ assert.equal(catalogPreviewBuild({CONTEXT:'production',REVIEW_ID:'377'}),false);
+ assert.equal(catalogPreviewBuild({CONTEXT:'deploy-preview',REVIEW_ID:'378'}),false);
+ assert.equal(catalogPreviewContext(new URL(origin),pilotCtx),true);
+ assert.equal(catalogPreviewContext(new URL('https://ajsee.cz'),pilotCtx),false);
+ assert.equal(catalogPreviewContext(new URL(origin),{...pilotCtx,deploy:{...pilotCtx.deploy,published:true}}),false);
+});
+test('regular catalogue cache finds existing legacy English and German translations by fingerprint and shares exact new keys',async()=>{
+ const store=mockStore(),now=new Date('2026-12-15T12:00:00Z'),snapshot={records:[]},fullSourcesById=new Map();
+ const base={...pilotSample,recipeVersion:'v1'};
+ for(const lang of ['en','de','pl','hu','sk']){
+  const sample={...base,targetLanguage:lang,key:translationKey('smsticket','cs',base.source.sourceText,lang,'v1'),demandPilot:true};
+  const description='A sufficiently long translated sample for '+lang+'.';
+  if(['en','de'].includes(lang))await store.setJSON('sample-smsticket'+(lang==='de'?'-de':''),{status:'complete',key:sample.key,targetLanguage:lang,description},{onlyIfNew:true});
+  const routed=await catalogCacheSample({sample,store,snapshot,fullSourcesById,now});
+  assert.equal(routed.cacheSlot,['en','de'].includes(lang)?'sample-smsticket'+(lang==='de'?'-de':''):'detail-'+sample.key);
+  if(['en','de'].includes(lang))assert.equal(await readOperatorTranslation(store,routed),description);
+ }
+});
+test('regular catalogue renderer uses actual six locale routes and preserves existing editorial and native text',()=>{
+ const record={slug:'akce-0123456789abcdef01234567',baseline:{citySlug:'praha'},event:{id:'smsticket-sample',partner:'smsticket',slug:'akce-0123456789abcdef01234567',title:'Original event title',featured:true,category:'concert',status:'scheduled',startDate:'2027-01-10T19:00:00+01:00',venue:{name:'Test venue',city:'Praha',country:'CZ'},image:{url:'https://ajsee.cz/images/fallbacks/concert0.jpg',alt:''},tickets:'https://www.smsticket.cz/event?a_box=test',descriptions:{cs:'Původní úvod.',pl:'Istniejący wstęp.'},partnerContent:{language:'cs',description:SMOKE_TEXT}}};
+ const now=new Date('2026-12-15T12:00:00Z');
+ for(const lang of ['cs','en','de','sk','pl','hu']){
+  const shell='<html lang="'+lang+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"><ul></ul></nav></div></header><!--AJSEE_EVENT_BODY--></body></html>';
+  const sample={...pilotSample,record,targetLanguage:lang,demandPilot:!['cs','sk'].includes(lang)};
+  const dom=new JSDOM(renderOperatorDetail(shell,sample,lang,null,now,{catalogRoute:true}));
+  try{
+   const d=dom.window.document;
+   assert.equal(d.querySelectorAll('[data-ate-language-switcher]').length,2);
+   assert.equal(d.querySelector('.desktop-switcher a[data-lang="de"]').getAttribute('href'),'/de/udalosti/'+record.slug+'/');
+   assert.equal(d.querySelector('h1').textContent,record.event.title);
+   assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
+   assert.equal(d.querySelector('link[rel=canonical]'),null);
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets);
+   if(sample.demandPilot)assert.equal(d.querySelector('[data-ate-demand-key]').dataset.ateCatalogDemand,'1');
+   else assert.equal(d.querySelector('[data-ate-demand-key]'),null);
+   if(lang==='pl')assert.ok(d.body.textContent.includes('Istniejący wstęp.'));
+  }finally{dom.window.close();}
+ }
+});

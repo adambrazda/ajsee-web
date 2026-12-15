@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { validateCityRouteHistory } from '../shared/city-route-history.js';
 import { cityDetailSlug,cityLifecycle } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
-import { validateCatalogApprovals,catalogApprovalForSlug,catalogCurrent } from '../shared/event-details/catalog-publication.js';
+import { validateCatalogApprovals,catalogApprovalMap,catalogCurrent } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath } from '../shared/event-details/state.js';
 const json=async path=>JSON.parse(await readFile(path,'utf8'));
 const committed=validateCatalogApprovals(await json('content/catalog-publication.json'));
@@ -19,18 +19,18 @@ try{locs=new Set([...sitemap.window.document.getElementsByTagNameNS('*','loc')].
 finally{sitemap.window.close();}
 if(!locs.size)throw Error('Empty final sitemap');
 const cityNamespace=/^https:\/\/ajsee\.cz\/udalosti\/akce-[0-9a-f]{24}\/$/;
-const records=new Map(snapshot.records.map(record=>[record.id,record]));
+const records=new Map(snapshot.records.map(record=>[record.id,record])),approvals=catalogApprovalMap(manifest);
 const now=new Date();
 const withdrawn=validateCityRouteHistory(snapshot.retiredSlugs??[]);
 for(const slug of withdrawn){
-  if(locs.has(ORIGIN+detailPath(slug))||catalogApprovalForSlug(manifest,slug))throw Error('Withdrawn route is indexable or still approved');
+  if(locs.has(ORIGIN+detailPath(slug))||approvals.get(slug))throw Error('Withdrawn route is indexable or still approved');
   try{await readFile('dist'+detailPath(slug)+'index.html');throw Error('Withdrawn route has static HTML');}catch(error){if(error.code!=='ENOENT')throw error;}
 }
 let indexed=0;
 for(const item of manifest.version===2?manifest.entries:cohort.entries){
   const slug=manifest.version===2?cityDetailSlug(item.id):catalogSlug(item.id),path=detailPath(slug),url=ORIGIN+path;
   const record=records.get(item.id);
-  const approval=catalogApprovalForSlug(manifest,slug);
+  const approval=approvals.get(slug);
   const expected=catalogCurrent(record,approval,now);
   if(locs.has(url)!==expected)throw Error('Unexpected catalogue sitemap membership: '+slug);
   if(['en','de','sk','pl','hu'].some(lang=>locs.has(ORIGIN+detailPath(slug,lang))))throw Error('Unexpected catalogue translation in sitemap');
@@ -57,7 +57,7 @@ for(const file of ['dist/events.html','dist/events/index.html']){
     const doc=dom.window.document;
     for(const record of snapshot.records){
       const links=doc.querySelectorAll('a[href="'+detailPath(record.slug)+'"]');
-      const active=catalogCurrent(record,catalogApprovalForSlug(manifest,record.slug),now);
+      const active=catalogCurrent(record,approvals.get(record.slug),now);
       if(active&&!links.length)throw Error('Indexable catalogue URL lacks a native catalogue link');
       if(!active&&links.length)throw Error('Non-indexable catalogue URL has catalogue link');
     }

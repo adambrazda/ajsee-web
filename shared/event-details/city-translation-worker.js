@@ -27,6 +27,11 @@ async function readState(store,engine,now){
   const previous=await store.read();
   return {previous,state:previous?checkState(previous.data,engine,now):empty(engine,now)};
 }
+// Read-only cache access uses exactly the same state validation as the writer.
+export async function readCityTranslationCache({store,engine,now=new Date()}){
+  const {state}=await readState(store,engine,now);
+  return {version:1,entries:state.entries};
+}
 async function reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,clock}){
   for(let attempt=0;attempt<5;attempt++){
     const now=clock(),{previous,state}=await readState(store,translator.engine,now);

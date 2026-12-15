@@ -91,3 +91,66 @@ test('worker translates only one requested locale and reuses it on repeat demand
  await run(store,translate,{demands});await run(store,translate,{demands});
  assert.deepEqual(calls,['hu']);assert.equal((await store.read()).data.entries.length,1);
 });
+
+import { createCityF0Service,CITY_TRANSLATION_ENGINE } from '../shared/translations/city-f0-service.js';
+import { FREE_QUOTA_KEY,FREE_QUOTA_STORE } from '../shared/translations/free-quota-store.js';
+import { newFreeQuotaLedger } from '../shared/translations/free-quota.js';
+import { CITY_TRANSLATION_STORE } from '../shared/event-details/city-translation-store.js';
+function bridgeFixture(){
+ const subscriptionId='12345678-1234-1234-1234-123456789abc';
+ const env={AJSEE_TRANSLATION_ENABLED:'true',AZURE_SUBSCRIPTION_ID:subscriptionId,AZURE_TENANT_ID:subscriptionId,AZURE_CLIENT_ID:subscriptionId,AZURE_CLIENT_SECRET:'synthetic-secret',AZURE_TRANSLATOR_KEY:'synthetic-key-00000000',AZURE_TRANSLATOR_REGION:'northeurope'};
+ const resource='/subscriptions/'+subscriptionId+'/resourceGroups/ajsee-services/providers/Microsoft.CognitiveServices/accounts/ajsee-translator';
+ const maps=new Map(),access=[],network=[];let version=0;
+ function map(name){if(!maps.has(name))maps.set(name,new Map());return maps.get(name);}
+ map(FREE_QUOTA_STORE).set(FREE_QUOTA_KEY,{etag:'seed',data:newFreeQuotaLedger({subscriptionId,initialCharacters:1049,now})});
+ const getStoreFn=({name,consistency})=>{assert.equal(consistency,'strong');access.push(name);const rows=map(name);return {async getWithMetadata(key){return structuredClone(rows.get(key)||null);},async setJSON(key,data,options){const old=rows.get(key);if(options.onlyIfNew&&old||options.onlyIfMatch&&old?.etag!==options.onlyIfMatch)return {modified:false};rows.set(key,{etag:String(++version),data:structuredClone(data)});return {modified:true};}};};
+ const service=createCityF0Service({clock:()=>now,readEnv:name=>{access.push(name);return env[name];},getStoreFn,fetchImpl:async(url,init)=>{
+  const u=new URL(url);network.push(u.hostname);
+  if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+  if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:{id:resource,type:'Microsoft.CognitiveServices/accounts',kind:'TextTranslation',sku:{name:'F0'},location:'northeurope',properties:{provisioningState:'Succeeded'}});
+  assert.equal(u.hostname,'api.cognitive.microsofttranslator.com');
+  assert.equal(map(FREE_QUOTA_STORE).get(FREE_QUOTA_KEY).data.days[0].characters,1049+text.length);
+  assert.deepEqual(JSON.parse(init.body),[{Text:text}]);return Response.json([{translations:[{to:'en',text:translated}]}]);
+ }});
+ const args={...fixture(),policy,context:'production',published:true,id:'smsticket-worker-1',targetLanguage:'en'};
+ return {service,args,env,access,network,map};
+}
+test('F0 bridge is dormant on preview, unpublished or disabled configuration',async()=>{
+ const x=bridgeFixture(),demands=[{id:x.args.id,targetLanguage:'en'}];
+ for(const overrides of [{context:'deploy-preview'},{published:false},{policy:committedPolicy}]){
+  assert.equal((await x.service.translateRequested({...x.args,...overrides,demands})).status,'disabled');
+ }
+ assert.deepEqual(x.access,[]);
+ x.env.AJSEE_TRANSLATION_ENABLED='false';
+ assert.equal((await x.service.translateRequested({...x.args,demands})).status,'disabled');
+ assert.deepEqual(x.network,[]);assert.deepEqual(x.access,['AJSEE_TRANSLATION_ENABLED']);
+});
+test('F0 bridge preserves editorial and native verbatim without cache, credentials or translator',async()=>{
+ const x=bridgeFixture();
+ assert.deepEqual(await x.service.resolveRequested({...x.args,targetLanguage:'cs'}),{status:'native',description:text});
+ assert.deepEqual(await x.service.resolveRequested({...x.args,trustedVariantsById:new Map([[x.args.id,{editorial:{en:'  Original editorial  '}}]])}),{status:'editorial',description:'  Original editorial  '});
+ assert.deepEqual(x.access,[]);assert.deepEqual(x.network,[]);
+});
+test('F0 bridge reserves before transport, persists exact translation, and warm read/repeat spend no Azure requests',async()=>{
+ const x=bridgeFixture(),demands=[{id:x.args.id,targetLanguage:'en'}];
+ assert.equal(await x.service.resolveRequested(x.args),null);assert.deepEqual(x.network,[]);
+ assert.equal((await x.service.translateRequested({...x.args,demands})).completed,1);
+ assert.equal(x.network.length,5);
+ assert.equal(x.map(CITY_TRANSLATION_STORE).get('state').data.engine,CITY_TRANSLATION_ENGINE);
+ x.access.length=0;
+ assert.deepEqual(await x.service.resolveRequested(x.args),{status:'cached',description:translated});
+ assert.equal((await x.service.translateRequested({...x.args,demands})).completed,0);
+ assert.equal(x.network.length,5);assert.ok(x.access.every(n=>n==='AJSEE_TRANSLATION_ENABLED'||n===CITY_TRANSLATION_STORE));
+ assert.equal(x.map(FREE_QUOTA_STORE).get(FREE_QUOTA_KEY).data.days[0].characters,1049+text.length);
+});
+test('F0 bridge blocks translation without existing shared quota and ignores automatic cache after rights revocation',async()=>{
+ const x=bridgeFixture(),demands=[{id:x.args.id,targetLanguage:'en'}];
+ x.map(FREE_QUOTA_STORE).delete(FREE_QUOTA_KEY);
+ assert.equal((await x.service.translateRequested({...x.args,demands})).status,'service-failed');
+ assert.equal(x.network.length,4);assert.ok(!x.network.includes('api.cognitive.microsofttranslator.com'));
+ assert.equal(await x.service.resolveRequested(x.args),null);
+ const y=bridgeFixture();await y.service.translateRequested({...y.args,demands});
+ const denied={...policy,providers:{...policy.providers,smsticket:{translationsAllowed:false,externalProcessingAllowed:false,rightsRef:null,confirmedAt:null}}};
+ assert.equal(await y.service.resolveRequested({...y.args,policy:denied}),null);
+ assert.equal(y.network.length,5);
+});

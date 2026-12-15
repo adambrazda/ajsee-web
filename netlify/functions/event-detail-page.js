@@ -5,7 +5,7 @@ import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
 import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
 import { effectiveCatalogManifest } from '../../shared/city-automatic-manifest.js';
 import catalogManifest from '../../content/catalog-publication.json' with { type: 'json' };
-import { catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
+import { catalogApprovalMap,catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
 import { validateCityRouteHistory } from '../../shared/city-route-history.js';
@@ -31,6 +31,7 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
 }
 
 export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy } = {}) {
+  let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals;
   return async request => {
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     const match = new URL(request.url).pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
@@ -41,9 +42,17 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
       if(cityRoute&&lang!=='cs')return notFound();
-      const citySnapshot=cityRoute?JSON.parse(await loadAsset('catalog.json')):null;
-      const effective=cityRoute?effectiveCatalogManifest(publication,citySnapshot,policy):publication;
-      const approval = !oldEvent && lang === 'cs' ? catalogApprovalForSlug(effective,slug) : null;
+      let citySnapshot=null;
+      if(cityRoute){
+        const raw=await loadAsset('catalog.json');
+        if(raw!==cachedCityRaw){
+          const parsed=JSON.parse(raw),effective=effectiveCatalogManifest(publication,parsed,policy);
+          const approvals=catalogApprovalMap(effective);
+          cachedCityRaw=raw;cachedCitySnapshot=parsed;cachedCityApprovals=approvals;
+        }
+        citySnapshot=cachedCitySnapshot;
+      }
+      const approval = !oldEvent && lang === 'cs' ? (cityRoute?cachedCityApprovals.get(slug):catalogApprovalForSlug(publication,slug)) : null;
       if (approval) {
         const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         const record=snapshot.version===1 && snapshot.records.find(row=>row.id===approval.id && row.slug===slug);

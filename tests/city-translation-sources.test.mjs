@@ -5,6 +5,7 @@ import { mkdtemp,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { providerLanguage } from '../shared/translations/source-language.js';
+import { buildSmsticketPayload } from '../scripts/sync-smsticket-events.mjs';
 import { mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
 import { normalizeProviderDescriptions,auditNormalizedDescriptions } from '../scripts/normalize-translation-sources.mjs';
 import { previewDescriptionPath,writePreviewDescriptions,readPreviewDescriptions } from '../scripts/ate-preview-source.mjs';
@@ -51,4 +52,14 @@ test('normalization audit contains aggregate counts only, never provider text or
  assert.equal(a.providers.ticketmaster.otherSourceLanguage,1);
  assert.equal(a.providers.ticketmaster.sourceLanguages.it,1);
  assert.equal(a.paidRequests,0);assert.equal(JSON.stringify(a).includes(text),false);
+});
+
+test('real SMS import captures original description without enlarging or changing public payload',()=>{
+ const raw='Text události '.repeat(200).trim()+' KONEC';
+ const xml='<events><event><id>1</id><name>Concert 1</name><description>'+raw+'</description><booking_url>https://www.smsticket.cz/vstupenky/1</booking_url><dates><start_date>2099-01-01</start_date><start_time>19:00</start_time></dates><place><city>Brno</city></place></event></events>';
+ const options={minimumEvents:1,syncedAt:'2026-12-15T12:00:00Z'};
+ const original=buildSmsticketPayload(xml,options);let captured;
+ const result=buildSmsticketPayload(xml,{...options,captureFullDescriptions:rows=>{captured=rows;}});
+ assert.deepEqual(result,original);assert.equal(captured[0][0],'smsticket-1');assert.equal(captured[0][1],raw);
+ assert.ok(result.events[0].description.cs.length<=901);assert.equal(result.events[0].description.cs.includes('KONEC'),false);
 });

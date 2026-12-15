@@ -5,6 +5,8 @@ on:
       - 'shared/event-details/**'
       - 'content/city-translation-policy.json'
       - 'scripts/prepare-city-partner-content.mjs'
+      - 'scripts/audit-translation-inventory.mjs'
+      - 'scripts/build-city-publication.mjs'
       - 'tests/city-translation-*.test.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -24,4 +26,4 @@ jobs:
         with:
           node-version: '24.23.0'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs
+      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs

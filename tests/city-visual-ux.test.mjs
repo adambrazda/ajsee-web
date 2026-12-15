@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { CITY_PHOTOS,cityPhotoUrls,eventThumbnail,cityBackLink,installCityBack,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
+import { CITIES,ROOT,cityNavigation,renderCityPage,renderCityDetail } from '../scripts/build-city-catalog-preview.mjs';
+const now=new Date('2026-12-15T12:00:00Z');
+const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+const item={id:'smsticket-visual',provider:'smsticket',slug:'tip-0123456789abcdef0123',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Koncert',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt:now.toISOString(),expiresAt:+now+86400000,tickets:'https://www.smsticket.cz/event?a_box=test',price:null,artwork:'https://www.smsticket.cz/cdn/events/a.jpg'};
+const cities=CITIES.map(c=>({...c,items:c.slug==='praha'?[item]:[],counts:{concert:c.slug==='praha'?1:0,stage:0,sport:0},sources:{}}));
+test('six credited distinct city photographs appear in three-column desktop grid and in city hero',()=>{
+  const dom=new JSDOM(cityNavigation(cities));
+  try{
+    const d=dom.window.document;
+    assert.equal(d.querySelectorAll('.city-card-grid .city-card').length,6);
+    assert.equal(d.querySelectorAll('.city-card .city-photo img').length,6);
+    assert.match(d.querySelector('[data-city-visuals]').textContent,/min-width:1024px[^}]+repeat\(3,minmax\(0,1fr\)\)/);
+    assert.equal(new Set([...d.querySelectorAll('.city-photo img')].map(img=>img.src)).size,6);
+    for(const c of cities){
+      const p=CITY_PHOTOS[c.slug],u=cityPhotoUrls(p);
+      const hero=new JSDOM(renderCityPage(shell,c));
+      try{
+        const h=hero.window.document.querySelector('.city-photo--hero');
+        assert.equal(h.querySelector('img').getAttribute('src'),u.large);
+        assert.equal(h.querySelector('img').getAttribute('alt'),p.alt);
+        assert.equal(h.querySelector('figcaption a').href,u.source);
+        assert.equal(h.querySelector('figcaption a:nth-of-type(2)').href,u.license);
+      }finally{hero.window.close();}
+    }
+  }finally{dom.window.close();}
+});
+test('small artwork thumbnails use the approved original, reserve space, crop without letterbox and safely fall back',()=>{
+  const dom=new JSDOM(renderCityPage(shell,cities[0]));
+  try{
+    const img=dom.window.document.querySelector('[data-city-thumbnail-original]');
+    assert.equal(img.getAttribute('src'),item.artwork);
+    assert.equal(img.loading??img.getAttribute('loading'),'lazy');
+    assert.equal(img.getAttribute('width'),'160');assert.equal(img.getAttribute('height'),'120');
+    assert.match(dom.window.document.querySelector('[data-city-visuals]').textContent,/object-fit:cover/);
+    installThumbnailFallback(dom.window.document);
+    img.dispatchEvent(new dom.window.Event('error'));
+    assert.equal(img.getAttribute('src'),'/images/fallbacks/concert0.jpg');
+    assert.ok(!eventThumbnail({...item,artwork:'https://evil.test/image.jpg'}).includes('evil.test'));
+  }finally{dom.window.close();}
+});
+test('actual detail preserves original artwork and has native city return before heading, no black background',()=>{
+  const material={description:'Koncert v Praze',partnerContent:{description:'Původní popis',language:'cs',image:item.artwork},eligible:true};
+  const dom=new JSDOM(renderCityDetail(shell,item,cities[0],now,material));
+  try{
+    const d=dom.window.document;
+    const back=d.querySelector('[data-city-back]');
+    assert.equal(back.getAttribute('href'),ROOT+'praha/');
+    assert.ok(back.compareDocumentPosition(d.querySelector('h1'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(d.querySelector('[data-city-artwork] img').getAttribute('src'),item.artwork);
+    assert.match(d.querySelector('[data-city-detail-visuals]').textContent,/background:#e8efee/);
+    assert.match(d.querySelector('[data-city-detail-visuals]').textContent,/object-fit:contain/);
+    assert.equal(d.querySelector('meta[name=robots]').content,'noindex, nofollow');
+    assert.match(cityBackLink('praha'),/href="\/akce\/praha\/"/);
+    assert.equal(cityBackLink('https://evil.test'),'');
+  }finally{dom.window.close();}
+});
+test('return history is used only for matching same-origin city and stored selected detail',()=>{
+  const origin='https://preview.example.test',city=ROOT+'praha/',detail=ROOT+'detail/'+item.slug+'/';
+  for(const [ref,matching] of [[origin+city,true],['https://external.test'+city,false],[origin+ROOT+'brno/',false]]){
+    const dom=new JSDOM(cityBackLink('praha',{preview:true}),{url:origin+detail,referrer:ref});
+    try{
+      const w=dom.window;let count=0;w.history.back=()=>count++;w.history.pushState({},'',origin+detail);
+      w.sessionStorage.setItem('ajsee-city-return:'+city,JSON.stringify({target:detail}));
+      installCityBack(w.document);
+      const click=new w.MouseEvent('click',{bubbles:true,cancelable:true,button:0});
+      w.document.querySelector('a').dispatchEvent(click);
+      assert.equal(count,matching?1:0);assert.equal(click.defaultPrevented,matching);
+    }finally{dom.window.close();}
+  }
+});
+test('city return restores saved category and scroll for matching detail, not unrelated navigation',()=>{
+  const origin='https://preview.example.test',city=ROOT+'praha/',detail=ROOT+'detail/'+item.slug+'/';
+  const markup=renderCityPage(shell,cities[0]);
+  const dom=new JSDOM(markup,{url:origin+city,referrer:origin+detail});
+  try{
+    const w=dom.window,d=w.document;let scroll=-1;w.scrollTo=(x,y)=>{scroll=y;};w.requestAnimationFrame=fn=>{fn();return 1;};
+    const key='ajsee-city-return:'+city;
+    w.sessionStorage.setItem(key,JSON.stringify({target:detail,category:'concert',scroll:350,card:'city-event-'+item.slug}));
+    installCityReturn(d);
+    assert.equal(d.querySelector('[data-city-filter]:checked').value,'concert');
+    assert.equal(scroll,350);assert.equal(w.sessionStorage.getItem(key),null);
+  }finally{dom.window.close();}
+});

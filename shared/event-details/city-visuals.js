@@ -3,12 +3,42 @@
 import { createHash } from 'node:crypto';
 import { approvedArtwork,FALLBACK } from './city-partner-content.js';
 export const CITY_PHOTOS=Object.freeze({
-  praha:{file:'Charles Bridge - panorama.jpg',author:'Tiia Monto',license:'4.0',alt:'Karlův most v Praze'},
-  brno:{file:'Brno, Czech Republic.jpg',author:'CivArmy',license:'4.0',alt:'Pohled na Brno a Petrov'},
-  ostrava:{file:'Ostrava, Dolní Vítkovice.jpg',author:'Mickapr',license:'4.0',alt:'Dolní Vítkovice v Ostravě'},
-  plzen:{file:'Plzeň, náměstí Republiky při západu slunce.jpg',author:'Vlach Pavel',license:'4.0',alt:'Náměstí Republiky v Plzni při západu slunce'},
-  zlin:{file:'Zlin view 001.jpg',author:'Radek Linner',license:'3.0',alt:'Pohled na Zlín z Baťova mrakodrapu'},
-  bratislava:{file:'Bratislava Castle with Danube.jpeg',author:'Ingo Mehling',license:'4.0',alt:'Bratislavský hrad a Dunaj'}
+  "praha": {
+    "file": "20190817 Widok na Most Karola i Zamek na Hradczanach z Wieży Staromiejskiej Mostu Karola 2037 5629.jpg",
+    "author": "Jakub Hałun",
+    "license": "4.0",
+    "alt": "Karlův most a Pražský hrad za soumraku ze Staroměstské mostecké věže"
+  },
+  "brno": {
+    "file": "Scape of Historical Center of Brno at Sunset 2.jpg",
+    "author": "Jaroslav A. Polák",
+    "license": "3.0",
+    "alt": "Historické centrum Brna při západu slunce z věže katedrály na Petrově"
+  },
+  "ostrava": {
+    "file": "Dolni Vitkovice behem Colours of Ostrava.jpg",
+    "author": "MiHanz",
+    "license": "4.0",
+    "alt": "Industriální areál Dolních Vítkovic během festivalu Colours of Ostrava"
+  },
+  "plzen": {
+    "file": "Plzeň, Nové divadlo.jpg",
+    "author": "Vlach Pavel",
+    "license": "4.0",
+    "alt": "Výrazná moderní architektura Nového divadla v Plzni"
+  },
+  "zlin": {
+    "file": "Zlín, Baťův mrakodrap v noci.jpg",
+    "author": "Palickap",
+    "license": "4.0",
+    "alt": "Baťův mrakodrap ve Zlíně v noci"
+  },
+  "bratislava": {
+    "file": "View to Bratislava castle at night.jpg",
+    "author": "Ekaterina Polischuk",
+    "license": "4.0",
+    "alt": "Večerní panorama Bratislavy s hradem, mostem SNP a odrazy na Dunaji"
+  }
 });
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function cityPhotoUrls(photo){

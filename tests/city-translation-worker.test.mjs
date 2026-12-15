@@ -1,19 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import committedPolicy from '../content/city-translation-policy.json' with {type:'json'};
-import { createOpenAITranslator } from '../shared/event-details/city-translation-openai.js';
 import { createCityTranslationStore } from '../shared/event-details/city-translation-store.js';
 import { runCityTranslationWorker } from '../shared/event-details/city-translation-worker.js';
-import { translationKey } from '../shared/event-details/city-translation-plan.js';
 import { planPartnerContent } from '../scripts/prepare-city-partner-content.mjs';
 import { buildCityDetailRecords } from '../shared/event-details/city-detail-publication.js';
 const now=new Date('2026-12-15T12:00:00Z'),stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
 const text='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení.';
 const translated='An evening of live music with a varied programme performed by the ensemble.';
 const policy={...committedPolicy,enabled:true,maxJobs:2,providers:Object.fromEntries(providers.map(p=>[p,{translationsAllowed:true,externalProcessingAllowed:true,rightsRef:'TEST ONLY',confirmedAt:stamp}]))};
-const job={provider:'smsticket',sourceLanguage:'cs',targetLanguage:'en',recipeVersion:'v1',sourceText:text,key:translationKey('smsticket','cs',text,'en','v1')};
-const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
-const output=(description=translated,language='en')=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({description,language})}]}]});
 function fixture(clock=now){
   const observedAt=clock.toISOString();
   const item={id:'smsticket-worker-1',provider:'smsticket',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Koncert test',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt,tickets:'https://www.smsticket.cz/event?a_box=test',price:null};
@@ -40,22 +35,6 @@ test('committed rights recorded for all providers but disabled and preview never
     const r=await run(null,fail,{createStore:fail,createTranslator:fail,...options});assert.equal(r.status,'disabled');
   }
 });
-test('OpenAI adapter uses fixed destination, strict response and stateless bounded request, sends only description and locales',async()=>{
-  let calls=0;
-  const translator=createOpenAITranslator({apiKey:'test-secret',model:'test-model',fetchFn:async(url,init)=>{
-    calls++;assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(init.redirect,'error');assert.equal(init.headers.Authorization,'Bearer test-secret');
-    const b=JSON.parse(init.body);assert.equal(b.store,false);assert.equal(b.max_output_tokens,2048);assert.equal(b.text.format.strict,true);
-    assert.deepEqual(JSON.parse(b.input),{sourceLanguage:'cs',targetLanguage:'en',description:text});
-    return reply(output());
-  }});
-  assert.equal(await translator.translate(job),translated);assert.equal(calls,1);
-});
-test('adapter rejects wrong language, refusal, unchanged or unsafe output, rate limit and stalled transport without retry',async()=>{
-  for(const response of [()=>reply(output(translated,'de')),()=>reply(output(text)),()=>reply(output('<b>bad</b>')),()=>reply({status:'incomplete',output:[]}),()=>reply({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]}),()=>reply({},429),()=>new Promise(()=>{})]){
-    let calls=0;const t=createOpenAITranslator({apiKey:'test',model:'test',timeoutMs:20,fetchFn:()=>{calls++;return response();}});
-    await assert.rejects(t.translate(job),/failed or uncertain/);assert.equal(calls,1);
-  }
-});
 test('Netlify adapter requests strong consistency and uses conditional creation and replacement',async()=>{
   const calls=[];const s=createCityTranslationStore({getStoreFn:options=>{
     assert.equal(options.consistency,'strong');
@@ -75,7 +54,7 @@ test('concurrent workers reserve different keys and obey shared daily limits, la
   await run(store,translate,{...fixture(next),clock:()=>next});
   assert.equal(keys.length,4);assert.equal(new Set(keys).size,4);
 });
-test('uncertain paid request consumes reservation and is never automatically repeated, even next day',async()=>{
+test('uncertain translation request consumes reservation and is never automatically repeated, even next day',async()=>{
   const store=memory();let failed;
   const first=await run(store,async j=>{failed=j.key;throw Error('network');});
   assert.equal(first.status,'service-failed');
@@ -84,7 +63,7 @@ test('uncertain paid request consumes reservation and is never automatically rep
   await run(store,async j=>{assert.notEqual(j.key,failed);return translated+' '+j.targetLanguage;},{...fixture(later),clock:()=>later});
   assert.equal((await store.read()).data.claims[0].key,failed);
 });
-test('storage failure blocks external request; failed settlement preserves reservation and prevents duplicate charge',async()=>{
+test('storage failure blocks translation request; failed settlement preserves reservation and prevents duplicate work',async()=>{
   let calls=0;
   await assert.rejects(run({read:async()=>{throw Error('offline');}},async()=>{calls++;return translated;}),/offline/);
   assert.equal(calls,0);

@@ -169,6 +169,13 @@ test('city detail navigation moves off-selection records into native disclosures
   const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
   try{
     await mkdir(join(root,'events'));
+
+    for(const lang of ['cs','en','de','sk','pl','hu']){
+      const dir=lang==='cs'?root:join(root,lang);
+      await mkdir(dir,{recursive:true});
+      await writeFile(join(dir,'index.html'),'<html lang="'+lang+'"><head><title>Home</title></head><body><main><section class="home-partners--tickets"><h2>Partners</h2></section><section id="existing">Existing content</section></main></body></html>');
+    }
+
     const events='<html><body><main><section data-event-landings><h2>Akce</h2></section></main></body></html>';
     for(const file of ['events.html','events/index.html'])await writeFile(join(root,file),events);
     await writeCityDetailPublication(root,shell,second.manifest,second.snapshot,clock);

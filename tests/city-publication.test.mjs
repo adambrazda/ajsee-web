@@ -53,6 +53,13 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
   const dist=await mkdtemp(join(tmpdir(),'ajsee-city-publication-'));
   try{
     await mkdir(join(dist,'events'));
+
+    for(const lang of ['cs','en','de','sk','pl','hu']){
+      const dir=lang==='cs'?dist:join(dist,lang);
+      await mkdir(dir,{recursive:true});
+      await writeFile(join(dir,'index.html'),'<html lang="'+lang+'"><head><title>Home</title></head><body><main><section class="home-partners--tickets"><h2>Partners</h2></section><section id="existing">Existing content</section></main></body></html>');
+    }
+
     const events='<html><body><main><section data-event-landings><h2>Akce podle města a žánru</h2><a href="/akce/koncerty-praha/">Koncerty</a></section></main></body></html>';
     for(const file of ['events.html','events/index.html'])await writeFile(join(dist,file),events);
     const xml=urls=>'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>';
@@ -73,6 +80,24 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
         assert.equal(output.window.document.querySelectorAll('#city-catalogue-title').length,1,'The return fragment must resolve to the actual city overview');
       }finally{output.window.close();}
     }
+    for(const lang of ['cs','en','de','sk','pl','hu']){
+      const file=join(dist,lang==='cs'?'index.html':lang+'/index.html');
+      const home=new JSDOM(await readFile(file,'utf8'));
+      try{
+        const doc=home.window.document,section=doc.querySelector('[data-city-catalogue]');
+        assert.equal(doc.querySelector('.home-partners--tickets').nextElementSibling,section);
+        assert.equal(section.nextElementSibling.id,'existing');
+        assert.equal(doc.querySelector('title').textContent,'Home');
+        assert.equal(section.querySelectorAll('.city-card').length,6);
+        if(lang!=='cs')assert.notEqual(section.querySelector('h2').textContent,'Kam vyrazíte za zážitky?');
+        assert.equal(section.querySelector('.city-action').getAttribute('href'),'/akce/praha/');
+        assert.equal(section.querySelector('.city-action').hreflang,'cs');
+      }finally{home.window.close();}
+    }
+    const homeFile=join(dist,'en','index.html'),original=await readFile(homeFile,'utf8');
+    await writeFile(homeFile,original.replace('href="/akce/praha/"','href="/en/akce/praha/"'));
+    await assert.rejects(verifyCityPublication(dist,config),/Invalid homepage city link/);
+    await writeFile(homeFile,original);
     await assert.rejects(verifyCityPublication(dist,disabledCity),/sitemap permission mismatch/);
   }finally{await rm(dist,{recursive:true,force:true});}
 });

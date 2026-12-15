@@ -16,6 +16,8 @@ import { buildCityDetailRecords } from '../shared/event-details/city-detail-publ
 import { renderCatalogRecord } from '../shared/event-details/catalog-publication.js';
 import { ORIGIN,detailPath,freshTimestamp } from '../shared/event-details/state.js';
 
+import { writeHomeCityNavigation,verifyHomeCityPages } from './city-home-navigation.mjs';
+
 const providers=['smsticket','colosseumticket','ticketmaster'];
 const route=city=>'/akce/'+city.slug+'/';
 const ttl=2*3600000;
@@ -101,6 +103,7 @@ export async function writeCityPublication(dist,shell,plan){
       await writeFile(path,dom.serialize());
     }finally{dom.window.close();}
   }
+  await writeHomeCityNavigation(dist,plan.cities);
 }
 export async function verifyCityPublication(dist,config){
   validateCityPublication(config);
@@ -150,6 +153,7 @@ export async function verifyCityPublication(dist,config){
       }
     }finally{dom.window.close();}
   }
+  await verifyHomeCityPages(dist,config.enabled);
   return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size};
 }
 // The same activation writer runs in the real hosted build and the private

@@ -411,3 +411,18 @@ body[data-page='home'].home-premium {
   }
   @media (prefers-reduced-motion: reduce) { .home-editorial .homepage-blog-cards > a.blog-card { transition: none; transform: none; } }
 }
+
+
+// The existing city grid and photo styles are shared with Events.
+// Scope only the homepage surface and section spacing to the home component.
+.home-page-main .home-city-catalogue {
+  margin-block: 0;
+  padding-block: 32px 42px;
+  border-top: 0;
+  h2 { font-size: clamp(1.4rem, 2.4vw, 2rem); margin-block: 0 12px; }
+  > p { margin-block: 0 20px; }
+  .city-card { background: var(--home-surface); border: 1px solid var(--home-line); }
+  .city-card-copy { overflow-wrap: anywhere; }
+  .city-card-copy h3 { font-size: 1.15rem; }
+  .city-action { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--home-heading); font-weight: 650; }
+}

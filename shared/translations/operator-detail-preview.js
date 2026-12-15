@@ -1,0 +1,79 @@
+// Isolated PR 377 pilot. No production cache, no public translation trigger.
+import { translationKey,validateTranslationPolicy } from '../event-details/city-translation-plan.js';
+import { renderEventPage } from '../event-details/page.js';
+import { escapeHtml as e } from '../../scripts/event-detail-pilot.mjs';
+import { TRANSLATION_LANGUAGES } from './demand.js';
+import { MAX_TRANSLATION_OUTPUT } from './translation-limits.js';
+export const PREVIEW_STORE='city-translation-operator-preview-v1';
+export const PREVIEW_ROOT='/previews/ate-detail/';
+export const PREVIEW_PROVIDERS=['smsticket','colosseumticket','ticketmaster'];
+const names={cs:'Čeština',en:'English',de:'Deutsch',sk:'Slovenčina',pl:'Polski',hu:'Magyar'};
+const copy={
+ cs:['Jazyk detailu','O události','Informace od prodejce','Původní popis','Automatický překlad','Překlad zatím není k dispozici. Zobrazuje se původní popis.','Zpět na akce'],
+ en:['Page language','About the event','Information from the seller','Original description','Automatic translation','Translation is not available yet. The original description is shown.','Back to events'],
+ de:['Seitensprache','Über die Veranstaltung','Informationen vom Verkäufer','Originalbeschreibung','Automatische Übersetzung','Die Übersetzung ist noch nicht verfügbar. Die Originalbeschreibung wird angezeigt.','Zurück zu Veranstaltungen'],
+ sk:['Jazyk detailu','O podujatí','Informácie od predajcu','Pôvodný opis','Automatický preklad','Preklad zatiaľ nie je dostupný. Zobrazuje sa pôvodný opis.','Späť na podujatia'],
+ pl:['Język strony','O wydarzeniu','Informacje od sprzedawcy','Opis oryginalny','Tłumaczenie automatyczne','Tłumaczenie nie jest jeszcze dostępne. Wyświetlany jest oryginalny opis.','Wróć do wydarzeń'],
+ hu:['Az oldal nyelve','Az eseményről','Információ a jegyértékesítőtől','Eredeti leírás','Automatikus fordítás','A fordítás még nem érhető el. Az eredeti leírás jelenik meg.','Vissza az eseményekhez']
+};
+export function selectOperatorSamples({snapshot,fullSourcesById,policy,now}){
+ validateTranslationPolicy(policy,now);
+ const result=new Map();
+ for(const provider of PREVIEW_PROVIDERS){
+  const rights=policy.providers[provider];
+  if(!rights.translationsAllowed||!rights.externalProcessingAllowed)continue;
+  const candidates=snapshot.records.filter(r=>{
+   const s=fullSourcesById.get(r.id);
+   return r.event?.partner===provider&&s&&['cs','sk','en'].includes(s.sourceLanguage)&&s.sourceText.length>=80&&s.sourceText.length<=5000&&
+     !s.partner[s.sourceLanguage==='en'?'cs':'en'];
+  }).sort((a,b)=>{
+   const rank=r=>{const s=fullSourcesById.get(r.id);return (Object.keys(s.partner).length>1?2:0)+(s.sourceText.length>2000?1:0);};
+   return rank(b)-rank(a)||a.id.localeCompare(b.id);
+  });
+  const record=candidates[0];if(!record)continue;
+  const source=fullSourcesById.get(record.id),targetLanguage=source.sourceLanguage==='en'?'cs':'en';
+  const key=translationKey(provider,source.sourceLanguage,source.sourceText,targetLanguage,policy.recipeVersion);
+  result.set(provider,{record,source,targetLanguage,key});
+ }
+ return result;
+}
+export async function readOperatorTranslation(store,sample){
+ const row=(await store.getWithMetadata('sample-'+sample.record.event.partner,{type:'json'}))?.data;
+ if(row?.status!=='complete'||row.key!==sample.key||row.targetLanguage!==sample.targetLanguage||
+    typeof row.description!=='string'||row.description.length<30||row.description.length>MAX_TRANSLATION_OUTPUT||
+    row.description!==row.description.trim()||/[<>\u0000-\u001f\u007f]/.test(row.description))return null;
+ return row.description;
+}
+export async function translateOperatorSample({store,sample,translate,clock}){
+ const provider=sample.record.event.partner,slot='sample-'+provider;
+ const cached=await readOperatorTranslation(store,sample);
+ if(cached!==null)return {status:'cached',translationCalls:0};
+ // One lifetime live attempt per provider in this temporary pilot. No automatic retry.
+ const claim=await store.setJSON(slot,{status:'reserved',key:sample.key,targetLanguage:sample.targetLanguage,at:clock().toISOString()},{onlyIfNew:true});
+ if(claim?.modified!==true)return {status:'already-claimed',translationCalls:0};
+ const prior=await store.getWithMetadata(slot,{type:'json'});
+ if(!prior?.etag||prior.data?.key!==sample.key||prior.data?.status!=='reserved')throw Error('Missing operator claim');
+ const description=await translate({sourceLanguage:sample.source.sourceLanguage,sourceText:sample.source.sourceText,targetLanguage:sample.targetLanguage});
+ if(typeof description!=='string'||description.length<30||description.length>MAX_TRANSLATION_OUTPUT||description.trim()!==description||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid pilot output');
+ const settled=await store.setJSON(slot,{status:'complete',key:sample.key,targetLanguage:sample.targetLanguage,description},{onlyIfMatch:prior.etag});
+ if(settled?.modified!==true)throw Error('Operator settlement uncertain');
+ return {status:'translated',translationCalls:1};
+}
+export function renderOperatorDetail(shell,sample,lang,translated,now){
+ const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
+ const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
+ const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
+ const status=native?'native':automatic?'automatic':'original';
+ const event={...record.event,partnerContent:{...record.event.partnerContent,language:descriptionLanguage,description},descriptions:lang==='cs'?record.event.descriptions:{}};
+ const nav='<nav aria-label="'+e(labels[0])+'" data-ate-language style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">'+TRANSLATION_LANGUAGES.map(l=>'<a class="city-back" lang="'+l+'" href="'+PREVIEW_ROOT+provider+'/'+l+'/"'+(l===lang?' aria-current="page"':'')+'>'+e(names[l])+'</a>').join('')+'</nav>';
+ const note='<p class="detail-price-note" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'?labels[3]:labels[5])+'</p>';
+ // Existing event renderer preserves facts, artwork and purchase links.
+ // Preview is never a canonical or structured-data publication.
+ return renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug})
+  .replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'')
+  .replace('</head>','<meta name="robots" content="noindex, nofollow"></head>')
+  .replace('<header class="detail-heading">',()=>nav+'<header class="detail-heading">')
+  .replace('<h2 id="partner-description">O události</h2>',()=>'<h2 id="partner-description">'+e(labels[1])+'</h2>'+note)
+  .replace('Informace od prodejce ',()=>e(labels[2])+' ')
+  .replace(/(<a class="city-back" data-city-back href=")[^"]+("[^>]*>)[\s\S]*?<\/a>/,(_m,a,b)=>a+(lang==='cs'?'':'/'+lang)+'/akce/'+record.baseline.citySlug+'/'+b+'<span aria-hidden="true">←</span> '+e(labels[6])+'</a>');
+}

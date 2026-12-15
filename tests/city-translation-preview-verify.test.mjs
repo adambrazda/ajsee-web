@@ -83,3 +83,48 @@ test('paid SKU, existing ledger, or lost transport never creates a second transl
  const b=smokeHarness();await b.raw.setJSON(FREE_QUOTA_KEY,{existing:true},{onlyIfNew:true});assert.equal((await b.h(smokeRequest(),ctx)).status,503);assert.equal(b.count(),0);
  const c=smokeHarness({failTransport:true});const r=await c.h(smokeRequest(),ctx);assert.equal(r.status,503);assert.equal((await r.json()).translationCalls,1);assert.equal((await c.h(smokeRequest(),ctx)).status,503);assert.equal(c.count(),1);
 });
+
+import {createOperatorDetailPreview} from '../netlify/functions/operator-detail-preview.js';
+import {translateOperatorSample,readOperatorTranslation,PREVIEW_STORE} from '../shared/translations/operator-detail-preview.js';
+const pilotSample={key:'a'.repeat(64),targetLanguage:'en',source:{sourceLanguage:'cs',sourceText:SMOKE_TEXT.repeat(50),partner:{cs:SMOKE_TEXT.repeat(50),sk:'Pôvodný slovenský opis.'}},record:{event:{partner:'smsticket'}}};
+const pilotCtx={...ctx,deploy:{...ctx.deploy,id:'abcdefghijkl'}};
+const pilotUrl=origin+'/previews/ate-detail/smsticket/en/';
+test('operator detail denies production and anonymous POST before data or storage',async()=>{
+ const h=createOperatorDetailPreview({getUserFn:async()=>null,verifyOriginFn:()=>{},readEnv:()=>assert.fail('env'),loadSamples:()=>assert.fail('data'),getStoreFn:()=>assert.fail('store')});
+ const post=new Request(pilotUrl,{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-real-partner-sample'}});
+ assert.equal((await h(post,pilotCtx)).status,403);
+ assert.equal((await h(new Request(pilotUrl),{...pilotCtx,deploy:{context:'production',published:true,id:'abcdefghijkl'}})).status,404);
+});
+test('operator sample claims once across concurrency, reads exact cached output and never retries changed content',async()=>{
+ const store=mockStore();let count=0;const description='A complete description in the requested language.';
+ const args={store,sample:pilotSample,clock:()=>new Date('2026-12-15T12:00:00Z'),translate:async j=>{count++;assert.equal(j.sourceText,pilotSample.source.sourceText);return description;}};
+ const results=await Promise.all([translateOperatorSample(args),translateOperatorSample(args)]);
+ assert.equal(count,1);assert.ok(results.some(x=>x.status==='translated'));
+ assert.equal(await readOperatorTranslation(store,pilotSample),description);
+ assert.equal((await translateOperatorSample(args)).status,'cached');
+ const changed={...pilotSample,key:'b'.repeat(64)};
+ assert.equal(await readOperatorTranslation(store,changed),null);
+ assert.equal((await translateOperatorSample({...args,sample:changed})).status,'already-claimed');
+ assert.equal(count,1);
+});
+test('operator POST uses existing shared quota and only authorized fixed target; cached repeat avoids Azure',async()=>{
+ const maps=new Map();const getStoreFn=({name})=>{if(!maps.has(name))maps.set(name,mockStore());return maps.get(name);};
+ const shared=getStoreFn({name:'azure-f0-quota-v1'});
+ const {newFreeQuotaLedger}=await import('../shared/translations/free-quota.js');
+ const clock=()=>new Date('2026-12-15T12:00:00Z');
+ await shared.setJSON(FREE_QUOTA_KEY,newFreeQuotaLedger({subscriptionId:env.AZURE_SUBSCRIPTION_ID,initialCharacters:1049,now:clock()}),{onlyIfNew:true});
+ let calls=0;
+ const h=createOperatorDetailPreview({...auth,loadSamples:async()=>new Map([['smsticket',pilotSample]]),getStoreFn,clock,readEnv:n=>env[n],fetchImpl:async(url,init)=>{
+  const u=new URL(url);
+  if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+  if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:account);
+  calls++;assert.deepEqual(JSON.parse(init.body),[{Text:pilotSample.source.sourceText}]);
+  assert.equal(shared.map.get(FREE_QUOTA_KEY).data.days[0].characters,1049+pilotSample.source.sourceText.length);
+  return Response.json([{translations:[{to:'en',text:'A complete translated description for the sample.'}]}]);
+ }});
+ const post=(url=pilotUrl)=>new Request(url,{method:'POST',headers:{origin,'x-ajsee-operator-translate':'one-real-partner-sample'}});
+ assert.equal((await h(post(pilotUrl.replace('/en/','/de/')),pilotCtx)).status,409);
+ assert.equal((await h(post(),pilotCtx)).status,200);
+ const again=await h(post(),pilotCtx);assert.equal((await again.json()).status,'cached');assert.equal(calls,1);
+ assert.ok(maps.has(PREVIEW_STORE));
+});

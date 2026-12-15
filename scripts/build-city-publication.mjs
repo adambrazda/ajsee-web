@@ -151,6 +151,24 @@ export async function verifyCityPublication(dist,config){
   }
   return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size};
 }
+// The same activation writer runs in the real hosted build and the private
+// rehearsal. The caller supplies already acquired feeds; no additional fetches.
+export async function writeAutomaticCityRelease({dist,shell,config,committed,policy,previous,feeds,now,env=process.env}){
+  validateCityPublication(config,now);
+  if(!config.enabled||!automaticCityEnabled(committed,policy,now))throw Error('All city activation gates must be enabled together');
+  const {history}=resolveCityRouteBaseline(previous,committed,env);
+  if(!history)throw Error('Automatic city publication requires verified history');
+  const markerPath=join(dist,'data/refresh-status.json'),marker=await json(markerPath);
+  if(marker.deployId!==env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
+  const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
+  const plan=prepareCityPublication(config,feeds,result.manifest,result.snapshot,now);
+  await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now);
+  await writeCityPublication(dist,shell,plan);
+  await writeFile(join(dist,'event-detail-assets/catalog.json'),JSON.stringify(result.snapshot));
+  await writeFile(markerPath,JSON.stringify({...marker,cityCatalog:cityRefreshEvidence(result.snapshot)})+'\n');
+  return {...result,plan};
+}
+
 async function main(){
   const config=validateCityPublication(await json('content/city-catalog-publication.json'));
   if(process.argv.includes('--verify')){
@@ -171,13 +189,10 @@ async function main(){
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(automatic){
-    const {history}=resolveCityRouteBaseline(await json(HISTORY_BASELINE),detailManifest);
-    if(!history)throw Error('Automatic city publication requires verified history');
-    const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
-    detailManifest=result.manifest;snapshot=result.snapshot;
-    await writeCityDetailPublication('dist',shell,detailManifest,snapshot,now);
-    await writeFile('dist/event-detail-assets/catalog.json',JSON.stringify(snapshot));
+    const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
     console.log('[city automatic publication] '+JSON.stringify(result.stats));
+    console.log('[city publication] '+JSON.stringify({enabled:true,cities:result.plan.cities.length,items:result.plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
+    return;
   }else if(detailManifest.version===2&&detailManifest.enabled){
     if(detailManifest.entries.some(a=>/^(?:test|rehearsal)/i.test(a.rightsRef)))throw Error('Synthetic approval is forbidden in actual publication');
     if(detailManifest.entries.some(a=>a.automatic===true||a.partnerContent))throw Error('Real partner content activation requires automated verified approval history integration');
@@ -187,11 +202,6 @@ async function main(){
   }
   const plan=prepareCityPublication(config,feeds,detailManifest,snapshot,now);
   await writeCityPublication('dist',shell,plan);
-  if(automatic){
-    const markerPath='dist/data/refresh-status.json',marker=await json(markerPath);
-    if(marker.deployId!==process.env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
-    await writeFile(markerPath,JSON.stringify({...marker,cityCatalog:cityRefreshEvidence(snapshot)})+'\n');
-  }
   console.log('[city publication] '+JSON.stringify({enabled:true,cities:plan.cities.length,items:plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

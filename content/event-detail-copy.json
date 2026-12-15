@@ -36,7 +36,10 @@
       "closeMenu": "Zavřít menu",
       "stayTitle": "Ubytování na cestu za akcí",
       "stayNote": "Místo a termín pobytu si vyberete na webu Amazing Places.",
-      "stayLink": "Prohlédnout pobyty"
+      "stayLink": "Prohlédnout pobyty",
+      "catalogArtworkCredit": "Propagační materiál poskytl {partner}.",
+      "catalogIllustrationCredit": "Ilustrační grafika AJSEE – nikoli fotografie této akce.",
+      "catalogArtworkAlt": "Propagační vizuál: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {
@@ -133,7 +136,10 @@
       "closeMenu": "Close menu",
       "stayTitle": "Accommodation for your trip",
       "stayNote": "Choose your dates and a place to stay with Amazing Places. The link opens the Czech website.",
-      "stayLink": "Browse stays"
+      "stayLink": "Browse stays",
+      "catalogArtworkCredit": "Promotional material provided by {partner}.",
+      "catalogIllustrationCredit": "Illustrative AJSEE artwork – not a photograph of this event.",
+      "catalogArtworkAlt": "Promotional artwork: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {
@@ -230,7 +236,10 @@
       "closeMenu": "Menü schließen",
       "stayTitle": "Unterkunft für Ihre Reise",
       "stayNote": "Wählen Sie Ihre Unterkunft und den Termin bei Amazing Places. Der Link führt zur tschechischsprachigen Website.",
-      "stayLink": "Unterkünfte ansehen"
+      "stayLink": "Unterkünfte ansehen",
+      "catalogArtworkCredit": "Werbematerial bereitgestellt von {partner}.",
+      "catalogIllustrationCredit": "Illustrative AJSEE-Grafik – kein Foto dieser Veranstaltung.",
+      "catalogArtworkAlt": "Werbemotiv: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {
@@ -327,7 +336,10 @@
       "closeMenu": "Zavrieť menu",
       "stayTitle": "Ubytovanie na cestu za podujatím",
       "stayNote": "Miesto a termín pobytu si vyberiete v Amazing Places. Odkaz vedie na českú verziu webu.",
-      "stayLink": "Pozrieť si pobyty"
+      "stayLink": "Pozrieť si pobyty",
+      "catalogArtworkCredit": "Propagačný materiál poskytol {partner}.",
+      "catalogIllustrationCredit": "Ilustračná grafika AJSEE – nejde o fotografiu tohto podujatia.",
+      "catalogArtworkAlt": "Propagačný vizuál: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {
@@ -424,7 +436,10 @@
       "closeMenu": "Zamknij menu",
       "stayTitle": "Nocleg na wyjazd",
       "stayNote": "Miejsce i termin pobytu wybierzesz w Amazing Places. Link prowadzi na czeską wersję strony.",
-      "stayLink": "Zobacz oferty noclegów"
+      "stayLink": "Zobacz oferty noclegów",
+      "catalogArtworkCredit": "Materiały promocyjne udostępnione przez {partner}.",
+      "catalogIllustrationCredit": "Grafika ilustracyjna AJSEE – nie jest to zdjęcie tego wydarzenia.",
+      "catalogArtworkAlt": "Grafika promocyjna: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {
@@ -521,7 +536,10 @@
       "closeMenu": "Menü bezárása",
       "stayTitle": "Szállás az eseményhez",
       "stayNote": "A szállást és az időpontot az Amazing Places oldalán választhatja ki. A link a cseh nyelvű oldalra vezet.",
-      "stayLink": "Szállások megtekintése"
+      "stayLink": "Szállások megtekintése",
+      "catalogArtworkCredit": "A promóciós anyagot a következő partner biztosította: {partner}.",
+      "catalogIllustrationCredit": "Az AJSEE illusztrációja – nem az eseményről készült fénykép.",
+      "catalogArtworkAlt": "Promóciós grafika: {title}"
     },
     "events": {
       "colosseumticket-5470841-4205829": {

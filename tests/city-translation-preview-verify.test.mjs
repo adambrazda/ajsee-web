@@ -173,3 +173,23 @@ test('operator detail uses standard AJSEE desktop and mobile header language dro
   }finally{dom.window.close();}
  }
 });
+
+import {renderEventDetail} from '../scripts/event-detail-pilot.mjs';
+test('catalog artwork attribution and accessible alt are localized without changing original image or title',()=>{
+ const expected={"cs":["Propagační materiál poskytl {partner}.","Ilustrační grafika AJSEE – nikoli fotografie této akce.","Propagační vizuál: {title}"],"en":["Promotional material provided by {partner}.","Illustrative AJSEE artwork – not a photograph of this event.","Promotional artwork: {title}"],"de":["Werbematerial bereitgestellt von {partner}.","Illustrative AJSEE-Grafik – kein Foto dieser Veranstaltung.","Werbemotiv: {title}"],"sk":["Propagačný materiál poskytol {partner}.","Ilustračná grafika AJSEE – nejde o fotografiu tohto podujatia.","Propagačný vizuál: {title}"],"pl":["Materiały promocyjne udostępnione przez {partner}.","Grafika ilustracyjna AJSEE – nie jest to zdjęcie tego wydarzenia.","Grafika promocyjna: {title}"],"hu":["A promóciós anyagot a következő partner biztosította: {partner}.","Az AJSEE illusztrációja – nem az eseményről készült fénykép.","Promóciós grafika: {title}"]};
+ const now=new Date('2026-12-15T12:00:00Z');
+ for(const [lang,[credit,fallback,alt]] of Object.entries(expected))for(const [provider,seller] of [['smsticket','Ticket.cz'],['colosseumticket','ColosseumTicket'],['ticketmaster','Ticketmaster']])for(const providerArtwork of [true,false]){
+  const title='Original title & name';
+  const event={id:provider+'-credit',partner:provider,slug:'akce-0123456789abcdef01234567',title,featured:true,category:'concert',status:'scheduled',startDate:'2027-01-10T19:00:00+01:00',venue:{name:'Test venue',city:'Praha',country:'CZ'},image:{url:'https://ajsee.cz/images/fallbacks/concert0.jpg',alt:providerArtwork?'Propagační vizuál: '+title:'',providerArtwork},tickets:'https://www.smsticket.cz/event?a_box=test'};
+  const dom=new JSDOM(renderEventDetail(event,{lang,now,catalog:true}));
+  try{
+   const d=dom.window.document;
+   const normalize=s=>s.replace(/\u00a0/g,' ');
+   assert.equal(normalize(d.querySelector('figcaption').textContent),providerArtwork?credit.replace('{partner}',seller):fallback);
+   assert.equal(d.querySelector('.detail-image').getAttribute('alt'),providerArtwork?alt.replace('{title}',title):'');
+   assert.equal(d.querySelector('.detail-image').getAttribute('src'),event.image.url);
+   assert.equal(d.querySelector('h1').textContent,title);
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),event.tickets);
+  }finally{dom.window.close();}
+ }
+});

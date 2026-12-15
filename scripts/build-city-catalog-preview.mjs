@@ -21,6 +21,8 @@ import { renderCatalogPreview } from './build-catalog-detail-preview.mjs';
 import { escapeHtml as e,dateText } from './event-detail-pilot.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
 import { collectCityTicketmaster } from './collect-city-ticketmaster.mjs';
+import { approvedArtwork } from '../shared/event-details/city-partner-content.js';
+import { cityPhotoMarkup,eventThumbnail,CITY_VISUAL_CSS,installCityReturn,installThumbnailFallback } from '../shared/event-details/city-visuals.js';
 import { partnerTicketLinkRel } from '../src/partner-outbound.js';
 
 export const ROOT='/previews/catalog-cities/';
@@ -112,7 +114,7 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
     const range=eventPriceRanges(event).find(r=>r.currency===currency&&Number.isFinite(r.min)&&r.min>0);
     inventory.push({id:row.id,provider:row.partner,slug:catalogSlug(row.id),city:city.slug,country,title,venue:venueName,actualCity,
       street:typeof row.venue?.address?.street==='string'?row.venue.address.street:'',
-      category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,Date.parse(observedAt)+86400000),
+      artwork:approvedArtwork(row.partner,row.image),category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,Date.parse(observedAt)+86400000),
       tickets:row.tickets||row.url,price:range?{minimum:range.min,currency,observedAt,checkedAt:pragueEventDate(new Date(observedAt))}:null,
       exact:country+'|'+exact,production:fold(title)});
   }
@@ -141,7 +143,10 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
 const detailHref=x=>ROOT+'detail/'+x.slug+'/';
 const cityHref=x=>ROOT+x.slug+'/';
 export function cityNavigation(cities,{publicRoutes=false}={}){
-  return '<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid">'+cities.map(c=>'<article class="detail-related-card"><h3><a class="detail-text-link" href="'+(publicRoutes?'/akce/'+c.slug+'/':cityHref(c))+'">'+e(c.name)+'</a></h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p></article>').join('')+'</div></section>';
+  return CITY_VISUAL_CSS+'<section class="event-detail-links" data-city-catalogue aria-labelledby="city-catalogue-title"><h2 id="city-catalogue-title">Kam vyrazíte za zážitky?</h2><p>Objevte koncerty, divadlo a sport ve svém oblíbeném městě.</p><div class="detail-related-grid city-card-grid">'+cities.map(c=>{
+    const href=publicRoutes?'/akce/'+c.slug+'/':cityHref(c);
+    return '<article class="detail-related-card city-card">'+cityPhotoMarkup(c.slug)+'<div class="city-card-copy"><h3><a href="'+href+'">'+e(c.name)+'</a></h3><p class="city-teaser">'+e(c.teaser)+'</p><p>'+c.items.length+' vybraných termínů</p><a class="detail-text-link city-action" href="'+href+'" aria-label="Prohlédnout akce '+e(c.where)+'">Prohlédnout akce <span aria-hidden="true">→</span></a></div></article>';
+  }).join('')+'</div></section>';
 }
 // Native radio controls work without a JS click handler via the CSS :has
 // rules. This enhancement also keeps hidden state, live counts and expiry
@@ -188,7 +193,7 @@ function shellPage(shell,title,body,metadata=null){
   if(!shell.includes(HEAD_TOKEN)||!shell.includes(BODY_TOKEN))throw Error('Missing city shell');
   const css='<style>.city-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem;padding:0;border:0;min-inline-size:0}.city-filters legend{margin-bottom:.5rem;font:inherit}.city-filter-option{position:relative;display:inline-flex}.city-filters input{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.city-filters label{display:inline-flex;align-items:center;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.55rem .9rem;cursor:pointer;min-height:44px;box-sizing:border-box}.city-filters input:checked+label{background:#08758a;color:#fff;border-color:#08758a}.city-filters input:focus-visible+label{outline:2px solid currentColor;outline-offset:3px}[data-city-category][hidden],[data-city-empty][hidden]{display:none}[data-city-events]:has(input[data-city-filter][value="concert"]:checked) [data-city-category]:not([data-city-category="concert"]),[data-city-events]:has(input[data-city-filter][value="stage"]:checked) [data-city-category]:not([data-city-category="stage"]),[data-city-events]:has(input[data-city-filter][value="sport"]:checked) [data-city-category]:not([data-city-category="sport"]){display:none}</style>';
 
-  return shell.replace('data-page="event-detail"','data-page="event-landing"').replace(HEAD_TOKEN,()=>'<title>'+e(title)+(metadata?' | AJSEE':' | AJSEE – test')+'</title>'+(metadata?'<meta name="description" content="'+e(metadata.description)+'"><link rel="canonical" href="'+e(metadata.canonical)+'"><meta property="og:type" content="website"><meta property="og:locale" content="cs_CZ"><meta property="og:title" content="'+e(title)+' | AJSEE"><meta property="og:description" content="'+e(metadata.description)+'"><meta property="og:url" content="'+e(metadata.canonical)+'">':'<meta name="robots" content="noindex, nofollow">')+css).replace(BODY_TOKEN,()=>body);
+  return shell.replace('data-page="event-detail"','data-page="event-landing"').replace(HEAD_TOKEN,()=>'<title>'+e(title)+(metadata?' | AJSEE':' | AJSEE – test')+'</title>'+(metadata?'<meta name="description" content="'+e(metadata.description)+'"><link rel="canonical" href="'+e(metadata.canonical)+'"><meta property="og:type" content="website"><meta property="og:locale" content="cs_CZ"><meta property="og:title" content="'+e(title)+' | AJSEE"><meta property="og:description" content="'+e(metadata.description)+'"><meta property="og:url" content="'+e(metadata.canonical)+'">':'<meta name="robots" content="noindex, nofollow">')+css+CITY_VISUAL_CSS).replace(BODY_TOKEN,()=>body);
 }
 export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=new Map()}={}){
   const sellers={smsticket:'Ticket.cz',colosseumticket:'Colosseum Ticket',ticketmaster:'Ticketmaster'};
@@ -202,7 +207,7 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
     const title=direct?e(x.title):'<a href="'+e(href)+'">'+e(x.title)+'</a>';
     const attrs=direct?' target="_blank" rel="'+e(partnerTicketLinkRel(href,x.provider))+'" data-placement="event_landing" data-partner="'+e(x.provider)+'" data-event-id="'+e(x.id)+'" data-event-title="'+e(x.title)+'" data-event-city="'+e(x.actualCity)+'"':'';
     const action=direct?'Vstupenky · '+sellers[x.provider]:'Detail události';
-    return '<article class="detail-related-card" data-city-category="'+x.category+'" data-landing-expires="'+x.expiresAt+'"><p>'+e(LABELS[x.category])+'</p><h3>'+title+'</h3><p><time datetime="'+e(x.startDate)+'">'+e(dateText(x.startDate,'cs')+(x.endDate?' – '+dateText(x.endDate,'cs'):'')+(x.time?' · '+x.time:''))+'</time><br>'+e(x.venue)+'</p><p>'+e(price)+'</p><a class="detail-text-link" href="'+e(href)+'"'+attrs+' aria-label="'+e(action+' · '+x.title)+'">'+e(action)+'</a></article>';
+    return '<article class="detail-related-card city-event-card" id="city-event-'+e(x.slug)+'" data-city-category="'+x.category+'" data-landing-expires="'+x.expiresAt+'">'+eventThumbnail(x)+'<div class="city-event-card-copy"><p>'+e(LABELS[x.category])+'</p><h3>'+title+'</h3><p><time datetime="'+e(x.startDate)+'">'+e(dateText(x.startDate,'cs')+(x.endDate?' – '+dateText(x.endDate,'cs'):'')+(x.time?' · '+x.time:''))+'</time><br>'+e(x.venue)+'</p><p>'+e(price)+'</p><a class="detail-text-link" href="'+e(href)+'"'+attrs+' aria-label="'+e(action+' · '+x.title)+'">'+e(action)+'</a></div></article>';
   }).join('');
   const buttons=[['all','Vše'],...Object.entries(LABELS)].map(([key,label])=>{
     const id='city-filter-'+key;
@@ -210,17 +215,17 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
     return '<span class="city-filter-option"><input type="radio" name="city-category" id="'+id+'" data-city-filter value="'+key+'"'+(key==='all'?' checked':'')+'><label for="'+id+'">'+e(label)+'<span data-city-filter-count="'+key+'"> ('+count+')</span></label></span>';
   }).join('');
 
-  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+(publicRoutes?'/events':ROOT)+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header><p>'+(publicRoutes?'Výběr nadcházejících akcí z partnerské nabídky.':'Testovací výběr – neindexovat.')+' '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section><script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);</script></div></main>',metadata);
+  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+(publicRoutes?'/events':ROOT)+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header>'+cityPhotoMarkup(city.slug,{hero:true})+'<p>'+(publicRoutes?'Výběr nadcházejících akcí z partnerské nabídky.':'Testovací výběr – neindexovat.')+' '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section><script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);('+installCityReturn.toString()+')(document);('+installThumbnailFallback.toString()+')(document);</script></div></main>',metadata);
 }
 export function renderCityDetail(shell,x,city,now,material=null){
   if(material){
-    const seed=partnerPreviewSeed(x,material),dom=new JSDOM(renderEventPage(shell,seed,null,{lang:'cs',now,catalog:true}));
+    const seed=partnerPreviewSeed(x,material),dom=new JSDOM(renderEventPage(shell,seed,null,{lang:'cs',now,catalog:true,citySlug:city.slug,cityPreview:true}));
     try{
       const doc=dom.window.document;
       doc.querySelectorAll('meta[name=robots],link[rel=canonical],link[hreflang],meta[property="og:url"],script[type="application/ld+json"]').forEach(n=>n.remove());
       const robots=doc.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';doc.head.append(robots);
       const section=doc.createElement('section');section.className='detail-container';const note=doc.createElement('p');note.textContent=material.eligible?'Testovací náhled skutečného partnerského obsahu – bez veřejné indexace.':'Testovací náhled – nedostatečný popis pro samostatnou indexaci.';
-      const back=doc.createElement('a');back.href=cityHref(city);back.textContent='Zpět na nabídku města';section.append(note,back);doc.querySelector('main').prepend(section);
+      section.append(note);doc.querySelector('main').prepend(section);
       return dom.serialize();
     }finally{dom.window.close();}
   }

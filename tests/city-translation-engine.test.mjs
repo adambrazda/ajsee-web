@@ -82,3 +82,39 @@ test('Ticketmaster preview requires provider locale and conservative full-text a
  ])assert.equal(ticketmasterSourceEligibility(source).eligible,false,JSON.stringify(source).slice(0,160));
  assert.equal(ticketmasterSourceEligibility(tmSource('en',samples.en+' — '+samples.en)).eligible,true);
 });
+
+
+import {ticketmasterFieldPlan} from '../shared/translations/local-language-candidate.js';
+const noteSK='Vstup pre držiteľov preukazu ZŤP a sprievod. Vstupenky je možné zakúpiť v pokladni.';
+const noteEN='Admission is available for wheelchair users and their accompanying person.';
+const fieldSource=(fields,lang='en')=>({...tmSource(lang,fields.join(' — ')),ticketmasterFields:fields});
+test('verified provider field boundaries extend mixed and sparse English sources without allowing arbitrary punctuation, unknown or mismatched fields',()=>{
+ const mixed=fieldSource([samples.en,noteSK]);
+ const plan=ticketmasterFieldPlan(mixed);
+ assert.equal(plan?.mixed,true);
+ assert.deepEqual(plan.segments,[{language:'en',text:samples.en},{language:'sk',text:noteSK}]);
+ const sparse=fieldSource([samples.en,noteEN]);
+ assert.equal(ticketmasterFieldPlan(sparse)?.mixed,false);
+ for(const invalid of [
+  {...mixed,ticketmasterFields:undefined},{...mixed,ticketmasterFields:[samples.en,'Changed']},
+  fieldSource([samples.en+' '+samples.sk]),fieldSource([samples.en,'VIP']),
+  fieldSource([samples.sk],'en'),fieldSource([samples.en,noteSK],'tm'),
+  fieldSource([samples.en,'a'.repeat(5001)])
+ ])assert.equal(ticketmasterFieldPlan(invalid),null);
+ assert.equal(ticketmasterFieldPlan(fieldSource([samples.en])),null);
+});
+test('field adapter uses one F0 request with per-item language agreement, preserves already-target text and reserves only submitted characters',async()=>{
+ const segments=[{language:'en',text:samples.en},{language:'sk',text:noteSK}];
+ let calls=0,reserved=0;
+ const t=createAzureF0Translator({verifyFreeResource:async()=>proof,reserveFreeCharacters:async({characters})=>{reserved+=characters;return true;},fetchImpl:async(url,init)=>{
+  calls++;assert.equal(url.searchParams.has('from'),false);assert.equal(url.searchParams.get('to'),'en');
+  assert.deepEqual(JSON.parse(init.body),[{Text:noteSK}]);
+  return mockResponse([{detectedLanguage:{language:'sk',score:.99},translations:[{to:'en',text:'Admission for disability card holders and accompanying persons.'}]}]);
+ }});
+ assert.equal(await t.translateSegments({segments,targetLanguage:'en'}),samples.en+' — Admission for disability card holders and accompanying persons.');
+ assert.equal(calls,1);assert.equal(reserved,noteSK.length);
+ for(const detectedLanguage of [{language:'cs',score:.99},{language:'sk',score:.84},null]){
+  const rejected=createAzureF0Translator({verifyFreeResource:async()=>proof,reserveFreeCharacters:async()=>true,fetchImpl:async()=>mockResponse([{detectedLanguage,translations:[{to:'en',text:'A plausible but unverified translation.'}]}])});
+  await assert.rejects(rejected.translateSegments({segments,targetLanguage:'en'}),/Invalid field/);
+ }
+});

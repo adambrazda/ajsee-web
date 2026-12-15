@@ -29,7 +29,8 @@ export async function collectCityTicketmaster(cities,{env=process.env,now=new Da
       const rows=raw.filter(x=>typeof x?.id==='string'&&x.id.trim()&&typeof x.name==='string'&&x.name.trim()&&
         x?._embedded?.venues?.[0]?.country?.countryCode===city.country&&
         matchesCityIdentity(x._embedded.venues[0]?.city?.name||'',city.name))
-        .map(x=>({...mapTicketmasterEvent(x,'cs'),catalogSourceLanguage:typeof x.locale==='string'?x.locale.toLowerCase().split(/[-_]/)[0]:'und'}));
+        .map(x=>({...mapTicketmasterEvent(x,'cs'),catalogSourceLanguage:typeof x.locale==='string'?x.locale.toLowerCase().split(/[-_]/)[0]:'und',
+          ...(env.CONTEXT==='deploy-preview'?{catalogTranslationFields:[x.info,x.pleaseNote].filter(Boolean)}:{})}));
       events.push(...rows);
       coverage[city.slug]={state:total>raw.length?'partial':'ok',observedAt:now.toISOString(),received:rows.length,total,rawReceived:raw.length,queryMode:city.slug==='praha'?'radius-exact-city-filter':'city'};
     }catch(error){

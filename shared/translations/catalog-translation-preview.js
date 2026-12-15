@@ -1,5 +1,6 @@
 // Exact PR 377 catalogue rehearsal. No public or production translation trigger.
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { getUser,verifyRequestOrigin } from '@netlify/identity';
 import policy from '../../content/city-translation-policy.json' with {type:'json'};
 import { readFullSourceBundle } from './full-source-bundle.js';
@@ -13,7 +14,7 @@ import { createAzureF0Translator } from './azure-f0.js';
 import { createFreeQuotaReservation } from './free-quota.js';
 import { createFreeQuotaStore } from './free-quota-store.js';
 import { catalogPreviewContext } from './catalog-preview-context.js';
-import { ticketmasterSourceEligibility } from './local-language-candidate.js';
+import { ticketmasterSourceEligibility,ticketmasterFieldPlan } from './local-language-candidate.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const reply=(status,data)=>Response.json(data,{status,headers});
 const noSource={sourceLanguage:'und',sourceText:'',partner:{}};
@@ -29,11 +30,21 @@ export function catalogPreviewSample({record,approval,source,lang,translationPol
  const original=record.event.partnerContent;
  const fallback=original?{sourceLanguage:original.language,sourceText:original.description,partner:TRANSLATION_LANGUAGES.includes(original.language)?{[original.language]:original.description}:{}}:noSource;
  // Keep the approved original even when the complete source is missing.
- const chosen=source||fallback;
+ let chosen=source||fallback;
  const authorized=!!(source&&rights?.translationsAllowed&&rights.externalProcessingAllowed);
- const demandPilot=authorized&&canTranslate(provider,chosen,lang);
- const key=demandPilot?translationKey(provider,chosen.sourceLanguage,chosen.sourceText,lang,translationPolicy.recipeVersion):null;
- return {record,source:chosen,targetLanguage:lang,key,recipeVersion:translationPolicy.recipeVersion,demandPilot};
+ const plan=authorized&&provider==='ticketmaster'?ticketmasterFieldPlan(chosen):null;
+ if(plan?.mixed){
+  // Event locale is not a native full-text variant for a mixed description.
+  // Keep the entire original intact and mark its language undetermined.
+  const partner={...chosen.partner};delete partner[chosen.sourceLanguage];
+  chosen={...chosen,partner,sourceLanguage:'und'};
+ }
+ const fieldDemand=!!(plan&&TRANSLATION_LANGUAGES.includes(lang)&&!chosen.partner[lang]&&plan.segments.some(s=>s.language!==lang));
+ const demandPilot=authorized&&(fieldDemand||(!plan&&canTranslate(provider,chosen,lang)));
+ // Preserve all v1 keys for previously eligible single-language sources.
+ const key=fieldDemand?createHash('sha256').update(JSON.stringify(['ticketmaster','fields-v1',plan.segments,lang,translationPolicy.recipeVersion])).digest('hex'):
+  demandPilot?translationKey(provider,chosen.sourceLanguage,chosen.sourceText,lang,translationPolicy.recipeVersion):null;
+ return {record,source:chosen,targetLanguage:lang,key,recipeVersion:translationPolicy.recipeVersion,demandPilot,...(fieldDemand?{translationSegments:plan.segments}:{})};
 }
 export async function catalogCacheSample({sample,store,snapshot,fullSourcesById,translationPolicy=policy,now}){
  if(!sample.key)return sample;
@@ -85,7 +96,8 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,rea
       const subscriptionId=readEnv('AZURE_SUBSCRIPTION_ID');
       const verifyFreeResource=createAzureF0Verifier({subscriptionId,tenantId:readEnv('AZURE_TENANT_ID'),clientId:readEnv('AZURE_CLIENT_ID'),clientSecret:readEnv('AZURE_CLIENT_SECRET'),key:readEnv('AZURE_TRANSLATOR_KEY'),region:readEnv('AZURE_TRANSLATOR_REGION'),fetchImpl});
       const reserveFreeCharacters=createFreeQuotaReservation({subscriptionId,store:createFreeQuotaStore({getStoreFn}),clock});
-      return createAzureF0Translator({verifyFreeResource,reserveFreeCharacters,fetchImpl}).translate(job);
+      const engine=createAzureF0Translator({verifyFreeResource,reserveFreeCharacters,fetchImpl});
+      return sample.translationSegments?engine.translateSegments({segments:sample.translationSegments,targetLanguage:lang}):engine.translate(job);
      }});
      if(result.status==='already-claimed')return reply(409,result);
      description=await readOperatorTranslation(store,sample);

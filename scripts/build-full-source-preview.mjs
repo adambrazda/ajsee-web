@@ -1,7 +1,7 @@
 // Build-only bridge from the actual feed rows to approved current catalogue.
 import { JSDOM } from 'jsdom';
 import { normalizeProviderDescriptions } from './normalize-translation-sources.mjs';
-import { ticketmasterSourceEligibility } from '../shared/translations/local-language-candidate.js';
+import { ticketmasterSourceEligibility,ticketmasterFieldPlan } from '../shared/translations/local-language-candidate.js';
 import { extractPartnerContent } from './prepare-city-partner-content.mjs';
 import { equalPartnerContent,CONTENT_PROVIDERS } from '../shared/event-details/city-partner-content.js';
 import { createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint } from '../shared/translations/full-source-bundle.js';
@@ -27,15 +27,17 @@ export async function buildFullSourcePreview({manifest,snapshot,feeds,fullSms,no
  const verified=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
  await mkdir(dir,{recursive:true,mode:0o700});
  await writeFile(dir+'/sources.json',JSON.stringify(bundle),{mode:0o600,flag:'wx'});
- const tm={current:0,linked:0,eligible:0,reasons:{},eligibleLanguages:{}};
+ const tm={current:0,linked:0,eligible:0,strictEligible:0,fieldEligible:0,mixedEligible:0,reasons:{},eligibleLanguages:{}};
  for(const record of snapshot.records){
   if(record.state!=='current'||record.event?.partner!=='ticketmaster')continue;
   tm.current++;
   const source=verified.get(record.id);
   if(source)tm.linked++;
-  const {eligible,reason}=source?ticketmasterSourceEligibility(source):{eligible:false,reason:'unlinked-full-source'};
+  const strict=source?ticketmasterSourceEligibility(source):{eligible:false,reason:'unlinked-full-source'};
+  const fields=source?ticketmasterFieldPlan(source):null;
+  const reason=fields?(fields.mixed?'field-mixed-candidate':'field-agreement-candidate'):strict.reason;
   tm.reasons[reason]=(tm.reasons[reason]||0)+1;
-  if(eligible){tm.eligible++;tm.eligibleLanguages[source.sourceLanguage]=(tm.eligibleLanguages[source.sourceLanguage]||0)+1;}
+  if(strict.eligible||fields){tm.eligible++;if(strict.eligible)tm.strictEligible++;else tm.fieldEligible++;if(fields?.mixed)tm.mixedEligible++;tm.eligibleLanguages[source.sourceLanguage]=(tm.eligibleLanguages[source.sourceLanguage]||0)+1;}
  }
  return {ticketmaster:tm,mode:'private-preview',current:snapshot.records.filter(r=>r.state==='current').length,linked:verified.size,long:[...verified.values()].filter(r=>r.sourceText.length>2000).length,multilingual:[...verified.values()].filter(r=>Object.keys(r.partner).length>1).length,bytes:Buffer.byteLength(JSON.stringify(bundle)),translationCalls:0,publicationChanged:false};
 }

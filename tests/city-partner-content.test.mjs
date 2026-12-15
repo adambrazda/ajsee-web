@@ -132,11 +132,11 @@ import {normalizeProviderDescriptions} from '../scripts/normalize-translation-so
 import {createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint} from '../shared/translations/full-source-bundle.js';
 const tmEnglish='Enjoy the unforgettable evening with your friends and family. The performance will feature music from their favourite composers throughout this concert. Tickets are available. The audience will enjoy this experience with their friends.';
 const tmSlovak='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
-function tmFixture(raw,locale='en'){
+function tmFixture(raw,locale='en',fields){
  const id='ticketmaster-test-content';
  const tmItem={...item,id,provider:'ticketmaster',city:'praha',country:'CZ',actualCity:'Praha',tickets:'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid='+id};
  const tmCity={...city,slug:'praha',items:[tmItem]};
- const tmRow={id,partner:'ticketmaster',description:{cs:raw},catalogSourceLanguage:locale,descriptionSourceLanguage:locale,descriptionSourceKey:'cs',image:'https://s1.ticketm.net/a.jpg'};
+ const tmRow={id,partner:'ticketmaster',description:{cs:raw},catalogSourceLanguage:locale,descriptionSourceLanguage:locale,descriptionSourceKey:'cs',image:'https://s1.ticketm.net/a.jpg',...(fields?{catalogTranslationFields:fields}:{})};
  const material=planPartnerContent([tmCity],{smsticket:{events:[]},colosseumticket:{events:[]},ticketmaster:{events:[tmRow]}},policy,now);
  const manifest=validateCatalogApprovals({version:2,enabled:true,entries:material.entries});
  const snapshot=buildCityDetailRecords(manifest,[tmCity],now,{partnerContentById:material.byId});
@@ -191,4 +191,35 @@ test('real Ticketmaster catalogue route: declared English source can translate o
   const original=await h(new Request(previewOrigin+'/en'+path),previewContext);assert.match(await original.text(),/Enjoy the unforgettable evening/);assert.equal(calls,1);
   assert.equal((await h(new Request('https://ajsee.cz'+path,{method:'POST'}))).status,405);
  }
+});
+
+test('regular catalogue mixed field route preserves full original, reuses exact cache and performs one F0 request only after admin click',async()=>{
+ const note='Vstup pre držiteľov preukazu ZŤP a sprievod. Vstupenky je možné zakúpiť v pokladni.';
+ const raw=tmEnglish+' — '+note;
+ const {record,approval,manifest,snapshot,map}=tmFixture(raw,'en',[tmEnglish,note]);
+ assert.deepEqual(map.get(record.id).ticketmasterFields,[tmEnglish,note]);
+ const cache=memoryStore(),ledger=memoryStore();
+ const env={AJSEE_TRANSLATION_ENABLED:'false',AZURE_TENANT_ID:'12345678-1234-1234-1234-123456789abc',AZURE_CLIENT_ID:'23456789-1234-1234-1234-123456789abc',AZURE_SUBSCRIPTION_ID:'34567890-1234-1234-1234-123456789abc',AZURE_CLIENT_SECRET:'synthetic-secret',AZURE_TRANSLATOR_KEY:'synthetic-key-00000000',AZURE_TRANSLATOR_REGION:'northeurope'};
+ await ledger.setJSON(FREE_QUOTA_KEY,newFreeQuotaLedger({subscriptionId:env.AZURE_SUBSCRIPTION_ID,initialCharacters:1000,now}),{onlyIfNew:true});
+ let calls=0,admin=false;
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name})=>name===PREVIEW_STORE?cache:ledger,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell.replace('lang="cs"','lang="'+name.slice(0,2)+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>'),previewOptions:{
+  readEnv:n=>env[n],loadFullSources:async()=>map,getUserFn:async()=>admin?{roles:['admin']}:null,verifyOriginFn:()=>{},fetchImpl:async(url,init)=>{
+   const u=new URL(url),id='/subscriptions/'+env.AZURE_SUBSCRIPTION_ID+'/resourceGroups/ajsee-services/providers/Microsoft.CognitiveServices/accounts/ajsee-translator';
+   if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
+   if(u.hostname==='management.azure.com')return Response.json(u.pathname.endsWith('/listKeys')?{key1:env.AZURE_TRANSLATOR_KEY}:{id,type:'Microsoft.CognitiveServices/accounts',kind:'TextTranslation',sku:{name:'F0'},location:'northeurope',properties:{provisioningState:'Succeeded'}});
+   calls++;assert.equal(u.searchParams.has('from'),false);assert.equal(u.searchParams.get('to'),'en');assert.deepEqual(JSON.parse(init.body),[{Text:note}]);
+   assert.equal(ledger.map.get(FREE_QUOTA_KEY).data.days[0].characters,1000+note.length);
+   return Response.json([{detectedLanguage:{language:'sk',score:.99},translations:[{to:'en',text:'Admission for disability card holders and accompanying persons.'}]}]);
+  }
+ }});
+ const path='/en/udalosti/'+record.slug+'/',sample=catalogPreviewSample({record,approval,source:map.get(record.id),lang:'en',translationPolicy,now});
+ assert.equal(sample.demandPilot,true);assert.equal(sample.source.sourceLanguage,'und');
+ const post=()=>h(new Request(previewOrigin+path,{method:'POST',headers:{origin:previewOrigin,'x-ajsee-operator-translate':'catalog-missing-locale','x-ajsee-source-key':sample.key}}),previewContext);
+ const get=()=>h(new Request(previewOrigin+path),previewContext);
+ const original=await get();assert.equal(original.status,200);
+ const dom=new JSDOM(await original.text());try{assert.equal(dom.window.document.querySelector('#ate-partner-text').textContent,raw);assert.equal(dom.window.document.querySelector('#ate-partner-text').lang,'und');assert.ok(dom.window.document.querySelector('[data-ate-translate-button]'));}finally{dom.window.close();}
+ assert.equal(calls,0);assert.equal((await post()).status,403);admin=true;
+ const first=await post();assert.equal(first.status,200);assert.equal((await first.json()).translationCalls,1);
+ const repeat=await post();assert.equal(repeat.status,200);assert.equal((await repeat.json()).translationCalls,0);assert.equal(calls,1);
+ const cached=new JSDOM(await (await get()).text());try{assert.equal(cached.window.document.querySelector('#ate-partner-text').textContent,tmEnglish+' — Admission for disability card holders and accompanying persons.');assert.equal(cached.window.document.querySelector('template[data-ate-original]').content.querySelector('p').textContent,raw);}finally{cached.window.close();}
 });

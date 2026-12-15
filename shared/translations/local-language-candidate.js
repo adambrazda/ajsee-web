@@ -87,3 +87,40 @@ export function ticketmasterSourceEligibility(source){
  }
  return {eligible:true,reason:'declared-language-agreement'};
 }
+
+
+// Second, narrowly scoped path for actual provider fields that did not pass the
+// original whole-text gate. Azure must independently agree with the locally
+// expected language for every transmitted field; no result is assumed correct
+// merely because the event locale says so.
+export function ticketmasterFieldPlan(source){
+ const previous=ticketmasterSourceEligibility(source);
+ if(previous.eligible||!['conflicting-language','insufficient-agreement'].includes(previous.reason))return null;
+ const fields=source.ticketmasterFields,declared=source.sourceLanguage;
+ if(!Array.isArray(fields)||fields.length<1||fields.length>2||fields.join(' — ')!==source.sourceText||source.sourceText.length>5000)return null;
+ const segments=[];
+ for(const text of fields){
+  if(typeof text!=='string'||text.trim()!==text||/[<>\u0000-\u001f\u007f]/.test(text))return null;
+  const tokens=text.toLowerCase().normalize('NFC').match(/\p{L}+/gu)||[];
+  const letters=tokens.join('').length;
+  if(tokens.length<5||letters<30)return null;
+  const [a,b]=rank(text),unique=new Set(tokens);
+  const extra=Object.entries(extraMarkers).map(([language,words])=>({language,hits:[...words].filter(w=>unique.has(w)&&!Object.entries(extraMarkers).some(([l,other])=>l!==language&&other.has(w))).length})).sort((x,y)=>y.hits-x.hits);
+  const lexical=a.hits>=4&&a.hits-b.hits>=2?a.language:null;
+  const specialized=extra[0].hits>=2&&extra[0].hits>extra[1].hits?extra[0].language:null;
+  if(lexical&&specialized&&lexical!==specialized)return null;
+  const expected=lexical||specialized||declared;
+  if(!TM_LANGS.has(expected)||foreignSection(text,expected))return null;
+  // Ambiguous short snippets are not sent; longer snippets with no conflict
+  // can be confirmed by the service against the declared language.
+  if(!lexical&&!specialized&&letters<80)return null;
+  for(let i=0;i<tokens.length;i+=40){
+   if(foreignSection(tokens.slice(i,i+80).join(' '),expected))return null;
+  }
+  segments.push({language:expected,text});
+ }
+ // Do not reinterpret a lone conflicting text as a different language from
+ // its provider label. Mixed support requires an independently matching field.
+ if(!segments.some(s=>s.language===declared))return null;
+ return {segments,mixed:segments.some(s=>s.language!==declared)};
+}

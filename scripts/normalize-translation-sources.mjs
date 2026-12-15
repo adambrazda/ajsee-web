@@ -25,7 +25,7 @@ export function normalizeProviderDescriptions(row,doc,{fullSmsRaw}={}){
     if(!Object.hasOwn(variants,lang)){variants[lang]=value;sourceEvidence[lang]=evidence;}
     else if(variants[lang]!==value) {delete variants[lang];delete sourceEvidence[lang];unknown.push(value);}
   }
-  let completeness='available-provider-text';
+  let completeness='available-provider-text',ticketmasterFields;
   if(row.partner==='ticketmaster'){
     const key=row.descriptionSourceKey;
     // Legacy city collector stores text under cs but also records provider locale.
@@ -36,6 +36,12 @@ export function normalizeProviderDescriptions(row,doc,{fullSmsRaw}={}){
       Object.values(row.description||{}).find(v=>typeof v==='string'&&v.trim());
     const lang=providerLanguage(row.descriptionSourceLanguage??row.catalogSourceLanguage);
     add(raw,lang==='tm'?'und':lang,'provider-event-locale');
+    // Keep only actual provider field boundaries, never split on punctuation.
+    const fields=row.catalogTranslationFields;
+    if(Array.isArray(fields)&&fields.length>=1&&fields.length<=2&&fields.every(f=>typeof f==='string'&&f.length<=MAX_SOURCE_LENGTH)){
+      const cleaned=fields.map(f=>cleanFullDescription(f,doc));
+      if(cleaned.every(Boolean)&&cleaned.join(' — ')===variants[lang])ticketmasterFields=cleaned;
+    }
   }else if(typeof row.description==='string')add(row.description,'und','unknown');
   else{
     for(const [key,value] of Object.entries(row.description||{})){
@@ -49,7 +55,7 @@ export function normalizeProviderDescriptions(row,doc,{fullSmsRaw}={}){
   const nativeLanguages=TRANSLATION_LANGUAGES.filter(l=>Object.hasOwn(variants,l));
   const sourceLanguage=PREFERENCE.find(l=>Object.hasOwn(variants,l))||Object.keys(variants).sort()[0]||'und';
   return {variants,sourceEvidence,sourceLanguage,sourceText:variants[sourceLanguage]||unknown[0]||'',
-    nativeLanguages,completeness,unknown:unknown.length>0,oversized:oversized.length>0};
+    nativeLanguages,completeness,unknown:unknown.length>0,oversized:oversized.length>0,...(ticketmasterFields?{ticketmasterFields}:{})};
 }
 export function auditNormalizedDescriptions(feeds,fullSms=new Map()){
   const dom=new JSDOM('');const providers={};

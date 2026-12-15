@@ -36,11 +36,11 @@ export function prepareCityPublication(config,feeds,detailManifest,snapshot,now=
   validateCityPublication(config,now);
   if(!config.enabled)return {enabled:false,cities:[],approvedDetails:new Map()};
   validateCatalogApprovals(detailManifest);
-  const cities=selectCityCatalog(feeds,{now});
+  const cities=selectCityCatalog(feeds,{now,includeInventory:true});
   const approvedDetails=new Map(),approvals=catalogApprovalMap(detailManifest),records=new Map((snapshot?.records||[]).map(r=>[r.id,r]));
   for(const city of cities){
     // Do not publish a degraded replacement over the previous good production build.
-    if(!city.items.length||providers.some(p=>!freshTimestamp(city.sources[p],now,ttl)))throw Error('City publication source unavailable or empty: '+city.slug);
+    if(!city.inventory.length||providers.some(p=>!freshTimestamp(city.sources[p],now,ttl)))throw Error('City publication source unavailable or empty: '+city.slug);
     for(const x of city.items){
       if(!isHomeFeaturedTicketUrl({partner:x.provider,tickets:x.tickets,location:{country:x.country}},{allowSlovakColosseum:x.country==='SK'})||
         !Number.isSafeInteger(x.expiresAt)||x.expiresAt<=+now)throw Error('Unsafe or expired city listing');
@@ -97,7 +97,7 @@ export async function writeCityPublication(dist,shell,plan){
       const section=dom.window.document.querySelector('[data-event-landings]');
       if(!section)throw Error('Missing thematic navigation');
       section.insertAdjacentHTML('beforebegin',cityNavigation(plan.cities,{publicRoutes:true}));
-      section.querySelector('h2').textContent='Další tematické přehledy';
+      section.remove();
       await writeFile(path,dom.serialize());
     }finally{dom.window.close();}
   }
@@ -127,7 +127,8 @@ export async function verifyCityPublication(dist,config){
       const back=doc.querySelector('[data-city-overview-back]');
       if(!back||back.getAttribute('href')!=='/events#city-catalogue-title'||doc.querySelectorAll('[data-city-overview-back]').length!==1)throw Error('Missing city overview return: '+city.slug);
       const cards=[...doc.querySelectorAll('[data-city-category]')];
-      if(!cards.length||cards.length>50)throw Error('Invalid city catalogue count');
+      if(cards.length>50||(!cards.length&&!doc.querySelector('[data-city-empty]:not([hidden])')))throw Error('Invalid city catalogue count');
+      if(doc.querySelector('[data-city-events] h2'))throw Error('Redundant city heading');
       for(const card of cards){
         const link=card.querySelector('.detail-text-link'),href=link?.getAttribute('href')||'';
         if(href.startsWith('/udalosti/')){
@@ -141,6 +142,7 @@ export async function verifyCityPublication(dist,config){
   for(const file of ['events.html','events/index.html']){
     const dom=new JSDOM(await readFile(join(dist,file),'utf8'));
     try{
+      if(config.enabled&&dom.window.document.querySelector('[data-event-landings]'))throw Error('Legacy thematic navigation remains on events');
       for(const selector of ['.city-action','.city-photo-link','.city-name-link']){
         const links=[...dom.window.document.querySelectorAll('[data-city-catalogue] '+selector)].map(a=>a.getAttribute('href'));
         if(config.enabled?JSON.stringify(links)!==JSON.stringify(CITIES.map(route)):links.length!==0)throw Error('City navigation permission mismatch: '+selector);

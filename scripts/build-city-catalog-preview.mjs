@@ -8,9 +8,9 @@ import { homeFeaturedBucket,isHomeFeaturedEligible,featuredEventTitle } from '..
 import { isSpectatorSport } from '../src/taxonomy/spectator-sport.js';
 import { exactCrossProviderOccurrenceKey } from '../src/event-cross-provider-merge.js';
 import { resolveEventLocation } from '../src/event-location.js';
-import { eventDateBounds } from '../src/event-calendar.js';
+import { eventDateBounds,validCalendarDay } from '../src/event-calendar.js';
 import { eventLocalStart } from '../src/event-date-time.js';
-import { eventPriceRanges } from '../src/event-commerce.js';
+import { eventPriceRanges,eventInventoryState } from '../src/event-commerce.js';
 import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/event-details/state.js';
 import { reviewCityDetails,cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
@@ -78,6 +78,20 @@ export function cityCategory(event){
   if(bucket==='concert')return 'concert';
   return '';
 }
+// Ticket.cz normalizes an absent booking-end time to noon. Treat that
+// ambiguous value as date-only; do not claim a precise end without evidence.
+export function cityBookingDeadline(row){
+  if(row.partner!=='smsticket')return Infinity;
+  const raw=String(row.bookingEndsAt||'').trim();
+  const day=validCalendarDay(raw.slice(0,10));
+  if(!day)return Infinity;
+  if(raw===day||/^T12:00(?::00)?$/.test(raw.slice(10))){
+    const next=new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+    return Date.parse(localDateTime(next+'T00:00:00'));
+  }
+  const exact=localDateTime(raw);
+  return exact?Date.parse(exact):Infinity;
+}
 export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}={}){
   const ids=new Map(),rows=[];
   for(const provider of PROVIDERS)for(const row of feeds?.[provider]?.events||[]){
@@ -98,6 +112,9 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
     if(!observedAt||(row.partner==='colosseumticket'&&row.sourceMarket!==country)){reject(city,row.partner,'sourceMarketOrFreshness');continue;}
     const sale=String(row.saleStatus||'').toLowerCase();
     if(['offsale','soldout','sold-out','sold_out','unavailable'].includes(sale)){reject(city,row.partner,'saleStatus');continue;}
+    const bookingDeadline=cityBookingDeadline(row);
+    const stock=eventInventoryState(row,+now);
+    if(bookingDeadline<=+now||['sold_out','unavailable'].includes(stock.status)){reject(city,row.partner,'confirmedSaleUnavailable');continue;}
     if(!isHomeFeaturedEligible(event,{now,leadHours:0,horizonDays:180,allowSlovakColosseum:country==='SK'})){reject(city,row.partner,'eventOrAffiliateEligibility');continue;}
     const category=cityCategory(event),title=featuredEventTitle(event);
     const {date,time}=eventLocalStart(event),bounds=eventDateBounds(event);
@@ -114,7 +131,7 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
     const range=eventPriceRanges(event).find(r=>r.currency===currency&&Number.isFinite(r.min)&&r.min>0);
     inventory.push({id:row.id,provider:row.partner,slug:catalogSlug(row.id),city:city.slug,country,title,venue:venueName,actualCity,
       street:typeof row.venue?.address?.street==='string'?row.venue.address.street:'',
-      artwork:approvedArtwork(row.partner,row.image),category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,Date.parse(observedAt)+86400000),
+      artwork:approvedArtwork(row.partner,row.image),category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,bookingDeadline,Date.parse(observedAt)+86400000),
       tickets:row.tickets||row.url,price:range?{minimum:range.min,currency,observedAt,checkedAt:pragueEventDate(new Date(observedAt))}:null,
       exact:country+'|'+exact,production:fold(title)});
   }
@@ -127,13 +144,16 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
   const compare=(a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.id.localeCompare(b.id);
   return CITIES.map(city=>{
     const candidates=unique.filter(x=>x.city===city.slug).sort(compare);
+    // Only the curated selection starts tomorrow; registered same-day details
+    // remain in inventory until their existing detail lifecycle expires.
+    const today=pragueEventDate(now),future=candidates.filter(x=>x.date>today);
     const selected=[],productions=new Map(),seen=new Set();
     const add=x=>{if(!x||selected.length>=50||seen.has(x.id)||(productions.get(x.production)||0)>=2)return false;
-      selected.push(x);seen.add(x.id);productions.set(x.production,(productions.get(x.production)||0)+1);return true;};
+      selected.push({...x,expiresAt:Math.min(x.expiresAt,Date.parse(localDateTime(x.date+'T00:00:00')))});seen.add(x.id);productions.set(x.production,(productions.get(x.production)||0)+1);return true;};
     for(const [category,target] of Object.entries(TARGETS)){
-      let count=0;for(const x of candidates.filter(x=>x.category===category)){if(count>=target)break;if(add(x))count++;}
+      let count=0;for(const x of future.filter(x=>x.category===category)){if(count>=target)break;if(add(x))count++;}
     }
-    for(const x of candidates)add(x);
+    for(const x of future)add(x);
     selected.sort(compare);
     const sources=Object.fromEntries(PROVIDERS.map(p=>[p,observation(feeds[p],p,city.country,now,city.slug)]));
     return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
@@ -221,7 +241,7 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
     return '<span class="city-filter-option"><input type="radio" name="city-category" id="'+id+'" data-city-filter value="'+key+'"'+(key==='all'?' checked':'')+'><label for="'+id+'">'+e(label)+'<span data-city-filter-count="'+key+'"> ('+count+')</span></label></span>';
   }).join('');
 
-  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container">'+cityOverviewBackLink({preview:!publicRoutes})+'<header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header>'+cityPhotoMarkup(city.slug,{hero:true})+'<p>'+(publicRoutes?'Výběr nadcházejících akcí z partnerské nabídky.':'Testovací výběr – neindexovat.')+' '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section>'+extra+'<script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);('+installCityReturn.toString()+')(document);('+installThumbnailFallback.toString()+')(document);</script></div></main>',metadata);
+  return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container">'+cityOverviewBackLink({preview:!publicRoutes})+'<header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header>'+cityPhotoMarkup(city.slug,{hero:true})+'+(publicRoutes?'':'<p>Testovací výběr – neindexovat.</p>')+(city.ticketmasterCoverage?.state==='partial'?'<p class="detail-status" data-city-coverage>Výběr akcí od Ticketmasteru je v tomto městě částečný.</p>':city.ticketmasterCoverage?.state==='unavailable'?'<p class="detail-status" data-city-coverage>Aktuální nabídka Ticketmasteru není k dispozici.</p>':'')+'<section data-city-events data-landing-upcoming aria-label="Výběr událostí od zítřka"><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru od zítřka nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section>'+extra+'<script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);('+installCityReturn.toString()+')(document);('+installThumbnailFallback.toString()+')(document);</script></div></main>',metadata);
 }
 export function renderCityDetail(shell,x,city,now,material=null){
   if(material){

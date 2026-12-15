@@ -198,3 +198,24 @@ test('city detail navigation moves off-selection records into native disclosures
     await assert.rejects(verifyCityDetailNavigation(root,held.records,approvals,clock),/coverage mismatch/);
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+
+test('previously registered same-day occurrences remain in additional links, not the tomorrow selection',async()=>{
+  const {groupAdditionalCityDetails}=await import('../scripts/build-city-publication.mjs');
+  const firstData=data();
+  for(const city of firstData.cities)for(const item of city.inventory){
+    item.date='2026-12-16';item.startDate='2026-12-16T19:00:00+01:00';
+  }
+  const first=plan(firstData),history=publish(first),clock=new Date('2026-12-16T12:00:00Z'),d=data(clock);
+  for(const city of d.cities){
+    city.inventory[0].date='2026-12-16';city.inventory[0].startDate='2026-12-16T19:00:00+01:00';
+    city.items=[city.inventory[1]];
+  }
+  const second=plan(d,history,clock);
+  const selected=new Map(d.cities.flatMap(c=>c.items.map(x=>[x.id,'/udalosti/'+cityDetailSlug(x.id)+'/'])));
+  const extra=groupAdditionalCityDetails(d.cities,selected,second.manifest,second.snapshot,clock);
+  assert.equal(second.stats.retained,6);
+  assert.equal(second.stats.current,12);
+  assert.equal([...extra.values()].flat().length,6);
+  for(const city of d.cities)assert.equal(extra.get(city.slug)[0].slug,cityDetailSlug(city.inventory[0].id));
+});

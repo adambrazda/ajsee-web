@@ -11,7 +11,7 @@ import { freshTimestamp } from '../shared/event-details/state.js';
 export function planAutomaticCityPublication(cities,feeds,policy,history,now,{rehearsal=false}={}){
   verifyContentPolicy(policy,now,{production:!rehearsal});
   if(!history?.deployId)throw Error('Verified history required for automatic city publication');
-  if(cities.length!==6||new Set(cities.map(c=>c.slug)).size!==6||cities.some(c=>!c.items.length||
+  if(cities.length!==6||new Set(cities.map(c=>c.slug)).size!==6||cities.some(c=>!(c.inventory||c.items).length||
       ['smsticket','colosseumticket','ticketmaster'].some(p=>!freshTimestamp(c.sources[p],now,2*3600000))))throw Error('City publication source unavailable or empty');
   const old=registryForHistory(history,now),known=new Set(knownCityRoutes(history));
   const kept=old.entries.filter(r=>!registryExpired(r,now));

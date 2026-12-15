@@ -106,3 +106,36 @@ test('all six cities use natural Czech place forms and distinct original visitor
   try{assert.deepEqual([...nav.window.document.querySelectorAll('.city-teaser')].map(x=>x.textContent),cities.map(c=>c.teaser));}
   finally{nav.window.close();}
 });
+
+
+test('main selection starts tomorrow in Prague/Bratislava time; same-day live records remain eligible inventory',()=>{
+  const at=new Date('2026-12-14T22:00:00Z');
+  const dated=(id,date,time='23:30',city='Praha',country='CZ')=>({...row(id,city,country),date,time,datetime:date+'T'+time+':00'});
+  const events=[dated('today','2026-12-14'),dated('tomorrow','2026-12-15','00:30'),dated('later','2026-12-16','19:00'),dated('sk-today','2026-12-14','23:30','Bratislava','SK')];
+  const result=selectCityCatalog({smsticket:sms(events)},{now:at,includeInventory:true});
+  assert.deepEqual(result[0].items.map(x=>x.id),['smsticket-tomorrow','smsticket-later']);
+  assert.ok(result[0].inventory.some(x=>x.id==='smsticket-today'));
+  assert.equal(result[0].items[0].expiresAt,Date.parse('2026-12-14T23:00:00Z'));
+  assert.equal(result[5].items.length,0);
+  assert.equal(result[5].inventory.length,1);
+  const next=selectCityCatalog({smsticket:sms(events)},{now:new Date('2026-12-14T23:01:00Z'),includeInventory:true});
+  assert.deepEqual(next[0].items.map(x=>x.id),['smsticket-later']);
+  assert.ok(next[0].inventory.some(x=>x.id==='smsticket-tomorrow'));
+});
+test('confirmed sale restrictions exclude candidates; absent or ambiguous inventory stays neutral',()=>{
+  const events=[
+    {...row('expired'),bookingEndsAt:'2026-12-13T12:00:00'},
+    {...row('closed'),bookingEndsAt:'2026-12-14T20:00:00'},
+    {...row('ambiguous'),bookingEndsAt:'2026-12-14T12:00:00'},
+    {...row('unknown')},
+    {...row('closed-status'),saleStatus:'offsale'},
+    {...row('cancelled'),saleStatus:'cancelled'},
+    {...row('sold'),ticketInventory:{source:'smsticket',scope:'seller',status:'sold_out',remaining:0,observedAt:stamp}},
+    {...row('stale'),ticketInventory:{source:'smsticket',scope:'seller',status:'sold_out',remaining:0,observedAt:'2026-12-13T10:00:00Z'}}
+  ];
+  const result=selectCityCatalog({smsticket:sms(events)},{now,includeInventory:true})[0];
+  assert.deepEqual(result.items.map(x=>x.id),['smsticket-ambiguous','smsticket-stale','smsticket-unknown']);
+  assert.equal(result.items.find(x=>x.id==='smsticket-ambiguous').expiresAt,Date.parse('2026-12-14T23:00:00Z'));
+  assert.equal(result.rejectedByProvider.smsticket.confirmedSaleUnavailable,3);
+  assert.equal(result.rejectedByProvider.smsticket.saleStatus,1);
+});

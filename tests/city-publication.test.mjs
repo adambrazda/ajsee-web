@@ -40,6 +40,9 @@ test('public city renderer uses native seller links rather than pretend detail U
     assert.equal(doc.querySelector('[data-city-category] .detail-text-link').getAttribute('href'),'https://www.smsticket.cz/event?a_box=test');
     assert.match(doc.querySelector('[data-city-category] .detail-text-link').rel,/sponsored/);
     assert.ok(!doc.body.textContent.includes('Testovací výběr'));
+    assert.ok(!doc.body.textContent.includes('Výběr nadcházejících akcí z partnerské nabídky'));
+    assert.equal(doc.querySelector('[data-city-events] h2'),null);
+    assert.equal(doc.querySelector('[data-city-events]').getAttribute('aria-label'),'Výběr událostí od zítřka');
     const back=doc.querySelector('a[data-city-overview-back]');
     assert.ok(back, 'Public city page must expose a native overview return link');
     assert.equal(back.getAttribute('href'),'/events#city-catalogue-title');
@@ -61,10 +64,11 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
     await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
     assert.equal((await verifyCityPublication(dist,config)).indexedCities,6);
     const html=await readFile(join(dist,'events.html'),'utf8');
-    assert.ok(html.includes('/akce/koncerty-praha/'), 'Existing thematic link must remain');
+    assert.ok(!html.includes('/akce/koncerty-praha/'), 'Legacy thematic navigation must leave Events');
     for(const file of ['events.html','events/index.html']){
       const output=new JSDOM(await readFile(join(dist,file),'utf8'));
       try{
+        assert.equal(output.window.document.querySelector('[data-event-landings]'),null);
         assert.equal(output.window.document.querySelectorAll('#city-catalogue-title').length,1,'The return fragment must resolve to the actual city overview');
       }finally{output.window.close();}
     }

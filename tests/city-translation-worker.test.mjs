@@ -26,7 +26,7 @@ function memory(){
   }};
   return store;
 }
-const run=(store,translate,options={})=>runCityTranslationWorker({...fixture(),policy,activation:true,context:'production',createStore:()=>store,createTranslator:()=>({engine:'test:one',translate}),clock:()=>now,...options});
+const run=(store,translate,options={})=>runCityTranslationWorker({...fixture(),policy,demands:['en','de','sk','pl','hu'].map(targetLanguage=>({id:'smsticket-worker-1',targetLanguage})),activation:true,context:'production',createStore:()=>store,createTranslator:()=>({engine:'test:one',translate}),clock:()=>now,...options});
 test('committed rights recorded for all providers but disabled and preview never open storage or network',async()=>{
   assert.equal(committedPolicy.enabled,false);
   assert.ok(providers.every(p=>committedPolicy.providers[p].translationsAllowed&&committedPolicy.providers[p].externalProcessingAllowed));
@@ -71,4 +71,23 @@ test('storage failure blocks translation request; failed settlement preserves re
   await assert.rejects(run({...store,compareAndSet:async(...a)=>{if(++writes>1)throw Error('offline');return store.compareAndSet(...a);}},async j=>{key=j.key;return translated;}),/offline/);
   assert.equal((await store.read()).data.claims[0].status,'reserved');
   await run(store,async j=>{assert.notEqual(j.key,key);return translated+' '+j.targetLanguage;});
+});
+
+test('no explicit demand, unknown ID, native language and protected translations never initialize storage or engine',async()=>{
+ const fail=()=>{throw Error('must not initialize');},id='smsticket-worker-1';
+ for(const [demands,trustedVariantsById,status] of [
+   [[],new Map(),'no-demand'],
+   [[{id:'unknown',targetLanguage:'de'}],new Map(),'no-work'],
+   [[{id,targetLanguage:'cs'}],new Map(),'no-work'],
+   [[{id,targetLanguage:'de'}],new Map([[id,{editorial:{de:'Existing editorial'}}]]),'no-work'],
+   [[{id,targetLanguage:'de'}],new Map([[id,{partner:{de:'Existing partner'}}]]),'no-work']
+ ]){
+   assert.equal((await run(null,fail,{demands,trustedVariantsById,createStore:fail,createTranslator:fail})).status,status);
+ }
+});
+test('worker translates only one requested locale and reuses it on repeat demand',async()=>{
+ const store=memory(),calls=[],demands=[{id:'smsticket-worker-1',targetLanguage:'hu'}];
+ const translate=async job=>{calls.push(job.targetLanguage);return translated+' Hungarian';};
+ await run(store,translate,{demands});await run(store,translate,{demands});
+ assert.deepEqual(calls,['hu']);assert.equal((await store.read()).data.entries.length,1);
 });

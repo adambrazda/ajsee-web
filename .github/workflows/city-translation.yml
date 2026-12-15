@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'shared/event-details/**'
+      - 'shared/translations/**'
       - 'content/city-translation-policy.json'
       - 'scripts/prepare-city-partner-content.mjs'
       - 'scripts/audit-translation-inventory.mjs'
@@ -26,4 +27,4 @@ jobs:
         with:
           node-version: '24.23.0'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs
+      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs

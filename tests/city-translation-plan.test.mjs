@@ -18,7 +18,7 @@ function fixture({language='cs',description=text}={}){
   const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:material.byId});
   return {manifest,snapshot};
 }
-const plan=(input=fixture(),options={})=>planCityTranslations({...input,policy,now,...options});
+const plan=(input=fixture(),options={})=>planCityTranslations({...input,policy,now,diagnosticAllLocales:true,...options});
 test('committed translation policy is disabled; no data or network access required',()=>{
   assert.equal(validateTranslationPolicy(disabledPolicy,now).enabled,false);
   const result=planCityTranslations({policy:disabledPolicy,now});
@@ -84,4 +84,24 @@ test('pilot limits each authorized seller separately and never fills missing sou
   assert.equal(JSON.stringify(pilot.summary).includes(text),false);
   const blocked=planCityTranslationPilot({...input,policy:{...disabledPolicy,providers:{...disabledPolicy.providers,smsticket:deniedProvider}},now});
   assert.equal(blocked.jobs.length,0);
+});
+
+test('demand mode is the default: only requested event and locale, shared description deduplication',()=>{
+ const input=fixture(),id=input.snapshot.records[0].id,second=input.snapshot.records[1].id;
+ assert.equal(planCityTranslations({...input,policy,now}).jobs.length,0);
+ const demands=[{id,targetLanguage:'de'},{id,targetLanguage:'de'},{id:second,targetLanguage:'de'},{id:'unknown-event',targetLanguage:'en'}];
+ const result=planCityTranslations({...input,policy,now,demands});
+ assert.equal(result.jobs.length,1);assert.equal(result.jobs[0].targetLanguage,'de');
+ assert.equal(result.details.length,2);
+ assert.ok(result.details.every(d=>Object.keys(d.locales).join(',')==='de'));
+ assert.throws(()=>planCityTranslations({...input,policy,now,demands:[{id,targetLanguage:'de',sourceText:'forged'}]}),/Invalid translation demand/);
+});
+test('existing editorial and partner variants outrank automatic work without mutation',()=>{
+ const input=fixture(),id=input.snapshot.records[0].id;
+ const trusted={editorial:{de:'Redaktioneller Text'},partner:{de:'Partnertext',en:'Partner description'}};
+ const original=JSON.stringify(trusted);
+ const result=planCityTranslations({...input,policy,now,trustedVariantsById:new Map([[id,trusted]]),demands:['cs','de','en','pl'].map(targetLanguage=>({id,targetLanguage}))});
+ assert.equal(result.jobs.length,1);assert.equal(result.jobs[0].targetLanguage,'pl');
+ assert.deepEqual(Object.fromEntries(Object.entries(result.details[0].locales).map(([k,v])=>[k,v.status])),{cs:'native',de:'editorial',en:'native',pl:'pending'});
+ assert.equal(JSON.stringify(trusted),original);
 });

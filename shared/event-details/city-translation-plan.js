@@ -4,7 +4,8 @@
 import { createHash } from 'node:crypto';
 import { catalogCurrent,validateCatalogApprovals } from './catalog-publication.js';
 import { CONTENT_PROVIDERS,validPartnerContent,sufficientPartnerContent } from './city-partner-content.js';
-export const TRANSLATION_LANGUAGES=Object.freeze(['cs','en','de','sk','pl','hu']);
+import { TRANSLATION_LANGUAGES,validateTranslationDemands,resolveExistingDescription } from '../translations/demand.js';
+export { TRANSLATION_LANGUAGES };
 const knownLang=l=>TRANSLATION_LANGUAGES.includes(l);
 const plain=(s,max)=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=max&&!/[<>\u0000-\u001f\u007f]/.test(s);
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -45,11 +46,14 @@ export function validateTranslationCache(cache,now){
   }
   return map;
 }
-export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},blockedKeys=new Set(),now=new Date()}){
+export function planCityTranslations({manifest,snapshot,policy,cache={version:1,entries:[]},blockedKeys=new Set(),demands=[],diagnosticAllLocales=false,trustedVariantsById=new Map(),now=new Date()}){
   validateTranslationPolicy(policy,now);
-  const stats={enabled:policy.enabled,current:0,held:0,rightsBlocked:0,unknownLanguage:0,native:0,cached:0,pending:0,deferred:0,jobs:0,sourceCharacters:0};
+  const stats={enabled:policy.enabled,current:0,held:0,rightsBlocked:0,unknownLanguage:0,editorial:0,native:0,cached:0,pending:0,deferred:0,jobs:0,sourceCharacters:0};
   // Disabled means no access to the snapshot/cache, and no outbound work.
   if(!policy.enabled)return {jobs:[],details:[],stats};
+  const requested=validateTranslationDemands(demands);
+  if(diagnosticAllLocales!==true&&!requested.size)return {jobs:[],details:[],stats};
+  if(!(trustedVariantsById instanceof Map))throw Error('Invalid trusted description variants');
   if(!(blockedKeys instanceof Set)||blockedKeys.size>50000||[...blockedKeys].some(k=>!hex(k)))throw Error('Invalid blocked translation keys');
   validateCatalogApprovals(manifest);
   if(manifest.version!==2||!manifest.enabled||snapshot?.version!==1||!Array.isArray(snapshot.records)||
@@ -59,16 +63,23 @@ export function planCityTranslations({manifest,snapshot,policy,cache={version:1,
     const approval=approvals.get(record.id);
     if(!approval||records.has(record.id))throw Error('Translation snapshot identity mismatch');
     records.add(record.id);
+    if(diagnosticAllLocales!==true&&!requested.has(record.id))continue;
     if(!catalogCurrent(record,approval,now)){stats.held++;continue;}
     stats.current++;
     const provider=record.event.partner,c=approval.partnerContent,p=policy.providers[provider];
     if(!validPartnerContent(provider,c)||!sufficientPartnerContent(c,record.event.title))continue;
-    if(!p.translationsAllowed||!p.externalProcessingAllowed){stats.rightsBlocked++;continue;}
-    // Source-language detection is a separate, explicitly authorized stage.
-    if(!knownLang(c.language)){stats.unknownLanguage++;continue;}
+    const allowed=p.translationsAllowed&&p.externalProcessingAllowed;
+    if(!allowed)stats.rightsBlocked++;
+    if(!knownLang(c.language))stats.unknownLanguage++;
+    const trusted=trustedVariantsById.get(record.id)||{};
+    const partner={...(knownLang(c.language)?{[c.language]:c.description}:{}),...trusted.partner};
     const locales={};
-    for(const targetLanguage of TRANSLATION_LANGUAGES){
-      if(targetLanguage===c.language){locales[targetLanguage]={status:'native'};stats.native++;continue;}
+    for(const targetLanguage of diagnosticAllLocales===true?TRANSLATION_LANGUAGES:requested.get(record.id)){
+      const existing=resolveExistingDescription({targetLanguage,editorial:trusted.editorial,partner});
+      if(existing){locales[targetLanguage]={status:existing.status};stats[existing.status]++;continue;}
+      // No automatic work or cached translated output without current rights
+      // and known source language. Existing trusted text is not rewritten.
+      if(!allowed||!knownLang(c.language))continue;
       const key=translationKey(provider,c.language,c.description,targetLanguage,policy.recipeVersion),row=stored.get(key);
       if(row&&row.provider===provider&&row.sourceLanguage===c.language&&row.targetLanguage===targetLanguage&&
         row.recipeVersion===policy.recipeVersion&&row.description!==c.description){
@@ -86,7 +97,7 @@ export function planCityTranslations({manifest,snapshot,policy,cache={version:1,
       }
       locales[targetLanguage]={status:'pending',key};stats.pending++;
     }
-    details.push({id:record.id,slug:record.slug,locales});
+    if(Object.keys(locales).length)details.push({id:record.id,slug:record.slug,locales});
   }
   stats.jobs=jobsByKey.size;
   return {jobs:[...jobsByKey.values()],details,stats};
@@ -102,7 +113,7 @@ export function planCityTranslationPilot({manifest,snapshot,policy,now=new Date(
   for(const provider of CONTENT_PROVIDERS){
     const isolated={...policy,enabled:true,maxJobs:15,maxSourceCharacters:30000,
       providers:Object.fromEntries(CONTENT_PROVIDERS.map(p=>[p,p===provider?policy.providers[p]:denied]))};
-    const plan=planCityTranslations({manifest,snapshot,policy:isolated,now});
+    const plan=planCityTranslations({manifest,snapshot,policy:isolated,diagnosticAllLocales:true,now});
     const groups=new Map();
     for(const job of plan.jobs){
       const identity=JSON.stringify([job.sourceLanguage,job.sourceText]);

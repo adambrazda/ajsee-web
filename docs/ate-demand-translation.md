@@ -1,0 +1,10 @@
+# ATE-01: demand-driven translation (approved 2026-12-15)
+
+- Preserve all existing AJSEE dictionaries, editorial translations, destination copy and provider-native descriptions verbatim.
+- Resolve a requested description in order: editorial, native partner, exact validated automatic cache, new translation, labelled original fallback.
+- Only a verified requested event and selected locale can initiate work. No whole-catalogue translation, no five-language fan-out, no translation on build or search critical path. Preview inventory and pilot remain dry-run diagnostics only.
+- Browser requests must never supply text, engine, credentials or provider rights; future admission must resolve trusted current provider data server-side, validate origin and locale, cap visible-result prefetch, reject bots/abuse and coalesce concurrent misses. This PR does not expose a route or connect the worker.
+- Keep source fingerprint and provider/locale isolation. Reuse unchanged automatic translations; never rewrite editorial/native content. Cache retention, source updates and partitioning need separate verification.
+- Zero additional cost is a hard activation gate. No paid fallback, no automatic upgrade. No live engine selected or configured. Existing AI Search remains unchanged.
+- Future integration: preserve actual source language, all provider variants, and full descriptions; integrate common resolver in modal, home, Events, destinations and AI results; publish localized HTML only when genuinely translated, with matching canonical/hreflang/schema/sitemap and lifecycle. Validate accessibility, cold/warm latency, infrastructure quotas and fallback.
+- Current city adapter uses a verified publication snapshot (single source description, max 2000 characters); the trusted variants map is an internal integration contract, not yet populated from live feeds. European live discovery and TodayTix white-label remain separate integration scopes; do not assume translation rights for additional sources.

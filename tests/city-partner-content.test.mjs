@@ -389,3 +389,54 @@ test('migration and localized sitemap share exact immutable release, preserve pr
  }
  assert.equal((await req('de')).status,409);
 });
+
+
+import {TEST_TRANSLATION_V2_STORE,migrateAndVerifyRelease,readVerifiedLocalizedPublication} from '../shared/translations/catalog-verified-publication.js';
+import {migratePreviewRelease} from '../shared/translations/migrate-preview-release.js';
+test('verified migrated publication uses separate store, verifies byte-exact copies, gates HTML and XML, and never opens production stores',async()=>{
+ const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
+ const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+ const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const source={sourceLanguage:'sk',sourceText:native,partner:{sk:native},sourceEvidence:{sk:'provider-feed-label'}},fullSourcesById=new Map([[record.id,source]]);
+ const sample=catalogPreviewSample({record,approval:manifest.entries[0],source,lang:'en',translationPolicy,now});
+ const rows=[{slot:'detail-'+sample.key,data:{status:'complete',key:sample.key,targetLanguage:'en',description:en}}];
+ const args={manifest,snapshot,fullSourcesById,rows,translationPolicy,now,deployId:previewContext.deploy.id,makeSample:catalogPreviewSample};
+ const {release}=buildLocalizedRelease(args);
+ const destination=memoryStore();
+ assert.equal(TEST_TRANSLATION_V2_STORE,'city-detail-translations-v2-pr377-test');
+ assert.deepEqual(await migrateAndVerifyRelease(release,destination),{copied:1,unchanged:0,conflicts:0,verified:1});
+ assert.deepEqual(await migrateAndVerifyRelease(release,destination),{copied:0,unchanged:1,conflicts:0,verified:1});
+ assert.equal((await readVerifiedLocalizedPublication({...args,release},destination)).verified,1);
+ assert.equal((await readVerifiedLocalizedPublication({...args,release,now:new Date(+now+86400001)},destination)).clusters.size,0);
+ const route=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
+ const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz'+route('cs')+'</loc></url></urlset>';
+ let admin=false,opens=0;
+ const readOnly={getWithMetadata:k=>destination.getWithMetadata(k),setJSON:()=>assert.fail('write')};
+ const releaseShell=l=>shell.replace('lang="cs"','lang="'+l+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>');
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name,consistency})=>{opens++;assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(consistency,'strong');return readOnly;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')}});
+ const req=(lang,mode,origin=previewOrigin,context=previewContext)=>h(new Request(origin+route(lang)+'?ate-seo='+mode,{headers:{'x-ajsee-seo-rehearsal':'1'}}),context);
+ assert.equal((await req('en','migrated-report')).status,403);assert.equal(opens,0);
+ admin=true;
+ assert.equal((await req('en','migrated-report','https://ajsee.cz',undefined)).status,404);assert.equal(opens,0);
+ const report=await (await req('en','migrated-report')).json();
+ assert.equal(report.verifiedMigrations,1);assert.equal(report.published,false);
+ const xmlResponse=await req('en','migrated-sitemap');
+ assert.equal(xmlResponse.status,200);assert.equal(xmlResponse.headers.get('x-robots-tag'),'noindex, nofollow');assert.equal(xmlResponse.headers.get('x-ajsee-verified-migrations'),'1');
+ const xml=await xmlResponse.text();assert.ok(xml.includes('https://ajsee.cz'+route('en')));assert.ok(xml.includes('https://ajsee.cz'+route('sk')));assert.ok(!xml.includes('https://ajsee.cz'+route('de')));
+ for(const l of ['en','sk']){
+  const res=await req(l,'migrated-html');assert.equal(res.status,200);assert.equal(res.headers.get('cache-control'),'no-store');
+  const dom=new JSDOM(await res.text());try{const d=dom.window.document;assert.equal(d.querySelector('#ate-partner-text').textContent,l==='en'?en:native);assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),report.eligibleLanguages);}finally{dom.window.close();}
+ }
+ assert.equal((await req('de','migrated-html')).status,409);
+ await destination.setJSON('detail-'+sample.key,{...release.migration[0],description:en+' Changed.'});
+ await assert.rejects(readVerifiedLocalizedPublication({...args,release},destination),/Destination verification mismatch/);
+ assert.equal((await req('en','migrated-html')).status,503);
+ assert.equal((await req('en','migrated-sitemap')).status,503);
+ assert.equal((await req('en','migrated-report')).status,503);
+});
+test('live migration hook is inert outside exact PR 377 context before files or stores',async()=>{
+ for(const env of [{CONTEXT:'production',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'378',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:'bad'}]){
+  assert.equal(await migratePreviewRelease({env,load:()=>assert.fail('file'),getStoreFn:()=>assert.fail('store')}),undefined);
+ }
+});

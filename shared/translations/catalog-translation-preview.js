@@ -17,6 +17,8 @@ import { createFreeQuotaReservation } from './free-quota.js';
 import { createFreeQuotaStore } from './free-quota-store.js';
 import { catalogPreviewContext } from './catalog-preview-context.js';
 import { readLocalizedRelease } from './catalog-localized-release.js';
+import { readVerifiedLocalizedPublication,TEST_TRANSLATION_V2_STORE } from './catalog-verified-publication.js';
+import { projectLocalizedSitemap } from '../../scripts/project-localized-sitemap.mjs';
 import { nativeCatalogSeoDescription,cachedCatalogSeoDescription,catalogSeoCluster } from './catalog-seo.js';
 import { ticketmasterSourceEligibility,ticketmasterFieldPlan } from './local-language-candidate.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
@@ -98,14 +100,14 @@ async function loadSources({manifest,snapshot,deployId,now}){
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
 }
-export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
+export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
  return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
   const url=new URL(request.url),now=clock();
   if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
   const post=request.method==='POST';
   const seoMode=url.searchParams.has('ate-seo')?url.searchParams.get('ate-seo'):null;
   if(seoMode!==null){
-   if(request.method!=='GET'||!['report','html','release-report','release-html'].includes(seoMode)||url.search!=='?ate-seo='+seoMode||!url.pathname.endsWith('/')||
+   if(request.method!=='GET'||!['report','html','release-report','release-html','migrated-report','migrated-html','migrated-sitemap'].includes(seoMode)||url.search!=='?ate-seo='+seoMode||!url.pathname.endsWith('/')||
       request.headers.get('x-ajsee-seo-rehearsal')!=='1'||request.headers.get('sec-fetch-site')==='cross-site'||
       (request.headers.has('origin')&&request.headers.get('origin')!==url.origin))return reply(403,{error:'invalid-seo-request'});
    try{if(!(await getUserFn())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
@@ -121,13 +123,25 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
   catch{if(post||seoMode!==null)return reply(503,{error:'source-unavailable'});sources=new Map();}
   if(seoMode!==null){
    try{
-    const frozen=seoMode.startsWith('release-');
-    const cluster=frozen?readLocalizedRelease({release:await loadSeoRelease(),manifest,snapshot,fullSourcesById:sources,translationPolicy,now,deployId:context.deploy.id,makeSample:catalogPreviewSample}).get(record.slug):
-      await collectCatalogSeoVariants({record,approval,source:sources.get(record.id),fullSourcesById:sources,snapshot,translationPolicy,now,getStoreFn});
+    const migrated=seoMode.startsWith('migrated-'),frozen=migrated||seoMode.startsWith('release-');
+    let cluster,verified=0;
+    if(frozen){
+     const args={release:await loadSeoRelease(),manifest,snapshot,fullSourcesById:sources,translationPolicy,now,deployId:context.deploy.id,makeSample:catalogPreviewSample};
+     let clusters;
+     if(migrated){
+      const publication=await readVerifiedLocalizedPublication(args,getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'}));
+      clusters=publication.clusters;verified=publication.verified;
+     }else clusters=readLocalizedRelease(args);
+     if(seoMode==='migrated-sitemap'){
+      const projection=projectLocalizedSitemap(await loadSitemapBase(),clusters);
+      return new Response(projection.xml,{headers:{...headers,'Content-Type':'application/xml; charset=utf-8','X-AJSEE-Verified-Migrations':String(verified)}});
+     }
+     cluster=clusters.get(record.slug);
+    }else cluster=await collectCatalogSeoVariants({record,approval,source:sources.get(record.id),fullSourcesById:sources,snapshot,translationPolicy,now,getStoreFn});
     if(!cluster)return reply(409,{error:'not-seo-eligible',published:false});
     if(frozen)cluster.statuses=Object.fromEntries(TRANSLATION_LANGUAGES.map(l=>[l,cluster.variants.get(l)?.kind||'missing']));
     // This is a private rehearsal, not the actual sitemap or published HTML.
-    if(seoMode==='report'||seoMode==='release-report')return reply(200,{slug:record.slug,locales:cluster.statuses,eligibleLanguages:cluster.languages,sitemapCandidates:cluster.sitemapCandidates,translationCalls:0,published:false});
+    if(seoMode.endsWith('report'))return reply(200,{slug:record.slug,locales:cluster.statuses,eligibleLanguages:cluster.languages,sitemapCandidates:cluster.sitemapCandidates,translationCalls:0,published:false,...(migrated?{verifiedMigrations:verified}:{})});
     const variant=cluster.variants.get(lang);
     if(!variant)return reply(409,{error:'not-seo-eligible',locales:cluster.statuses,published:false});
     let displayTitle=null;

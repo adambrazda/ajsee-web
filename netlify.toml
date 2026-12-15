@@ -35,7 +35,7 @@
   included_files = ["generated/sitemap-history/manifest.json", "generated/sitemap-history/candidate.xml", "dist/sitemap.xml"]
 
 [functions."event-detail-page"]
-  included_files = ["dist/event-detail-assets/*", "generated/ate-full-source/*.json"]
+  included_files = ["dist/event-detail-assets/*", "generated/ate-full-source/*.json", "dist/sitemap.xml"]
 
 [functions."operator-detail-preview"]
   included_files = ["dist/event-detail-assets/*", "generated/ate-full-source/*.json"]

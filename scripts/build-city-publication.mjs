@@ -90,7 +90,7 @@ export async function writeCityDetailPublication(dist,shell,manifest,snapshot,no
     if(page.status===410)continue; // runtime handler supplies real HTTP 410, never a static 200 tombstone
     const dir=join(dist,'udalosti',record.slug);
     await mkdir(dir,{recursive:true});
-    await writeFile(join(dir,'index.html'),detailTranslations&&page.indexable?installPreviewHeaderLanguages(page.html,record.event.partner,'cs',record.slug):page.html);
+    await writeFile(join(dir,'index.html'),detailTranslations&&page.indexable?installPreviewHeaderLanguages(page.html,record.event.partner,'cs',record.slug,{staticPreview:true}):page.html);
   }
 }
 

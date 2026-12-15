@@ -293,3 +293,31 @@ test('regular catalogue renderer uses actual six locale routes and preserves exi
   }finally{dom.window.close();}
  }
 });
+
+import {installPreviewHeaderLanguages} from '../shared/translations/operator-detail-preview.js';
+import {previewCatalogueNavigation} from '../scripts/audit-crawl-discovery.mjs';
+test('static PR 377 navigation validates six exact links without declaring unindexed SEO alternates; production and corrupted menus fail closed',()=>{
+ const slug='akce-0123456789abcdef01234567',path='/udalosti/'+slug+'/',url='https://ajsee.cz'+path;
+ const env={CONTEXT:'deploy-preview',REVIEW_ID:'377'},targets=new Map([[path.slice(0,-1),url]]);
+ const shell='<html lang="cs"><head><link rel="canonical" href="'+url+'"></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header></body></html>';
+ const html=installPreviewHeaderLanguages(shell,'smsticket','cs',slug,{staticPreview:true});
+ const dom=new JSDOM(html);
+ try{
+  const d=dom.window.document;
+  assert.equal(previewCatalogueNavigation(d,url,targets,env).get('de'),'https://ajsee.cz/de'+path);
+  assert.equal(d.querySelectorAll('head link[hreflang]').length,0);
+  assert.throws(()=>previewCatalogueNavigation(d,url,targets,{CONTEXT:'production',REVIEW_ID:'377'}));
+  assert.throws(()=>previewCatalogueNavigation(d,url,targets,{CONTEXT:'deploy-preview',REVIEW_ID:'378'}));
+  assert.throws(()=>previewCatalogueNavigation(d,url,new Map([...targets,['/de'+path.slice(0,-1),'https://ajsee.cz/de'+path]]),env));
+  const link=d.querySelector('.desktop-switcher a[data-lang="de"]');
+  const original=link.getAttribute('href');link.setAttribute('href','/de/udalosti/akce-000000000000000000000000/');
+  assert.throws(()=>previewCatalogueNavigation(d,url,targets,env));link.setAttribute('href',original);
+  const alternate=d.createElement('link');alternate.rel='alternate';alternate.hreflang='de';alternate.href='https://ajsee.cz/de'+path;d.head.append(alternate);
+  assert.throws(()=>previewCatalogueNavigation(d,url,targets,env));alternate.remove();
+  d.querySelector('.mobile-switcher').remove();assert.throws(()=>previewCatalogueNavigation(d,url,targets,env));
+ }finally{dom.window.close();}
+ const normal=new JSDOM(shell);try{
+  assert.equal(previewCatalogueNavigation(normal.window.document,url,targets,{CONTEXT:'production'}),null);
+  assert.throws(()=>previewCatalogueNavigation(normal.window.document,url,targets,env));
+ }finally{normal.window.close();}
+});

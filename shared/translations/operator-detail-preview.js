@@ -69,9 +69,10 @@ export async function translateOperatorSample({store,sample,translate,clock}){
 }
 // Same desktop/mobile markup and native navigation contract as the localized city guides.
 const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
-export function installPreviewHeaderLanguages(html,provider,lang,slug=null){
+export function installPreviewHeaderLanguages(html,provider,lang,slug=null,{staticPreview=false}={}){
+ if(staticPreview&&(lang!=='cs'||!/^akce-[a-f0-9]{24}$/.test(slug||'')))throw Error('Invalid static catalogue preview identity');
  const flag=l=>'<img src="/images/flags/'+flags[l]+'.svg" alt="" width="22" height="16"'+(l===lang?' class="lang-current-flag"':'')+'>';
- const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+(slug?detailPath(slug,l):PREVIEW_ROOT+provider+'/'+l+'/')+'"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
+ const switcher=context=>'<div class="language-switcher '+context+'-switcher" data-ate-language-switcher="'+context+'"'+(staticPreview?' data-ate-catalog-preview-nav="1"':'')+'><details class="lang-dropdown"><summary class="lang-current" aria-label="'+e(copy[lang][0]+': '+names[lang])+'">'+flag(lang)+'<span class="lang-current-label" lang="'+lang+'">'+e(names[lang])+'</span><span class="lang-caret" aria-hidden="true">▾</span></summary><div class="lang-menu">'+TRANSLATION_LANGUAGES.map(l=>'<a class="lang-btn'+(l===lang?' is-active':'')+'" data-lang="'+l+'" lang="'+l+'" hreflang="'+l+'" href="'+(slug?detailPath(slug,l):PREVIEW_ROOT+provider+'/'+l+'/')+'"'+(l===lang?' aria-current="page"':'')+'>'+flag(l)+' '+e(names[l])+'</a>').join('')+'</div></details></div>';
  let installed=false;
  const out=html.replace(/<header\b[^>]*class="site-header"[^>]*>[\s\S]*?<\/header>/,header=>{
   if(header.includes('language-switcher')||!header.includes('</nav>'))throw Error('Invalid preview header anchor');

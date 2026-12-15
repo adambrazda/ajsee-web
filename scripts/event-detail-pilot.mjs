@@ -131,7 +131,7 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
     </header>
     ${stateCopy ? `<p class="detail-status" role="status">${text(stateCopy)}</p>` : ''}
     <div class="detail-layout">
-        <figure class="detail-artwork"><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(event.image.alt)}" width="1200" height="800" decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(catalog ? 'Ilustrační grafika AJSEE – nikoli fotografie této akce.' : t('source', { partner }))}</figcaption></figure>
+        <figure class="detail-artwork"><div class="detail-image-wrap"><img class="detail-image${event.image.fit === 'cover' ? ' detail-image--photo' : ''}" src="${e(event.image.url)}" alt="${e(event.image.alt)}" ${event.image.providerArtwork ? '' : 'width="1200" height="800"'} decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${text(catalog ? (event.image.providerArtwork ? 'Propagační materiál poskytl '+partner+'.' : 'Ilustrační grafika AJSEE – nikoli fotografie této akce.') : t('source', { partner }))}</figcaption></figure>
       <aside class="detail-panel" aria-labelledby="ticket-heading"><h2 id="ticket-heading">${text(t(purchasable ? 'plan' : 'facts'))}</h2>
         <dl class="detail-facts"><div class="detail-fact"><dt>${icon('calendar')}${text(t('when'))}</dt><dd><time datetime="${e(event.startDate)}">${text(dateLabel)}${event.endDate ? '' : `<span>${text(dayText(event.startDate, lang))}</span>`}</time></dd></div>
           <div class="detail-fact"><dt>${icon('location')}${text(t('where'))}</dt><dd>${text(event.venue.name)}${placeExtra ? `<span>${text(placeExtra)}</span>` : ''}</dd></div></dl>
@@ -145,6 +145,7 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
           <a class="detail-text-link" href="${e(AMAZING_PLACES_BOOKING_URL)}" target="_blank" rel="sponsored noopener" hreflang="cs" aria-describedby="detail-stay-description" data-placement="event_detail" data-event-id="${e(event.id)}" data-event-title="${e(event.title)}" data-event-city="${e(event.venue.city)}">${text(t('stayLink'))}${icon('external')}</a>
         </div>` : ''}
       </aside>
+      ${catalog&&event.partnerContent?.description ? '<section class="detail-editorial" aria-labelledby="partner-description"><h2 id="partner-description">O události</h2><p class="detail-price-note">Informace od prodejce '+e(partner)+'.</p><p lang="'+e(event.partnerContent.language)+'">'+e(event.partnerContent.description)+'</p></section>' : ''}
       ${event.paragraphs?.length ? `<section class="detail-editorial" aria-labelledby="about-event"><h2 id="about-event">${text(t(event.id.startsWith('colosseumticket-') ? 'about' : 'expect'))}</h2>${event.paragraphs.map(p => `<p>${text(p)}</p>`).join('')}
         <details class="detail-info"><summary>${text(t('practical'))}</summary><p>${text(event.practical)}</p></details>
       </section>` : ''}

@@ -15,6 +15,8 @@ import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/e
 import { reviewCityDetails,cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
 import { HEAD_TOKEN,BODY_TOKEN } from '../shared/event-details/page.js';
+import { planPartnerContent,partnerPreviewSeed } from './prepare-city-partner-content.mjs';
+import { renderEventPage } from '../shared/event-details/page.js';
 import { renderCatalogPreview } from './build-catalog-detail-preview.mjs';
 import { escapeHtml as e,dateText } from './event-detail-pilot.mjs';
 import { installLandingExpiry } from '../shared/event-landing-expiry.js';
@@ -210,7 +212,18 @@ export function renderCityPage(shell,city,{publicRoutes=false,approvedDetails=ne
 
   return shellPage(shell,publicRoutes?'Akce '+city.where+' – koncerty, divadlo a sport':'Co zažít '+city.where,'<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><nav class="detail-breadcrumbs" aria-label="Drobečková navigace"><a href="'+(publicRoutes?'/events':ROOT)+'">Všechna města</a><span aria-current="page">'+e(city.name)+'</span></nav><header class="detail-heading"><h1 class="detail-title">Co zažít '+e(city.where)+'</h1><p class="detail-lead" data-city-introduction>'+e(city.introduction)+'</p></header><p>'+(publicRoutes?'Výběr nadcházejících akcí z partnerské nabídky.':'Testovací výběr – neindexovat.')+' '+(Object.values(city.sources).every(Boolean)&&city.ticketmasterCoverage?.state!=='partial'?'':'Nabídka některých partnerů může být neúplná.')+'</p><section data-city-events data-landing-upcoming><h2>Nadcházející události</h2><fieldset class="city-filters" data-city-filters><legend>Kategorie událostí</legend>'+buttons+'</fieldset><p data-city-count role="status">Zobrazené termíny: '+city.items.length+'</p><div class="detail-related-grid" data-landing-grid>'+cards+'</div><p data-city-empty role="status" '+(city.items.length?'hidden':'')+'>V tomto výběru nejsou žádné termíny.</p>'+(publicRoutes?'<p class="detail-affiliate-note">Při nákupu přes partnerský odkaz může AJSEE získat provizi.</p>':'')+'<p><a class="detail-text-link" data-landing-catalogue href="'+e(search)+'">Zobrazit kompletní nabídku '+e(city.where)+'</a></p></section><script>('+installLandingExpiry.toString()+')(document);('+installCityFilters.toString()+')(document);</script></div></main>',metadata);
 }
-export function renderCityDetail(shell,x,city,now){
+export function renderCityDetail(shell,x,city,now,material=null){
+  if(material){
+    const seed=partnerPreviewSeed(x,material),dom=new JSDOM(renderEventPage(shell,seed,null,{lang:'cs',now,catalog:true}));
+    try{
+      const doc=dom.window.document;
+      doc.querySelectorAll('meta[name=robots],link[rel=canonical],link[hreflang],meta[property="og:url"],script[type="application/ld+json"]').forEach(n=>n.remove());
+      const robots=doc.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';doc.head.append(robots);
+      const section=doc.createElement('section');section.className='detail-container';const note=doc.createElement('p');note.textContent=material.eligible?'Testovací náhled skutečného partnerského obsahu – bez veřejné indexace.':'Testovací náhled – nedostatečný popis pro samostatnou indexaci.';
+      const back=doc.createElement('a');back.href=cityHref(city);back.textContent='Zpět na nabídku města';section.append(note,back);doc.querySelector('main').prepend(section);
+      return dom.serialize();
+    }finally{dom.window.close();}
+  }
   const seed={id:x.id,slug:cityDetailSlug(x.id),featured:true,title:x.title,category:x.category,startDate:x.startDate,...(x.endDate?{endDate:x.endDate}:{}),partner:x.provider,tickets:x.tickets,
     venue:{name:x.venue,city:x.actualCity,country:x.country,street:x.street},image:{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},
     descriptions:{cs:x.title+' · '+x.venue+' · '+dateText(x.startDate,'cs')+'.'},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
@@ -228,8 +241,11 @@ export async function buildCityCatalogPreview({rehearse=null}={}){
   const feeds=Object.fromEntries(await Promise.all(LOCAL_PROVIDERS.map(async p=>[p,JSON.parse(await readFile('public/data/'+p+'-events.json','utf8'))])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now});
   // Rehearse on a private copy before adding any review-only navigation to dist.
-  if(rehearse)await rehearse(feeds,{now});
   const cities=selectCityCatalog(feeds,{now});
+  const policy=JSON.parse(await readFile('content/city-partner-content-policy.json','utf8'));
+  const material=planPartnerContent(cities,feeds,policy,now);
+  console.log('[city real content] '+JSON.stringify({...material.stats,publicationApproved:false,heldReasons:material.held.reduce((counts,x)=>(counts[x.reason]=(counts[x.reason]||0)+1,counts),{})}));
+  if(rehearse)await rehearse(feeds,{now,material});
   const review=reviewCityDetails(cities);
   console.log('[city detail review] '+JSON.stringify({count:review.length,approved:0,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,review.filter(x=>x.provider===p).length])),byCity:Object.fromEntries(CITIES.map(c=>[c.slug,review.filter(x=>x.baseline.citySlug===c.slug).length]))}));
   await mkdir('dist'+ROOT,{recursive:true});
@@ -238,7 +254,7 @@ export async function buildCityCatalogPreview({rehearse=null}={}){
   await write(ROOT,shellPage(shell,'Kam vyrazíte za zážitky','<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><h1 class="detail-title">Akce podle města</h1><p>Testovací katalog – bez veřejné indexace.</p>'+cityNavigation(cities)+'</div></main>'));
   for(const city of cities){
     await write(cityHref(city),renderCityPage(shell,city));
-    for(const item of city.items)await write(detailHref(item),renderCityDetail(shell,item,city,now));
+    for(const item of city.items)await write(detailHref(item),renderCityDetail(shell,item,city,now,material.byId.get(item.id)));
   }
   // Existing /events section in the deploy preview only. Preserve legacy links.
   for(const file of ['dist/events.html','dist/events/index.html']){

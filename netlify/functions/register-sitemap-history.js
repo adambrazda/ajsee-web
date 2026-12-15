@@ -27,6 +27,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
       return { status: 'skipped-unpublished' };
     }
     const manifest = JSON.parse(await loadManifest());
+    if(manifest.cityRegistry&&manifest.activation?.mode!=='history')throw Error('Automatic registry recording requires verified publication activation');
     const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });
     for (let attempt = 0; attempt < 4; attempt++) {
       const entry = await store.getWithMetadata(HISTORY_KEY, { type: 'json' });

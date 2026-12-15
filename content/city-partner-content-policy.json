@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "productionEnabled": false,
+  "ownerConfirmed": true,
+  "confirmedAt": "2026-12-15T00:00:00+01:00",
+  "confirmation": "AJSEE owner explicitly confirmed all three partners' publication rights in conversation on 2026-12-15. No individual agreement copied into repository.",
+  "providers": {
+    "smsticket": {
+      "descriptions": true,
+      "artwork": true
+    },
+    "colosseumticket": {
+      "descriptions": true,
+      "artwork": true
+    },
+    "ticketmaster": {
+      "descriptions": true,
+      "artwork": true
+    }
+  }
+}

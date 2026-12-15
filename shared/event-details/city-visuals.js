@@ -1,0 +1,108 @@
+// Real, individually credited Commons photographs. The URLs are generated
+// using Wikimedia's standard hashed file layout; use only the selected files.
+import { createHash } from 'node:crypto';
+import { approvedArtwork,FALLBACK } from './city-partner-content.js';
+export const CITY_PHOTOS=Object.freeze({
+  praha:{file:'Charles Bridge - panorama.jpg',author:'Tiia Monto',license:'4.0',alt:'Karlův most v Praze'},
+  brno:{file:'Brno, Czech Republic.jpg',author:'CivArmy',license:'4.0',alt:'Pohled na Brno a Petrov'},
+  ostrava:{file:'Ostrava, Dolní Vítkovice.jpg',author:'Mickapr',license:'4.0',alt:'Dolní Vítkovice v Ostravě'},
+  plzen:{file:'Plzeň, náměstí Republiky při západu slunce.jpg',author:'Vlach Pavel',license:'4.0',alt:'Náměstí Republiky v Plzni při západu slunce'},
+  zlin:{file:'Zlin view 001.jpg',author:'Radek Linner',license:'3.0',alt:'Pohled na Zlín z Baťova mrakodrapu'},
+  bratislava:{file:'Bratislava Castle with Danube.jpeg',author:'Ingo Mehling',license:'4.0',alt:'Bratislavský hrad a Dunaj'}
+});
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+export function cityPhotoUrls(photo){
+  const filename=photo.file.replaceAll(' ','_'),encoded=encodeURIComponent(filename);
+  const h=createHash('md5').update(filename).digest('hex');
+  const root='https://upload.wikimedia.org/wikipedia/commons/thumb/'+h[0]+'/'+h.slice(0,2)+'/'+encoded+'/';
+  return {small:root+'330px-'+encoded,large:root+'960px-'+encoded,source:'https://commons.wikimedia.org/wiki/File:'+encoded,license:'https://creativecommons.org/licenses/by-sa/'+photo.license+'/'};
+}
+export function cityPhotoMarkup(slug,{hero=false}={}){
+  const photo=CITY_PHOTOS[slug];if(!photo)return '';
+  const u=cityPhotoUrls(photo);
+  return '<figure class="city-photo'+(hero?' city-photo--hero':'')+'"><img src="'+e(hero?u.large:u.small)+'" srcset="'+e(u.small+' 330w, '+u.large+' 960w')+'" sizes="'+(hero?'(min-width: 1000px) 960px, 100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')+'" width="960" height="'+(hero?400:540)+'" alt="'+e(photo.alt)+'" referrerpolicy="no-referrer" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')+'><figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC BY-SA '+e(photo.license)+'</a> · výřez</figcaption></figure>';
+}
+export function eventThumbnail(item){
+  const original=approvedArtwork(item.provider,item.artwork);
+  return '<div class="city-event-thumbnail"><img src="'+e(original||FALLBACK)+'" alt="" width="160" height="120" loading="lazy" decoding="async" referrerpolicy="no-referrer"'+(original?' data-city-thumbnail-original':'')+'></div>';
+}
+// Scope all changes to the new catalogue, leave the existing recommendations,
+// legacy event details and /events search cards untouched.
+export const CITY_VISUAL_CSS='<style data-city-visuals>'+
+'[data-city-catalogue] .city-card-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,24px);align-items:stretch}'+
+'@media(min-width:640px){[data-city-catalogue] .city-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}'+
+'@media(min-width:1024px){[data-city-catalogue] .city-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}'+
+'[data-city-catalogue] .city-card{display:flex;flex-direction:column;min-width:0;gap:8px;overflow:hidden;padding:0;border-radius:20px}'+
+'[data-city-catalogue] .city-card-copy{display:flex;flex-direction:column;flex:1;padding:0 18px 18px;gap:8px}[data-city-catalogue] .city-card-copy p,[data-city-catalogue] .city-card-copy h3{margin:0}[data-city-catalogue] .city-card-copy .city-action{margin-top:auto;padding-top:8px}'+
+'.city-photo{margin:0;min-width:0}.city-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#dfe9e8}.city-photo figcaption{font-size:.75rem;line-height:1.45;padding:5px 12px;color:inherit}.city-photo figcaption a{text-decoration:underline;color:inherit}.city-photo--hero{margin:16px 0 24px}.city-photo--hero img{aspect-ratio:12/5;max-height:420px;border-radius:20px}.city-photo--hero figcaption{padding-inline:0}'+
+'[data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#dfe9e8}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}'+
+'@media(min-width:640px){[data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){[data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
+'[data-city-category][hidden]{display:none}'+
+'</style>';
+export const CITY_DETAIL_CSS='<style data-city-detail-visuals>'+
+'.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap{background:#e8efee;border:0;overflow:hidden;aspect-ratio:8/5;display:flex;align-items:center;justify-content:center}.detail-main .detail-artwork[data-city-artwork] .detail-image{width:100%;height:100%;object-fit:contain;display:block;background:transparent}.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap img{max-width:100%;max-height:100%}'+
+'.detail-main .city-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:12px;text-decoration:none;font-weight:600;margin:0 0 14px}.detail-main .city-back:focus-visible{outline:2px solid currentColor;outline-offset:3px}.detail-main .city-back:hover{text-decoration:underline}'+
+'</style>';
+const cityNames={praha:'v Praze',brno:'v Brně',ostrava:'v Ostravě',plzen:'v Plzni',zlin:'ve Zlíně',bratislava:'v Bratislavě'};
+export function cityBackLink(slug,{preview=false}={}){
+  if(!Object.hasOwn(cityNames,slug))return '';
+  const href=(preview?'/previews/catalog-cities/':'/akce/')+slug+'/';
+  return '<a class="city-back" data-city-back href="'+href+'"><span aria-hidden="true">←</span> Zpět na akce '+cityNames[slug]+'</a>';
+}
+// Native href always works. Only use history.back for an exact, same-origin
+// city referrer AND an entry saved by a click from that city page.
+export function installCityBack(document){
+  const link=document.querySelector('[data-city-back]'),win=document.defaultView;
+  if(!link||!win)return;
+  link.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    try{
+      const target=new URL(link.href),ref=new URL(document.referrer),here=new URL(win.location.href);
+      const saved=JSON.parse(win.sessionStorage.getItem('ajsee-city-return:'+target.pathname)||'null');
+      if(ref.origin!==here.origin||ref.pathname!==target.pathname||saved?.target!==here.pathname||win.history.length<2)return;
+      event.preventDefault();win.history.back();
+    }catch{/* no storage or valid referrer: native link */}
+  });
+}
+// Restore only when returning from the exact selected detail; no tracking or
+// network calls, and no global filter or scroll modifications.
+export function installCityReturn(document){
+  const win=document.defaultView,root=document.querySelector('[data-city-events]');
+  if(!win||!root)return;
+  const key='ajsee-city-return:'+win.location.pathname;
+  root.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    const link=event.target.closest('a'),card=link?.closest('[data-city-category]');
+    if(!card||link.target==='_blank')return;
+    try{
+      const dest=new URL(link.href);
+      if(dest.origin!==win.location.origin||!/^\/(?:previews\/catalog-cities\/detail\/tip-[a-f0-9]{20}|udalosti\/akce-[a-f0-9]{24})\/$/.test(dest.pathname))return;
+      win.sessionStorage.setItem(key,JSON.stringify({target:dest.pathname,category:root.querySelector('[data-city-filter]:checked')?.value||'all',scroll:win.scrollY,card:card.id}));
+    }catch{/* storage unavailable: browser back still works */}
+  });
+  const restore=()=>{
+    try{
+      const state=JSON.parse(win.sessionStorage.getItem(key)||'null');
+      if(!state)return;
+      const ref=document.referrer?new URL(document.referrer):null;
+      const back=win.performance.getEntriesByType?.('navigation')?.[0]?.type==='back_forward';
+      if(!back&&!(ref?.origin===win.location.origin&&ref.pathname===state.target))return;
+      win.sessionStorage.removeItem(key);
+      const control=[...root.querySelectorAll('[data-city-filter]')].find(x=>x.value===state.category);
+      if(control){control.checked=true;control.dispatchEvent(new win.Event('change',{bubbles:true}));}
+      const card=document.getElementById(state.card),focus=card&&!card.hidden?card.querySelector('h3 a,.detail-text-link'):control;
+      focus?.focus({preventScroll:true});
+      if(Number.isFinite(state.scroll)&&state.scroll>=0)win.requestAnimationFrame(()=>win.scrollTo(0,state.scroll));
+    }catch{/* disabled storage, no restoration */}
+  };
+  win.addEventListener('pageshow',event=>{if(event.persisted){try{win.sessionStorage.removeItem(key);}catch{}return;}restore();});
+  restore();
+}
+export function installThumbnailFallback(document){
+  const fallback='/images/fallbacks/concert0.jpg';
+  for(const image of document.querySelectorAll('[data-city-thumbnail-original]')){
+    const reset=()=>{image.removeAttribute('data-city-thumbnail-original');image.src=fallback;};
+    image.addEventListener('error',reset,{once:true});
+    if(image.complete&&image.naturalWidth===0)reset();
+  }
+}

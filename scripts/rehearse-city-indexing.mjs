@@ -24,7 +24,7 @@ const exec=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 const cityUrls=CITIES.map(c=>ORIGIN+'/akce/'+c.slug+'/');
-const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','dist/event-detail-assets/catalog.json'];
+const protectedFiles=['dist/sitemap.xml','dist/events.html','dist/events/index.html','generated/indexnow/manifest.json','generated/sitemap-history/manifest.json','generated/sitemap-history/candidate.xml','content/city-catalog-publication.json','content/catalog-publication.json','content/city-partner-content-policy.json','dist/event-detail-assets/catalog.json'];
 
 function urls(xml){
   const dom=new JSDOM(xml,{contentType:'text/xml'});
@@ -66,7 +66,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const review=reviewCityDetails(selectCityCatalog(feeds,{now}));
   assert.ok(material&&material.entries.length>0,'No eligible real partner content for rehearsal');
   const mock=validateCatalogApprovals({version:2,enabled:true,entries:material.entries});
-  const details=buildCityDetailRecords(mock,selectCityCatalog(feeds,{now,includeInventory:true}),now);
+  const details=buildCityDetailRecords(mock,selectCityCatalog(feeds,{now,includeInventory:true}),now,{partnerContentById:material.byId});
   assert.ok(details.records.every(r=>r.state==='current'));
   const detailUrls=details.records.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
   const expected=[...baseline,...cityUrls,...detailUrls].sort();

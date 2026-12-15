@@ -66,6 +66,7 @@ export function eventThumbnail(item){
 }
 // Scope all changes to the new catalogue, leave the existing recommendations,
 // legacy event details and /events search cards untouched.
+const CITY_BACK_CSS='.detail-main .city-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:12px;text-decoration:none;font-weight:600;margin:0 0 14px}.detail-main .city-back:focus-visible{outline:2px solid currentColor;outline-offset:3px}.detail-main .city-back:hover{text-decoration:underline}';
 export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '[data-city-catalogue] .city-card-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2vw,24px);align-items:stretch}'+
 '@media(min-width:640px){[data-city-catalogue] .city-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}'+
@@ -77,13 +78,17 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '[data-city-catalogue] .city-photo-link{display:block;cursor:pointer}[data-city-catalogue] .city-photo-link:hover img{filter:brightness(.94)}[data-city-catalogue] .city-photo-link:focus-visible{outline:3px solid currentColor;outline-offset:-4px;position:relative;z-index:1}[data-city-catalogue] .city-name-link{color:inherit;text-decoration:none}[data-city-catalogue] .city-name-link:hover{text-decoration:underline}[data-city-catalogue] .city-name-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}'+
 '[data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#dfe9e8}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}'+
 '@media(min-width:640px){[data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){[data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
-'[data-city-category][hidden]{display:none}'+
+'[data-city-category][hidden]{display:none}'+CITY_BACK_CSS+
 '</style>';
 export const CITY_DETAIL_CSS='<style data-city-detail-visuals>'+
 '.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap{background:#e8efee;border:0;overflow:hidden;aspect-ratio:8/5;display:flex;align-items:center;justify-content:center}.detail-main .detail-artwork[data-city-artwork] .detail-image{width:100%;height:100%;object-fit:contain;display:block;background:transparent}.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap img{max-width:100%;max-height:100%}'+
-'.detail-main .city-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:12px;text-decoration:none;font-weight:600;margin:0 0 14px}.detail-main .city-back:focus-visible{outline:2px solid currentColor;outline-offset:3px}.detail-main .city-back:hover{text-decoration:underline}'+
+CITY_BACK_CSS+
 '</style>';
 const cityNames={praha:'v Praze',brno:'v Brně',ostrava:'v Ostravě',plzen:'v Plzni',zlin:'ve Zlíně',bratislava:'v Bratislavě'};
+export function cityOverviewBackLink({preview=false}={}){
+  const href=preview?'/previews/catalog-cities/':'/events#city-catalogue-title';
+  return '<a class="city-back" data-city-overview-back href="'+href+'"><span aria-hidden="true">←</span> Zpět na přehled měst</a>';
+}
 export function cityBackLink(slug,{preview=false}={}){
   if(!Object.hasOwn(cityNames,slug))return '';
   const href=(preview?'/previews/catalog-cities/':'/akce/')+slug+'/';

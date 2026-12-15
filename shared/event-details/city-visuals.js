@@ -16,16 +16,17 @@ export const CITY_PHOTOS=Object.freeze({
     "alt": "Historické centrum Brna při západu slunce z věže katedrály na Petrově"
   },
   "ostrava": {
-    "file": "Dolni Vitkovice behem Colours of Ostrava.jpg",
-    "author": "MiHanz",
+    "file": "Dolní Vítkovice from Tieto Towers (cropped).jpg",
+    "author": "Oleksandr Dede",
     "license": "4.0",
-    "alt": "Industriální areál Dolních Vítkovic během festivalu Colours of Ostrava"
+    "alt": "Pohled z Tieto Towers na industriální krajinu Dolních Vítkovic v Ostravě"
   },
   "plzen": {
-    "file": "Plzeň, Nové divadlo.jpg",
-    "author": "Vlach Pavel",
+    "file": "Plzeň, Náměstí Republiky (srpen 2024).jpg",
+    "author": "Vojtasekd",
     "license": "4.0",
-    "alt": "Výrazná moderní architektura Nového divadla v Plzni"
+    "licenseType": "by",
+    "alt": "Náměstí Republiky v Plzni v srpnu 2024"
   },
   "zlin": {
     "file": "Zlín, Baťův mrakodrap v noci.jpg",
@@ -45,12 +46,12 @@ export function cityPhotoUrls(photo){
   const filename=photo.file.replaceAll(' ','_'),encoded=encodeURIComponent(filename);
   const h=createHash('md5').update(filename).digest('hex');
   const root='https://upload.wikimedia.org/wikipedia/commons/thumb/'+h[0]+'/'+h.slice(0,2)+'/'+encoded+'/';
-  return {small:root+'330px-'+encoded,large:root+'960px-'+encoded,source:'https://commons.wikimedia.org/wiki/File:'+encoded,license:'https://creativecommons.org/licenses/by-sa/'+photo.license+'/'};
+  return {small:root+'330px-'+encoded,large:root+'960px-'+encoded,source:'https://commons.wikimedia.org/wiki/File:'+encoded,license:'https://creativecommons.org/licenses/'+(photo.licenseType==='by'?'by':'by-sa')+'/'+photo.license+'/'};
 }
 export function cityPhotoMarkup(slug,{hero=false}={}){
   const photo=CITY_PHOTOS[slug];if(!photo)return '';
   const u=cityPhotoUrls(photo);
-  return '<figure class="city-photo'+(hero?' city-photo--hero':'')+'"><img src="'+e(hero?u.large:u.small)+'" srcset="'+e(u.small+' 330w, '+u.large+' 960w')+'" sizes="'+(hero?'(min-width: 1000px) 960px, 100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')+'" width="960" height="'+(hero?400:540)+'" alt="'+e(photo.alt)+'" referrerpolicy="no-referrer" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')+'><figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC BY-SA '+e(photo.license)+'</a> · výřez</figcaption></figure>';
+  return '<figure class="city-photo'+(hero?' city-photo--hero':'')+'"><img src="'+e(hero?u.large:u.small)+'" srcset="'+e(u.small+' 330w, '+u.large+' 960w')+'" sizes="'+(hero?'(min-width: 1000px) 960px, 100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')+'" width="960" height="'+(hero?400:540)+'" alt="'+e(photo.alt)+'" referrerpolicy="no-referrer" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')+'><figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC '+(photo.licenseType==='by'?'BY':'BY-SA')+' '+e(photo.license)+'</a> · výřez</figcaption></figure>';
 }
 export function eventThumbnail(item){
   const original=approvedArtwork(item.provider,item.artwork);

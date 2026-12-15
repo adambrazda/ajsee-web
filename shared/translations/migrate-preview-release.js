@@ -12,7 +12,7 @@ import publication from '../../content/catalog-publication.json' with {type:'jso
 import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import {catalogPreviewSample} from './catalog-translation-preview.js';
-export async function migratePreviewRelease({env=process.env,getStoreFn,load=readFile,log=console,clock=()=>new Date()}={}){
+export async function migratePreviewRelease({env=process.env,getStoreFn,load=readFile,log=console,clock=()=>new Date(),committedManifest=publication,committedContentPolicy=contentPolicy,committedTranslationPolicy=translationPolicy}={}){
  if(!catalogPreviewBuild(env)||typeof env.DEPLOY_ID!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID))return;
  let stage='validate';
  try{
@@ -20,9 +20,9 @@ export async function migratePreviewRelease({env=process.env,getStoreFn,load=rea
   const [snapshot,bundle,release]=await Promise.all(['dist/event-detail-assets/catalog.json','generated/ate-full-source/sources.json','generated/ate-full-source/seo-release.json'].map(read));
   const now=new Date(release.generatedAt);
   if(!Number.isFinite(+now)||+now>+clock()||+clock()-+now>30*60*1000||release.deployId!==env.DEPLOY_ID)throw Error('Invalid migration build time');
-  const manifest=effectiveCatalogManifest(publication,snapshot,contentPolicy,now);
+  const manifest=effectiveCatalogManifest(committedManifest,snapshot,committedContentPolicy,now);
   const fullSourcesById=readFullSourceBundle({bundle,manifest,snapshot,deployId:env.DEPLOY_ID,now});
-  const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId:env.DEPLOY_ID,makeSample:catalogPreviewSample};
+  const args={manifest,snapshot,fullSourcesById,translationPolicy:committedTranslationPolicy,now,deployId:env.DEPLOY_ID,makeSample:catalogPreviewSample};
   readLocalizedRelease({...args,release});
   stage='legacy-read';
   const rows=await readLegacyMigrationRows(getStoreFn({name:LEGACY_TRANSLATION_STORE,consistency:'strong'}));

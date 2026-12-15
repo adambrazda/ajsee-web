@@ -429,7 +429,7 @@ test('verified migrated publication uses separate store, verifies byte-exact cop
   const dom=new JSDOM(await res.text());try{const d=dom.window.document;assert.equal(d.querySelector('#ate-partner-text').textContent,l==='en'?en:native);assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),report.eligibleLanguages);}finally{dom.window.close();}
  }
  assert.equal((await req('de','migrated-html')).status,409);
- await destination.setJSON('detail-'+sample.key,{...release.migration[0],description:en+' Changed.'});
+ await destination.setJSON('detail-'+sample.key,{...release.migration[0],description:en+' Changed.'},{});
  await assert.rejects(readVerifiedLocalizedPublication({...args,release},destination),/Destination verification mismatch/);
  assert.equal((await req('en','migrated-html')).status,503);
  assert.equal((await req('en','migrated-sitemap')).status,503);
@@ -439,4 +439,33 @@ test('live migration hook is inert outside exact PR 377 context before files or 
  for(const env of [{CONTEXT:'production',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'378',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:'bad'}]){
   assert.equal(await migratePreviewRelease({env,load:()=>assert.fail('file'),getStoreFn:()=>assert.fail('store')}),undefined);
  }
+});
+
+
+test('hosted migration hook reconstructs exact source, copies only into test store and rejects a changed legacy candidate',async()=>{
+ const plan=planPartnerContent([city],feeds,policy,now),manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}),record=snapshot.records[0];
+ const native='Príďte na jedinečný hudobný večer, počas ktorého sa môžete tešiť na najznámejšie skladby. Návštevníci zažijete predstavenie, ktoré prinesie zážitok.';
+ const en='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
+ const {createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint}=await import('../shared/translations/full-source-bundle.js');
+ const deployId=previewContext.deploy.id,env={CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:deployId};
+ const bundle=createFullSourceBundle({manifest,snapshot,deployId,now,sources:new Map([[record.id,{provider:record.event.partner,approvedContentHash:approvedContentFingerprint(manifest.entries[0].partnerContent),sourceLanguage:'sk',sourceText:native,variants:{sk:native},sourceEvidence:{sk:'provider-feed-label'},completeness:'available-provider-text'}]])});
+ const fullSourcesById=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
+ assert.equal(fullSourcesById.size,1);
+ const sample=catalogPreviewSample({record,approval:manifest.entries[0],source:fullSourcesById.get(record.id),lang:'en',translationPolicy,now});
+ const slot='detail-'+sample.key,rows=[{slot,data:{status:'complete',key:sample.key,targetLanguage:'en',description:en}}];
+ const {release}=buildLocalizedRelease({manifest,snapshot,fullSourcesById,rows,translationPolicy,now,deployId,makeSample:catalogPreviewSample});
+ const files={'dist/event-detail-assets/catalog.json':snapshot,'generated/ate-full-source/sources.json':bundle,'generated/ate-full-source/seo-release.json':release};
+ const destination=memoryStore();let reads=0,opens=0,changed=false;
+ const args={env,clock:()=>now,committedManifest:manifest,committedContentPolicy:policy,committedTranslationPolicy:translationPolicy,
+ load:async name=>JSON.stringify(files[name]),log:{info(){},warn(){}},getStoreFn:({name,consistency})=>{
+  assert.equal(consistency,'strong');
+  if(name===PREVIEW_STORE){reads++;return {list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:changed?{...rows[0].data,description:en+' Changed.'}:rows[0].data}),setJSON:()=>assert.fail('legacy write')};}
+  assert.equal(name,TEST_TRANSLATION_V2_STORE);opens++;return destination;
+ }};
+ assert.deepEqual(await migratePreviewRelease(args),{copied:1,unchanged:0,conflicts:0,verified:1});
+ assert.deepEqual(await migratePreviewRelease(args),{copied:0,unchanged:1,conflicts:0,verified:1});
+ changed=true;
+ await assert.rejects(migratePreviewRelease(args),/candidate-match/);
+ assert.equal(reads,3);assert.equal(opens,2);assert.equal(destination.map.get(slot).data.description,en);
 });

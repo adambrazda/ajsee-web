@@ -82,7 +82,7 @@ export function renderCatalogRecord(shell, record, approval, now = new Date()) {
   const indexable = catalogCurrent(record,approval,now);
   if (indexable) {
     const event=record.event;
-    const html=renderEventPage(shell,event,null,{lang:'cs',now,catalog:true});
+    const html=renderEventPage(shell,event,null,{lang:'cs',now,catalog:true,citySlug:approval.baseline?.citySlug});
     const seconds=Math.max(0,Math.min(pageCacheSeconds(event,now),Math.floor(((approval.baseline?cityDeadline(approval.baseline):Date.parse(event.startDate))-+now)/1000),
       Math.floor((Date.parse(record.observedAt)+TTL-+now)/1000)));
     return {html,indexable,seconds,status:200};

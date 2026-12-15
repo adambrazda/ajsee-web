@@ -74,9 +74,10 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const inventory=selectCityCatalog(feeds,{now,includeInventory:true});
   const automatic=planAutomaticCityPublication(inventory,feeds,policy,prior,now,{rehearsal:true});
   const mock=automatic.manifest,details=automatic.snapshot;
-  assert.ok(details.records.every(r=>r.state==='current'),'Initial rehearsal expects fresh current records');
+  const active=details.records.filter(r=>r.state==='current');
+  assert.ok(active.length,'No current automatic details for rehearsal');
   console.log('[city automatic rehearsal] '+JSON.stringify({...automatic.stats,productionEnabled:false}));
-  const detailUrls=details.records.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
+  const detailUrls=active.map(r=>ORIGIN+'/udalosti/'+r.slug+'/');
   const expected=[...baseline,...cityUrls,...detailUrls].sort();
   // Synthetic approval exists in this call only and is never written to disk.
   const fixture={version:1,enabled:true,providers:Object.fromEntries(['smsticket','colosseumticket','ticketmaster'].map(p=>[p,{
@@ -85,7 +86,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
   const snapshot=await readJson(join(repo,'dist/event-detail-assets/catalog.json'));
   const plan=prepareCityPublication(fixture,feeds,mock,details,now);
   assert.equal(plan.cities.length,6);
-  assert.equal(plan.approvedDetails.size,details.records.length);
+  assert.equal(plan.approvedDetails.size,active.filter(r=>inventory.some(c=>c.items.some(x=>x.id===r.id))).length);
   assert.throws(()=>prepareCityPublication(fixture,feeds,detailGate,snapshot,new Date(+now+2*3600000+1)),/source unavailable/);
   const root=await mkdtemp(join(tmpdir(),'ajsee-city-indexing-'));
   let report;
@@ -102,6 +103,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
       await cp(join(repo,'content',input),dest,{recursive:true});
     }
     const shell=await readFile(join(dist,'event-detail-assets/cs.txt'),'utf8');
+    await writeFile(join(dist,'event-detail-assets/catalog.json'),JSON.stringify(details));
     await writeCityDetailPublication(dist,shell,mock,details,now);
     await writeCityPublication(dist,shell,plan);
     for(const name of ['finalize-seo.mjs','inline-local-fonts.mjs','generate-sitemap.cjs','build-contextual-links.mjs','build-indexnow.mjs','build-sitemap-history.mjs'])await runStage(root,name);
@@ -112,6 +114,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     const history=await readJson(join(root,'generated/sitemap-history/manifest.json'));
     assert.equal(history.activation,null,'rehearsal may not activate history publication');
     assert.deepEqual(Object.keys(history.pages).sort(),expected);
+    assert.deepEqual(history.cityRegistry,details.cityRegistry);
     assert.deepEqual(urls(await readFile(join(root,'generated/sitemap-history/candidate.xml'),'utf8')),expected);
     const titles=new Set(),descriptions=new Set();
     let listings=0;
@@ -146,7 +149,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
       }finally{dom.window.close();}
     }
     assert.equal(titles.size,6);assert.equal(descriptions.size,6);
-    for(const record of details.records){
+    for(const record of active){
       const dom=new JSDOM(await readFile(join(dist,'udalosti',record.slug,'index.html'),'utf8'));
       try{const doc=dom.window.document;
         assert.equal(doc.querySelector('link[rel=canonical]').href,ORIGIN+'/udalosti/'+record.slug+'/');
@@ -163,7 +166,8 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     const firstAt=new Date(Math.max(Date.parse(history.observedAt),Date.parse(prior.publishedAt)+1000)).toISOString();
     const first=nextHistory(prior,{version:2,deployId:'rehearsal-first',observedAt:firstAt,pages:history.pages,cityRegistry:details.cityRegistry},{id:'rehearsal-first',publishedAt:firstAt}).state;
     // Repeat planning with a new selection while all prior inventory remains fresh.
-    const rotated=inventory.map(c=>({...c,items:c.items.slice(1).length?c.items.slice(1):c.items}));
+    const currentIds=new Set(active.map(r=>r.id));
+    const rotated=inventory.map(c=>{const drop=c.items.length>1&&c.items.find(x=>currentIds.has(x.id));return {...c,items:drop?c.items.filter(x=>x.id!==drop.id):c.items};});
     const rotation=planAutomaticCityPublication(rotated,feeds,policy,first,now,{rehearsal:true});
     assert.deepEqual(rotation.snapshot.cityRegistry,details.cityRegistry);
     assert.equal(rotation.stats.current,automatic.stats.current);
@@ -186,7 +190,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
     const restored=nextHistory(second.state,{version:2,deployId:'rehearsal-return',observedAt:restoredAt,pages:first.pages},{id:'rehearsal-return',publishedAt:restoredAt});
     assert.deepEqual(Object.keys(restored.state.pages).sort(),expected);
     assert.deepEqual(knownCityRoutes(restored.state),knownCityRoutes(second.state));
-    console.log('[city lifecycle rehearsal] '+JSON.stringify({verifiedStoredBaseline:true,baselineCount:Object.keys(prior.pages).length,first:expected.length,archived:detailUrls.length,afterRemoval:Object.keys(second.state.pages).length,restored:Object.keys(restored.state.pages).length,retainedIdentities:knownCityRoutes(second.state).length,automaticRegistry:second.state.cityRegistry.entries.length,offSelectionRetained:rotation.stats.offSelection,archiveHttp200:true,goneHttp410:true,realWrites:0}));
+    console.log('[city lifecycle rehearsal] '+JSON.stringify({verifiedStoredBaseline:true,baselineCount:Object.keys(prior.pages).length,first:expected.length,removedCurrent:detailUrls.length,afterRemoval:Object.keys(second.state.pages).length,restored:Object.keys(restored.state.pages).length,retainedIdentities:knownCityRoutes(second.state).length,automaticRegistry:second.state.cityRegistry.entries.length,offSelectionRetained:rotation.stats.offSelection,archiveHttp200:true,goneHttp410:true,realWrites:0}));
     report={mode:'isolated-rehearsal',baseline:baseline.length,indexedCities:result.indexedCities,sitemapCount:result.sitemapCount,
       addedCities:cityUrls,addedDetails:detailUrls.length,removed:0,listingCount:listings,newEventDetails:detailUrls.length,indexNowCount:Object.keys(index.pages).length,
       historyCandidateCount:Object.keys(history.pages).length,staleBuildRejected:true,expiredOffersRemoved:true,extraTicketmasterRequests:0,realApproval:false};

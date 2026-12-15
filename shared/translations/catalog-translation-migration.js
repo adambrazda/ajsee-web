@@ -15,12 +15,12 @@ export function migrationRecord(sample,rows){
  const provider=sample.record.event.partner,targetLanguage=sample.targetLanguage;
  const recipe=sample.recipeVersion;
  const sourceHash=hash([sample.source.sourceLanguage,sample.source.sourceText,sample.translationSegments||null]);
- const matched=rows.filter(({slot,data})=>validSlot(slot)&&data?.key===sample.key&&data.targetLanguage===targetLanguage&&
-   (slot==='detail-'+sample.key||slot==='sample-'+provider&&targetLanguage==='en'||slot==='sample-'+provider&&provider==='ticketmaster'&&targetLanguage==='cs'||slot==='sample-'+provider+'-de'&&targetLanguage==='de'));
+ const matched=rows.filter(({slot,data})=>validSlot(slot)&&(slot==='detail-'+sample.key||data?.key===sample.key&&
+   (slot==='sample-'+provider&&targetLanguage==='en'||slot==='sample-'+provider&&provider==='ticketmaster'&&targetLanguage==='cs'||slot==='sample-'+provider+'-de'&&targetLanguage==='de')));
  if(!matched.length)return null;
  // A malformed exact slot, conflicting text or uncertain attempt must not be
  // treated as missing work. Existing successful text is never rewritten.
- const completed=matched.filter(r=>r.data.status==='complete'&&plain(r.data.description));
+ const completed=matched.filter(r=>r.data?.key===sample.key&&r.data.targetLanguage===targetLanguage&&r.data.status==='complete'&&plain(r.data.description));
  const unique=new Set(completed.map(r=>r.data.description));
  const status=unique.size===1&&completed.length===matched.length?'complete':'blocked';
  return {version:2,key:sample.key,provider,targetLanguage,recipe,sourceHash,status,...(status==='complete'?{description:completed[0].data.description}:{})};

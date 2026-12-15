@@ -18,7 +18,7 @@ export function projectLocalizedSitemap(xml,clusters){
   const baseline=urls.size;
   root.setAttributeNS('http://www.w3.org/2000/xmlns/','xmlns:xhtml',XHTML);
   for(const [slug,cluster] of clusters){
-   if(!urls.has(ORIGIN+detailPath(slug)))continue; // existing approved Czech URL is the anchor
+   if(!urls.has(ORIGIN+detailPath(slug)))throw Error('Missing approved Czech baseline in shadow sitemap');
    for(const item of cluster.sitemapCandidates){
     let node=urls.get(item.loc);
     if(!node){

@@ -351,10 +351,12 @@ test('migration and localized sitemap share exact immutable release, preserve pr
  assert.equal(old.map.get('sample-colosseumticket').data.description,en);
  const conflict=migrationRecord(sample('en'),[...rows,{slot:'detail-'+sample('en').key,data:{...rows[0].data,description:en+' Changed.'}}]);
  assert.equal(conflict.status,'blocked');assert.equal((await copyMigrationRecords([conflict],destination)).conflicts,1);
+ assert.equal(migrationRecord(sample('en'),[{slot:'detail-'+sample('en').key,data:{...rows[0].data,targetLanguage:'de'}}]).status,'blocked');
  const clusters=readLocalizedRelease({...args,release});
  const cluster=clusters.get(record.slug);assert.deepEqual(cluster.languages,['en','sk']);
  const path=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
  const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz/</loc></url><url><loc>https://ajsee.cz'+path('cs')+'</loc><priority>0.5</priority></url></urlset>';
+ assert.throws(()=>projectLocalizedSitemap('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz/</loc></url></urlset>',clusters),/Missing approved Czech baseline/);
  const shadow=projectLocalizedSitemap(base,clusters);
  assert.equal(shadow.baseline,2);assert.equal(shadow.additional,2);assert.equal(shadow.total,4);
  const xml=new JSDOM(shadow.xml,{contentType:'application/xml'});

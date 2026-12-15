@@ -136,7 +136,7 @@ export async function verifyCityPublication(dist,config){
   for(const file of ['events.html','events/index.html']){
     const dom=new JSDOM(await readFile(join(dist,file),'utf8'));
     try{
-      const links=[...dom.window.document.querySelectorAll('[data-city-catalogue] a')].map(a=>a.getAttribute('href'));
+      const links=[...dom.window.document.querySelectorAll('[data-city-catalogue] .city-action')].map(a=>a.getAttribute('href'));
       if(config.enabled?JSON.stringify(links)!==JSON.stringify(CITIES.map(route)):links.length!==0)throw Error('City navigation permission mismatch');
     }finally{dom.window.close();}
   }

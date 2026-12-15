@@ -46,7 +46,7 @@ test('Slovak EUR and date-only festivals use actual schema and expiry, not a fic
     assert.equal(schema.location.address.addressCountry,'SK');assert.equal(schema.image,undefined);
     assert.equal(doc.querySelector('.detail-cta').getAttribute('href'),x.tickets);assert.equal(doc.querySelectorAll('link[hreflang]').length,0);
   }finally{dom.window.close();}
-  const handler=createEventDetailPage({publication:m,now:()=>now,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
+  const handler=createEventDetailPage({publication:m,policy:{productionEnabled:false},now:()=>now,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
   const url='https://ajsee.cz/udalosti/'+r.slug+'/';
   assert.equal((await handler(new Request(url))).status,200);
   assert.equal((await handler(new Request(url.replace('/udalosti/','/sk/udalosti/')))).status,404);
@@ -57,7 +57,7 @@ test('unapproved city detail route is inaccessible and a held approved route is 
   const x=cities[0].items[0],a=approval(x),m={version:2,enabled:true,entries:[a]};
   const snapshot=buildCityDetailRecords(m,[{...cities[0],items:[]}],now);
   const url='https://ajsee.cz/udalosti/'+cityDetailSlug(x.id)+'/';
-  const handler=publication=>createEventDetailPage({publication,now:()=>now,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
+  const handler=publication=>createEventDetailPage({publication,policy:{productionEnabled:false},now:()=>now,loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell});
   assert.equal((await handler({version:2,enabled:false,entries:[]})(new Request(url))).status,404);
   for(const method of ['GET','HEAD']){
     const res=await handler(m)(new Request(url,{method}));

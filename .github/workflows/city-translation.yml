@@ -14,6 +14,11 @@ on:
       - 'scripts/sync-smsticket-events.mjs'
       - 'src/adapters/ticketmaster.js'
       - 'tests/city-translation-*.test.mjs'
+      - 'tests/city-partner-content.test.mjs'
+      - 'scripts/project-localized-sitemap.mjs'
+      - 'scripts/build-localized-seo-shadow.mjs'
+      - 'scripts/build-sitemap-history.mjs'
+      - 'netlify/functions/event-detail-page.js'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/city-translation.yml'
@@ -32,4 +37,4 @@ jobs:
         with:
           node-version: '24.23.0'
       - run: npm ci --ignore-scripts
-      - run: node --test tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs tests/city-translation-engine.test.mjs tests/city-translation-quota.test.mjs tests/city-translation-azure-verify.test.mjs tests/city-translation-preview-verify.test.mjs
+      - run: node --test tests/city-partner-content.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs tests/city-translation-engine.test.mjs tests/city-translation-quota.test.mjs tests/city-translation-azure-verify.test.mjs tests/city-translation-preview-verify.test.mjs

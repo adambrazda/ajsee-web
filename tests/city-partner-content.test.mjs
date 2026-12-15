@@ -369,9 +369,23 @@ test('migration and localized sitemap share exact immutable release, preserve pr
  assert.equal(readLocalizedRelease({...args,release,now:new Date(+now+86400001)}).size,0);
  assert.throws(()=>readLocalizedRelease({...args,release,deployId:'another-deploy-0001'}),/mismatch/);
  assert.throws(()=>readLocalizedRelease({...args,release:{...release,entries:[{...release.entries[0],variants:{en:{kind:'cached',key:sample('en').key,description:en+' Changed'}}}]}}),/Invalid release cached/);
- const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:()=>assert.fail('live store'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell.replace('lang="cs"','lang="'+name.slice(0,2)+'"'),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadTitleSources:async()=>new Map(),getUserFn:async()=>({roles:['admin']}),fetchImpl:()=>assert.fail('network')}});
+ // Mirror the real build shell: the language installer requires a site header and nav.
+ const releaseShell=l=>shell.replace('lang="cs"','lang="'+l+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>');
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:()=>assert.fail('live store'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadTitleSources:async()=>new Map(),getUserFn:async()=>({roles:['admin']}),fetchImpl:()=>assert.fail('network')}});
  const req=l=>h(new Request(previewOrigin+path(l)+'?ate-seo=release-html',{headers:{'x-ajsee-seo-rehearsal':'1'}}),previewContext);
- const response=await req('en');assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
- const html=new JSDOM(await response.text());try{assert.equal(html.window.document.querySelector('#ate-partner-text').textContent,en);assert.deepEqual([...html.window.document.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),['en','sk']);}finally{html.window.close();}
+ const report=await h(new Request(previewOrigin+path('en')+'?ate-seo=release-report',{headers:{'x-ajsee-seo-rehearsal':'1'}}),previewContext);
+ assert.equal(report.status,200);
+ const reportData=await report.json();assert.equal(reportData.published,false);assert.equal(reportData.translationCalls,0);assert.deepEqual(reportData.sitemapCandidates,cluster.sitemapCandidates);
+ for(const l of ['en','sk']){
+  const response=await req(l);
+  assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');assert.equal(response.headers.get('cache-control'),'no-store');
+  const html=new JSDOM(await response.text());try{
+   const d=html.window.document;
+   assert.equal(d.querySelector('#ate-partner-text').textContent,l==='en'?en:native);
+   assert.equal(d.querySelector('link[rel="canonical"]').href,'https://ajsee.cz'+path(l));
+   assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),['en','sk']);
+   assert.equal(d.querySelectorAll('[data-ate-language-switcher]').length,2);
+  }finally{html.window.close();}
+ }
  assert.equal((await req('de')).status,409);
 });

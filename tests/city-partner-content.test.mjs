@@ -32,8 +32,11 @@ test('actual partner content produces an isolated eligible approval and matching
   const plan=planPartnerContent([city],feeds,policy,now);
   assert.equal(plan.entries.length,1);assert.equal(plan.stats.withArtwork,1);
   const manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
-  const record=buildCityDetailRecords(manifest,[city],now).records[0];
+  const record=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId}).records[0];
   assert.ok(catalogCurrent(record,manifest.entries[0],now));
+  assert.equal(buildCityDetailRecords(manifest,[city],now).records[0].state,'held');
+  const changed=new Map(plan.byId);changed.set(item.id,{partnerContent:{...plan.entries[0].partnerContent,image:null}});
+  assert.equal(buildCityDetailRecords(manifest,[city],now,{partnerContentById:changed}).records[0].state,'held');
   const html=renderCatalogRecord(shell,record,manifest.entries[0],now).html;
   const dom=new JSDOM(html);
   try{

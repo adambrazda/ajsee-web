@@ -1,3 +1,4 @@
+import {getDeployStore} from '@netlify/blobs';
 // Exact PR 377 catalogue rehearsal. No public or production translation trigger.
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -100,7 +101,7 @@ async function loadSources({manifest,snapshot,deployId,now}){
  const bundle=JSON.parse(await readFile('generated/ate-full-source/sources.json','utf8'));
  return readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
 }
-export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
+export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,getDeployStoreFn=getDeployStore,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
  return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
   const url=new URL(request.url),now=clock();
   if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
@@ -129,7 +130,7 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
      const args={release:await loadSeoRelease(),manifest,snapshot,fullSourcesById:sources,translationPolicy,now,deployId:context.deploy.id,makeSample:catalogPreviewSample};
      let clusters;
      if(migrated){
-      const publication=await readVerifiedLocalizedPublication(args,getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'}));
+      const publication=await readVerifiedLocalizedPublication(args,getDeployStoreFn({name:TEST_TRANSLATION_V2_STORE,deployID:context.deploy.id,consistency:'strong'}));
       clusters=publication.clusters;verified=publication.verified;
      }else clusters=readLocalizedRelease(args);
      if(seoMode==='migrated-sitemap'){

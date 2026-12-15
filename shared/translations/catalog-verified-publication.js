@@ -24,9 +24,10 @@ export async function verifyMigrationDestination(records,destination){
  }
  return verified;
 }
-export async function migrateAndVerifyRelease(release,destination){
+export async function migrateAndVerifyRelease(release,destination,{beforeVerify=()=>{}}={}){
  const stats=await copyMigrationRecords(release.migration,destination);
  if(stats.conflicts)throw Error('Destination conflicts');
+ beforeVerify();
  const verified=await verifyMigrationDestination(release.migration,destination);
  return {...stats,verified};
 }

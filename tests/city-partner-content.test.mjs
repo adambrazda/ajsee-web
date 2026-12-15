@@ -414,7 +414,7 @@ test('verified migrated publication uses separate store, verifies byte-exact cop
  let admin=false,opens=0;
  const readOnly={getWithMetadata:k=>destination.getWithMetadata(k),setJSON:()=>assert.fail('write')};
  const releaseShell=l=>shell.replace('lang="cs"','lang="'+l+'"').replace('<body>','<body><header class="site-header"><div class="header-inner"><nav class="main-nav"></nav></div></header>');
- const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:({name,consistency})=>{opens++;assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(consistency,'strong');return readOnly;},loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')}});
+ const h=createEventDetailPage({publication:manifest,policy,now:()=>now,getStoreFn:()=>assert.fail('site-wide store'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):releaseShell(name.slice(0,2)),previewOptions:{getDeployStoreFn:({name,deployID,consistency})=>{opens++;assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(deployID,previewContext.deploy.id);assert.equal(consistency,'strong');return readOnly;},readEnv:n=>n==='AJSEE_TRANSLATION_ENABLED'?'false':assert.fail('secret'),loadFullSources:async()=>fullSourcesById,loadSeoRelease:async()=>release,loadSitemapBase:async()=>base,loadTitleSources:async()=>new Map(),getUserFn:async()=>admin?{roles:['admin']}:null,fetchImpl:()=>assert.fail('network')}});
  const req=(lang,mode,origin=previewOrigin,context=previewContext)=>h(new Request(origin+route(lang)+'?ate-seo='+mode,{headers:{'x-ajsee-seo-rehearsal':'1'}}),context);
  assert.equal((await req('en','migrated-report')).status,403);assert.equal(opens,0);
  admin=true;
@@ -437,7 +437,7 @@ test('verified migrated publication uses separate store, verifies byte-exact cop
 });
 test('live migration hook is inert outside exact PR 377 context before files or stores',async()=>{
  for(const env of [{CONTEXT:'production',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'378',DEPLOY_ID:'test-deploy-000001'},{CONTEXT:'deploy-preview',REVIEW_ID:'377',DEPLOY_ID:'bad'}]){
-  assert.equal(await migratePreviewRelease({env,load:()=>assert.fail('file'),getStoreFn:()=>assert.fail('store')}),undefined);
+  assert.equal(await migratePreviewRelease({env,load:()=>assert.fail('file'),getStoreFn:()=>assert.fail('store'),getDeployStoreFn:()=>assert.fail('deploy store')}),undefined);
  }
 });
 
@@ -460,12 +460,17 @@ test('hosted migration hook reconstructs exact source, copies only into test sto
  const args={env,clock:()=>now,committedManifest:manifest,committedContentPolicy:policy,committedTranslationPolicy:translationPolicy,
  load:async name=>JSON.stringify(files[name]),log:{info(){},warn(){}},getStoreFn:({name,consistency})=>{
   assert.equal(consistency,'strong');
-  if(name===PREVIEW_STORE){reads++;return {list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:changed?{...rows[0].data,description:en+' Changed.'}:rows[0].data}),setJSON:()=>assert.fail('legacy write')};}
-  assert.equal(name,TEST_TRANSLATION_V2_STORE);opens++;return destination;
+  assert.equal(name,PREVIEW_STORE);reads++;return {list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:changed?{...rows[0].data,description:en+' Changed.'}:rows[0].data}),setJSON:()=>assert.fail('legacy write')};
+ },getDeployStoreFn:({name,deployID,consistency})=>{
+  assert.equal(name,TEST_TRANSLATION_V2_STORE);assert.equal(deployID,env.DEPLOY_ID);assert.equal(consistency,'strong');opens++;return destination;
  }};
  assert.deepEqual(await migratePreviewRelease(args),{copied:1,unchanged:0,conflicts:0,verified:1});
  assert.deepEqual(await migratePreviewRelease(args),{copied:0,unchanged:1,conflicts:0,verified:1});
  changed=true;
  await assert.rejects(migratePreviewRelease(args),/candidate-match/);
  assert.equal(reads,3);assert.equal(opens,2);assert.equal(destination.map.get(slot).data.description,en);
+ changed=false;
+ const warnings=[];
+ await assert.rejects(migratePreviewRelease({...args,log:{info(){},warn:(label,value)=>warnings.push(value)},getDeployStoreFn:()=>({getWithMetadata:async()=>null,setJSON:async()=>{throw Error('SECRET');}})}),/test-write/);
+ assert.deepEqual(warnings,[{status:'failed',stage:'test-write',reason:'operation-failed',translationCalls:0,productionWrites:0}]);
 });

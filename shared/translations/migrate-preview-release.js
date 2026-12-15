@@ -12,7 +12,7 @@ import publication from '../../content/catalog-publication.json' with {type:'jso
 import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import {catalogPreviewSample} from './catalog-translation-preview.js';
-export async function migratePreviewRelease({env=process.env,getStoreFn,load=readFile,log=console,clock=()=>new Date(),committedManifest=publication,committedContentPolicy=contentPolicy,committedTranslationPolicy=translationPolicy}={}){
+export async function migratePreviewRelease({env=process.env,getStoreFn,getDeployStoreFn,load=readFile,log=console,clock=()=>new Date(),committedManifest=publication,committedContentPolicy=contentPolicy,committedTranslationPolicy=translationPolicy}={}){
  if(!catalogPreviewBuild(env)||typeof env.DEPLOY_ID!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID))return;
  let stage='validate';
  try{
@@ -29,13 +29,20 @@ export async function migratePreviewRelease({env=process.env,getStoreFn,load=rea
   stage='candidate-match';
   const rebuilt=buildLocalizedRelease({...args,rows});
   if(JSON.stringify(rebuilt.release)!==JSON.stringify(release))throw Error('Migration candidate changed during build');
+  stage='test-store-open';
+  // Build credentials may read site stores but may write only to the current deploy.
+  const destination=getDeployStoreFn({name:TEST_TRANSLATION_V2_STORE,deployID:env.DEPLOY_ID,consistency:'strong'});
   stage='test-copy';
-  const destination=getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'});
-  const stats=await migrateAndVerifyRelease(release,destination);
+  const stats=await migrateAndVerifyRelease(release,{
+   getWithMetadata:(...args)=>{if(stage!=='test-readback')stage='test-read';return destination.getWithMetadata(...args);},
+   setJSON:(...args)=>{stage='test-write';return destination.setJSON(...args);}
+  },{beforeVerify:()=>{stage='test-readback';}});
   log.info('[ATE test migration]',{status:'verified',...stats,complete:rebuilt.summary.migrationComplete,blocked:rebuilt.summary.migrationBlocked,unmatchedLegacySlots:rebuilt.summary.unmatchedLegacySlots,translationCalls:0,productionWrites:0});
   return stats;
- }catch{
-  log.warn('[ATE test migration]',{status:'failed',stage,translationCalls:0,productionWrites:0});
+ }catch(error){
+  // Fixed error classes only; never log raw provider errors, keys or text.
+  const reason=error?.message==='Destination conflicts'?'conflict':error?.message==='Destination verification mismatch'?'readback-mismatch':error?.message==='Uncertain migration write'?'uncertain-write':'operation-failed';
+  log.warn('[ATE test migration]',{status:'failed',stage,reason,translationCalls:0,productionWrites:0});
   throw Error('ATE test migration failed at '+stage);
  }
 }

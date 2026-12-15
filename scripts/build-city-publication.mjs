@@ -121,6 +121,8 @@ export async function verifyCityPublication(dist,config){
       if(doc.querySelector('link[rel=canonical]')?.href!==url||doc.querySelector('meta[name=robots]')?.content.includes('noindex')||
         doc.querySelectorAll('link[hreflang]').length||!doc.querySelector('meta[name=description]')?.content||
         !doc.querySelector('[data-city-introduction]')?.textContent.trim())throw Error('Invalid city SEO metadata');
+      const back=doc.querySelector('[data-city-overview-back]');
+      if(!back||back.getAttribute('href')!=='/events#city-catalogue-title'||doc.querySelectorAll('[data-city-overview-back]').length!==1)throw Error('Missing city overview return: '+city.slug);
       const cards=[...doc.querySelectorAll('[data-city-category]')];
       if(!cards.length||cards.length>50)throw Error('Invalid city catalogue count');
       for(const card of cards){

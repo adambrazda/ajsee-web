@@ -249,6 +249,7 @@ export async function buildCityCatalogPreview({rehearse=null}={}){
   const review=reviewCityDetails(cities);
   console.log('[city detail review] '+JSON.stringify({count:review.length,approved:0,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,review.filter(x=>x.provider===p).length])),byCity:Object.fromEntries(CITIES.map(c=>[c.slug,review.filter(x=>x.baseline.citySlug===c.slug).length]))}));
   await mkdir('dist'+ROOT,{recursive:true});
+  await writeFile('dist'+ROOT+'content-review.json',JSON.stringify({version:1,generatedAt:now.toISOString(),publicationApproved:false,stats:material.stats,held:material.held,entries:review.map(x=>({id:x.id,provider:x.provider,path:detailHref(cities.flatMap(c=>c.items).find(i=>i.id===x.id)),eligible:material.byId.get(x.id)?.eligible===true,hasDescription:!!material.byId.get(x.id)?.partnerContent.description,hasArtwork:!!material.byId.get(x.id)?.partnerContent.image}))},null,2));
   await writeFile('dist'+ROOT+'detail-review.json',JSON.stringify({version:2,generatedAt:now.toISOString(),publicationApproved:false,entries:review},null,2));
   const write=async(path,html)=>{await mkdir('dist'+path,{recursive:true});await writeFile('dist'+path+'index.html',html);};
   await write(ROOT,shellPage(shell,'Kam vyrazíte za zážitky','<a class="skip-link" href="#main">Přeskočit na obsah</a><main id="main" class="detail-main" tabindex="-1"><div class="detail-container"><h1 class="detail-title">Akce podle města</h1><p>Testovací katalog – bez veřejné indexace.</p>'+cityNavigation(cities)+'</div></main>'));

@@ -223,3 +223,25 @@ test('regular catalogue mixed field route preserves full original, reuses exact 
  const repeat=await post();assert.equal(repeat.status,200);assert.equal((await repeat.json()).translationCalls,0);assert.equal(calls,1);
  const cached=new JSDOM(await (await get()).text());try{assert.equal(cached.window.document.querySelector('#ate-partner-text').textContent,tmEnglish+' — Admission for disability card holders and accompanying persons.');assert.equal(cached.window.document.querySelector('template[data-ate-original]').content.querySelector('p').textContent,raw);}finally{cached.window.close();}
 });
+
+
+import {createCityTitleBundle,readCityTitleBundle} from '../shared/translations/city-title-bundle.js';
+test('actual approved Colosseum occurrence retains distinct native title only in preview presentation; bundle rejects identity mismatch',()=>{
+ const sourceRow={...row,title:{cs:item.title,sk:'Koncert skúška'}};
+ const actualFeeds={...feeds,colosseumticket:{events:[sourceRow]}};
+ const plan=planPartnerContent([city],actualFeeds,policy,now);
+ const manifest=validateCatalogApprovals({version:2,enabled:true,entries:plan.entries});
+ const snapshot=buildCityDetailRecords(manifest,[city],now,{partnerContentById:plan.byId});
+ const deployId='synthetic-deploy-0001';
+ const args={manifest,snapshot,feeds:actualFeeds,deployId,now};
+ const {bundle}=createCityTitleBundle(args);
+ const sources=readCityTitleBundle(bundle,args),record=snapshot.records[0];
+ assert.equal(sources.size,1);
+ assert.deepEqual(sources.get(record.slug).native,{cs:item.title,sk:'Koncert skúška'});
+ assert.throws(()=>readCityTitleBundle({...bundle,entries:[{...bundle.entries[0],original:'Wrong'}]},args),/Invalid title source/);
+ const duplicate=createCityTitleBundle({...args,feeds:{...actualFeeds,colosseumticket:{events:[sourceRow,sourceRow]}}});
+ assert.deepEqual(readCityTitleBundle(duplicate.bundle,args).get(record.slug).native,{});
+ const changed=createCityTitleBundle({...args,feeds:{...actualFeeds,colosseumticket:{events:[{...sourceRow,title:{cs:'Wrong',sk:'Koncert skúška'}}]}}});
+ assert.deepEqual(readCityTitleBundle(changed.bundle,args).get(record.slug).native,{});
+ assert.equal(record.event.title,item.title);
+});

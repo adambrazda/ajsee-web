@@ -271,6 +271,12 @@ export async function verifyLocalizedCityPages(dist,enabled,locs,{detailTranslat
               }else if(note)throw Error('Unexpected original title note '+path);
             }
             const expectedExtra=baseline[1].map(href=>localizedDetailHref(href,lang));
+            for(const [i,a] of [...d.querySelectorAll('[data-city-additional-events] a')].entries()){
+              const source=sourceForHref(baseline[1][i],titleSources);
+              if(!source)continue;
+              const resolved=resolveCityTitle(source,lang),note=a.parentElement.querySelector('[data-original-title]');
+              if(a.textContent!==resolved.title||(resolved.kind==='original'?!!note:note?.textContent!==resolved.label+': '+resolved.original))throw Error('Localized additional title mismatch '+path);
+            }
             if(!same(current,[expectedCards,expectedExtra,baseline[2]]))throw Error('Localized detail link mismatch '+path);
             for(const a of d.querySelectorAll('[data-city-events] a[href],[data-city-additional-events] a[href]'))if(a.getAttribute('href').startsWith('/'+lang+'/udalosti/')&&a.hreflang!==lang)throw Error('Localized detail language mismatch '+path);
             current[0]=baseline[0];current[1]=baseline[1];

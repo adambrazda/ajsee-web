@@ -22,7 +22,7 @@ export function createCatalogHttpPreview({loadMarker=()=>readFile(MARKER,'utf8')
     if(marker.version!==1||marker.enabled!==true||marker.context!=='deploy-preview')return notFound();
     const publication=['withdrawn','unknown'].includes(mode)?disabled:manifest;
     const snapshot={version:1,records:publication.enabled?[record]:[],retiredSlugs:mode==='withdrawn'?[slug]:[]};
-    const handler=createEventDetailPage({publication,now:()=>new Date(mode==='archive'?'2027-01-12T00:00:00Z':'2027-05-01T00:00:00Z'),
+    const handler=createEventDetailPage({publication,policy:{productionEnabled:false},now:()=>new Date(mode==='archive'?'2027-01-12T00:00:00Z':'2027-05-01T00:00:00Z'),
       loadAsset:async name=>{
         if(mode==='outage'&&name==='catalog.json')throw Error('Simulated missing asset');
         if(name==='catalog.json')return JSON.stringify(snapshot);

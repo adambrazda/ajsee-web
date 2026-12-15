@@ -129,3 +129,23 @@ test('Ostrava and Plzen heroes preserve the approved source aspect ratio while f
     }finally{dom.window.close();nav.window.close();}
   }
 });
+
+test('all six city pages have a visible native overview return before H1 in preview and public routes',()=>{
+  for(const city of cities)for(const publicRoutes of [false,true]){
+    const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes}));
+    try{
+      const d=dom.window.document;
+      const back=d.querySelector('[data-city-overview-back]');
+      assert.equal(d.querySelectorAll('[data-city-overview-back]').length,1);
+      assert.equal(back.tagName,'A');
+      assert.equal(back.getAttribute('href'),publicRoutes?'/events#city-catalogue-title':ROOT);
+      assert.equal(back.getAttribute('target'),null);
+      assert.match(back.textContent,/Zpět na přehled měst/);
+      assert.ok(back.compareDocumentPosition(d.querySelector('h1'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.equal(back.hidden,false);
+      assert.equal(back.closest('[hidden],.detail-breadcrumbs'),null);
+      assert.match(d.querySelector('[data-city-visuals]').textContent,/\.detail-main \.city-back\{display:inline-flex/);
+      assert.equal(d.querySelector('[data-city-back]'),null);
+    }finally{dom.window.close();}
+  }
+});

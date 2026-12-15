@@ -55,7 +55,7 @@ export function createAzureF0Translator({verifyFreeResource,reserveFreeCharacter
    const outputs=response.map((r,i)=>{
      const detected=r?.detectedLanguage,t=r?.translations?.[0];
      if(detected?.language!==pending[i].language||typeof detected.score!=='number'||!Number.isFinite(detected.score)||detected.score<0.85||detected.score>1||
-       r.translations.length!==1||t?.to!==targetLanguage||typeof t.text!=='string'||!t.text.trim()||t.text.trim()===pending[i].text||
+       r?.translations?.length!==1||t?.to!==targetLanguage||typeof t.text!=='string'||!t.text.trim()||t.text.trim()===pending[i].text||
        t.text.length>MAX_TRANSLATION_OUTPUT||/[<>\u0000-\u001f\u007f]/.test(t.text))throw Error('Invalid field translation response');
      return t.text.trim();
    });

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
-import { compile } from 'sass-embedded';
+import { compileAsync } from 'sass-embedded';
 import postcss from 'postcss';
 import { CONSENT_KEY } from '../src/utils/analytics-config.js';
 import { renderSiteFooter } from '../scripts/render-site-footer.mjs';
@@ -398,8 +398,8 @@ function mobileDrawerDeclarations(styles, selector) {
 }
 
 for (const stylesheet of ['partials/header.scss', 'pages/accommodation.scss']) {
-  test(`${stylesheet}: closed mobile navigation stays within the viewport and cannot intercept consent controls`, () => {
-    const css = compile(fileURLToPath(new URL('../src/styles/' + stylesheet, import.meta.url))).css;
+  test(`${stylesheet}: closed mobile navigation stays within the viewport and cannot intercept consent controls`, async () => {
+    const css = (await compileAsync(fileURLToPath(new URL('../src/styles/' + stylesheet, import.meta.url)))).css;
     const closed = mobileDrawerDeclarations(css, '.main-nav');
     const opened = mobileDrawerDeclarations(css, '.main-nav.open');
     assert.equal(closed.position, 'fixed');
@@ -417,8 +417,8 @@ for (const stylesheet of ['partials/header.scss', 'pages/accommodation.scss']) {
   });
 }
 
-test('London mobile language switcher follows navigation rather than filling the remaining drawer height', () => {
-  const css = compile(fileURLToPath(new URL('../src/styles/pages/london-musicals/_header.scss', import.meta.url))).css;
+test('London mobile language switcher follows navigation rather than filling the remaining drawer height', async () => {
+  const css = (await compileAsync(fileURLToPath(new URL('../src/styles/pages/london-musicals/_header.scss', import.meta.url)))).css;
   const mobile = mobileDrawerDeclarations(css, '.page-london-musicals-todaytix .mobile-switcher');
   assert.equal(mobile.display, 'block');
   assert.equal(mobile.width, '100%');

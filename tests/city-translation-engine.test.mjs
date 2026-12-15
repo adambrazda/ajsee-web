@@ -97,7 +97,7 @@ test('verified provider field boundaries extend mixed and sparse English sources
  assert.equal(ticketmasterFieldPlan(sparse)?.mixed,false);
  for(const invalid of [
   {...mixed,ticketmasterFields:undefined},{...mixed,ticketmasterFields:[samples.en,'Changed']},
-  fieldSource([samples.en+' '+samples.sk]),fieldSource([samples.en,'VIP']),
+  fieldSource([samples.en+' '+samples.sk]),fieldSource([samples.en+' '+samples.sk,noteEN]),fieldSource([samples.en,'VIP']),
   fieldSource([samples.sk],'en'),fieldSource([samples.en,noteSK],'tm'),
   fieldSource([samples.en,'a'.repeat(5001)])
  ])assert.equal(ticketmasterFieldPlan(invalid),null);
@@ -117,4 +117,16 @@ test('field adapter uses one F0 request with per-item language agreement, preser
   const rejected=createAzureF0Translator({verifyFreeResource:async()=>proof,reserveFreeCharacters:async()=>true,fetchImpl:async()=>mockResponse([{detectedLanguage,translations:[{to:'en',text:'A plausible but unverified translation.'}]}])});
   await assert.rejects(rejected.translateSegments({segments,targetLanguage:'en'}),/Invalid field/);
  }
+});
+
+test('field adapter validates both items atomically and never returns a partial translation',async()=>{
+ const segments=[{language:'en',text:samples.en},{language:'sk',text:noteSK}];
+ let calls=0,reserved=0;
+ const t=createAzureF0Translator({verifyFreeResource:async()=>proof,reserveFreeCharacters:async({characters})=>{reserved+=characters;return true;},fetchImpl:async(url,init)=>{
+  calls++;assert.equal(url.searchParams.get('to'),'cs');assert.equal(url.searchParams.has('from'),false);
+  assert.deepEqual(JSON.parse(init.body),segments.map(s=>({Text:s.text})));
+  return mockResponse([{detectedLanguage:{language:'en',score:.99},translations:[{to:'cs',text:'Český popis koncertu.'}]},{detectedLanguage:{language:'sk',score:.99}}]);
+ }});
+ await assert.rejects(t.translateSegments({segments,targetLanguage:'cs'}),/Invalid field translation response/);
+ assert.equal(calls,1);assert.equal(reserved,samples.en.length+noteSK.length);
 });

@@ -93,12 +93,21 @@ export function ticketmasterSourceEligibility(source){
 // original whole-text gate. Azure must independently agree with the locally
 // expected language for every transmitted field; no result is assumed correct
 // merely because the event locale says so.
+// A dominant language can hide a second language in a single provider field.
+ // Count independently distinctive foreign vocabulary, not just the winner.
+function independentForeignEvidence(tokens,expected){
+ const own=markers[expected]||new Set();
+ return Object.entries(markers).some(([language,words])=>language!==expected&&
+   [...words].filter(word=>tokens.has(word)&&!own.has(word)&&
+    !Object.entries(markers).some(([other,set])=>other!==language&&set.has(word))).length>=4);
+}
 export function ticketmasterFieldPlan(source){
  const previous=ticketmasterSourceEligibility(source);
  if(previous.eligible||!['conflicting-language','insufficient-agreement'].includes(previous.reason))return null;
  const fields=source.ticketmasterFields,declared=source.sourceLanguage;
  if(!Array.isArray(fields)||fields.length<1||fields.length>2||fields.join(' — ')!==source.sourceText||source.sourceText.length>5000)return null;
  const segments=[];
+ let allLocallySupported=true;
  for(const text of fields){
   if(typeof text!=='string'||text.trim()!==text||/[<>\u0000-\u001f\u007f]/.test(text))return null;
   const tokens=text.toLowerCase().normalize('NFC').match(/\p{L}+/gu)||[];
@@ -110,7 +119,8 @@ export function ticketmasterFieldPlan(source){
   const specialized=extra[0].hits>=2&&extra[0].hits>extra[1].hits?extra[0].language:null;
   if(lexical&&specialized&&lexical!==specialized)return null;
   const expected=lexical||specialized||declared;
-  if(!TM_LANGS.has(expected)||foreignSection(text,expected))return null;
+  if(!TM_LANGS.has(expected)||foreignSection(text,expected)||independentForeignEvidence(unique,expected))return null;
+  if(!lexical&&!specialized)allLocallySupported=false;
   // Ambiguous short snippets are not sent; longer snippets with no conflict
   // can be confirmed by the service against the declared language.
   if(!lexical&&!specialized&&letters<80)return null;
@@ -122,5 +132,9 @@ export function ticketmasterFieldPlan(source){
  // Do not reinterpret a lone conflicting text as a different language from
  // its provider label. Mixed support requires an independently matching field.
  if(!segments.some(s=>s.language===declared))return null;
- return {segments,mixed:segments.some(s=>s.language!==declared)};
+ const mixed=segments.some(s=>s.language!==declared);
+ // A mixed field already in the target language may be preserved without an
+ // external check only when its own language has affirmative local evidence.
+ if(mixed&&!allLocallySupported)return null;
+ return {segments,mixed};
 }

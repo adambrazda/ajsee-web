@@ -156,6 +156,7 @@ export async function verifyCityPublication(dist,config){
 export async function writeAutomaticCityRelease({dist,shell,config,committed,policy,previous,feeds,now,env=process.env}){
   validateCityPublication(config,now);
   if(!config.enabled||!automaticCityEnabled(committed,policy,now))throw Error('All city activation gates must be enabled together');
+  if(Object.values(config.providers).some(p=>/^(?:test|rehearsal)/i.test(p.rightsRef)))throw Error('Synthetic city listing rights are forbidden');
   const {history}=resolveCityRouteBaseline(previous,committed,env);
   if(!history)throw Error('Automatic city publication requires verified history');
   const markerPath=join(dist,'data/refresh-status.json'),marker=await json(markerPath);
@@ -182,6 +183,7 @@ async function main(){
   const policy=await json('content/city-partner-content-policy.json');
   const automatic=automaticCityEnabled(detailManifest,policy);
   if(automatic&&!config.enabled)throw Error('Automatic details require city publication');
+  if(config.enabled&&!automatic&&detailManifest.version===2)throw Error('City activation requires all three automatic gates');
   if(!config.enabled){if(detailManifest.enabled&&detailManifest.version===2)throw Error('City detail publication requires city publication');console.log('[city publication] disabled; no public city routes');return;}
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));

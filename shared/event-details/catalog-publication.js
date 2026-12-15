@@ -19,9 +19,9 @@ export function validateCatalogApprovals(manifest) {
   const ids = new Set();
   for (const a of manifest.entries) {
     if (!text(a?.id) || !(manifest.version===2?/^(smsticket|colosseumticket|ticketmaster)-[a-zA-Z0-9_-]+$/:/^(smsticket|colosseumticket)-[a-zA-Z0-9_-]+$/).test(a.id) || ids.has(a.id) ||
-        !text(a.description) || a.description.length < (manifest.version===2&&a.partnerContent?80:200) || a.description.length > 2000 ||
+        !text(a.description) || a.description.length < (manifest.version===2&&(a.partnerContent||a.automatic===true)?80:200) || a.description.length > 2000 ||
         !text(a.rightsRef) || a.rightsRef.length > 160 || !Number.isFinite(Date.parse(a.approvedAt)) ||
-        a.editorialApproved !== true || a.rightsConfirmed !== true || a.identityReviewed !== true || (manifest.version===1&&(a.baseline!==undefined||a.partnerContent!==undefined)) || (manifest.version===2&&(!cityApprovalValid(a)||a.description===a.baseline.title||a.description.includes('Testovací náhled')))) throw Error('Invalid catalogue approval');
+        (a.automatic===true ? (manifest.version!==2||a.editorialApproved!==false||a.identityReviewed!==false) : (a.editorialApproved!==true||a.identityReviewed!==true)) || a.rightsConfirmed !== true || (manifest.version===1&&(a.baseline!==undefined||a.partnerContent!==undefined)) || (manifest.version===2&&(!cityApprovalValid(a)||a.description===a.baseline.title||a.description.includes('Testovací náhled')))) throw Error('Invalid catalogue approval');
     ids.add(a.id);
   }
   return manifest;
@@ -54,7 +54,7 @@ export function buildCatalogRecords(manifest, cohort, report, plan, seeds, now =
 }
 
 export function catalogCurrent(record, approval, now = new Date()) {
-  if(approval?.baseline)return cityDetailCurrent(record,approval,now);
+  if(approval?.baseline)return (!approval.automatic||!!approval.partnerContent)&&cityDetailCurrent(record,approval,now);
   const event = record?.event, b = record?.baseline;
   return !!(approval && record?.id === approval.id && record.slug === slugFor(approval.id) &&
     record.approvedAt === approval.approvedAt && Date.parse(approval.approvedAt) <= +now &&

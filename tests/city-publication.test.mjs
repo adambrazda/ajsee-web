@@ -56,12 +56,13 @@ test('enabled city publication writes actual city URLs and verifies sitemap and 
     const events='<html><body><main><section data-event-landings><h2>Akce podle města a žánru</h2><a href="/akce/koncerty-praha/">Koncerty</a></section></main></body></html>';
     for(const file of ['events.html','events/index.html'])await writeFile(join(dist,file),events);
     const xml=urls=>'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>'<url><loc>'+u+'</loc></url>').join('')+'</urlset>';
-    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events']));
+    const legacy=['koncerty-praha','divadlo-brno','sport-praha'].map(slug=>'https://ajsee.cz/akce/'+slug+'/');
+    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...legacy]));
     await writeCityPublication(dist,shell,prepareCityPublication(disabledCity,null,null,null,now));
     assert.equal((await verifyCityPublication(dist,disabledCity)).indexedCities,0);
     await writeCityPublication(dist,shell,prepareCityPublication(config,feeds(),manifest,snapshot,now));
     await assert.rejects(verifyCityPublication(dist,config),/sitemap permission mismatch/);
-    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
+    await writeFile(join(dist,'sitemap.xml'),xml(['https://ajsee.cz/events',...legacy,...CITIES.map(c=>'https://ajsee.cz/akce/'+c.slug+'/')]));
     assert.equal((await verifyCityPublication(dist,config)).indexedCities,6);
     const html=await readFile(join(dist,'events.html'),'utf8');
     assert.ok(!html.includes('/akce/koncerty-praha/'), 'Legacy thematic navigation must leave Events');
@@ -87,4 +88,19 @@ test('committed city activation is atomic: all three gates disabled or all three
       assert.doesNotMatch(committed.providers[p].rightsRef,/^(?:test|rehearsal)/i);
     }
   }
+});
+
+
+test('fresh same-day-only city has a genuine empty curated selection without failing publication',()=>{
+  const input=feeds();
+  Object.assign(input.smsticket.events[0],{date:'2026-12-14',time:'23:30',datetime:'2026-12-14T23:30:00'});
+  const plan=prepareCityPublication(config,input,manifest,snapshot,now),city=plan.cities[0];
+  assert.equal(city.items.length,0);
+  assert.equal(city.inventory.length,1);
+  const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes:true,approvedDetails:plan.approvedDetails}));
+  try{
+    assert.equal(dom.window.document.querySelectorAll('[data-city-category]').length,0);
+    assert.equal(dom.window.document.querySelector('[data-city-empty]').hidden,false);
+    assert.ok(dom.window.document.querySelector('[data-landing-catalogue]'));
+  }finally{dom.window.close();}
 });

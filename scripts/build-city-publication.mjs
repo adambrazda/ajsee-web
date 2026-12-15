@@ -109,6 +109,7 @@ export async function verifyCityPublication(dist,config){
   try{locs=new Set([...sitemap.window.document.getElementsByTagNameNS('*','loc')].map(n=>n.textContent.trim()));}
   finally{sitemap.window.close();}
   if(!locs.size)throw Error('Empty sitemap');
+  if(config.enabled&&['koncerty-praha','divadlo-brno','sport-praha'].some(slug=>!locs.has(ORIGIN+'/akce/'+slug+'/')))throw Error('Existing thematic page missing from sitemap');
   for(const city of CITIES){
     const url=ORIGIN+route(city),file=join(dist,'akce',city.slug,'index.html');
     if(locs.has(url)!==config.enabled)throw Error('City sitemap permission mismatch: '+city.slug);

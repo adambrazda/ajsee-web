@@ -157,6 +157,7 @@ async function main(){
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(detailManifest.version===2&&detailManifest.enabled){
     if(detailManifest.entries.some(a=>/^(?:test|rehearsal)/i.test(a.rightsRef)))throw Error('Synthetic approval is forbidden in actual publication');
+    if(detailManifest.entries.some(a=>a.partnerContent))throw Error('Real partner content activation requires automated verified approval history integration');
     snapshot={...buildCityDetailRecords(detailManifest,selectCityCatalog(feeds,{now,includeInventory:true}),now),...(snapshot.retiredSlugs?{retiredSlugs:snapshot.retiredSlugs}:{})};
     await writeCityDetailPublication('dist',shell,detailManifest,snapshot,now);
     await writeFile('dist/event-detail-assets/catalog.json',JSON.stringify(snapshot));

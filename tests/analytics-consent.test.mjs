@@ -16,7 +16,7 @@ const { outputFiles: [enabledBundle] } = await build({
   bundle: true,
   format: 'esm',
   write: false,
-  define: { 'import.meta.env': JSON.stringify({ VITE_GTM_ENABLED: 'true' }) },
+  define: { 'import.meta.env': JSON.stringify({ VITE_GTM_ENABLED: 'true', VITE_META_CONSENT_REQUIRED: 'true' }) },
 });
 const enabledModuleUrl = `data:text/javascript;base64,${Buffer.from(enabledBundle.contents).toString('base64')}`;
 
@@ -398,14 +398,14 @@ test('marketing withdrawal revokes an already installed Meta pixel and clears on
 });
 test('Vite production build resolves the GTM flag for explicit enabled and disabled settings',async()=>{
   const {build: viteBuild}=await import('vite');
-  for(const value of ['true','false']){
-    const result=await viteBuild({configFile:false,logLevel:'silent',define:{'import.meta.env.VITE_GTM_ENABLED':JSON.stringify(value)},build:{
+  for(const [value,meta] of [['true','true'],['false','true'],['true','false'],['false','false']]){
+    const result=await viteBuild({configFile:false,logLevel:'silent',define:{'import.meta.env.VITE_GTM_ENABLED':JSON.stringify(value),'import.meta.env.VITE_META_CONSENT_REQUIRED':JSON.stringify(meta)},build:{
       write:false,minify:true,lib:{entry:fileURLToPath(new URL('../src/utils/analytics-config.js',import.meta.url)),formats:['es'],fileName:'analytics-config'}
     }});
     const output=Array.isArray(result)?result[0].output:result.output;
     const code=output.find(x=>x.type==='chunk').code;
     const module=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
-    assert.equal(module.GTM_ENABLED,value==='true');
+    assert.equal(module.GTM_ENABLED,value==='true'&&meta==='true');
   }
 });
 
@@ -420,4 +420,23 @@ test('marketing consent version gate does not recognise legacy grants when Meta 
   assert.equal(config.META_CONSENT_REQUIRED,true);
   for(const old of [null,{}, {marketing:false},{marketing:true},{marketing:true,marketingVersion:1}])assert.equal(config.marketingConsentGranted(old),false);
   assert.equal(config.marketingConsentGranted({marketing:true,marketingVersion:2}),true);
+});
+
+test('legacy marketing grant cannot activate the enabled GTM container or click transport until renewed',async()=>{
+  await environment(async(module,win)=>{
+    win.localStorage.setItem(CONSENT_KEY,JSON.stringify({analytics:true,marketing:true}));
+    const saved=module.readConsent();
+    assert.equal(saved.analytics,true);assert.equal(saved.marketing,false);assert.equal(saved.marketingRenewalRequired,true);
+    const loading=module.applyConsent(saved);
+    assert.equal(win.document.scripts.length,1);assert.match(win.document.scripts[0].src,/gtag\/js/);
+    module.trackPartnerOutboundLink(win.document.querySelector('a'));
+    assert.equal(win.dataLayer.some(c=>c?.event==='ajsee_partner_click_gtm'),false);
+    win.document.scripts[0].onload();await loading;
+    const renewed=module.applyConsent(module.writeConsent({analytics:true,marketing:true}));
+    assert.equal(module.readConsent().marketingRenewalRequired,false);
+    const gtm=[...win.document.scripts].find(s=>s.src.includes('gtm.js'));assert.ok(gtm);
+    gtm.onload();await renewed;
+    module.trackPartnerOutboundLink(win.document.querySelector('a'));
+    assert.equal(win.dataLayer.filter(c=>c?.event==='ajsee_partner_click_gtm').length,1);
+  },{gtmEnabled:true});
 });

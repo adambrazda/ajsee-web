@@ -1,7 +1,7 @@
 // PR 377 is the original operator rehearsal; PR 380 is read-only integration.
 export const CATALOG_PREVIEW_ORIGIN='https://deploy-preview-377--ajsee-demo.netlify.app';
 export const INTEGRATION_PREVIEW_ORIGIN='https://deploy-preview-380--ajsee-demo.netlify.app';
-export const catalogPreviewBuild=(env=process.env)=>env.CONTEXT==='deploy-preview'&&(['377','380'].includes(String(env.REVIEW_ID))||[CATALOG_PREVIEW_ORIGIN,INTEGRATION_PREVIEW_ORIGIN].includes(env.DEPLOY_PRIME_URL));
+export const catalogPreviewBuild=(env=process.env)=>env.CONTEXT==='deploy-preview'&&(['377','380','381'].includes(String(env.REVIEW_ID))||[CATALOG_PREVIEW_ORIGIN,INTEGRATION_PREVIEW_ORIGIN,'https://deploy-preview-381--ajsee-demo.netlify.app'].includes(env.DEPLOY_PRIME_URL));
 export function catalogPreviewContext(url,context){
  return url.origin===CATALOG_PREVIEW_ORIGIN&&context?.site?.name==='ajsee-demo'&&context?.deploy?.context==='deploy-preview'&&context?.deploy?.published===false&&typeof context.deploy.id==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(context.deploy.id);
 }

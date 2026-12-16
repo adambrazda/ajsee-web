@@ -9,7 +9,9 @@ import {catalogCurrent,catalogApprovalMap} from '../../shared/event-details/cata
 import {CITY_DETAIL_SLUG} from '../../shared/event-details/city-detail-publication.js';
 import {catalogPreviewSample} from '../../shared/translations/catalog-translation-preview.js';
 import {createBundledLocalizedSelector} from '../../shared/translations/catalog-runtime-release.js';
-import {productionDemandContext,translateV2Demand} from '../../shared/translations/catalog-v2-demand.js';
+import {sixLanguagePreviewContext} from '../../shared/translations/catalog-six-language-ui.js';
+import {TEST_TRANSLATION_V2_STORE} from '../../shared/translations/catalog-verified-publication.js';
+import {productionDemandContext,translateV2Demand,readV2Demand} from '../../shared/translations/catalog-v2-demand.js';
 import {TRANSLATION_V2_STORE} from '../../shared/translations/catalog-translation-migration.js';
 import {TRANSLATION_LANGUAGES} from '../../shared/translations/demand.js';
 import {createAzureF0Verifier} from '../../shared/translations/azure-f0-verify.js';
@@ -20,9 +22,11 @@ const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store'
 const reply=(status,data)=>Response.json(data,{status,headers});
 export function createProductionDemandHandler({env=process.env,getStoreFn=getStore,loadSnapshot=async()=>JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8')),loadAsset=name=>readFile('generated/ate-full-source/'+name,'utf8'),clock=()=>new Date(),fetchImpl=globalThis.fetch,committed=publication,rights=contentPolicy,policy=translationPolicy,rateLimiter=createApplicationRateLimiter({env,fetchImpl})}={}){
  const selector=createBundledLocalizedSelector({loadAsset,translationPolicy:policy,makeSample:catalogPreviewSample});
+ const previewSelector=createBundledLocalizedSelector({loadAsset,translationPolicy:policy,makeSample:catalogPreviewSample,mode:'rehearsal'});
  return async(request,context)=>{
   const url=new URL(request.url);
-  if(!productionDemandContext(url,context,env)||url.pathname!=='/api/ate/translate'||url.search)return reply(404,{error:'not-found'});
+  const preview=sixLanguagePreviewContext(url,context);
+  if((!preview&&!productionDemandContext(url,context,env))||url.pathname!=='/api/ate/translate'||url.search)return reply(404,{error:'not-found'});
   if(request.method!=='POST')return reply(405,{error:'method'});
   const slug=request.headers.get('x-ajsee-event-slug'),lang=request.headers.get('x-ajsee-target-language');
   if(request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||
@@ -38,12 +42,18 @@ export function createProductionDemandHandler({env=process.env,getStoreFn=getSto
    const manifest=effectiveCatalogManifest(committed,snapshot,rights,now);
    const approval=catalogApprovalMap(manifest).get(slug),record=snapshot.records.find(r=>r.slug===slug);
    if(!catalogCurrent(record,approval,now))return reply(404,{error:'not-current'});
-   const verified=await selector.getVerified({snapshot,manifest,now,deployId}),source=verified.fullSourcesById.get(record.id);
+   const verified=await (preview?previewSelector:selector).getVerified({snapshot,manifest,now,deployId}),source=verified.fullSourcesById.get(record.id);
    if(!source)return reply(409,{error:'source-unavailable'});
    const sample=catalogPreviewSample({record,approval,source,lang,translationPolicy:policy,now});
    if(sample.source.partner[lang])return reply(200,{status:'native',description:sample.source.partner[lang],targetLanguage:lang,translationCalls:0});
    if(!sample.demandPilot||!sample.key)return reply(409,{error:'target-unavailable'});
-   const store=getStoreFn({name:TRANSLATION_V2_STORE,consistency:'strong'});
+   // PR 381 exercises the real request contract but can only read the
+   // isolated test cache. Never reserve quota, write or call Azure here.
+   const store=getStoreFn({name:preview?TEST_TRANSLATION_V2_STORE:TRANSLATION_V2_STORE,consistency:'strong'});
+   if(preview){
+    const cached=await readV2Demand({sample,store});
+    return cached?.status==='cached'?reply(200,{...cached,targetLanguage:lang}):reply(409,{error:'preview-translation-unavailable'});
+   }
    const result=await translateV2Demand({sample,store,translate:async job=>{
     const subscriptionId=env.AZURE_SUBSCRIPTION_ID;
     const verifyFreeResource=createAzureF0Verifier({subscriptionId,tenantId:env.AZURE_TENANT_ID,clientId:env.AZURE_CLIENT_ID,clientSecret:env.AZURE_CLIENT_SECRET,key:env.AZURE_TRANSLATOR_KEY,region:env.AZURE_TRANSLATOR_REGION,fetchImpl});

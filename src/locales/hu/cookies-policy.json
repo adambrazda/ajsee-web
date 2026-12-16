@@ -13,7 +13,7 @@
       "title": "Cookie-szabályzat",
       "lead": "Ezen az oldalon információkat találsz arról, hogyan használ az AJSEE sütiket és hasonló technológiákat, melyek szükségesek a weboldal működéséhez, melyek opcionálisak, és hogyan kezelheted a beállításaidat.",
       "updatedLabel": "Utolsó frissítés:",
-      "updatedDate": "2026. december 3."
+      "updatedDate": "2026. december 16."
     },
     "toc": {
       "title": "Tartalom",
@@ -57,7 +57,7 @@
         },
         "5": {
           "title": "Marketing",
-          "text": "Ezek a technológiák mérhetik a hirdetési kampányok teljesítményét és a konverziókat, például a Google Ads segítségével. Csak akkor használjuk őket, ha külön engedélyezed."
+          "text": "Ezek a technológiák mérhetik a hirdetési kampányok teljesítményét és a konverziókat, például a Google Ads és a Meta Pixel segítségével. Csak marketing-hozzájárulással használjuk őket."
         }
       }
     },
@@ -92,6 +92,10 @@
         "7": {
           "label": "Cikkek és kritikák reakciói",
           "text": "A szívre kattintva véletlen azonosítót tárolunk a localStorage-ban (kulcselőtag: ajsee.review.visitor.v1:), hogy megjegyezzük és eltávolíthatóvá tegyük a reakciót. A régebbi ajsee.review.visitor.v1 kulcs korábbi reakció visszaállítására használható. A bejegyzés a böngésző tárhelyén marad annak törléséig. Az új olvasások nem hoznak létre tartós azonosítót vagy localStorage-bejegyzést."
+        },
+        "8": {
+          "label": "Meta Pixel (Facebook, Instagram)",
+          "text": "A Meta Platforms Ireland Limited Meta Pixel eszközét marketing-hozzájárulással használjuk az oldalmegtekintések és jegylinkekre kattintások mérésére, valamint Facebook- és Instagram-hirdetések személyre szabására. Az AJSEE domainjén _fbp (böngészőazonosító) és _fbc (hirdetéskattintás-azonosító) sütiket tárolhat, jellemzően a létrehozástól vagy megújítástól számított 90 napig; a böngésző ezt lerövidítheti. A Meta saját domainjein is használhat sütiket és más tárolási megoldásokat. Hozzájárulásodat bármikor visszavonhatod a sütibeállításokban. További információ: <a href=\"https://www.facebook.com/privacy/policies/cookies/\">a Meta sütiszabályzata</a>."
         }
       },
       "p2": "A konkrét nevek, célok és megőrzési idők idővel változhatnak a weboldal technikai fejlődésétől, a használt integrációktól vagy a partnerek frissítéseitől függően. Ha lényeges változás történik, ezt az oldalt ennek megfelelően frissítjük."

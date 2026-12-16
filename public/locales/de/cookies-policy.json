@@ -13,7 +13,7 @@
       "title": "Cookie-Richtlinie",
       "lead": "Auf dieser Seite findest du Informationen dazu, wie AJSEE Cookies und ähnliche Technologien verwendet, welche für das Funktionieren der Website notwendig sind, welche optional sind und wie du deine Einstellungen verwalten kannst.",
       "updatedLabel": "Zuletzt aktualisiert:",
-      "updatedDate": "3. Dezember 2026"
+      "updatedDate": "16. Dezember 2026"
     },
     "toc": {
       "title": "Inhalt",
@@ -33,7 +33,7 @@
     },
     "how": {
       "title": "2. Wie wir Cookies verwenden",
-      "p1": "AJSEE verwendet bestimmte Technologien, damit die Website ordnungsgemäß und sicher funktioniert und grundlegende Auswahlmöglichkeiten wie Sprache, Region oder Cookie-Einstellungen gespeichert werden können. Andere Technologien verwenden wir nur, wenn du deine Einwilligung gibst, zum Beispiel für Analysen oder zur Messung der Performance von Inhalten.",
+      "p1": "AJSEE verwendet bestimmte Technologien, damit die Website ordnungsgemäß und sicher funktioniert und grundlegende Auswahlmöglichkeiten wie Sprache, Region oder Cookie-Einstellungen gespeichert werden können. Andere Technologien verwenden wir nur mit deiner Einwilligung, zum Beispiel für Analysen oder zur Messung der Performance von Inhalten oder Werbekampagnen.",
       "p2": "Nicht alle Cookies dienen demselben Zweck. Einige sind für den technischen Betrieb der Website notwendig, andere helfen uns zu verstehen, wie Menschen die Website nutzen, und manche können mit dem Wechsel auf Partner-Websites oder mit der Messung von Attributionsparametern zusammenhängen."
     },
     "types": {
@@ -54,6 +54,10 @@
         "4": {
           "title": "Partner / Attribution",
           "text": "In einigen Fällen können beim Wechsel von AJSEE zu einer Partner-Website Referral- oder Attributionsparameter verwendet werden, um auszuwerten, ob der Besuch von AJSEE kam."
+        },
+        "5": {
+          "title": "Marketing",
+          "text": "Diese Technologien können die Leistung von Werbekampagnen und Conversions etwa über Google Ads und Meta Pixel messen. Wir verwenden sie nur mit Marketing-Einwilligung."
         }
       }
     },
@@ -81,9 +85,17 @@
           "label": "Partner- / Referral-Parameter",
           "text": "Parameter oder Messmechanismen im Zusammenhang mit dem Wechsel auf Partner-Websites, zum Beispiel im Rahmen von Affiliate- oder Referral-Kooperationen."
         },
+        "6": {
+          "label": "Google Ads",
+          "text": "Beim Start von Werbekampagnen kann Google Ads deren Leistung und Conversions messen. Werbespeicherung und zugehörige Verarbeitung aktivieren wir nur nach deiner Marketing-Einwilligung."
+        },
         "7": {
           "label": "Reaktionen auf Artikel und Rezensionen",
           "text": "Beim Klick auf das Herz speichern wir eine zufällige Kennung im localStorage (Schlüsselpräfix ajsee.review.visitor.v1:), um die Reaktion zu speichern und entfernen zu können. Der ältere Schlüssel ajsee.review.visitor.v1 kann frühere Reaktionen wiederherstellen. Der Eintrag bleibt bis zur Löschung im Browser erhalten. Neue Lesungen erzeugen weder eine dauerhafte Kennung noch einen localStorage-Eintrag."
+        },
+        "8": {
+          "label": "Meta Pixel (Facebook, Instagram)",
+          "text": "Meta Pixel von Meta Platforms Ireland Limited wird mit Marketing-Einwilligung zur Messung von Seitenaufrufen und Ticket-Klicks eingesetzt und kann Werbung auf Facebook und Instagram personalisieren. Auf der AJSEE-Domain können die Cookies _fbp (Browser-Kennung) und _fbc (Anzeigenklick-Kennung) gespeichert werden, üblicherweise 90 Tage ab Erstellung oder Erneuerung; Browser können diese Frist verkürzen. Meta kann auch Cookies auf eigenen Domains und andere Speichertechnologien verwenden. Du kannst deine Einwilligung jederzeit in den Cookie-Einstellungen widerrufen. Weitere Informationen: <a href=\"https://www.facebook.com/privacy/policies/cookies/\">Cookie-Richtlinie von Meta</a>."
         }
       },
       "p2": "Konkrete Namen, Zwecke und Speicherdauern können sich im Laufe der Zeit je nach technischer Weiterentwicklung der Website, verwendeten Integrationen oder Aktualisierungen bei Partnern ändern. Wenn es zu einer wesentlichen Änderung kommt, aktualisieren wir diese Seite entsprechend."

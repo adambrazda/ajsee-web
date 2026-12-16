@@ -516,6 +516,16 @@ test('production-shaped release reads V2 directly, preserves Czech baseline and 
    if(l==='en')assert.equal(d.querySelector('.detail-original-description p').textContent,native);
   }finally{dom.window.close();}
  }
+ // UI navigation is deliberately broader than the indexable cluster.
+ const expanded=new JSDOM(renderPublicCatalogVariant(releaseShell('en'),cluster,'en',now,{allUiLanguages:true}));
+ try{
+  const d=expanded.window.document;
+  assert.deepEqual([...d.querySelectorAll('head link[hreflang]')].map(a=>a.hreflang),['en','sk']);
+  for(const nav of d.querySelectorAll('[data-ate-language-switcher]'))
+   assert.deepEqual([...nav.querySelectorAll('a[data-lang]')].map(a=>a.dataset.lang),['cs','en','de','sk','pl','hu']);
+  assert.equal(d.querySelector('meta[name=robots]'),null);
+  assert.equal(d.querySelector('#ate-partner-text').textContent,en);
+ }finally{expanded.window.close();}
  assert.throws(()=>renderPublicCatalogVariant(releaseShell('cs'),cluster,'cs',now),/Missing public variant/);
  const route=l=>(l==='cs'?'':'/'+l)+'/udalosti/'+record.slug+'/';
  const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://ajsee.cz'+route('cs')+'</loc></url></urlset>';

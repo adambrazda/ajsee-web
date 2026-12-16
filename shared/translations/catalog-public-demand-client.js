@@ -5,9 +5,11 @@ export function runPublicCatalogDemand({doc=document,fetchFn=fetch}={}){
  if(!root||!paragraph||!select||!button||!reset||!note||root.dataset.ready)return;
  root.dataset.ready='1';root.hidden=false;
  const original={text:paragraph.textContent,lang:paragraph.lang},attempted=new Set(),results=new Map();
+ const initialStatus=section.querySelector('[data-ate-description-status]');
+ const restore=()=>{describe(original.text,original.lang);if(initialStatus)initialStatus.hidden=false;reset.hidden=true;};
  const describe=(text,lang)=>{paragraph.textContent=text;paragraph.lang=lang;};
- const show=data=>{describe(data.description,data.targetLanguage);note.textContent=data.status==='native'?root.dataset.native:root.dataset.automatic;reset.hidden=false;};
- reset.addEventListener('click',()=>{describe(original.text,original.lang);note.textContent='';reset.hidden=true;});
+ const show=data=>{describe(data.description,data.targetLanguage);note.textContent=data.status==='native'?root.dataset.native:root.dataset.automatic;if(initialStatus)initialStatus.hidden=true;reset.hidden=false;};
+ reset.addEventListener('click',()=>{restore();note.textContent='';});
  button.addEventListener('click',async()=>{
   const lang=select.value;
   if(results.has(lang)){show(results.get(lang));return;}
@@ -20,7 +22,7 @@ export function runPublicCatalogDemand({doc=document,fetchFn=fetch}={}){
    const data=await res.json();
    if(!['cached','translated','native'].includes(data.status)||data.targetLanguage!==lang||typeof data.description!=='string'||!data.description.trim())throw Error('invalid response');
    results.set(lang,data);show(data);
-  }catch{describe(original.text,original.lang);reset.hidden=true;note.textContent=root.dataset.unavailable;}
+  }catch{restore();note.textContent=root.dataset.unavailable;}
   finally{clearTimeout(timer);button.disabled=false;select.disabled=false;root.removeAttribute('aria-busy');}
  });
 }
@@ -37,7 +39,8 @@ const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/
 export function appendPublicDemandControls(html,{slug,lang,deployId,languages}){
  if(!labels[lang]||!/^akce-[a-f0-9]{24}$/.test(slug)||!/^[a-zA-Z0-9_-]{12,80}$/.test(deployId)||!Array.isArray(languages)||languages.some(l=>!names[l])||!languages.length)return html;
  const [label,action,reset,loading,unavailable,automatic,native]=labels[lang];
- const toolbar='<div class="detail-translation-toolbar" data-ate-public-demand hidden data-slug="'+slug+'" data-deploy="'+deployId+'" data-loading="'+escape(loading)+'" data-unavailable="'+escape(unavailable)+'" data-automatic="'+escape(automatic)+'" data-native="'+escape(native)+'"><label for="ate-target-language">'+escape(label)+'</label> <select id="ate-target-language">'+languages.map(l=>'<option value="'+l+'" lang="'+l+'">'+names[l]+'</option>').join('')+'</select> <button type="button" class="detail-translate-button" data-ate-submit>'+escape(action)+'</button> <button type="button" class="detail-translate-button" data-ate-reset hidden>'+escape(reset)+'</button><p class="detail-price-note" role="status" aria-live="polite"></p></div>';
+ const fixed=languages.length===1&&languages[0]===lang;
+ const toolbar='<div class="detail-translation-toolbar" data-ate-public-demand hidden data-slug="'+slug+'" data-deploy="'+deployId+'" data-loading="'+escape(loading)+'" data-unavailable="'+escape(unavailable)+'" data-automatic="'+escape(automatic)+'" data-native="'+escape(native)+'"><label for="ate-target-language"'+(fixed?' hidden':'')+'>'+escape(label)+'</label> <select id="ate-target-language"'+(fixed?' hidden':'')+'>'+languages.map(l=>'<option value="'+l+'" lang="'+l+'">'+names[l]+'</option>').join('')+'</select> <button type="button" class="detail-translate-button" data-ate-submit>'+escape(action)+'</button> <button type="button" class="detail-translate-button" data-ate-reset hidden>'+escape(reset)+'</button><p class="detail-price-note" role="status" aria-live="polite"></p></div>';
  let found=false;
  const out=html.replace(/(<h2 id="partner-description">[\s\S]*?<\/h2>)/,m=>{found=true;return m+toolbar;});
  return found?out.replace('</body>','<script>('+runPublicCatalogDemand.toString()+')();</script></body>'):html;

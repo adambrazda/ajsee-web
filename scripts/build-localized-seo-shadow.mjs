@@ -47,15 +47,18 @@ export async function auditLocalizedRetirements({history,publicationIdentity,can
   const expected=state==='gone'?410:200;
   const get=await handler(new Request(url),{}),head=await handler(new Request(url,{method:'HEAD'}),{});
   const html=await get.text(),headBody=await head.text();
-  const noindex=r=>/\\bnoindex\\b/i.test(r.headers.get('X-Robots-Tag')||'');
-  const verified=get.status===expected&&head.status===expected&&noindex(get)&&noindex(head)&&
-    /<meta name="robots" content="noindex, follow">/.test(html)&&headBody==='';
-  findings.push({url,state,get:get.status,head:head.status,verified});
+  const noindex=r=>/\bnoindex\b/i.test(r.headers.get('X-Robots-Tag')||'');
+  const checks={getStatus:get.status===expected,headStatus:head.status===expected,robotsGet:noindex(get),robotsHead:noindex(head),
+    robotsHtml:/<meta name="robots" content="noindex, follow">/.test(html),emptyHead:headBody===''};
+  const verified=Object.values(checks).every(Boolean);
+  findings.push({url,state,get:get.status,head:head.status,checks,verified});
  }
  const counts={};
  for(const f of findings)counts[f.state]=(counts[f.state]||0)+1;
  const unresolved=findings.filter(f=>!f.verified).length;
- return {baselineDeployId:history.deployId,prior:prior.length,candidate:next.length,added,removed:findings,counts,unresolved,status:unresolved?'blocked':'verified',productionWrites:0,submitted:0,published:false};
+ const failedChecks={};
+ for(const f of findings)if(!f.verified)for(const [check,ok] of Object.entries(f.checks||{lifecycle:false}))if(!ok)failedChecks[check]=(failedChecks[check]||0)+1;
+ return {baselineDeployId:history.deployId,prior:prior.length,candidate:next.length,added,removed:findings,counts,failedChecks,unresolved,status:unresolved?'blocked':'verified',productionWrites:0,submitted:0,published:false};
 }
 
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
@@ -102,11 +105,11 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
   candidatePages:indexProjection.manifest.pages,snapshot,manifest,now,loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8')});
  await writeFile('generated/ate-full-source/production-retirement-audit.json',JSON.stringify(retirementAudit),{mode:0o600});
  console.log('[ATE historical retirement audit] '+JSON.stringify({status:retirementAudit.status,prior:retirementAudit.prior,candidate:retirementAudit.candidate,
-  added:retirementAudit.added.length,removed:retirementAudit.removed.length,counts:retirementAudit.counts,unresolved:retirementAudit.unresolved,productionWrites:0,submitted:0,published:false}));
+  added:retirementAudit.added.length,removed:retirementAudit.removed.length,counts:retirementAudit.counts,failedChecks:retirementAudit.failedChecks,unresolved:retirementAudit.unresolved,productionWrites:0,submitted:0,published:false}));
  await writeFile('generated/ate-full-source/production-indexnow.json',JSON.stringify(indexProjection.manifest),{mode:0o600});
  await writeFile('generated/ate-full-source/production-rollback.json',JSON.stringify(indexProjection.rollback),{mode:0o600});
  console.log('[ATE IndexNow rollback candidate] '+JSON.stringify({...indexProjection.summary,submitted:0,published:false}));
  await writeFile('generated/ate-full-source/production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
  await writeFile('generated/ate-full-source/production-sitemap.xml',publicProjection.xml,{mode:0o600});
- console.log('[ATE production candidate] '+JSON.stringify({status:'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
+ console.log('[ATE production candidate] '+JSON.stringify({status:retirementAudit.unresolved?'blocked-retirements':'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
 }

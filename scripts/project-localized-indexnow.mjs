@@ -2,6 +2,8 @@
 import {JSDOM} from 'jsdom';
 import {validatePages,changedUrls} from '../shared/indexnow.js';
 import {CITY_DETAIL_SLUG} from '../shared/event-details/city-detail-publication.js';
+import {CITIES} from './build-city-catalog-preview.mjs';
+import {CITY_LANGS,cityLocalePath} from './city-locale-copy.mjs';
 
 function sitemapUrls(xml){
  if(typeof xml!=='string'||xml.length>5_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Invalid candidate XML');
@@ -23,7 +25,8 @@ const cityRoute=url=>{
  return match&&CITY_DETAIL_SLUG.test(match[2])?{language:match[1]||'cs',slug:match[2]}:null;
 };
 const exact=(urls,pages)=>urls.size===Object.keys(pages).length&&[...urls].every(u=>Object.hasOwn(pages,u));
-export function projectLocalizedIndexNow({baseline,baseXml,candidateXml,renderedPages,deployId}){
+const cityGuides=new Set(CITIES.flatMap(c=>CITY_LANGS.map(l=>'https://ajsee.cz'+cityLocalePath(c.slug,l))));
+export function projectLocalizedIndexNow({baseline,baseXml,candidateXml,renderedPages,cityPages={},deployId}){
  if(baseline?.version!==1||!/^[a-zA-Z0-9_-]{12,80}$/.test(deployId||'')||!renderedPages||typeof renderedPages!=='object'||Array.isArray(renderedPages))throw Error('Invalid candidate input');
  validatePages(baseline.pages);
  const before=sitemapUrls(baseXml),after=sitemapUrls(candidateXml);
@@ -33,6 +36,11 @@ export function projectLocalizedIndexNow({baseline,baseXml,candidateXml,rendered
   const route=cityRoute(url);
   if(!route||!after.has(url)||!before.has('https://ajsee.cz/udalosti/'+route.slug+'/'))throw Error('Unexpected candidate page');
   if(route.language==='cs'&&!before.has(url))throw Error('Missing Czech baseline');
+  pages[url]=hash;
+ }
+ if(!cityPages||typeof cityPages!=='object'||Array.isArray(cityPages))throw Error('Invalid city guide projection');
+ for(const [url,hash] of Object.entries(cityPages)){
+  if(!cityGuides.has(url)||!before.has(url)||!after.has(url)||Object.hasOwn(renderedPages,url))throw Error('Unexpected city guide projection');
   pages[url]=hash;
  }
  validatePages(pages);

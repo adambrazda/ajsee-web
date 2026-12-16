@@ -17,6 +17,9 @@ import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js'
 import {fingerprint} from './build-indexnow.mjs';
 import {MANIFEST} from '../shared/indexnow.js';
 import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
+import {projectLocalizedCityLinks} from './project-localized-city-links.mjs';
+import {CITIES} from './build-city-catalog-preview.mjs';
+import {CITY_LANGS,cityLocalePath} from './city-locale-copy.mjs';
 import {HISTORY_BASELINE,HISTORY_MANIFEST,validateHistory} from '../shared/sitemap-history.js';
 import {createEventDetailPage} from '../netlify/functions/event-detail-page.js';
 import {CITY_DETAIL_SLUG,cityLifecycle} from '../shared/event-details/city-detail-publication.js';
@@ -122,7 +125,30 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  }
  console.log('[ATE HTTP candidate parity] '+JSON.stringify({getVerified,headVerified,rollbackVerified,storeWrites:0,translationCalls:0,published:false}));
  const baseline=JSON.parse(await readFile(MANIFEST,'utf8'));
- const indexProjection=projectLocalizedIndexNow({baseline,baseXml:base,candidateXml:publicProjection.xml,renderedPages:pages,deployId});
+ // Rehearse exact discovery links using the real finalized city guides.
+ // Ineligible foreign routes always fall back to their existing Czech detail.
+ const urls=new Set([...Object.keys(baseline.pages),...Object.keys(pages)]);
+ const cityPages={},discovered=new Set(),expected=new Map(CITIES.map(c=>[c.slug,new Set()]));
+ const approvals=catalogApprovalMap(manifest);
+ for(const r of snapshot.records)if(catalogCurrent(r,approvals.get(r.slug),now)){
+  const set=expected.get(r.baseline.citySlug);if(!set)throw Error('Unknown city in localized release');set.add(r.slug);
+ }
+ let guides=0,fallback=0;
+ const directory='generated/ate-full-source/city-pages';
+ await mkdir(directory,{recursive:true,mode:0o700});
+ for(const city of CITIES)for(const lang of CITY_LANGS){
+  const route=cityLocalePath(city.slug,lang),url=ORIGIN+route;
+  const projected=projectLocalizedCityLinks({html:await readFile('dist'+route+'index.html','utf8'),city:city.slug,lang,expected:expected.get(city.slug),clusters:publicClusters,urls});
+  const hash=fingerprint(projected.html,url);
+  if(hash!==baseline.pages[url])cityPages[url]=hash;
+  for(const target of projected.localized)discovered.add(target);
+  fallback+=projected.fallback;guides++;
+  await writeFile(directory+'/'+lang+'-'+city.slug+'.html',projected.html,{mode:0o600});
+ }
+ const foreign=Object.keys(pages).filter(url=>!url.startsWith(ORIGIN+'/udalosti/'));
+ if(foreign.length!==discovered.size||foreign.some(u=>!discovered.has(u)))throw Error('Localized city discovery coverage mismatch');
+ console.log('[ATE city link projection] '+JSON.stringify({guides,localized:discovered.size,fallback,changedGuides:Object.keys(cityPages).length,published:false}));
+ const indexProjection=projectLocalizedIndexNow({baseline,baseXml:base,candidateXml:publicProjection.xml,renderedPages:pages,cityPages,deployId});
  const publicationHistory=JSON.parse(await readFile(HISTORY_MANIFEST,'utf8'));
  const priorEnvelope=JSON.parse(await readFile(HISTORY_BASELINE,'utf8'));
  if(priorEnvelope.deployId!==deployId||priorEnvelope.publishedDeployId!==priorEnvelope.history?.deployId||

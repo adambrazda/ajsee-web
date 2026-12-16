@@ -103,3 +103,25 @@ test('private IndexNow projection does not add a foreign city URL without its ex
  const other='https://ajsee.cz/en/udalosti/akce-'+'b'.repeat(24)+'/';
  assert.throws(()=>projectLocalizedIndexNow({...indexInput,candidateXml:indexXml([indexHome,indexCs,other]),renderedPages:{[other]:h3}}));
 });
+
+import {projectLocalizedCityLinks} from '../scripts/project-localized-city-links.mjs';
+const guide='https://ajsee.cz/en/akce/praha/',secondSlug='akce-'+'b'.repeat(24);
+const secondCs='https://ajsee.cz/udalosti/'+secondSlug+'/';
+const cityHtml='<html lang="en"><head><link rel="canonical" href="'+guide+'"></head><body><main><section data-city-events><article data-city-category="concert"><h3><a href="/en/udalosti/'+indexSlug+'/">Title</a></h3><a class="detail-text-link" href="/en/udalosti/'+indexSlug+'/">Event details</a></article></section><details data-city-additional-events><summary>More</summary><a href="/en/udalosti/'+secondSlug+'/">Second</a></details></main></body></html>';
+const cityInput={html:cityHtml,city:'praha',lang:'en',expected:new Set([indexSlug,secondSlug]),clusters:new Map([[indexSlug,{variants:new Map([['en',{}]])}]]),urls:new Set([guide,indexCs,indexEn,secondCs])};
+test('localized city links resolve exactly to eligible localized pages or Czech fallbacks',()=>{
+ const result=projectLocalizedCityLinks(cityInput);
+ assert.deepEqual(result.localized,[indexEn]);assert.equal(result.fallback,1);assert.equal(result.occurrences,2);
+ assert.ok(result.html.includes('href="/udalosti/'+secondSlug+'/" hreflang="cs"'));
+ assert.ok(!result.html.includes('/en/udalosti/'+secondSlug+'/'));
+ assert.throws(()=>projectLocalizedCityLinks({...cityInput,urls:new Set([guide,indexCs,secondCs])}));
+ assert.throws(()=>projectLocalizedCityLinks({...cityInput,expected:new Set([indexSlug])}));
+});
+test('city guide fingerprint is included in IndexNow and restored on rollback without allowing unrelated rewrites',()=>{
+ const baseline={version:1,pages:{...indexInput.baseline.pages,[guide]:h1}};
+ const input={...indexInput,baseline,baseXml:indexXml(Object.keys(baseline.pages)),candidateXml:indexXml([...Object.keys(baseline.pages),indexEn]),cityPages:{[guide]:h3}};
+ const result=projectLocalizedIndexNow(input);
+ assert.equal(result.manifest.pages[guide],h3);assert.equal(result.rollback.restore[guide],h1);
+ assert.ok(result.rollback.notify.includes(guide));
+ assert.throws(()=>projectLocalizedIndexNow({...input,cityPages:{[indexHome]:h3}}));
+});

@@ -99,7 +99,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           const languages=LANGUAGES.filter(l=>{
             if(sixUi ? (!fallback||l!==lang) : l===lang)return false;
             const sample=catalogPreviewSample({record,approval,source,lang:l,translationPolicy,now:current});
-            return sample&&(sample.source.partner[l]||sample.demandPilot);
+            return sample&&(sixUi?sample.demandPilot:(sample.source.partner[l]||sample.demandPilot));
           });
           return appendPublicDemandControls(html,{slug,lang,deployId:context.deploy.id,languages});
         };

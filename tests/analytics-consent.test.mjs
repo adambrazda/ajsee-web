@@ -377,3 +377,34 @@ test('analytics denial with marketing granted keeps conversion cookies and loads
     await pending;
   },{gtmEnabled:true});
 });
+
+test('marketing withdrawal revokes an already installed Meta pixel and clears only visible first-party marketing cookies',async()=>{
+  await environment(async(module,win)=>{
+    const loading=module.applyConsent(module.writeConsent({marketing:true}));
+    win.document.scripts[0].onload();await loading;
+    const calls=[];win.fbq=(...args)=>calls.push(args);
+    win.document.cookie='_fbp=browser; Path=/; Secure';
+    win.document.cookie='_fbc=click; Domain=.ajsee.cz; Path=/events; Secure';
+    win.document.cookie='_fbp_other=keep; Path=/';
+    const withdrawn=module.applyConsent(module.writeConsent({marketing:false}));
+    assert.deepEqual(calls,[['consent','revoke']]);
+    assert.doesNotMatch(win.document.cookie,/(?:^|;\s*)_(?:fbp|fbc)=/);
+    assert.match(win.document.cookie,/_fbp_other=keep/);
+    assert.equal(win.document.documentElement.dataset.ajseeMarketingConsent,'denied');
+    module.trackPartnerOutboundLink(win.document.querySelector('a'));
+    assert.equal(win.dataLayer.some(c=>c?.event==='ajsee_partner_click_gtm'),false);
+    await withdrawn;
+  },{gtmEnabled:true});
+});
+test('Vite production build resolves the GTM flag for explicit enabled and disabled settings',async()=>{
+  const {build: viteBuild}=await import('vite');
+  for(const value of ['true','false']){
+    const result=await viteBuild({configFile:false,logLevel:'silent',define:{'import.meta.env.VITE_GTM_ENABLED':JSON.stringify(value)},build:{
+      write:false,minify:true,lib:{entry:fileURLToPath(new URL('../src/utils/analytics-config.js',import.meta.url)),formats:['es'],fileName:'analytics-config'}
+    }});
+    const output=Array.isArray(result)?result[0].output:result.output;
+    const code=output.find(x=>x.type==='chunk').code;
+    const module=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+    assert.equal(module.GTM_ENABLED,value==='true');
+  }
+});

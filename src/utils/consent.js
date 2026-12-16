@@ -529,7 +529,11 @@ function applyConsent(consent) {
   // Synchronous cleanup before the cookie UI reloads the document on withdrawal.
   // Also removes residual cookies on a returning visitor's saved rejection.
   if (!consent.analytics) clearVisibleCookies(/^_ga(?:_[A-Za-z0-9]+)?$/);
-  if (consent.marketing !== true) clearVisibleCookies(/^_gcl_[A-Za-z0-9_]+$/);
+  if (consent.marketing !== true) {
+    // Revoke only an already installed pixel, without adding any script or beacon.
+    try { if (typeof window.fbq === 'function') window.fbq('consent', 'revoke'); } catch { /* tag gate and reload remain in force */ }
+    clearVisibleCookies(/^(?:_gcl_[A-Za-z0-9_]+|_fbp|_fbc)$/);
+  }
 
   const analyticsLoad = consent.analytics ? loadGA4Direct() : Promise.resolve(false);
   const gtmLoad = loadGTM();

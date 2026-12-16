@@ -1,4 +1,5 @@
 import {getStore} from '@netlify/blobs';
+import {createApplicationRateLimiter} from '../../shared/application-rate-limit.js';
 import {readFile} from 'node:fs/promises';
 import publication from '../../content/catalog-publication.json' with {type:'json'};
 import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
@@ -17,7 +18,7 @@ import {createFreeQuotaReservation} from '../../shared/translations/free-quota.j
 import {createFreeQuotaStore} from '../../shared/translations/free-quota-store.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const reply=(status,data)=>Response.json(data,{status,headers});
-export function createProductionDemandHandler({env=process.env,getStoreFn=getStore,loadSnapshot=async()=>JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8')),loadAsset=name=>readFile('generated/ate-full-source/'+name,'utf8'),clock=()=>new Date(),fetchImpl=globalThis.fetch,committed=publication,rights=contentPolicy,policy=translationPolicy}={}){
+export function createProductionDemandHandler({env=process.env,getStoreFn=getStore,loadSnapshot=async()=>JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8')),loadAsset=name=>readFile('generated/ate-full-source/'+name,'utf8'),clock=()=>new Date(),fetchImpl=globalThis.fetch,committed=publication,rights=contentPolicy,policy=translationPolicy,rateLimiter=createApplicationRateLimiter({env,fetchImpl})}={}){
  const selector=createBundledLocalizedSelector({loadAsset,translationPolicy:policy,makeSample:catalogPreviewSample});
  return async(request,context)=>{
   const url=new URL(request.url);
@@ -26,6 +27,12 @@ export function createProductionDemandHandler({env=process.env,getStoreFn=getSto
   const slug=request.headers.get('x-ajsee-event-slug'),lang=request.headers.get('x-ajsee-target-language');
   if(request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||
     request.headers.get('x-ajsee-translate')!=='one-description'||request.headers.get('x-ajsee-deploy-id')!==context.deploy.id||!CITY_DETAIL_SLUG.test(slug||'')||!TRANSLATION_LANGUAGES.includes(lang))return reply(403,{error:'invalid-request'});
+  // Admission before snapshot, release, translation store or Azure access.
+  try{
+   const admission=await rateLimiter({scope:'translation',ip:context?.ip,origin:url.origin});
+   if(admission?.allowed===false)return Response.json({error:'rate-limit-exceeded'},{status:429,headers:{...headers,'Retry-After':String(admission.retryAfter)}});
+   if(admission?.allowed!==true)throw Error('Invalid admission');
+  }catch{return reply(503,{error:'rate-limiter-unavailable'});}
   try{
    const now=clock(),snapshot=await loadSnapshot(),deployId=context.deploy.id;
    const manifest=effectiveCatalogManifest(committed,snapshot,rights,now);
@@ -49,4 +56,4 @@ export function createProductionDemandHandler({env=process.env,getStoreFn=getSto
  };
 }
 export default createProductionDemandHandler();
-export const config={path:'/api/ate/translate',rateLimit:{windowLimit:10,windowSize:60,aggregateBy:['ip','domain']}};
+export const config={path:'/api/ate/translate'};

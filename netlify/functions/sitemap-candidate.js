@@ -1,4 +1,5 @@
 import { getStore } from '@netlify/blobs';
+import {createApplicationRateLimiter} from '../../shared/application-rate-limit.js';
 import { readFile } from 'node:fs/promises';
 import { HISTORY_STORE, HISTORY_KEY, HISTORY_MANIFEST } from '../../shared/sitemap-history.js';
 import { CANDIDATE_XML, candidateMatches } from '../../shared/sitemap-candidate.js';
@@ -14,7 +15,8 @@ function deadline(promise, ms=2000) {
 // Preview never reads live Blobs. Production selects the candidate only when
 // the immutable build artifact exactly matches the committed production state.
 export function createCandidateHandler({
-  read=path=>readFile(path,'utf8'), getStoreFn=getStore, log=console
+  read=path=>readFile(path,'utf8'), getStoreFn=getStore, log=console,
+  rateLimiter=createApplicationRateLimiter()
 }={}) {
   return async (request,context={})=>{
     const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store',
@@ -23,6 +25,11 @@ export function createCandidateHandler({
       status,headers:{...headers,'X-AJSEE-Sitemap-Mode':mode,...(mode==='verified-candidate'?{'Netlify-CDN-Cache-Control':'public, max-age=60, durable'}:{})}
     });
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+    try {
+      const admission=await rateLimiter({scope:'sitemapCandidate',ip:context.ip,origin:new URL(request.url).origin});
+      if(admission?.allowed===false)return new Response(null,{status:429,headers:{...headers,'Retry-After':String(admission.retryAfter)}});
+      if(admission?.allowed!==true)throw Error('Invalid admission');
+    } catch { return reply(null,503,'rate-limiter-unavailable'); }
     let fallback;
     try { fallback=await read('dist/sitemap.xml'); }
     catch { return reply(null,503,'unavailable'); }
@@ -43,5 +50,5 @@ export function createCandidateHandler({
 }
 export default createCandidateHandler();
 
-// Bound public diagnostic requests; this is not the public sitemap route.
-export const config={rateLimit:{action:'rate_limit',windowLimit:12,windowSize:60,aggregateBy:['ip','domain']}};
+// Public diagnostic admission is enforced in the handler, not a platform rule.
+export const config={};

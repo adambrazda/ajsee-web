@@ -229,3 +229,18 @@ test('public description controls send only event and language after a click, re
   doc.querySelector('[data-ate-submit]').click();assert.equal(calls,1);
  }finally{dom.window.close();}
 });
+
+
+test('ATE demand applies shared admission before release assets, cache or Azure',async()=>{
+ const context={ip:'192.0.2.10',site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'production',published:true}};
+ const env={AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_DEMAND_ENABLED:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const url='https://ajsee.cz/api/ate/translate';
+ const request=()=>new Request(url,{method:'POST',headers:{origin:'https://ajsee.cz','x-ajsee-translate':'one-description','x-ajsee-deploy-id':sourceDeploy,'x-ajsee-event-slug':'akce-'+'a'.repeat(24),'x-ajsee-target-language':'en','x-forwarded-for':'203.0.113.99'}});
+ for(const [admission,status] of [[{allowed:false,retryAfter:42},429],[null,503]]){
+  let calls=0;
+  const handler=createProductionDemandHandler({env,rateLimiter:async args=>{calls++;assert.deepEqual(args,{scope:'translation',ip:context.ip,origin:'https://ajsee.cz'});if(!admission)throw Error('offline');return admission;},loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),fetchImpl:()=>assert.fail('transport')});
+  const response=await handler(request(),context);assert.equal(response.status,status);assert.equal(calls,1);assert.equal(response.headers.get('cache-control'),'no-store');
+  if(status===429)assert.equal(response.headers.get('retry-after'),'42');
+  assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:false}})).status,404);assert.equal(calls,1);
+ }
+});

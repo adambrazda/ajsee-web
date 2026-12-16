@@ -242,7 +242,7 @@ test('diagnostic sitemap is read-only, preview-isolated, and fails back to regis
   const handler=createCandidateHandler({
     read:async p=>p===HISTORY_MANIFEST?JSON.stringify(candidate):p===CANDIDATE_XML?'candidate':'registry',
     getStoreFn:()=>({get:async()=>{reads++;if(offline)throw Error('offline');return stored;}}),
-    log:{warn(){}}
+    log:{warn(){}},rateLimiter:async()=>({allowed:true,retryAfter:60})
   });
   const call=(deploy,method='GET')=>handler(new Request('https://ajsee.cz/.netlify/functions/sitemap-candidate',{method}),{deploy});
   const preview=await call({id:second.id,context:'deploy-preview',published:false});
@@ -365,4 +365,16 @@ test('published sitemap delta identifies changed URLs, date-only changes and bou
   assert.deepEqual(result.addedToSitemap.urls,Object.keys(added).sort().slice(0,20));
   assert.equal(JSON.stringify(result).includes(h),false);
   assert.deepEqual(summarizePublishedDelta(null,after),{initial:true,total:27});
+});
+
+
+test('diagnostic sitemap denies before files or history when application admission is denied or unavailable',async()=>{
+ const {createCandidateHandler}=await import('../netlify/functions/sitemap-candidate.js');
+ const context={ip:'192.0.2.10'},url='https://ajsee.cz/.netlify/functions/sitemap-candidate';
+ for(const [admission,status] of [[{allowed:false,retryAfter:17},429],[null,503]]){
+  let calls=0;
+  const handler=createCandidateHandler({read:()=>assert.fail('file'),getStoreFn:()=>assert.fail('history'),rateLimiter:async args=>{calls++;assert.deepEqual(args,{scope:'sitemapCandidate',ip:context.ip,origin:'https://ajsee.cz'});if(!admission)throw Error('offline');return admission;}});
+  for(const method of ['GET','HEAD']){const res=await handler(new Request(url,{method}),context);assert.equal(res.status,status);assert.equal(res.headers.get('cache-control'),'no-store');assert.equal(await res.text(),'');if(status===429)assert.equal(res.headers.get('retry-after'),'17');}
+  assert.equal((await handler(new Request(url,{method:'POST'}),context)).status,405);assert.equal(calls,2);
+ }
 });

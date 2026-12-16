@@ -77,13 +77,15 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId,makeSample:catalogPreviewSample};
  const base=await readFile('dist/sitemap.xml','utf8');
  await mkdir('generated/ate-full-source',{recursive:true,mode:0o700});
- if(preview){
+ {
  const {rows,cacheStatus,cacheReason}=await consumeTranslationCache({env});
+ if(!preview&&cacheStatus!=='read')throw Error('ATE production legacy inventory unavailable');
  const legacyArgs={...args,rows};
  const {release,summary}=buildLocalizedRelease(legacyArgs);
  const clusters=readLocalizedRelease({...legacyArgs,release});
  const projection=projectLocalizedSitemap(base,clusters);
  await writeFile('generated/ate-full-source/seo-release.json',JSON.stringify(release),{mode:0o600});
+ if(!preview)console.info('[ATE production migration plan] '+JSON.stringify({matched:release.migration.length,unmatched:summary.unmatchedLegacySlots,blocked:summary.migrationBlocked,productionWrites:0,published:false}));
  await writeFile('generated/ate-full-source/seo-sitemap.xml',projection.xml,{mode:0o600});
  console.log('[ATE localized sitemap shadow] '+JSON.stringify({...summary,cacheStatus,cacheReason,legacySlots:rows.length,baseline:projection.baseline,total:projection.total,additional:projection.additional,storeWrites:0}));
  }

@@ -263,3 +263,6 @@
   targetPort = 5173
   autoLaunch = false
   framework  = "#custom"
+
+[functions."ate-migrate-v2"]
+  included_files = ["dist/event-detail-assets/catalog.json", "generated/ate-full-source/seo-release.json", "generated/ate-full-source/sources.json"]

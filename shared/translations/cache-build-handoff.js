@@ -3,13 +3,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {catalogPreviewBuild} from './catalog-preview-context.js';
+import {catalogPreviewBuild,productionPreparationBuild} from './catalog-preview-context.js';
 import {LEGACY_TRANSLATION_STORE,readLegacyMigrationRows,validateLegacyMigrationRows,MigrationReadError} from './catalog-translation-migration.js';
 export const CACHE_HANDOFF='generated/ate-cache-handoff/cache.json';
 const maxBytes=17*1024*1024;
 const reasons=new Set(['open-failed','list-failed','invalid-inventory','unexpected-slot','read-failed','invalid-row','size-limit']);
 const digest=rows=>createHash('sha256').update(JSON.stringify(rows)).digest('hex');
-const enabled=env=>catalogPreviewBuild(env)&&typeof env.DEPLOY_ID==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID);
+const enabled=env=>(catalogPreviewBuild(env)||productionPreparationBuild(env))&&typeof env.DEPLOY_ID==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(env.DEPLOY_ID);
 export async function captureTranslationCache({env=process.env,getStoreFn,io=fs,file=CACHE_HANDOFF,log=console}={}){
  if(!enabled(env))return;
  await io.rm(file,{force:true});

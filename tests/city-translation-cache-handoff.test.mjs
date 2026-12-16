@@ -150,3 +150,23 @@ test('localized staged release writes only a private overlay, replays history an
  assert.equal(await fs.readFile(path.join(stage,'overlay','en','udalosti',indexSlug,'index.html'),'utf8'),en);
  await assert.rejects(()=>stageLocalizedPublication({...input,dir:path.join(dir,'bad'),htmlByUrl:new Map([[indexCs,csChanged],[indexEn,en.replace('English</h1>','Corrupted</h1>')]])}),/fingerprint mismatch|readback mismatch/);
 });
+
+import {productionMigrationContext} from '../shared/translations/migrate-production-release.js';
+import {createProductionMigrationHandler} from '../netlify/functions/ate-migrate-v2.js';
+test('production migration is explicitly gated and rejects anonymous, preview, wrong deploy and public activation before assets or stores',async()=>{
+ const context={site:{name:'ajsee-demo'},deploy:{id:env.DEPLOY_ID,context:'production',published:true}};
+ const flags={AJSEE_ATE_MIGRATE_V2:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const url='https://ajsee.cz/api/ate/migrate-v2',headers={origin:'https://ajsee.cz','x-ajsee-migration-confirm':'copy-existing-v2-production','x-ajsee-deploy-id':env.DEPLOY_ID};
+ assert.equal(productionMigrationContext(new URL(url),context,flags),true);
+ const handler=createProductionMigrationHandler({env:flags,getUserFn:async()=>null,verifyOriginFn:()=>{},loadJson:()=>assert.fail('assets'),getStoreFn:()=>assert.fail('store')});
+ assert.equal((await handler(new Request(url,{method:'POST',headers}),context)).status,403);
+ assert.equal((await handler(new Request(url,{method:'POST',headers:{...headers,'x-ajsee-deploy-id':'other'}}),context)).status,403);
+ assert.equal((await handler(new Request(url,{method:'POST',headers}),{...context,deploy:{...context.deploy,context:'deploy-preview'}})).status,404);
+ assert.equal(productionMigrationContext(new URL(url),context,{...flags,AJSEE_ATE_PUBLIC_RELEASE:'true'}),false);
+ assert.equal(productionMigrationContext(new URL(url),context,{}),false);
+});
+test('explicit production preparation captures legacy inventory read-only and binds it to the deploy',async t=>{
+ const file=await fixture(t),prod={CONTEXT:'production',BRANCH:'main',DEPLOY_ID:env.DEPLOY_ID,AJSEE_ATE_PREPARE_PRODUCTION:'true'};
+ await captureTranslationCache({env:prod,file,log,getStoreFn:opts=>{assert.equal(opts.name,LEGACY_TRANSLATION_STORE);return store;}});
+ assert.equal((await consumeTranslationCache({env:prod,file})).rows.length,1);
+});

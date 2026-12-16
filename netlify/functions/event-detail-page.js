@@ -12,6 +12,8 @@ import { validateCityRouteHistory } from '../../shared/city-route-history.js';
 import { CITY_DETAIL_SLUG } from '../../shared/event-details/city-detail-publication.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
 
+import { renderPublicCatalogVariant } from '../../shared/translations/catalog-public-renderer.js';
+import { cityDeadline } from '../../shared/event-details/city-detail-publication.js';
 import { catalogPreviewContext } from '../../shared/translations/catalog-preview-context.js';
 import { createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
 const assets = new Map();
@@ -32,7 +34,7 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
   }
 }
 
-export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {} } = {}) {
+export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {}, localizedCandidate = null } = {}) {
   let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals,cachedCityManifest;
   const preview=createCatalogTranslationPreview({...previewOptions,getStoreFn,clock:now});
   return async (request,context) => {
@@ -48,7 +50,10 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     if(seoRehearsal&&!translationPreview)return notFound();
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
-      if(cityRoute&&lang!=='cs'&&!translationPreview)return notFound();
+      // The build can inject a verified candidate for HTTP parity. The deployed default
+      // has no selector: preparation alone must never expose public translations.
+      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&url.origin==='https://ajsee.cz'&&typeof localizedCandidate==='function';
+      if(cityRoute&&lang!=='cs'&&!translationPreview&&!candidateRoute)return notFound();
       let citySnapshot=null;
       if(cityRoute){
         const raw=await loadAsset('catalog.json');
@@ -59,7 +64,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         }
         citySnapshot=cachedCitySnapshot;
       }
-      const approval = !oldEvent && (lang === 'cs'||translationPreview) ? (cityRoute?cachedCityApprovals.get(slug):catalogApprovalForSlug(publication,slug)) : null;
+      const approval = !oldEvent && (lang === 'cs'||translationPreview||candidateRoute) ? (cityRoute?cachedCityApprovals.get(slug):catalogApprovalForSlug(publication,slug)) : null;
       if (approval) {
         const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         const record=snapshot.version===1 && snapshot.records.find(row=>row.id===approval.id && row.slug===slug);
@@ -67,6 +72,26 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         if(translationPreview&&catalogCurrent(record,approval,now())){
           if(request.method!=='POST'&&!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
           return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
+        }
+        if(candidateRoute&&catalogCurrent(record,approval,now())){
+          const current=now();
+          const selection=await localizedCandidate({record,approval,snapshot,manifest:cachedCityManifest,lang,now:current});
+          if(selection){
+            const {cluster,titleSources}=selection;
+            if(cluster.record.id!==record.id||cluster.record.slug!==slug||
+              !cluster.variants.has(lang)||!cluster.languages.includes(lang))throw Error('Invalid localized route candidate');
+            if(!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
+            const html=renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources});
+            const seconds=Math.max(0,Math.min(pageCacheSeconds(record.event,current),
+              Math.floor((cityDeadline(record.baseline)-+current)/1000),
+              Math.floor((Date.parse(record.observedAt)+86400000-+current)/1000)));
+            return new Response(request.method==='HEAD'?null:html,{status:200,headers:{
+              'Content-Type':'text/html; charset=utf-8','Content-Language':lang,
+              'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':seconds?'public, durable, max-age='+seconds:'no-store',
+              'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
+              'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
+            }});
+          }
         }
         if(seoRehearsal||request.method==='POST'||lang!=='cs')return notFound();
         if (!url.pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);

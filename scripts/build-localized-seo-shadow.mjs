@@ -25,12 +25,12 @@ import {ORIGIN,detailPath} from '../shared/event-details/state.js';
 
 // Compare the candidate against the actual, verified previous publication,
 // not merely against the same-build Czech baseline. No network or Blob access.
-export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset}){
+export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset,committedPublication=publication,committedPolicy=contentPolicy}){
  validateHistory(history);
  if(publicationIdentity?.mode!=='history'||publicationIdentity.floorDeployId!==history.deployId||
     publicationIdentity.storedFloorDeployId!==history.deployId)throw Error('ATE prior publication identity mismatch');
  const approvals=catalogApprovalMap(manifest),records=new Map(snapshot.records.map(r=>[r.slug,r]));
- const handler=createEventDetailPage({loadAsset,now:()=>now,getStoreFn:()=>{throw Error('ATE audit store forbidden');},publication,policy:contentPolicy});
+ const handler=createEventDetailPage({loadAsset,now:()=>now,getStoreFn:()=>{throw Error('ATE audit store forbidden');},publication:committedPublication,policy:committedPolicy});
  const prior=Object.keys(history.pages),next=Object.keys(candidatePages);
  const removed=prior.filter(u=>!Object.hasOwn(candidatePages,u)).sort(),added=next.filter(u=>!Object.hasOwn(history.pages,u)).sort();
  const findings=[];
@@ -95,6 +95,32 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
   const html=renderPublicCatalogVariant(shells.get(item.language),cluster,item.language,now,{titleSources:titles});
   pages[item.loc]=fingerprint(html,item.loc);
  }
+ // Exercise the real HTTP entrypoint with the same validated immutable candidate.
+ // No live requests, store access, translation calls or default route activation.
+ const handlerOptions={loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8'),now:()=>now,
+  getStoreFn:()=>{throw Error('ATE HTTP parity store forbidden');},publication,policy:contentPolicy};
+ const candidateHandler=createEventDetailPage({...handlerOptions,localizedCandidate:({record,lang})=>{
+  const cluster=publicClusters.get(record.slug);
+  return cluster?.variants.has(lang)?{cluster,titleSources:titles}:null;
+ }});
+ const rollbackHandler=createEventDetailPage(handlerOptions);
+ let getVerified=0,headVerified=0,rollbackVerified=0;
+ for(const cluster of publicClusters.values())for(const item of cluster.sitemapCandidates){
+  const [get,head]=await Promise.all([candidateHandler(new Request(item.loc),{}),
+   candidateHandler(new Request(item.loc,{method:'HEAD'}),{})]);
+  if(get.status!==200||head.status!==200||get.headers.get('Content-Language')!==item.language||
+    head.headers.get('Content-Language')!==item.language||get.headers.has('X-Robots-Tag')||head.headers.has('X-Robots-Tag')||
+    fingerprint(await get.text(),item.loc)!==pages[item.loc]||await head.text()!=='')throw Error('ATE candidate HTTP parity mismatch');
+  getVerified++;headVerified++;
+  if(item.language!=='cs'){
+   const [rollback,rollbackHead]=await Promise.all([rollbackHandler(new Request(item.loc),{}),
+    rollbackHandler(new Request(item.loc,{method:'HEAD'}),{})]);
+   if(rollback.status!==404||rollbackHead.status!==404||!rollback.headers.get('X-Robots-Tag')?.includes('noindex')||
+    !rollbackHead.headers.get('X-Robots-Tag')?.includes('noindex'))throw Error('ATE candidate HTTP rollback mismatch');
+   rollbackVerified++;
+  }
+ }
+ console.log('[ATE HTTP candidate parity] '+JSON.stringify({getVerified,headVerified,rollbackVerified,storeWrites:0,translationCalls:0,published:false}));
  const baseline=JSON.parse(await readFile(MANIFEST,'utf8'));
  const indexProjection=projectLocalizedIndexNow({baseline,baseXml:base,candidateXml:publicProjection.xml,renderedPages:pages,deployId});
  const publicationHistory=JSON.parse(await readFile(HISTORY_MANIFEST,'utf8'));

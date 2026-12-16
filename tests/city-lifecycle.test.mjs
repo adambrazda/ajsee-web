@@ -85,3 +85,23 @@ test('static publication writes archive HTML but never a misleading 200 file for
     assert.ok(!(await readFile(join(root,'events.html'),'utf8')).includes(slug));
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+import {auditLocalizedRetirements} from '../scripts/build-localized-seo-shadow.mjs';
+test('historical removal audit exercises actual held, archived and gone GET and HEAD with noindex; unknown removal blocks',async()=>{
+ const hash='a'.repeat(64),base='https://ajsee.cz/events',priorDeploy='test-deploy-000001';
+ const history={version:1,deployId:priorDeploy,publishedAt:stamp,pages:{[base]:{hash,date:null},[url]:{hash,date:null}}};
+ const identity={mode:'history',floorDeployId:priorDeploy,storedFloorDeployId:priorDeploy};
+ const snapshot={version:1,records:[held]};
+ const input={history,publicationIdentity:identity,candidatePages:{[base]:hash},snapshot,manifest,
+  loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell,
+  committedPublication:manifest,committedPolicy:{productionEnabled:false}};
+ for(const [clock,state,status] of [[now,'held',200],[new Date(end),'archived',200],[late,'gone',410]]){
+  const result=await auditLocalizedRetirements({...input,now:clock});
+  assert.equal(result.status,'verified');assert.equal(result.unresolved,0);assert.deepEqual(result.failedChecks,{});
+  assert.deepEqual(result.counts,{[state]:1});assert.equal(result.removed[0].get,status);assert.equal(result.removed[0].head,status);
+  assert.ok(Object.values(result.removed[0].checks).every(Boolean));
+ }
+ const unknown='https://ajsee.cz/udalosti/akce-'+'0'.repeat(24)+'/';
+ const blocked=await auditLocalizedRetirements({...input,now,history:{...history,pages:{...history.pages,[unknown]:{hash,date:null}}}});
+ assert.equal(blocked.status,'blocked');assert.equal(blocked.unresolved,1);assert.deepEqual(blocked.failedChecks,{lifecycle:1});
+});

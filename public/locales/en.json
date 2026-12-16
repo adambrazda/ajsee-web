@@ -312,7 +312,7 @@
   "footer-cookies-policy": "Cookies Policy",
   "cookie-banner": {
     "title": "We use cookies",
-    "desc": "We use necessary cookies for the website to function and, with your consent, analytics cookies that help us measure traffic and improve AJSEE.cz.",
+    "desc": "We use necessary cookies for the website to work. With your consent, we use Google Analytics and marketing technologies (Google Ads and Meta Pixel) to measure traffic, ads and click-throughs and personalise ads on Facebook and Instagram.",
     "privacy": "Privacy Policy",
     "cookies": "Cookies Policy",
     "reject": "Reject",
@@ -325,6 +325,9 @@
     "analyticsTitle": "Analytics cookies",
     "analyticsText": "They help us measure traffic and improve the website using Google Analytics.",
     "allowAnalytics": "Allow analytics",
+    "marketingTitle": "Marketing cookies",
+    "marketingText": "Google Ads and Meta Pixel (Facebook, Instagram) help measure campaigns, page views and ticket clicks and personalise ads on Meta platforms. We use them only with your consent.",
+    "allowMarketing": "Allow marketing",
     "save": "Save settings"
   },
   "footer-cookie-settings": "Cookie settings",

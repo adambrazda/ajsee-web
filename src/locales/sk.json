@@ -335,7 +335,7 @@
   "footer-cookies-policy": "Zásady používania cookies",
   "cookie-banner": {
     "title": "Používame cookies",
-    "desc": "Používame nevyhnutné cookies a so súhlasom aj analytické a marketingové cookies na meranie návštevnosti, kampaní a zlepšovanie AJSEE.cz.",
+    "desc": "Používame nevyhnutné cookies na fungovanie webu. So súhlasom používame Google Analytics a marketingové technológie (Google Ads a Meta Pixel) na meranie návštevnosti, reklám a kliknutí a personalizáciu reklám na Facebooku a Instagrame.",
     "privacy": "Zásady ochrany osobných údajov",
     "cookies": "Zásady používania cookies",
     "reject": "Odmietnuť",
@@ -349,7 +349,7 @@
     "analyticsText": "Pomáhajú nám merať návštevnosť a zlepšovať web pomocou Google Analytics.",
     "allowAnalytics": "Povoliť analytiku",
     "marketingTitle": "Marketingové cookies",
-    "marketingText": "Umožňujú merať kampane a reklamy vrátane Google Ads. Použijeme ich iba s tvojím súhlasom.",
+    "marketingText": "Google Ads a Meta Pixel (Facebook, Instagram) pomáhajú merať kampane, zobrazenia stránok a kliknutia na vstupenky a personalizovať reklamy na platformách Meta. Použijeme ich iba s tvojím súhlasom.",
     "allowMarketing": "Povoliť marketing",
     "save": "Uložiť nastavenia"
   },

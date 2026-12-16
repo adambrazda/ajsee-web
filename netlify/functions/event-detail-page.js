@@ -14,7 +14,7 @@ import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-de
 
 import { renderPublicCatalogVariant } from '../../shared/translations/catalog-public-renderer.js';
 import { cityDeadline } from '../../shared/event-details/city-detail-publication.js';
-import { catalogPreviewContext } from '../../shared/translations/catalog-preview-context.js';
+import { catalogPreviewContext,catalogPreviewReadContext } from '../../shared/translations/catalog-preview-context.js';
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import { createBundledLocalizedSelector,productionLocalizedContext } from '../../shared/translations/catalog-runtime-release.js';
 import { productionDemandContext } from '../../shared/translations/catalog-v2-demand.js';
@@ -51,8 +51,8 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     const match = url.pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
     const slug = match?.[2], lang = match?.[1] || 'cs';
     const oldEvent = pilot.events.find(item => item.slug === slug);
-    const translationPreview=CITY_DETAIL_SLUG.test(slug)&&catalogPreviewContext(url,context);
-    if (!['GET', 'HEAD'].includes(request.method)&&!(translationPreview&&request.method==='POST')) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+    const translationPreview=CITY_DETAIL_SLUG.test(slug)&&catalogPreviewReadContext(url,context);
+    if (!['GET', 'HEAD'].includes(request.method)&&!(translationPreview&&request.method==='POST'&&catalogPreviewContext(url,context))) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
     const notFound = () => new Response(request.method==='HEAD'?null:'Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
     const seoRehearsal=url.searchParams.has('ate-seo');

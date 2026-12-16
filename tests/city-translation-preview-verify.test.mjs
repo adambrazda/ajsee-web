@@ -267,13 +267,20 @@ test('browser demand is click-only in a fresh tab, requires admin and deduplicat
  }
 });
 
-import {catalogPreviewBuild,catalogPreviewContext} from '../shared/translations/catalog-preview-context.js';
+import {catalogPreviewBuild,catalogPreviewContext,catalogPreviewReadContext,INTEGRATION_PREVIEW_ORIGIN} from '../shared/translations/catalog-preview-context.js';
+import {createCatalogTranslationPreview} from '../shared/translations/catalog-translation-preview.js';
 import {catalogCacheSample} from '../shared/translations/catalog-translation-preview.js';
 import {translationKey} from '../shared/event-details/city-translation-plan.js';
 test('regular catalogue preview gate refuses other hosts, other deploys and production builds',()=>{
  assert.equal(catalogPreviewBuild({CONTEXT:'deploy-preview',REVIEW_ID:'377'}),true);
  assert.equal(catalogPreviewBuild({CONTEXT:'production',REVIEW_ID:'377'}),false);
  assert.equal(catalogPreviewBuild({CONTEXT:'deploy-preview',REVIEW_ID:'378'}),false);
+ assert.equal(catalogPreviewBuild({CONTEXT:'deploy-preview',REVIEW_ID:'380'}),true);
+ assert.equal(catalogPreviewBuild({CONTEXT:'production',REVIEW_ID:'380'}),false);
+ assert.equal(catalogPreviewReadContext(new URL(INTEGRATION_PREVIEW_ORIGIN),pilotCtx),true);
+ assert.equal(catalogPreviewContext(new URL(INTEGRATION_PREVIEW_ORIGIN),pilotCtx),false);
+ assert.equal(catalogPreviewReadContext(new URL(INTEGRATION_PREVIEW_ORIGIN),{...pilotCtx,deploy:{...pilotCtx.deploy,published:true}}),false);
+ assert.equal(catalogPreviewReadContext(new URL('https://deploy-preview-378--ajsee-demo.netlify.app'),pilotCtx),false);
  assert.equal(catalogPreviewContext(new URL(origin),pilotCtx),true);
  assert.equal(catalogPreviewContext(new URL('https://ajsee.cz'),pilotCtx),false);
  assert.equal(catalogPreviewContext(new URL(origin),{...pilotCtx,deploy:{...pilotCtx.deploy,published:true}}),false);
@@ -368,4 +375,12 @@ test('preview display name changes H1 and metadata but retains original title in
   assert.equal(d.querySelector('script[type="application/ld+json"]'),null);
  }finally{dom.window.close();}
  assert.equal(record.event.title,original);
+});
+
+
+test('integration preview rejects write requests before authentication, assets or storage',async()=>{
+ let calls=0; const never=()=>{calls++;throw Error('integration write reached protected work');};
+ const h=createCatalogTranslationPreview({loadFullSources:never,getUserFn:never,getStoreFn:never,fetchImpl:never});
+ const res=await h({request:new Request(INTEGRATION_PREVIEW_ORIGIN+'/en/udalosti/akce-123456789012345678901234/',{method:'POST'}),context:pilotCtx});
+ assert.equal(res.status,404);assert.equal(calls,0);
 });

@@ -15,7 +15,7 @@ import { createAzureF0Verifier } from './azure-f0-verify.js';
 import { createAzureF0Translator } from './azure-f0.js';
 import { createFreeQuotaReservation } from './free-quota.js';
 import { createFreeQuotaStore } from './free-quota-store.js';
-import { catalogPreviewContext } from './catalog-preview-context.js';
+import { catalogPreviewContext,catalogPreviewReadContext } from './catalog-preview-context.js';
 import { readLocalizedRelease } from './catalog-localized-release.js';
 import { migratePreviewRelease } from './migrate-preview-release.js';
 import { productionCatalogClusters,renderPublicCatalogVariant } from './catalog-public-renderer.js';
@@ -106,7 +106,7 @@ async function loadSources({manifest,snapshot,deployId,now}){
 export function createCatalogTranslationPreview({loadFullSources=loadSources,loadTitleSources=loadCityTitleSources,loadSeoRelease=async()=>JSON.parse(await readFile('generated/ate-full-source/seo-release.json','utf8')),loadProductionCandidate=async()=>JSON.parse(await readFile('generated/ate-full-source/production-candidate.json','utf8')),loadSitemapBase=()=>readFile('dist/sitemap.xml','utf8'),readEnv=n=>process.env[n],getUserFn=getUser,verifyOriginFn=verifyRequestOrigin,getStoreFn,fetchImpl=globalThis.fetch,clock=()=>new Date(),translationPolicy=policy}={}){
  return async ({request,context,record,approval,manifest,snapshot,lang,loadShell})=>{
   const url=new URL(request.url),now=clock();
-  if(!catalogPreviewContext(url,context)||!['GET','HEAD','POST'].includes(request.method))return reply(404,{error:'not-found'});
+  if(!catalogPreviewReadContext(url,context)||!['GET','HEAD','POST'].includes(request.method)||(request.method==='POST'&&!catalogPreviewContext(url,context)))return reply(404,{error:'not-found'});
   const post=request.method==='POST';
   const seoMode=url.searchParams.has('ate-seo')?url.searchParams.get('ate-seo'):null;
   const migration=seoMode==='migrate';
@@ -208,7 +208,7 @@ export function createCatalogTranslationPreview({loadFullSources=loadSources,loa
    const source=titles.get(record.slug);
    if(source?.id===record.id&&source.original===record.event.title)title=resolveCityTitle(source,lang);
   }catch{/* Keep the original when private title evidence is unavailable. */}
-  const html=renderOperatorDetail(await loadShell(lang),sample,lang,description,now,{catalogRoute:true,displayTitle:title});
+  const html=renderOperatorDetail(await loadShell(lang),catalogPreviewContext(url,context)?sample:{...sample,demandPilot:false},lang,description,now,{catalogRoute:true,displayTitle:title});
   return new Response(request.method==='HEAD'?null:html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}});
  };
 }

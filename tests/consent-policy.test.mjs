@@ -115,3 +115,27 @@ test('policy dates agree with sitemap registry, source and public dictionaries i
     assert.ok(html.includes(marker + policyDate('cs', kind) + '</strong>'), key);
   }
 });
+
+test('Meta disclosures are complete in all six source/public policy dictionaries and static HTML',()=>{
+ for(const lang of languages){
+   const cookiePath='locales/'+lang+'/cookies-policy.json',privacyPath='locales/'+lang+'/privacy-policy.json';
+   const sourceCookie=readJson('src/'+cookiePath),sourcePrivacy=readJson('src/'+privacyPath);
+   assert.deepEqual(readJson('public/'+cookiePath),sourceCookie,lang);
+   assert.deepEqual(readJson('public/'+privacyPath),sourcePrivacy,lang);
+   const {cookies}=sourceCookie,{privacy}=sourcePrivacy;
+   const banner=readJson('src/locales/'+lang+'.json')['cookie-banner'];
+   for(const value of [banner.desc,banner.marketingText,cookies.types.cards['5'].text,cookies.tools.items['8'].label,privacy.purposes.cards['8'].text,privacy.cookies.items['7']])assert.match(value,/Meta Pixel/,lang);
+   for(const value of ['_fbp','_fbc','90','Meta Platforms Ireland Limited','https://www.facebook.com/privacy/policies/cookies/'])assert.ok(cookies.tools.items['8'].text.includes(value),lang+': '+value);
+   for(const value of ['Meta Platforms Ireland Limited','https://www.facebook.com/legal/controller_addendum','https://www.facebook.com/privacy/policy/'])assert.ok(privacy.sharing.p3.includes(value),lang+': '+value);
+ }
+ const {cookies}=readJson('src/locales/cs/cookies-policy.json'),{privacy}=readJson('src/locales/cs/privacy-policy.json');
+ const cookieHtml=fs.readFileSync(new URL('cookies-policy.html',root),'utf8'),privacyHtml=fs.readFileSync(new URL('privacy-policy.html',root),'utf8');
+ for(const [html,key,tag,value] of [
+   [cookieHtml,'cookies.tools.items.8.label','dt',cookies.tools.items['8'].label],
+   [cookieHtml,'cookies.tools.items.8.text','dd',cookies.tools.items['8'].text],
+   [cookieHtml,'cookies.types.cards.5.text','p',cookies.types.cards['5'].text],
+   [privacyHtml,'privacy.purposes.cards.8.text','p',privacy.purposes.cards['8'].text],
+   [privacyHtml,'privacy.cookies.items.7','li',privacy.cookies.items['7']],
+   [privacyHtml,'privacy.sharing.p3','p',privacy.sharing.p3]
+ ])assert.ok(html.includes('<'+tag+' data-i18n-key="'+key+'">'+value+'</'+tag+'>'),key);
+});

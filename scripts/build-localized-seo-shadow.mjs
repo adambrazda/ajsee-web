@@ -14,6 +14,7 @@ import {projectLocalizedSitemap} from './project-localized-sitemap.mjs';
 import {consumeV2PublicationCache} from '../shared/translations/v2-publication-handoff.js';
 import {productionCatalogClusters,renderPublicCatalogVariant} from '../shared/translations/catalog-public-renderer.js';
 import {loadCityTitleSources} from '../shared/translations/city-title-bundle.js';
+import {createRuntimeReleaseMarker,createBundledLocalizedSelector,RUNTIME_RELEASE_MARKER} from '../shared/translations/catalog-runtime-release.js';
 import {fingerprint} from './build-indexnow.mjs';
 import {MANIFEST} from '../shared/indexnow.js';
 import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
@@ -92,6 +93,11 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  const publicClusters=productionCatalogClusters({...v2Args,release:candidate.release});
  const publicProjection=projectLocalizedSitemap(base,publicClusters);
  const titles=await loadCityTitleSources({snapshot,deployId});
+ const titleBundle=JSON.parse(await readFile('generated/ate-full-source/titles.json','utf8'));
+ const marker=createRuntimeReleaseMarker({deployId,release:candidate.release,bundle,titles:titleBundle});
+ const privateDir='generated/ate-full-source/';
+ await writeFile(privateDir+'production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
+ await writeFile(privateDir+RUNTIME_RELEASE_MARKER,JSON.stringify(marker),{mode:0o600});
  const shells=new Map(),pages={};
  for(const cluster of publicClusters.values())for(const item of cluster.sitemapCandidates){
   if(!shells.has(item.language))shells.set(item.language,await readFile('dist/event-detail-assets/'+item.language+'.txt','utf8'));
@@ -102,15 +108,20 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  // No live requests, store access, translation calls or default route activation.
  const handlerOptions={loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8'),now:()=>now,
   getStoreFn:()=>{throw Error('ATE HTTP parity store forbidden');},publication,policy:contentPolicy};
- const candidateHandler=createEventDetailPage({...handlerOptions,localizedCandidate:({record,lang})=>{
-  const cluster=publicClusters.get(record.slug);
-  return cluster?.variants.has(lang)?{cluster,titleSources:titles}:null;
- }});
+ const readPrivate=name=>readFile(privateDir+name,'utf8');
+ const bundledSelector=createBundledLocalizedSelector({loadAsset:readPrivate,translationPolicy,makeSample:catalogPreviewSample,mode:'rehearsal'});
+ const candidateHandler=createEventDetailPage({...handlerOptions,localizedCandidate:bundledSelector});
+ const rehearsalContext={deploy:{id:deployId}};
+ const productionContext={site:{name:'ajsee-demo'},deploy:{id:deployId,context:'production',published:true}};
+ // Even a forced production flag must refuse the rehearsal marker.
+ const gatedHandler=createEventDetailPage({...handlerOptions,loadLocalizedAsset:readPrivate,runtimeEnv:{AJSEE_ATE_PUBLIC_RELEASE:'true'}});
+ const first=[...publicClusters.values()].flatMap(c=>c.sitemapCandidates).find(x=>x.language!=='cs');
+ if(first&&(await gatedHandler(new Request(first.loc),productionContext)).status!==503)throw Error('ATE rehearsal marker exposed as production');
  const rollbackHandler=createEventDetailPage(handlerOptions);
  let getVerified=0,headVerified=0,rollbackVerified=0;
  for(const cluster of publicClusters.values())for(const item of cluster.sitemapCandidates){
-  const [get,head]=await Promise.all([candidateHandler(new Request(item.loc),{}),
-   candidateHandler(new Request(item.loc,{method:'HEAD'}),{})]);
+  const [get,head]=await Promise.all([candidateHandler(new Request(item.loc),rehearsalContext),
+   candidateHandler(new Request(item.loc,{method:'HEAD'}),rehearsalContext)]);
   if(get.status!==200||head.status!==200||get.headers.get('Content-Language')!==item.language||
     head.headers.get('Content-Language')!==item.language||get.headers.has('X-Robots-Tag')||head.headers.has('X-Robots-Tag')||
     fingerprint(await get.text(),item.loc)!==pages[item.loc]||await head.text()!=='')throw Error('ATE candidate HTTP parity mismatch');
@@ -123,7 +134,7 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
    rollbackVerified++;
   }
  }
- console.log('[ATE HTTP candidate parity] '+JSON.stringify({getVerified,headVerified,rollbackVerified,storeWrites:0,translationCalls:0,published:false}));
+ console.log('[ATE HTTP candidate parity] '+JSON.stringify({getVerified,headVerified,rollbackVerified,bundledRelease:true,rehearsalProductionBlocked:!!first,storeWrites:0,translationCalls:0,published:false}));
  const baseline=JSON.parse(await readFile(MANIFEST,'utf8'));
  // Rehearse exact discovery links using the real finalized city guides.
  // Ineligible foreign routes always fall back to their existing Czech detail.
@@ -161,7 +172,6 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  await writeFile('generated/ate-full-source/production-indexnow.json',JSON.stringify(indexProjection.manifest),{mode:0o600});
  await writeFile('generated/ate-full-source/production-rollback.json',JSON.stringify(indexProjection.rollback),{mode:0o600});
  console.log('[ATE IndexNow rollback candidate] '+JSON.stringify({...indexProjection.summary,submitted:0,published:false}));
- await writeFile('generated/ate-full-source/production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
  await writeFile('generated/ate-full-source/production-sitemap.xml',publicProjection.xml,{mode:0o600});
  console.log('[ATE production candidate] '+JSON.stringify({status:retirementAudit.unresolved?'blocked-retirements':'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
 }

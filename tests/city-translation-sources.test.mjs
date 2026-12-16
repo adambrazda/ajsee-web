@@ -116,3 +116,42 @@ test('production source preparation is explicit, main-only and deploy-bound; pre
  }
  assert.equal(fullSourcePreparationBuild({CONTEXT:'deploy-preview'}),true);
 });
+
+import {createRuntimeReleaseMarker,readRuntimeRelease,createBundledLocalizedSelector,productionLocalizedContext} from '../shared/translations/catalog-runtime-release.js';
+import {createCityTitleBundle} from '../shared/translations/city-title-bundle.js';
+import {buildLocalizedRelease} from '../shared/translations/catalog-localized-release.js';
+import {catalogPreviewSample} from '../shared/translations/catalog-translation-preview.js';
+import translationPolicy from '../content/city-translation-policy.json' with {type:'json'};
+test('runtime release reads exact bundled source/title/release, rejects rehearsal in production and rejects tampering',async()=>{
+ const x=sourceFixture(),dir=await mkdtemp(join(tmpdir(),'ate-runtime-'));
+ try{
+  await buildFullSourcePreview({...x,dir});
+  const bundle=JSON.parse(await readFile(join(dir,'sources.json'),'utf8'));
+  const {bundle:titles}=createCityTitleBundle(x);
+  const fullSourcesById=readFullSourceBundle({...x,bundle});
+  const args={...x,fullSourcesById,translationPolicy,makeSample:catalogPreviewSample,v2Records:[]};
+  const {release}=buildLocalizedRelease(args);
+  const marker=createRuntimeReleaseMarker({...x,release,bundle,titles});
+  const input={...args,release,bundle,titles,marker};
+  assert.throws(()=>readRuntimeRelease(input),/marker mismatch/);
+  const loaded=readRuntimeRelease({...input,mode:'rehearsal'});
+  assert.ok(loaded.clusters instanceof Map);
+  assert.throws(()=>readRuntimeRelease({...input,mode:'rehearsal',release:{...release,entries:[]}}),/marker mismatch/);
+  const productionMarker=createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'production'});
+  assert.deepEqual([...readRuntimeRelease({...input,marker:productionMarker}).clusters.keys()],[...loaded.clusters.keys()]);
+  const files={'runtime-release.json':marker,'production-candidate.json':release,'sources.json':bundle,'titles.json':titles};
+  let reads=0;
+  const selector=createBundledLocalizedSelector({loadAsset:async name=>{reads++;return JSON.stringify(files[name]);},translationPolicy,makeSample:catalogPreviewSample,mode:'rehearsal'});
+  const request={...x,record:x.snapshot.records[0],lang:'cs'};
+  await selector(request);await selector(request);assert.equal(reads,4);
+  await assert.rejects(()=>selector({...request,deployId:'another-deploy-0001'}),/runtime release inputs/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('runtime publication gate requires canonical origin, explicit flag and trusted published production deploy',()=>{
+ const url=new URL('https://ajsee.cz'),context={site:{name:'ajsee-demo'},deploy:{context:'production',published:true,id:sourceDeploy}},env={AJSEE_ATE_PUBLIC_RELEASE:'true'};
+ assert.equal(productionLocalizedContext(url,context,env),true);
+ assert.equal(productionLocalizedContext(url,context,{}),false);
+ assert.equal(productionLocalizedContext(url,{...context,deploy:{...context.deploy,published:false}},env),false);
+ assert.equal(productionLocalizedContext(url,{...context,deploy:{...context.deploy,context:'deploy-preview'}},env),false);
+ assert.equal(productionLocalizedContext(new URL('https://deploy-preview-377--ajsee-demo.netlify.app'),context,env),false);
+});

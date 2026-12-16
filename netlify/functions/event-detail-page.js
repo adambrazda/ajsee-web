@@ -15,11 +15,17 @@ import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-de
 import { renderPublicCatalogVariant } from '../../shared/translations/catalog-public-renderer.js';
 import { cityDeadline } from '../../shared/event-details/city-detail-publication.js';
 import { catalogPreviewContext } from '../../shared/translations/catalog-preview-context.js';
-import { createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
+import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
+import { createBundledLocalizedSelector,productionLocalizedContext } from '../../shared/translations/catalog-runtime-release.js';
+import { catalogPreviewSample,createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
 const assets = new Map();
 async function readAsset(name) {
   if (!assets.has(name)) assets.set(name, readFile(path.join(process.cwd(), 'dist/event-detail-assets', name), 'utf8').catch(error => { assets.delete(name); throw error; }));
   return assets.get(name);
+}
+
+async function readLocalizedAsset(name) {
+  return readFile(path.join(process.cwd(),'generated/ate-full-source',name),'utf8');
 }
 
 async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
@@ -34,8 +40,9 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
   }
 }
 
-export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {}, localizedCandidate = null } = {}) {
+export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {}, localizedCandidate = null, loadLocalizedAsset = readLocalizedAsset, runtimeEnv = process.env } = {}) {
   let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals,cachedCityManifest;
+  const bundledCandidate=createBundledLocalizedSelector({loadAsset:loadLocalizedAsset,translationPolicy,makeSample:catalogPreviewSample});
   const preview=createCatalogTranslationPreview({...previewOptions,getStoreFn,clock:now});
   return async (request,context) => {
     const url=new URL(request.url);
@@ -50,9 +57,10 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     if(seoRehearsal&&!translationPreview)return notFound();
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
-      // The build can inject a verified candidate for HTTP parity. The deployed default
-      // has no selector: preparation alone must never expose public translations.
-      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&url.origin==='https://ajsee.cz'&&typeof localizedCandidate==='function';
+      // Only trusted production context and an explicit flag can select a
+      // production-marked immutable release. The rehearsal marker is rejected.
+      const selector=localizedCandidate||(productionLocalizedContext(url,context,runtimeEnv)?bundledCandidate:null);
+      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&url.origin==='https://ajsee.cz'&&typeof selector==='function';
       if(cityRoute&&lang!=='cs'&&!translationPreview&&!candidateRoute)return notFound();
       let citySnapshot=null;
       if(cityRoute){
@@ -75,7 +83,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         }
         if(candidateRoute&&catalogCurrent(record,approval,now())){
           const current=now();
-          const selection=await localizedCandidate({record,approval,snapshot,manifest:cachedCityManifest,lang,now:current});
+          const selection=await selector({record,approval,snapshot,manifest:cachedCityManifest,lang,now:current,deployId:context?.deploy?.id});
           if(selection){
             const {cluster,titleSources}=selection;
             if(cluster.record.id!==record.id||cluster.record.slug!==slug||

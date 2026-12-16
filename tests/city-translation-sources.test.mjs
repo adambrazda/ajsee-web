@@ -229,3 +229,53 @@ test('public description controls send only event and language after a click, re
   doc.querySelector('[data-ate-submit]').click();assert.equal(calls,1);
  }finally{dom.window.close();}
 });
+
+import {checkCatalogDemandRate} from '../shared/translations/catalog-demand-rate.js';
+import {config as demandEndpointConfig} from '../netlify/functions/ate-translate.js';
+const rateEnv={AJSEE_TM_QUOTA_REDIS_URL:'https://test-redis.upstash.io',AJSEE_TM_QUOTA_REDIS_TOKEN:'test-token',AJSEE_TM_QUOTA_MODE:'off'};
+function mockDemandRate(){
+ let now=0;
+ const counters=new Map(),commands=[];
+ return {commands,advance:ms=>{now+=ms;},fetchImpl:async(url,init)=>{
+  assert.equal(url,'https://test-redis.upstash.io');
+  const cmd=JSON.parse(init.body);commands.push(cmd);
+  assert.equal(cmd[0],'EVAL');assert.equal(cmd[2],1);assert.match(cmd[3],/^ajsee:ate:demand:v1:[a-f0-9]{64}$/);assert.equal(cmd[4],'10');
+  let counter=counters.get(cmd[3]);
+  if(!counter||counter.until<=now){counter={count:0,until:now+60000};counters.set(cmd[3],counter);}
+  if(counter.count>=10)return Response.json({result:[0,'client',counter.until-now]});
+  counter.count++;return Response.json({result:[1,'granted',counter.until-now]});
+ }};
+}
+test('ATE uses its own shared expiring Redis counter with 10 grants, eleventh denial, independent clients and no platform rule',async()=>{
+ const redis=mockDemandRate(),opts={env:rateEnv,fetchImpl:redis.fetchImpl};
+ const calls=await Promise.all(Array.from({length:11},()=>checkCatalogDemandRate({ip:'192.0.2.1'},opts)));
+ assert.equal(calls.filter(r=>r.allowed).length,10);assert.equal(calls.filter(r=>!r.allowed).length,1);
+ assert.equal(calls[10].retryAfter,60);
+ assert.equal((await checkCatalogDemandRate({ip:'::ffff:192.0.2.1'},opts)).allowed,false);
+ assert.equal((await checkCatalogDemandRate({ip:'192.0.2.2'},opts)).allowed,true);
+ redis.advance(60000);assert.equal((await checkCatalogDemandRate({ip:'192.0.2.1'},opts)).allowed,true);
+ assert.equal(Object.hasOwn(demandEndpointConfig,'rateLimit'),false);
+ assert.ok(redis.commands.every(c=>!c[3].includes('192.0.2.')));
+});
+test('ATE rate admission fails closed on missing configuration, untrusted IP, transport and malformed Redis results',async()=>{
+ const never=()=>assert.fail('unexpected transport');
+ await assert.rejects(()=>checkCatalogDemandRate({ip:'192.0.2.1'},{env:{},fetchImpl:never}));
+ await assert.rejects(()=>checkCatalogDemandRate({ip:'unknown'},{env:rateEnv,fetchImpl:never}));
+ await assert.rejects(()=>checkCatalogDemandRate({ip:'192.0.2.1'},{env:{...rateEnv,AJSEE_TM_QUOTA_REDIS_URL:'https://example.com'},fetchImpl:never}));
+ for(const fetchImpl of [async()=>{throw Error('transport');},async()=>Response.json({result:[1,'wrong',60000]}),async()=>Response.json({result:[1,'granted',60001]}),async()=>new Response('',{status:503})])
+  await assert.rejects(()=>checkCatalogDemandRate({ip:'192.0.2.1'},{env:rateEnv,fetchImpl}),/Translation rate limiter unavailable/);
+});
+test('real demand handler denies over-limit or unavailable admission before snapshot, cache or Azure and ignores spoofed IP headers',async()=>{
+ const redis=mockDemandRate(),context={ip:'192.0.2.1',site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'production',published:true}};
+ const env={...rateEnv,AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_DEMAND_ENABLED:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const url='https://ajsee.cz/api/ate/translate';
+ const headers={origin:'https://ajsee.cz','x-ajsee-translate':'one-description','x-ajsee-event-slug':'akce-'+'a'.repeat(24),'x-ajsee-target-language':'en','x-ajsee-deploy-id':sourceDeploy,'x-forwarded-for':'192.0.2.99'};
+ for(let i=0;i<10;i++)await checkCatalogDemandRate({ip:context.ip},{env,fetchImpl:redis.fetchImpl});
+ const handler=createProductionDemandHandler({env,loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),fetchImpl:redis.fetchImpl});
+ const denied=await handler(new Request(url,{method:'POST',headers}),context);
+ assert.equal(denied.status,429);assert.equal(denied.headers.get('Retry-After'),'60');assert.equal(denied.headers.get('Cache-Control'),'no-store');
+ const absent=await handler(new Request(url,{method:'POST',headers}),{...context,ip:undefined});
+ assert.equal(absent.status,503);assert.equal(redis.commands.length,11);
+ const down=createProductionDemandHandler({env,loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),fetchImpl:async()=>new Response('',{status:503})});
+ assert.equal((await down(new Request(url,{method:'POST',headers}),context)).status,503);
+});

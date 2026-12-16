@@ -15,8 +15,9 @@ import {createAzureF0Verifier} from '../../shared/translations/azure-f0-verify.j
 import {createAzureF0Translator} from '../../shared/translations/azure-f0.js';
 import {createFreeQuotaReservation} from '../../shared/translations/free-quota.js';
 import {createFreeQuotaStore} from '../../shared/translations/free-quota-store.js';
+import {checkCatalogDemandRate} from '../../shared/translations/catalog-demand-rate.js';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
-const reply=(status,data)=>Response.json(data,{status,headers});
+const reply=(status,data,extra={})=>Response.json(data,{status,headers:{...headers,...extra}});
 export function createProductionDemandHandler({env=process.env,getStoreFn=getStore,loadSnapshot=async()=>JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8')),loadAsset=name=>readFile('generated/ate-full-source/'+name,'utf8'),clock=()=>new Date(),fetchImpl=globalThis.fetch,committed=publication,rights=contentPolicy,policy=translationPolicy}={}){
  const selector=createBundledLocalizedSelector({loadAsset,translationPolicy:policy,makeSample:catalogPreviewSample});
  return async(request,context)=>{
@@ -26,6 +27,11 @@ export function createProductionDemandHandler({env=process.env,getStoreFn=getSto
   const slug=request.headers.get('x-ajsee-event-slug'),lang=request.headers.get('x-ajsee-target-language');
   if(request.body!==null||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||
     request.headers.get('x-ajsee-translate')!=='one-description'||request.headers.get('x-ajsee-deploy-id')!==context.deploy.id||!CITY_DETAIL_SLUG.test(slug||'')||!TRANSLATION_LANGUAGES.includes(lang))return reply(403,{error:'invalid-request'});
+  // Admission precedes all source reads, translation cache and Azure work.
+  let admission;
+  try{admission=await checkCatalogDemandRate({ip:context.ip},{env,fetchImpl,signal:request.signal});}
+  catch{return reply(503,{error:'translation-rate-unavailable'});}
+  if(!admission.allowed)return reply(429,{error:'translation-rate-limited'},{'Retry-After':String(admission.retryAfter)});
   try{
    const now=clock(),snapshot=await loadSnapshot(),deployId=context.deploy.id;
    const manifest=effectiveCatalogManifest(committed,snapshot,rights,now);
@@ -49,4 +55,4 @@ export function createProductionDemandHandler({env=process.env,getStoreFn=getSto
  };
 }
 export default createProductionDemandHandler();
-export const config={path:'/api/ate/translate',rateLimit:{windowLimit:10,windowSize:60,aggregateBy:['ip','domain']}};
+export const config={path:'/api/ate/translate'};

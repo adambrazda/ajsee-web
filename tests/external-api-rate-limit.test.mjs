@@ -136,6 +136,10 @@ test('application counters share atomic Redis windows across instances, separate
  assert.equal((await one({...input,scope:'sitemapCandidate'})).allowed,true);
  assert.equal((await one({...input,origin:'https://deploy-preview-380--ajsee-demo.netlify.app'})).allowed,true);
  assert.equal(calls,15);
+ const diagnostic={...input,scope:'sitemapCandidate'};
+ const remaining=await Promise.all(Array.from({length:12},(_,i)=>(i%2?one:two)(diagnostic)));
+ assert.equal(remaining.filter(x=>x.allowed).length,11);
+ assert.equal(remaining.filter(x=>!x.allowed).length,1);
 });
 test('application admission fails closed without trusted IP, valid configuration or an exact bounded Redis reply',async()=>{
  const env={AJSEE_TM_QUOTA_REDIS_URL:'https://fixture.upstash.io',AJSEE_TM_QUOTA_REDIS_TOKEN:'fixture-token-not-secret'};

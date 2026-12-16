@@ -335,7 +335,7 @@
   "footer-cookies-policy": "Polityka cookies",
   "cookie-banner": {
     "title": "Używamy plików cookies",
-    "desc": "Używamy niezbędnych plików cookies, a za Twoją zgodą także analitycznych i marketingowych do pomiaru ruchu, kampanii i ulepszania AJSEE.cz.",
+    "desc": "Używamy niezbędnych plików cookies do działania strony. Za Twoją zgodą używamy Google Analytics i technologii marketingowych (Google Ads i Meta Pixel) do pomiaru ruchu, reklam i kliknięć oraz personalizacji reklam na Facebooku i Instagramie.",
     "privacy": "Polityka prywatności",
     "cookies": "Polityka cookies",
     "reject": "Odrzuć",
@@ -349,7 +349,7 @@
     "analyticsText": "Pomagają nam mierzyć ruch i ulepszać stronę za pomocą Google Analytics.",
     "allowAnalytics": "Włącz analitykę",
     "marketingTitle": "Marketingowe pliki cookies",
-    "marketingText": "Umożliwiają pomiar kampanii i reklam, w tym Google Ads. Używamy ich wyłącznie za Twoją zgodą.",
+    "marketingText": "Google Ads i Meta Pixel (Facebook, Instagram) pomagają mierzyć kampanie, odsłony stron i kliknięcia w bilety oraz personalizować reklamy na platformach Meta. Używamy ich wyłącznie za Twoją zgodą.",
     "allowMarketing": "Włącz marketing",
     "save": "Zapisz ustawienia"
   },

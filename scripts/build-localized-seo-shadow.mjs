@@ -5,7 +5,7 @@ import {effectiveCatalogManifest} from '../shared/city-automatic-manifest.js';
 import publication from '../content/catalog-publication.json' with {type:'json'};
 import contentPolicy from '../content/city-partner-content-policy.json' with {type:'json'};
 import translationPolicy from '../content/city-translation-policy.json' with {type:'json'};
-import {catalogPreviewBuild,productionPreparationBuild} from '../shared/translations/catalog-preview-context.js';
+import {catalogPreviewBuild,productionPreparationBuild,assertPublicBuildGate} from '../shared/translations/catalog-preview-context.js';
 import {readFullSourceBundle} from '../shared/translations/full-source-bundle.js';
 import {catalogPreviewSample} from '../shared/translations/catalog-translation-preview.js';
 import {consumeTranslationCache} from '../shared/translations/cache-build-handoff.js';
@@ -19,7 +19,7 @@ import {fingerprint} from './build-indexnow.mjs';
 import {MANIFEST} from '../shared/indexnow.js';
 import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
 import {projectLocalizedCityLinks} from './project-localized-city-links.mjs';
-import {stageLocalizedPublication} from './stage-localized-publication.mjs';
+import {stageLocalizedPublication,assertLegacyV2Coverage} from './stage-localized-publication.mjs';
 import {CITIES} from './build-city-catalog-preview.mjs';
 import {CITY_LANGS,cityLocalePath} from './city-locale-copy.mjs';
 import {HISTORY_BASELINE,HISTORY_MANIFEST,validateHistory} from '../shared/sitemap-history.js';
@@ -30,7 +30,7 @@ import {ORIGIN,detailPath} from '../shared/event-details/state.js';
 
 // Compare the candidate against the actual, verified previous publication,
 // not merely against the same-build Czech baseline. No network or Blob access.
-export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset,committedPublication=publication,committedPolicy=contentPolicy}){
+export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset,committedPublication=publication,committedPolicy=contentPolicy,localizedHandler=null,localizedContext={}}){
  validateHistory(history);
  if(publicationIdentity?.mode!=='history'||publicationIdentity.floorDeployId!==history.deployId||
     publicationIdentity.storedFloorDeployId!==history.deployId)throw Error('ATE prior publication identity mismatch');
@@ -40,7 +40,14 @@ export async function auditLocalizedRetirements({history,publicationIdentity,can
  const removed=prior.filter(u=>!Object.hasOwn(candidatePages,u)).sort(),added=next.filter(u=>!Object.hasOwn(history.pages,u)).sort();
  const findings=[];
  for(const url of removed){
-  const u=new URL(url),slug=u.pathname.split('/')[2];
+  const u=new URL(url),foreign=u.origin===ORIGIN&&u.pathname.match(/^\/(en|de|sk|pl|hu)\/udalosti\/(akce-[a-f0-9]{24})\/$/);
+  if(foreign){
+   const slug=foreign[2],known=records.has(slug)||(snapshot.retiredSlugs||[]).includes(slug);
+   const get=await (localizedHandler||handler)(new Request(url),localizedContext),head=await (localizedHandler||handler)(new Request(url,{method:'HEAD'}),localizedContext);
+   const checks={known,getStatus:get.status===404,headStatus:head.status===404,robotsGet:/\bnoindex\b/i.test(get.headers.get('X-Robots-Tag')||''),robotsHead:/\bnoindex\b/i.test(head.headers.get('X-Robots-Tag')||''),emptyHead:await head.text()===''};
+   findings.push({url,state:'localized-retired',get:get.status,head:head.status,checks,verified:Object.values(checks).every(Boolean)});continue;
+  }
+  const slug=u.pathname.split('/')[2];
   if(!CITY_DETAIL_SLUG.test(slug||'')||url!==ORIGIN+detailPath(slug)){
    findings.push({url,state:'unreviewed-route',verified:false});continue;
   }
@@ -67,7 +74,7 @@ export async function auditLocalizedRetirements({history,publicationIdentity,can
 }
 
 export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={}){
- const preview=catalogPreviewBuild(env);
+ const publish=assertPublicBuildGate(env),preview=catalogPreviewBuild(env);
  if(!preview&&!productionPreparationBuild(env))return;
  const snapshot=JSON.parse(await readFile('dist/event-detail-assets/catalog.json','utf8'));
  const manifest=effectiveCatalogManifest(publication,snapshot,contentPolicy,now);
@@ -77,8 +84,10 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  const args={manifest,snapshot,fullSourcesById,translationPolicy,now,deployId,makeSample:catalogPreviewSample};
  const base=await readFile('dist/sitemap.xml','utf8');
  await mkdir('generated/ate-full-source',{recursive:true,mode:0o700});
+ let legacyRows=[];
  {
  const {rows,cacheStatus,cacheReason}=await consumeTranslationCache({env});
+ legacyRows=rows;
  if(!preview&&cacheStatus!=='read')throw Error('ATE production legacy inventory unavailable');
  const legacyArgs={...args,rows};
  const {release,summary}=buildLocalizedRelease(legacyArgs);
@@ -90,7 +99,8 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  console.log('[ATE localized sitemap shadow] '+JSON.stringify({...summary,cacheStatus,cacheReason,legacySlots:rows.length,baseline:projection.baseline,total:projection.total,additional:projection.additional,storeWrites:0}));
  }
  const v2Records=await consumeV2PublicationCache({env});
- if(v2Records===null){console.warn('[ATE production candidate] '+JSON.stringify({status:'v2-unavailable',published:false}));return;}
+ if(v2Records===null){if(publish)throw Error('ATE production V2 inventory unavailable');console.warn('[ATE production candidate] '+JSON.stringify({status:'v2-unavailable',published:false}));return;}
+ if(publish)assertLegacyV2Coverage(legacyRows,v2Records);
  const v2Args={...args,rows:[],v2Records};
  const candidate=buildLocalizedRelease(v2Args);
  const publicClusters=productionCatalogClusters({...v2Args,release:candidate.release});
@@ -169,7 +179,7 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  if(priorEnvelope.deployId!==deployId||priorEnvelope.publishedDeployId!==priorEnvelope.history?.deployId||
     publicationHistory.deployId!==deployId||publicationHistory.baselineDeployId!==priorEnvelope.history?.deployId)throw Error('ATE retirement baseline mismatch');
  const retirementAudit=await auditLocalizedRetirements({history:priorEnvelope.history,publicationIdentity:publicationHistory.activation,
-  candidatePages:indexProjection.manifest.pages,snapshot,manifest,now,loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8')});
+  candidatePages:indexProjection.manifest.pages,snapshot,manifest,now,loadAsset:name=>readFile('dist/event-detail-assets/'+name,'utf8'),localizedHandler:candidateHandler,localizedContext:rehearsalContext});
  await writeFile('generated/ate-full-source/production-retirement-audit.json',JSON.stringify(retirementAudit),{mode:0o600});
  console.log('[ATE historical retirement audit] '+JSON.stringify({status:retirementAudit.status,prior:retirementAudit.prior,candidate:retirementAudit.candidate,
   added:retirementAudit.added.length,removed:retirementAudit.removed.length,counts:retirementAudit.counts,failedChecks:retirementAudit.failedChecks,unresolved:retirementAudit.unresolved,productionWrites:0,submitted:0,published:false}));
@@ -181,6 +191,6 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
   const staged=await stageLocalizedPublication({dir:'generated/ate-full-source/staged-release',baseIndex:baseline,indexProjection,
     baseHistory:publicationHistory,priorHistory:priorEnvelope.history,candidateXml:publicProjection.xml,htmlByUrl,now:new Date()});
   console.log('[ATE staged release] '+JSON.stringify(staged));
- }else console.warn('[ATE staged release] '+JSON.stringify({status:'blocked-retirements',published:false}));
+ }else {if(publish)throw Error('ATE unresolved historical routes');console.warn('[ATE staged release] '+JSON.stringify({status:'blocked-retirements',published:false}));}
  console.log('[ATE production candidate] '+JSON.stringify({status:retirementAudit.unresolved?'blocked-retirements':'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
 }

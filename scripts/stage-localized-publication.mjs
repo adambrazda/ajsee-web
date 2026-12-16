@@ -10,7 +10,7 @@ import {selectPublicPages} from './sitemap-publication.mjs';
 import {validatePages,changedUrls} from '../shared/indexnow.js';
 import {ORIGIN} from '../shared/event-details/state.js';
 
-const routeFile=url=>{
+export const routeFile=url=>{
  const u=new URL(url);
  if(u.origin!==ORIGIN||u.search||u.hash||!/^\/(?:(?:en|de|sk|pl|hu)\/)?(?:udalosti\/akce-[a-f0-9]{24}|akce\/(?:praha|brno|ostrava|plzen|zlin|bratislava))\/$/.test(u.pathname))throw Error('Invalid localized overlay route');
  return u.pathname.slice(1)+'index.html';
@@ -70,4 +70,15 @@ export async function stageLocalizedPublication({dir,dist='dist',baseIndex,index
  await writeFile(join(dir,'history.json'),JSON.stringify(history),{mode:0o600,flag:'wx'});
  await writeFile(join(dir,'rollback.json'),JSON.stringify(delta),{mode:0o600,flag:'wx'});
  return {status:'verified',urls:Object.keys(next).length,overlayFiles:verified,baselineFilesVerified:restored,addedRoutes:added.size,changedUrls:changed.length,historyTransition:true,productionWrites:0,submitted:0,published:false};
+}
+
+// All prior claims must survive the cutover. Expired occurrences need not
+// enter the current sitemap but their exact completed cache key must survive.
+export function assertLegacyV2Coverage(rows,records){
+ const byKey=new Map(records.map(r=>[r.key,r]));
+ for(const {data} of rows){
+  const v=byKey.get(data.key);
+  if(!v||data.status!=='complete'||v.status!=='complete'||v.targetLanguage!==data.targetLanguage||v.description!==data.description)throw Error('ATE legacy V2 coverage incomplete');
+ }
+ return rows.length;
 }

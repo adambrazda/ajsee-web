@@ -170,3 +170,22 @@ test('explicit production preparation captures legacy inventory read-only and bi
  await captureTranslationCache({env:prod,file,log,getStoreFn:opts=>{assert.equal(opts.name,LEGACY_TRANSLATION_STORE);return store;}});
  assert.equal((await consumeTranslationCache({env:prod,file})).rows.length,1);
 });
+
+import {assertPublicBuildGate} from '../shared/translations/catalog-preview-context.js';
+import {assertLegacyV2Coverage} from '../scripts/stage-localized-publication.mjs';
+test('public build gate cannot activate preview, unprepared production or migration mode',()=>{
+ const prod={CONTEXT:'production',BRANCH:'main',DEPLOY_ID:env.DEPLOY_ID,AJSEE_ATE_PREPARE_PRODUCTION:'true',AJSEE_ATE_PUBLIC_RELEASE:'true'};
+ assert.equal(assertPublicBuildGate(prod),true);
+ assert.equal(assertPublicBuildGate({...prod,CONTEXT:'deploy-preview'}),false);
+ assert.equal(assertPublicBuildGate({...prod,AJSEE_ATE_PUBLIC_RELEASE:'false'}),false);
+ assert.throws(()=>assertPublicBuildGate({...prod,AJSEE_ATE_PREPARE_PRODUCTION:'false'}));
+ assert.throws(()=>assertPublicBuildGate({...prod,AJSEE_ATE_MIGRATE_V2:'true'}));
+});
+test('public V2 coverage refuses absent, uncertain or changed legacy claim even outside current catalogue',()=>{
+ const rows=[{slot,data}];
+ const v2={version:2,key,provider:'smsticket',targetLanguage:'en',recipe:'v1',sourceHash:h1,status:'complete',description};
+ assert.equal(assertLegacyV2Coverage(rows,[v2]),1);
+ assert.throws(()=>assertLegacyV2Coverage(rows,[]));
+ assert.throws(()=>assertLegacyV2Coverage(rows,[{...v2,description:'changed'}]));
+ assert.throws(()=>assertLegacyV2Coverage([{slot,data:{...data,status:'reserved'}}],[v2]));
+});

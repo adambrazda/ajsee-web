@@ -51,7 +51,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     const oldEvent = pilot.events.find(item => item.slug === slug);
     const translationPreview=CITY_DETAIL_SLUG.test(slug)&&catalogPreviewContext(url,context);
     if (!['GET', 'HEAD'].includes(request.method)&&!(translationPreview&&request.method==='POST')) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
-    const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
+    const notFound = () => new Response(request.method==='HEAD'?null:'Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
     const seoRehearsal=url.searchParams.has('ate-seo');
     if(seoRehearsal&&!translationPreview)return notFound();

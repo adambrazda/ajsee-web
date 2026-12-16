@@ -5,17 +5,29 @@ import pilot from '../../content/event-detail-pilot.json' with { type: 'json' };
 import contentPolicy from '../../content/city-partner-content-policy.json' with {type:'json'};
 import { effectiveCatalogManifest } from '../../shared/city-automatic-manifest.js';
 import catalogManifest from '../../content/catalog-publication.json' with { type: 'json' };
-import { catalogApprovalMap,catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
+import { catalogCurrent,catalogApprovalMap,catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
 import { validateCityRouteHistory } from '../../shared/city-route-history.js';
 import { CITY_DETAIL_SLUG } from '../../shared/event-details/city-detail-publication.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
 
+import { renderPublicCatalogVariant } from '../../shared/translations/catalog-public-renderer.js';
+import { cityDeadline } from '../../shared/event-details/city-detail-publication.js';
+import { catalogPreviewContext } from '../../shared/translations/catalog-preview-context.js';
+import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
+import { createBundledLocalizedSelector,productionLocalizedContext } from '../../shared/translations/catalog-runtime-release.js';
+import { productionDemandContext } from '../../shared/translations/catalog-v2-demand.js';
+import { appendPublicDemandControls } from '../../shared/translations/catalog-public-demand-client.js';
+import { catalogPreviewSample,createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
 const assets = new Map();
 async function readAsset(name) {
   if (!assets.has(name)) assets.set(name, readFile(path.join(process.cwd(), 'dist/event-detail-assets', name), 'utf8').catch(error => { assets.delete(name); throw error; }));
   return assets.get(name);
+}
+
+async function readLocalizedAsset(name) {
+  return readFile(path.join(process.cwd(),'generated/ate-full-source',name),'utf8');
 }
 
 async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
@@ -30,36 +42,83 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
   }
 }
 
-export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy } = {}) {
-  let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals;
-  return async request => {
-    if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-    const match = new URL(request.url).pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
+export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {}, localizedCandidate = null, loadLocalizedAsset = readLocalizedAsset, runtimeEnv = process.env } = {}) {
+  let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals,cachedCityManifest;
+  const bundledCandidate=createBundledLocalizedSelector({loadAsset:loadLocalizedAsset,translationPolicy,makeSample:catalogPreviewSample});
+  const preview=createCatalogTranslationPreview({...previewOptions,getStoreFn,clock:now});
+  return async (request,context) => {
+    const url=new URL(request.url);
+    const match = url.pathname.match(/^\/(?:(en|de|sk|pl|hu)\/)?udalosti\/([a-z0-9-]+)\/?$/);
     const slug = match?.[2], lang = match?.[1] || 'cs';
     const oldEvent = pilot.events.find(item => item.slug === slug);
-    const notFound = () => new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
+    const translationPreview=CITY_DETAIL_SLUG.test(slug)&&catalogPreviewContext(url,context);
+    if (!['GET', 'HEAD'].includes(request.method)&&!(translationPreview&&request.method==='POST')) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+    const notFound = () => new Response(request.method==='HEAD'?null:'Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex', 'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store' } });
     if ((!oldEvent && !FEATURED_EVENT_SLUG.test(slug) && !CITY_DETAIL_SLUG.test(slug)) || !LANGUAGES.includes(lang)) return notFound();
+    const seoRehearsal=url.searchParams.has('ate-seo');
+    if(seoRehearsal&&!translationPreview)return notFound();
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
-      if(cityRoute&&lang!=='cs')return notFound();
+      // Only trusted production context and an explicit flag can select a
+      // production-marked immutable release. The rehearsal marker is rejected.
+      const selector=localizedCandidate||(productionLocalizedContext(url,context,runtimeEnv)?bundledCandidate:null);
+      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&url.origin==='https://ajsee.cz'&&typeof selector==='function';
+      if(cityRoute&&lang!=='cs'&&!translationPreview&&!candidateRoute)return notFound();
       let citySnapshot=null;
       if(cityRoute){
         const raw=await loadAsset('catalog.json');
         if(raw!==cachedCityRaw){
           const parsed=JSON.parse(raw),effective=effectiveCatalogManifest(publication,parsed,policy,now());
           const approvals=catalogApprovalMap(effective);
-          cachedCityRaw=raw;cachedCitySnapshot=parsed;cachedCityApprovals=approvals;
+          cachedCityRaw=raw;cachedCitySnapshot=parsed;cachedCityApprovals=approvals;cachedCityManifest=effective;
         }
         citySnapshot=cachedCitySnapshot;
       }
-      const approval = !oldEvent && lang === 'cs' ? (cityRoute?cachedCityApprovals.get(slug):catalogApprovalForSlug(publication,slug)) : null;
+      const approval = !oldEvent && (lang === 'cs'||translationPreview||candidateRoute) ? (cityRoute?cachedCityApprovals.get(slug):catalogApprovalForSlug(publication,slug)) : null;
       if (approval) {
         const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         const record=snapshot.version===1 && snapshot.records.find(row=>row.id===approval.id && row.slug===slug);
         if (!record) throw Error('Missing approved catalogue asset');
-        if (!new URL(request.url).pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
+        if(translationPreview&&catalogCurrent(record,approval,now())){
+          if(request.method!=='POST'&&!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
+          return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
+        }
+        const withDemand=async(html,current)=>{
+          if(!cityRoute||!productionDemandContext(url,context,runtimeEnv)||request.method==='HEAD')return html;
+          const verified=await bundledCandidate.getVerified({snapshot,manifest:cachedCityManifest,now:current,deployId:context.deploy.id});
+          const source=verified.fullSourcesById.get(record.id);
+          if(!source)return html;
+          const languages=LANGUAGES.filter(l=>{
+            if(l===lang)return false;
+            const sample=catalogPreviewSample({record,approval,source,lang:l,translationPolicy,now:current});
+            return sample&&(sample.source.partner[l]||sample.demandPilot);
+          });
+          return appendPublicDemandControls(html,{slug,lang,deployId:context.deploy.id,languages});
+        };
+        if(candidateRoute&&catalogCurrent(record,approval,now())){
+          const current=now();
+          const selection=await selector({record,approval,snapshot,manifest:cachedCityManifest,lang,now:current,deployId:context?.deploy?.id});
+          if(selection){
+            const {cluster,titleSources}=selection;
+            if(cluster.record.id!==record.id||cluster.record.slug!==slug||
+              !cluster.variants.has(lang)||!cluster.languages.includes(lang))throw Error('Invalid localized route candidate');
+            if(!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
+            const html=await withDemand(renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources}),current);
+            const seconds=Math.max(0,Math.min(pageCacheSeconds(record.event,current),
+              Math.floor((cityDeadline(record.baseline)-+current)/1000),
+              Math.floor((Date.parse(record.observedAt)+86400000-+current)/1000)));
+            return new Response(request.method==='HEAD'?null:html,{status:200,headers:{
+              'Content-Type':'text/html; charset=utf-8','Content-Language':lang,
+              'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':seconds?'public, durable, max-age='+seconds:'no-store',
+              'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
+              'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
+            }});
+          }
+        }
+        if(seoRehearsal||request.method==='POST'||lang!=='cs')return notFound();
+        if (!url.pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
         const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
-        return new Response(request.method==='HEAD'?null:result.html,{status:result.status||200,headers:{
+        return new Response(request.method==='HEAD'?null:result.indexable?await withDemand(result.html,now()):result.html,{status:result.status||200,headers:{
           'Content-Type':'text/html; charset=utf-8','Content-Language':'cs',
           ...(!result.indexable?{'X-Robots-Tag':'noindex, follow'}:{}),
           'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':result.seconds?'public, durable, max-age='+result.seconds:'no-store',
@@ -68,7 +127,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         }});
       }
       if(CITY_DETAIL_SLUG.test(slug)){
-        if(lang!=='cs')return notFound();
+        if(seoRehearsal||lang!=='cs'||request.method==='POST')return notFound();
         const snapshot=citySnapshot||JSON.parse(await loadAsset('catalog.json'));
         if(snapshot.version!==1||!validateCityRouteHistory(snapshot.retiredSlugs??[]).includes(slug))return notFound();
         const gone=renderCatalogGone(await loadAsset('cs.txt'));

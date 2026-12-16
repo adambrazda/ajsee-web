@@ -1,3 +1,4 @@
+import { resolveCityTitle } from '../shared/translations/city-title-localization.js';
 // Localized city guides share exactly one curated plan. Event details retain
 // their approved Czech routes until the partner-content localization project.
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
@@ -68,7 +69,20 @@ export function verifyCityHeaderLanguages(doc,slug,lang){
     }
   }
 }
-export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[]}){
+const cityDetailHref=/^\/udalosti\/akce-[a-f0-9]{24}\/$/;
+const localizedDetailHref=(href,lang)=>lang!=='cs'&&cityDetailHref.test(href)?'/'+lang+href:href;
+const sourceForHref=(href,sources)=>cityDetailHref.test(href)?sources.get(href.split('/')[2]):undefined;
+function applyTitle(doc,heading,source,original,lang){
+ if(!source||source.original!==original)return original;
+ const title=resolveCityTitle(source,lang);
+ if(title.kind==='original')return original;
+ const target=heading.querySelector('a')||heading;
+ target.textContent=title.title;
+ const note=doc.createElement('span');note.className='city-original-title';note.dataset.originalTitle='1';
+ note.textContent=title.label+': '+title.original;heading.after(note);
+ return title.title;
+}
+export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[],detailTranslations=false,titleSources=new Map()}){
   const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes:true,approvedDetails,additionalDetails}));
   try{
     const doc=dom.window.document;
@@ -113,9 +127,10 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
         card.querySelector('time').textContent=date(event);
         ps[2].textContent=event.price?t.from+new Intl.NumberFormat(t.locale,{style:'currency',currency:event.price.currency,maximumFractionDigits:2}).format(event.price.minimum):t.unknown;
         const link=card.querySelector('.detail-text-link'),direct=link.hasAttribute('data-partner');
-        const action=direct?t.tickets+' · '+seller[event.provider]:t.detail;
-        link.textContent=action;link.setAttribute('aria-label',action+' · '+event.title);
-        if(!direct)for(const a of card.querySelectorAll('a[href]'))a.hreflang='cs';
+        const action=direct?t.tickets+' · '+seller[event.provider]:detailTranslations&&cityDetailHref.test(link.getAttribute('href'))?t.localizedDetail:t.detail;
+        const title=detailTranslations&&!direct?applyTitle(doc,card.querySelector('h3'),sourceForHref(link.getAttribute('href'),titleSources),event.title,lang):event.title;
+        link.textContent=action;link.setAttribute('aria-label',action+' · '+title);
+        if(!direct)for(const a of card.querySelectorAll('a[href]')){const href=a.getAttribute('href');if(detailTranslations&&cityDetailHref.test(href)){a.setAttribute('href',localizedDetailHref(href,lang));a.hreflang=lang;}else a.hreflang='cs';}
       }
       const extra=doc.querySelector('[data-city-additional-events]');
       if(extra){
@@ -123,7 +138,12 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
         set(extra,'p',t.extraLead);
         for(const [i,li] of [...extra.querySelectorAll('li')].entries()){
           li.querySelector('time').textContent=date(additionalDetails[i].baseline);
-          li.querySelector('a').hreflang='cs';
+          const a=li.querySelector('a'),href=a.getAttribute('href');
+          if(detailTranslations&&cityDetailHref.test(href)){
+            const source=sourceForHref(href,titleSources),original=additionalDetails[i].baseline.title;
+            if(source?.original===original){const title=resolveCityTitle(source,lang);if(title.kind!=='original'){a.textContent=title.title;const note=doc.createElement('span');note.className='city-original-title';note.dataset.originalTitle='1';note.textContent=title.label+': '+title.original;a.after(note);}}
+            a.setAttribute('href',localizedDetailHref(href,lang));a.hreflang=lang;
+          }else a.hreflang='cs';
         }
       }
     }
@@ -131,13 +151,13 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
     return dom.serialize();
   }finally{dom.window.close();}
 }
-export async function writeLocalizedCityPages(dist,plan){
+export async function writeLocalizedCityPages(dist,plan,{detailTranslations=false,titleSources=new Map()}={}){
   if(!plan.enabled)return;
   const shells=new Map(await Promise.all(CITY_LANGS.map(async lang=>[lang,await readFile(join(dist,'event-detail-assets',lang+'.txt'),'utf8')])));
   for(const city of plan.cities)for(const lang of CITY_LANGS){
     const file=cityFile(dist,city.slug,lang);
     await mkdir(dirname(file),{recursive:true});
-    await writeFile(file,localizeCityPage(shells.get(lang),city,{lang,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails?.get(city.slug)||[]}));
+    await writeFile(file,localizeCityPage(shells.get(lang),city,{lang,approvedDetails:plan.approvedDetails,additionalDetails:plan.additionalDetails?.get(city.slug)||[],detailTranslations,titleSources}));
   }
   // Existing homepage tiles are generated once by the shared writer. Localize
   // their destinations and reuse their exact markup on each non-Czech Events.
@@ -214,7 +234,7 @@ function cardSignature(doc){return [...doc.querySelectorAll('[data-city-category
   card.querySelector('time').dateTime,card.querySelector('.detail-text-link').getAttribute('href')
 ]);}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export async function verifyLocalizedCityPages(dist,enabled,locs){
+export async function verifyLocalizedCityPages(dist,enabled,locs,{detailTranslations=false,titleSources=new Map()}={}){
   for(const city of CITIES){
     if(!enabled){
       for(const lang of CITY_LANGS.filter(l=>l!=='cs')){
@@ -236,6 +256,31 @@ export async function verifyLocalizedCityPages(dist,enabled,locs){
         const current=[cardSignature(d),links(d,'[data-city-additional-events] a'),d.querySelector('.city-photo--hero img')?.src];
         if(lang==='cs')baseline=current;
         else{
+          if(detailTranslations){
+            const expectedCards=baseline[0].map(row=>{
+              const source=sourceForHref(row.at(-1),titleSources);
+              const resolved=source?.original===row[3]?resolveCityTitle(source,lang):null;
+              return [...row.slice(0,3),resolved?.title||row[3],row[4],localizedDetailHref(row.at(-1),lang)];
+            });
+            for(const [i,card] of [...d.querySelectorAll('[data-city-category]')].entries()){
+              const original=baseline[0][i][3],source=sourceForHref(baseline[0][i].at(-1),titleSources);
+              const resolved=source?.original===original?resolveCityTitle(source,lang):null;
+              const note=card.querySelector('[data-original-title]');
+              if(resolved&&resolved.kind!=='original'){
+                if(note?.textContent!==resolved.label+': '+original)throw Error('Localized original title mismatch '+path);
+              }else if(note)throw Error('Unexpected original title note '+path);
+            }
+            const expectedExtra=baseline[1].map(href=>localizedDetailHref(href,lang));
+            for(const [i,a] of [...d.querySelectorAll('[data-city-additional-events] a')].entries()){
+              const source=sourceForHref(baseline[1][i],titleSources);
+              if(!source)continue;
+              const resolved=resolveCityTitle(source,lang),note=a.parentElement.querySelector('[data-original-title]');
+              if(a.textContent!==resolved.title||(resolved.kind==='original'?!!note:note?.textContent!==resolved.label+': '+resolved.original))throw Error('Localized additional title mismatch '+path);
+            }
+            if(!same(current,[expectedCards,expectedExtra,baseline[2]]))throw Error('Localized detail link mismatch '+path);
+            for(const a of d.querySelectorAll('[data-city-events] a[href],[data-city-additional-events] a[href]'))if(a.getAttribute('href').startsWith('/'+lang+'/udalosti/')&&a.hreflang!==lang)throw Error('Localized detail language mismatch '+path);
+            current[0]=baseline[0];current[1]=baseline[1];
+          }
           const t=cityLocaleCopy(lang,city.slug);
           if(!same(current,baseline)||d.querySelector('h1')?.textContent!==t.heading(t.place)||d.querySelector('[data-city-introduction]')?.textContent!==t.introduction||d.querySelector('[data-city-count]')?.textContent!==t.count+baseline[0].length||
             d.querySelector('[data-city-events]')?.dataset.landingEmptyMessage!==t.expired||d.querySelector('.city-photo--hero img')?.alt!==t.imageAlt)throw Error('Localized city facts or copy mismatch '+path);

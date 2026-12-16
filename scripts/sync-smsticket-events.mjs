@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { smsticketCountryCode } from '../shared/geo/smsticket-country.js';
+import { previewDescriptionPath,writePreviewDescriptions } from './ate-preview-source.mjs';
 
 import {
   resolveEventImageAnalysis
@@ -630,7 +631,7 @@ export function parseSmsticketXml(xml) {
 
 export function buildSmsticketPayload(xml, {
   existingPayload, imageAnalysisCache = {}, syncedAt = new Date().toISOString(),
-  minimumEvents = 100, allowLargeDrop = false
+  minimumEvents = 100, allowLargeDrop = false, captureFullDescriptions
 } = {}) {
   const rawEvents = parseSmsticketXml(xml);
   const nonTest = rawEvents.filter(event => !isTestEvent(event));
@@ -643,6 +644,13 @@ export function buildSmsticketPayload(xml, {
   const previous = existingPayload?.events?.length || 0;
   if (!allowLargeDrop && previous >= minimumEvents && events.length < Math.floor(previous * 0.5)) {
     throw new Error('SMS Ticket event count dropped from ' + previous + ' to ' + events.length);
+  }
+  if(typeof captureFullDescriptions==='function'){
+    const accepted=new Set(events.map(e=>e.id));
+    captureFullDescriptions(available.flatMap(e=>{
+      const id='smsticket-'+text(e?.id),raw=decodeHtmlEntities(String(e?.description||'').trim());
+      return accepted.has(id)&&raw.length<=100000?[[id,raw]]:[];
+    }));
   }
   return { source: 'smsticket', sourceUrl: SMSTICKET_API_URL, syncedAt,
     lastSyncAttemptAt: syncedAt, lastSyncStatus: 'ok', count: events.length, events,
@@ -689,9 +697,15 @@ export async function runSmsticketSync({
     const imageAnalysisCache =
       await readSmsticketImageAnalysisCache();
 
+    const privateFile=outputFile===OUT_FILE?previewDescriptionPath():null;
+    let fullRows;
     const payload = buildSmsticketPayload(xml, { existingPayload: existing, imageAnalysisCache,
-      syncedAt: startedAt, minimumEvents, allowLargeDrop });
+      syncedAt: startedAt, minimumEvents, allowLargeDrop,...(privateFile?{captureFullDescriptions:rows=>{fullRows=rows;}}:{}) });
     await writeSmsticketPayloads(payload, { outputFile });
+    if(privateFile&&fullRows){
+      try{await writePreviewDescriptions(privateFile,payload.syncedAt,fullRows);}
+      catch{console.warn('[ATE] private full-description capture unavailable');}
+    }
     return payload;
   } catch (error) {
     console.warn(`[smsticket] sync failed: ${error?.message || error}`);

@@ -13,7 +13,7 @@
       "title": "Zásady ochrany osobných údajov",
       "lead": "Na tejto stránke nájdeš informácie o tom, aké osobné údaje môže AJSEE spracúvať, prečo ich spracúva, ako dlho ich uchováva a aké máš práva.",
       "updatedLabel": "Naposledy aktualizované:",
-      "updatedDate": "3. decembra 2026"
+      "updatedDate": "16. decembra 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -102,6 +102,11 @@
           "title": "Plnenie právnych povinností a ochrana nárokov",
           "text": "Relevantné záznamy môžeme uchovávať alebo používať tam, kde je to nevyhnutné na splnenie právnych povinností, vedenie evidencie, ochranu našich práv alebo obranu právnych nárokov.",
           "basis": "právna povinnosť a oprávnený záujem."
+        },
+        "8": {
+          "title": "Meranie reklamných kampaní",
+          "text": "Ak spustíme reklamné kampane a udelíš marketingový súhlas, môžeme merať ich výkon, zobrazenia stránok a kliknutia na vstupenky prostredníctvom Google Ads, Google Tag Managera a Meta Pixelu a personalizovať reklamy na platformách Meta.",
+          "basis": "súhlas."
         }
       },
       "p1": "Tvoje osobné údaje nepredávame."
@@ -117,14 +122,17 @@
         "2": "technológie na zapamätanie cookie preferencií, jazyka a regionálneho nastavenia;",
         "3": "Google Tag Manager na správu tagov a integrácií v závislosti od aktuálnej konfigurácie a stavu súhlasu;",
         "4": "Google Analytics, ak je povolená, na pochopenie agregovaného používania webu a jeho zlepšovanie;",
-        "5": "partnerské alebo atribučné tracking parametre pri prechode z AJSEE na vybrané tretie strany."
+        "5": "partnerské alebo atribučné tracking parametre pri prechode z AJSEE na vybrané tretie strany.",
+        "6": "Google Ads, ak je samostatne povolený marketingový súhlas, na meranie reklamných kampaní a konverzií;",
+        "7": "Meta Pixel (Facebook, Instagram) iba po marketingovom súhlase na meranie zobrazení stránok, kliknutí na vstupenky a personalizáciu reklám."
       },
       "p2": "Voliteľné cookies môžeš spravovať prostredníctvom cookie banneru, odkazu v pätičke webu alebo nastavení svojho prehliadača. Vypnutie niektorých cookies môže ovplyvniť určité neesenciálne funkcie alebo možnosti merania. Viac informácií nájdeš v našich <a href=\"/cookies-policy\" data-lang-link>Zásadách používania cookies</a>."
     },
     "sharing": {
       "title": "6. Zdieľanie a sprostredkovatelia",
       "p1": "Osobné údaje môžeme zdieľať s dôveryhodnými poskytovateľmi služieb a sprostredkovateľmi, ktorí nám pomáhajú s prevádzkou webu, hostingom, formulármi, komunikáciou, analytikou, bezpečnosťou alebo inými nevyhnutnými obchodnými funkciami. Ak títo poskytovatelia vystupujú ako sprostredkovatelia, môžu osobné údaje spracúvať iba podľa našich pokynov.",
-      "p2": "Ak klikneš na partnerský web, napríklad ticketingového, ubytovacieho alebo iného partnerského poskytovateľa, stáva sa táto tretia strana samostatne zodpovednou za údaje, ktoré na jej webe poskytneš. Preto odporúčame oboznámiť sa aj s informáciami o ochrane osobných údajov konkrétnej tretej strany."
+      "p2": "Ak klikneš na partnerský web, napríklad ticketingového, ubytovacieho alebo iného partnerského poskytovateľa, stáva sa táto tretia strana samostatne zodpovednou za údaje, ktoré na jej webe poskytneš. Preto odporúčame oboznámiť sa aj s informáciami o ochrane osobných údajov konkrétnej tretej strany.",
+      "p3": "Pri používaní Meta Pixelu môžu byť spoločnosti Meta Platforms Ireland Limited odovzdávané údaje o návšteve stránky, prehliadači a zariadení (vrátane IP adresy a identifikátorov cookies) a kliknutiach na vstupenky. AJSEE a Meta Platforms Ireland Limited sú pri zhromažďovaní a odovzdávaní týchto údajov spoločnými prevádzkovateľmi podľa <a href=\"https://www.facebook.com/legal/controller_addendum\">dodatku Meta o spoločných prevádzkovateľoch</a>. Meta môže údaje ďalej spracúvať ako samostatný prevádzkovateľ vrátane prenosu do USA. Účely, dobu uchovávania a uplatnenie práv opisujú <a href=\"https://www.facebook.com/privacy/policy/\">zásady ochrany osobných údajov Meta</a>. Svoje práva môžeš uplatniť u AJSEE aj Meta a marketingový súhlas kedykoľvek odvolať v nastaveniach cookies."
     },
     "transfers": {
       "title": "7. Medzinárodné prenosy",

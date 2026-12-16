@@ -2,9 +2,45 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { catalogPreviewBuild } from '../shared/translations/catalog-preview-context.js';
 
 const ORIGIN='https://ajsee.cz';
 const key=url=>new URL(url,ORIGIN).pathname.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/\/+$/,'')||'/';
+
+// The static Czech catalogue HTML represents existing sitemap membership. In
+// PR 377 only, its language menu also links to runtime-only preview pages.
+// Navigation is not a declaration of indexable alternate content. Validate
+// the complete menu independently; never synthesize head hreflang or loosen
+// the standard alternate contract for any other page or deployment.
+const catalogueLanguages=['cs','en','de','sk','pl','hu'];
+export function previewCatalogueNavigation(doc,url,targets,env=process.env){
+ const parsed=new URL(url),match=parsed.origin===ORIGIN&&parsed.pathname.match(/^\/udalosti\/(akce-[a-f0-9]{24})\/$/);
+ const marked=[...doc.querySelectorAll('[data-ate-catalog-preview-nav]')];
+ if(!catalogPreviewBuild(env)||!match){
+  if(marked.length)throw Error('Unexpected catalogue preview navigation: '+url);
+  return null;
+ }
+ const fail=()=>{throw Error('Invalid catalogue preview navigation: '+url);};
+ if(marked.length!==2||doc.documentElement.lang!=='cs'||doc.querySelector('link[rel="canonical"]')?.href!==url||
+    doc.querySelector('head link[hreflang]'))fail();
+ const expected=new Map(catalogueLanguages.map(l=>[l,ORIGIN+(l==='cs'?'':'/'+l)+'/udalosti/'+match[1]+'/']));
+ if(!targets.has(key(url))||catalogueLanguages.slice(1).some(l=>targets.has(key(expected.get(l)))))fail();
+ for(const context of ['desktop','mobile']){
+  const wrapper=marked.find(node=>node.dataset.ateLanguageSwitcher===context);
+  if(!wrapper||wrapper.dataset.ateCatalogPreviewNav!=='1'||!wrapper.classList.contains('language-switcher')||
+     !wrapper.classList.contains(context+'-switcher')||!wrapper.closest('.site-header'))fail();
+  const links=[...wrapper.querySelectorAll('.lang-btn[data-lang]')];
+  if(links.length!==catalogueLanguages.length)fail();
+  for(const [i,link] of links.entries()){
+   const l=catalogueLanguages[i];
+   if(link.tagName!=='A'||link.dataset.lang!==l||link.lang!==l||link.hreflang!==l||
+      link.getAttribute('href')!==new URL(expected.get(l)).pathname||
+      link.getAttribute('aria-current')!==(l==='cs'?'page':null)||link.hasAttribute('target'))fail();
+  }
+ }
+ if(doc.querySelectorAll('.language-switcher .lang-btn[data-lang]').length!==12)fail();
+ return expected;
+}
 
 export async function auditCrawlDiscovery(directory='dist') {
   const sitemap=new JSDOM(await fs.readFile(path.join(directory,'sitemap.xml'),'utf8'),{contentType:'application/xml'});
@@ -28,9 +64,10 @@ export async function auditCrawlDiscovery(directory='dist') {
       if(destination&&destination!==url){edges.add(destination);incoming.get(destination).add(url);}
     }
     graph.set(url,edges);
+    const previewNavigation=previewCatalogueNavigation(doc,url,targets);
     const languages=[...doc.querySelectorAll('.language-switcher .lang-btn[data-lang]')].map(link=>({
       lang:link.dataset.lang,tag:link.tagName,href:link.getAttribute('href'),
-      expected:doc.querySelector(`link[rel="alternate"][hreflang="${link.dataset.lang}"]`)?.getAttribute('href')
+      expected:previewNavigation?previewNavigation.get(link.dataset.lang):doc.querySelector(`link[rel="alternate"][hreflang="${link.dataset.lang}"]`)?.getAttribute('href')
     }));
     pages.push({url,file,canonical:doc.querySelector('link[rel="canonical"]')?.href,
       noindex:/\bnoindex\b/i.test(doc.querySelector('meta[name="robots"]')?.content||''),languages});

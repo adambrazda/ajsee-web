@@ -13,7 +13,7 @@
       "title": "Zásady používania cookies",
       "lead": "Na tejto stránke nájdeš informácie o tom, ako AJSEE používa cookies a podobné technológie, ktoré sú nevyhnutné pre fungovanie webu, ktoré sú voliteľné a ako môžeš spravovať svoje preferencie.",
       "updatedLabel": "Naposledy aktualizované:",
-      "updatedDate": "3. decembra 2026"
+      "updatedDate": "16. decembra 2026"
     },
     "toc": {
       "title": "Obsah",
@@ -57,7 +57,7 @@
         },
         "5": {
           "title": "Marketingové",
-          "text": "Tieto technológie môžu merať výkon reklamných kampaní a konverzie, napríklad prostredníctvom Google Ads. Používame ich iba vtedy, ak ich samostatne povolíš."
+          "text": "Tieto technológie môžu merať výkon reklamných kampaní a konverzie, napríklad prostredníctvom Google Ads a Meta Pixelu. Používame ich iba po marketingovom súhlase."
         }
       }
     },
@@ -92,6 +92,10 @@
         "7": {
           "label": "Reakcie na články a recenzie",
           "text": "Po kliknutí na srdiečko ukladáme náhodný identifikátor do localStorage (predpona kľúča ajsee.review.visitor.v1:), aby bolo možné zapamätať si a odstrániť reakciu. Starší kľúč ajsee.review.visitor.v1 môže obnoviť predchádzajúcu reakciu. Údaj zostáva do jeho vymazania v prehliadači. Pri nových prečítaniach nevytvárame trvalý identifikátor ani záznam v localStorage."
+        },
+        "8": {
+          "label": "Meta Pixel (Facebook, Instagram)",
+          "text": "Meta Pixel spoločnosti Meta Platforms Ireland Limited sa po marketingovom súhlase používa na meranie zobrazení stránok a kliknutí na vstupenky a môže slúžiť na personalizáciu reklám na Facebooku a Instagrame. Na doméne AJSEE môže uložiť cookies _fbp (identifikátor prehliadača) a _fbc (identifikátor kliknutia na reklamu), obvykle na 90 dní od vytvorenia alebo obnovenia; prehliadač môže túto dobu skrátiť. Meta môže používať aj cookies na vlastných doménach a ďalšie úložiská. Súhlas môžeš kedykoľvek odvolať v nastaveniach cookies. Viac informácií: <a href=\"https://www.facebook.com/privacy/policies/cookies/\">zásady cookies Meta</a>."
         }
       },
       "p2": "Konkrétne názvy, účely a doby uchovávania sa môžu v čase meniť v závislosti od technického vývoja webu, použitých integrácií alebo aktualizácií partnerov. Ak dôjde k podstatnej zmene, túto stránku primerane aktualizujeme."

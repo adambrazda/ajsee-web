@@ -54,3 +54,13 @@ test('Prague geographic query stays within the six-request budget and excludes o
   assert.equal(feed.requests,6);assert.equal(feed.events.length,1);assert.equal(feed.events[0].id,'ticketmaster-prague-district');
   assert.equal(feed.coverage.praha.rawReceived,3);assert.equal(feed.coverage.praha.received,1);
 });
+
+test('preview retains genuine Ticketmaster info and pleaseNote boundaries without additional requests or production field metadata',async()=>{
+ const event={...raw,info:'Event info — with punctuation.',pleaseNote:'Original visitor note.'};
+ for(const CONTEXT of ['deploy-preview','production']){
+  const feed=await collectCityTicketmaster([CITIES[5]],{env:{...env,CONTEXT},allowProduction:true,now,fetchGuarded:async()=>response([event])});
+  assert.equal(feed.requests,1);
+  assert.deepEqual(feed.events[0].catalogTranslationFields,CONTEXT==='deploy-preview'?[event.info,event.pleaseNote]:undefined);
+  assert.equal(feed.events[0].description.cs,event.info+' — '+event.pleaseNote);
+ }
+});

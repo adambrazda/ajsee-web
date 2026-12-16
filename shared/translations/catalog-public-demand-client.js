@@ -11,7 +11,7 @@ export function runPublicCatalogDemand({doc=document,fetchFn=fetch}={}){
  button.addEventListener('click',async()=>{
   const lang=select.value;
   if(results.has(lang)){show(results.get(lang));return;}
-  if(attempted.has(lang)||button.disabled)return;
+  if(attempted.has(lang)||button.disabled){if(attempted.has(lang))note.textContent=root.dataset.unavailable;return;}
   attempted.add(lang);button.disabled=true;select.disabled=true;root.setAttribute('aria-busy','true');note.textContent=root.dataset.loading;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
   try{
@@ -25,12 +25,12 @@ export function runPublicCatalogDemand({doc=document,fetchFn=fetch}={}){
  });
 }
 const labels={
- cs:['Jazyk popisu','Přeložit','Zobrazit původní popis','Překlad se načítá…','Překlad není dostupný. Zobrazuje se původní popis.','Automatický překlad','Popis od prodejce'],
- en:['Description language','Translate','Show original description','Loading translation…','Translation unavailable. The original description is shown.','Automatic translation','Description from seller'],
- de:['Sprache der Beschreibung','Übersetzen','Original anzeigen','Übersetzung wird geladen…','Übersetzung nicht verfügbar. Die Originalbeschreibung wird angezeigt.','Automatische Übersetzung','Beschreibung des Anbieters'],
- sk:['Jazyk opisu','Preložiť','Zobraziť pôvodný opis','Preklad sa načítava…','Preklad nie je dostupný. Zobrazuje sa pôvodný opis.','Automatický preklad','Opis od predajcu'],
- pl:['Język opisu','Przetłumacz','Pokaż opis oryginalny','Wczytywanie tłumaczenia…','Tłumaczenie niedostępne. Wyświetlany jest oryginalny opis.','Tłumaczenie automatyczne','Opis od sprzedawcy'],
- hu:['A leírás nyelve','Fordítás','Eredeti leírás megjelenítése','A fordítás betöltése…','A fordítás nem érhető el. Az eredeti leírás jelenik meg.','Automatikus fordítás','A jegyértékesítő leírása']
+ cs:['Jazyk popisu','Přeložit','Vrátit původně zobrazený popis','Překlad se načítá…','Překlad není dostupný. Zobrazuje se původní popis.','Automatický překlad','Popis od prodejce'],
+ en:['Description language','Translate','Restore initial description','Loading translation…','Translation unavailable. The original description is shown.','Automatic translation','Description from seller'],
+ de:['Sprache der Beschreibung','Übersetzen','Anfangsbeschreibung wiederherstellen','Übersetzung wird geladen…','Übersetzung nicht verfügbar. Die Originalbeschreibung wird angezeigt.','Automatische Übersetzung','Beschreibung des Anbieters'],
+ sk:['Jazyk opisu','Preložiť','Obnoviť pôvodne zobrazený opis','Preklad sa načítava…','Preklad nie je dostupný. Zobrazuje sa pôvodný opis.','Automatický preklad','Opis od predajcu'],
+ pl:['Język opisu','Przetłumacz','Przywróć początkowy opis','Wczytywanie tłumaczenia…','Tłumaczenie niedostępne. Wyświetlany jest oryginalny opis.','Tłumaczenie automatyczne','Opis od sprzedawcy'],
+ hu:['A leírás nyelve','Fordítás','Kezdeti leírás visszaállítása','A fordítás betöltése…','A fordítás nem érhető el. Az eredeti leírás jelenik meg.','Automatikus fordítás','A jegyértékesítő leírása']
 };
 const names={cs:'Čeština',en:'English',de:'Deutsch',sk:'Slovenčina',pl:'Polski',hu:'Magyar'};
 const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

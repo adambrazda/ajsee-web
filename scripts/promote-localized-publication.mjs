@@ -2,7 +2,7 @@
 // separately verified as a single immutable deployment, never deployed here.
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {dirname,join} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {JSDOM} from 'jsdom';
 import {assertPublicBuildGate} from '../shared/translations/catalog-preview-context.js';
 import {createRuntimeReleaseMarker,readRuntimeRelease,RUNTIME_RELEASE_MARKER} from '../shared/translations/catalog-runtime-release.js';
@@ -93,7 +93,7 @@ export async function promoteLocalizedPublication({env=process.env}={}){
  await writeFile(MANIFEST,JSON.stringify(index));
  await writeFile(HISTORY_MANIFEST,JSON.stringify(history));
  const audit=await auditCrawlDiscovery();
- if(audit.unreachable.length||audit.orphans.length)throw Error('ATE final crawl discovery mismatch');
+ if(audit.unreachable.length||audit.orphans.length||audit.pages.some(p=>p.canonical!==p.url||p.noindex))throw Error('ATE final crawl discovery mismatch');
  await verifyPublicationIdentity(history,{env});
  // Write production marker last. A failed build never publishes partial output.
  await writeFile(dir+RUNTIME_RELEASE_MARKER,JSON.stringify(createRuntimeReleaseMarker({deployId,release,bundle,titles,mode:'production'})),{mode:0o600});

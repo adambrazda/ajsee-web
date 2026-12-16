@@ -84,7 +84,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
         }
         const withDemand=async(html,current)=>{
-          if(!productionDemandContext(url,context,runtimeEnv)||request.method==='HEAD')return html;
+          if(!cityRoute||!productionDemandContext(url,context,runtimeEnv)||request.method==='HEAD')return html;
           const verified=await bundledCandidate.getVerified({snapshot,manifest:cachedCityManifest,now:current,deployId:context.deploy.id});
           const source=verified.fullSourcesById.get(record.id);
           if(!source)return html;

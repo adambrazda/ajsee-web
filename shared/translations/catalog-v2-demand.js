@@ -6,7 +6,7 @@ export function productionDemandContext(url,context,env=process.env){
  return productionLocalizedContext(url,context,env)&&env.AJSEE_ATE_DEMAND_ENABLED==='true'&&
  env.AJSEE_ATE_MIGRATE_V2!=='true'&&env.AJSEE_TRANSLATION_ENABLED==='false';
 }
-export async function translateV2Demand({sample,store,translate}){
+function demandIdentity(sample){
  if(!sample?.demandPilot||!sample.key||!TRANSLATION_LANGUAGES.includes(sample.targetLanguage)||sample.source.partner[sample.targetLanguage])throw Error('Invalid demand');
  const key='detail-'+sample.key;
  const blocked=assertMigrationRecord(migrationRecord(sample,[{slot:key,data:{key:sample.key,targetLanguage:sample.targetLanguage,status:'reserved'}}]));
@@ -14,12 +14,23 @@ export async function translateV2Demand({sample,store,translate}){
   assertMigrationRecord(r);
   return Object.keys(blocked).filter(k=>k!=='status').every(k=>r[k]===blocked[k]);
  };
+ return {key,blocked,matches};
+}
+const cachedResult=(entry,matches)=>{
+ if(!entry)return null;
+ if(!matches(entry.data))throw Error('V2 cache identity mismatch');
+ return entry.data.status==='complete'?{status:'cached',description:entry.data.description,translationCalls:0}:{status:'blocked',translationCalls:0};
+};
+// Safe read-only path for UI fallback and preview. No claim or transport.
+export async function readV2Demand({sample,store}){
+ const {key,matches}=demandIdentity(sample);
+ return cachedResult(await store.getWithMetadata(key,{type:'json'}),matches);
+}
+export async function translateV2Demand({sample,store,translate}){
+ const {key,blocked,matches}=demandIdentity(sample);
  const read=async()=>await store.getWithMetadata(key,{type:'json'});
  const existing=await read();
- if(existing){
-  if(!matches(existing.data))throw Error('V2 cache identity mismatch');
-  return existing.data.status==='complete'?{status:'cached',description:existing.data.description,translationCalls:0}:{status:'blocked',translationCalls:0};
- }
+ if(existing)return cachedResult(existing,matches);
  // Claim before any transport. An ambiguous attempt is never automatically
  // retried. The same key across concurrent occurrences has one owner.
  const claimed=await store.setJSON(key,blocked,{onlyIfNew:true});

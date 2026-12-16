@@ -19,6 +19,7 @@ import {fingerprint} from './build-indexnow.mjs';
 import {MANIFEST} from '../shared/indexnow.js';
 import {projectLocalizedIndexNow} from './project-localized-indexnow.mjs';
 import {projectLocalizedCityLinks} from './project-localized-city-links.mjs';
+import {stageLocalizedPublication} from './stage-localized-publication.mjs';
 import {CITIES} from './build-city-catalog-preview.mjs';
 import {CITY_LANGS,cityLocalePath} from './city-locale-copy.mjs';
 import {HISTORY_BASELINE,HISTORY_MANIFEST,validateHistory} from '../shared/sitemap-history.js';
@@ -98,11 +99,12 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  const privateDir='generated/ate-full-source/';
  await writeFile(privateDir+'production-candidate.json',JSON.stringify(candidate.release),{mode:0o600});
  await writeFile(privateDir+RUNTIME_RELEASE_MARKER,JSON.stringify(marker),{mode:0o600});
- const shells=new Map(),pages={};
+ const shells=new Map(),pages={},htmlByUrl=new Map();
  for(const cluster of publicClusters.values())for(const item of cluster.sitemapCandidates){
   if(!shells.has(item.language))shells.set(item.language,await readFile('dist/event-detail-assets/'+item.language+'.txt','utf8'));
   const html=renderPublicCatalogVariant(shells.get(item.language),cluster,item.language,now,{titleSources:titles});
   pages[item.loc]=fingerprint(html,item.loc);
+  htmlByUrl.set(item.loc,html);
  }
  // Exercise the real HTTP entrypoint with the same validated immutable candidate.
  // No live requests, store access, translation calls or default route activation.
@@ -151,7 +153,7 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
   const route=cityLocalePath(city.slug,lang),url=ORIGIN+route;
   const projected=projectLocalizedCityLinks({html:await readFile('dist'+route+'index.html','utf8'),city:city.slug,lang,expected:expected.get(city.slug),clusters:publicClusters,urls});
   const hash=fingerprint(projected.html,url);
-  if(hash!==baseline.pages[url])cityPages[url]=hash;
+  if(hash!==baseline.pages[url]){cityPages[url]=hash;htmlByUrl.set(url,projected.html);}
   for(const target of projected.localized)discovered.add(target);
   fallback+=projected.fallback;guides++;
   await writeFile(directory+'/'+lang+'-'+city.slug+'.html',projected.html,{mode:0o600});
@@ -173,5 +175,10 @@ export async function buildLocalizedSeoShadow({env=process.env,now=new Date()}={
  await writeFile('generated/ate-full-source/production-rollback.json',JSON.stringify(indexProjection.rollback),{mode:0o600});
  console.log('[ATE IndexNow rollback candidate] '+JSON.stringify({...indexProjection.summary,submitted:0,published:false}));
  await writeFile('generated/ate-full-source/production-sitemap.xml',publicProjection.xml,{mode:0o600});
+ if(!retirementAudit.unresolved){
+  const staged=await stageLocalizedPublication({dir:'generated/ate-full-source/staged-release',baseIndex:baseline,indexProjection,
+    baseHistory:publicationHistory,priorHistory:priorEnvelope.history,candidateXml:publicProjection.xml,htmlByUrl,now:new Date()});
+  console.log('[ATE staged release] '+JSON.stringify(staged));
+ }else console.warn('[ATE staged release] '+JSON.stringify({status:'blocked-retirements',published:false}));
  console.log('[ATE production candidate] '+JSON.stringify({status:retirementAudit.unresolved?'blocked-retirements':'verified',v2Records:v2Records.length,matched:candidate.release.migration.length,unmatched:candidate.summary.unmatchedV2Records,renderedPages:Object.keys(pages).length,additional:publicProjection.additional,total:publicProjection.total,translationCalls:0,productionWrites:0,published:false}));
 }

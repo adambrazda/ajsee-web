@@ -125,3 +125,28 @@ test('city guide fingerprint is included in IndexNow and restored on rollback wi
  assert.ok(result.rollback.notify.includes(guide));
  assert.throws(()=>projectLocalizedIndexNow({...input,cityPages:{[indexHome]:h3}}));
 });
+
+import {stageLocalizedPublication} from '../scripts/stage-localized-publication.mjs';
+import {fingerprint} from '../scripts/build-indexnow.mjs';
+test('localized staged release writes only a private overlay, replays history and rejects corrupted HTML',async t=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'ate-stage-'));
+ t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const dist=path.join(dir,'dist'),stage=path.join(dir,'stage');
+ const html=(url,title)=>'<html><head><title>'+title+'</title><link rel="canonical" href="'+url+'"></head><body><main><h1>'+title+'</h1></main></body></html>';
+ const cs=html(indexCs,'Original'),en=html(indexEn,'English'),csChanged=html(indexCs,'Updated Czech');
+ const filename=path.join(dist,'udalosti',indexSlug,'index.html');
+ await fs.mkdir(path.dirname(filename),{recursive:true});await fs.writeFile(filename,cs);
+ const baseIndex={version:1,pages:{[indexHome]:h1,[indexCs]:fingerprint(cs,indexCs)}};
+ const candidateXml=indexXml([indexHome,indexCs,indexEn]);
+ const indexProjection=projectLocalizedIndexNow({baseline:baseIndex,baseXml:indexXml([indexHome,indexCs]),candidateXml,renderedPages:{[indexCs]:fingerprint(csChanged,indexCs),[indexEn]:fingerprint(en,indexEn)},deployId:env.DEPLOY_ID});
+ const pages=Object.fromEntries(Object.entries(baseIndex.pages).map(([u,hash])=>[u,{hash,date:null}]));
+ const priorHistory={version:1,deployId:'previous-deploy-0001',publishedAt:'2026-12-15T12:00:00Z',pages};
+ const baseHistory={version:2,deployId:env.DEPLOY_ID,baselineDeployId:priorHistory.deployId,observedAt:'2026-12-16T08:00:00Z',pages,proposed:pages,activation:{mode:'history',floorDeployId:priorHistory.deployId,storedFloorDeployId:priorHistory.deployId}};
+ const input={dir:stage,dist,baseIndex,indexProjection,baseHistory,priorHistory,candidateXml,htmlByUrl:new Map([[indexCs,csChanged],[indexEn,en]]),now:new Date('2026-12-16T08:01:00Z')};
+ const result=await stageLocalizedPublication(input);
+ assert.equal(result.status,'verified');assert.equal(result.urls,3);assert.equal(result.overlayFiles,2);assert.equal(result.baselineFilesVerified,1);
+ assert.equal(await fs.readFile(filename,'utf8'),cs);
+ await assert.rejects(fs.access(path.join(dist,'en','udalosti',indexSlug,'index.html')),{code:'ENOENT'});
+ assert.equal(await fs.readFile(path.join(stage,'overlay','en','udalosti',indexSlug,'index.html'),'utf8'),en);
+ await assert.rejects(()=>stageLocalizedPublication({...input,dir:path.join(dir,'bad'),htmlByUrl:new Map([[indexCs,csChanged],[indexEn,en.replace('English</h1>','Corrupted</h1>')]])}),/fingerprint mismatch|readback mismatch/);
+});

@@ -1,4 +1,4 @@
-import { CONSENT_KEY, GA4_MEASUREMENT_ID, GTM_ENABLED, GTM_ID } from './analytics-config.js';
+import { CONSENT_KEY, GA4_MEASUREMENT_ID, GTM_ENABLED, GTM_ID, META_CONSENT_REQUIRED, MARKETING_CONSENT_VERSION, marketingConsentGranted } from './analytics-config.js';
 
 const ANALYTICS_READY_EVENT = 'ajsee_analytics_ready';
 
@@ -64,6 +64,8 @@ function readConsent() {
       ...defaultConsent,
       ...parsed,
       necessary: true,
+      marketing: marketingConsentGranted(parsed),
+      marketingRenewalRequired: parsed?.marketing === true && !marketingConsentGranted(parsed),
     };
   } catch {
     return null;
@@ -76,7 +78,8 @@ function writeConsent(consent) {
     ...consent,
     necessary: true,
     analytics: !!consent?.analytics,
-    marketing: !!consent?.marketing,
+    marketing: consent?.marketing === true,
+    ...(META_CONSENT_REQUIRED ? { marketingVersion: MARKETING_CONSENT_VERSION } : {}),
     updatedAt: new Date().toISOString(),
   };
 
@@ -90,7 +93,8 @@ function writeConsent(consent) {
 }
 
 function hasConsentDecision() {
-  return !!readConsent();
+  const consent = readConsent();
+  return !!consent && !consent.marketingRenewalRequired;
 }
 
 function hasAnalyticsConsent() {
@@ -498,6 +502,7 @@ function clearVisibleCookies(pattern) {
 
 function applyConsent(consent) {
   ensureGoogleConsentDefaults();
+  if (consent) consent = {...consent,marketing:marketingConsentGranted(consent)};
 
   if (!consent) {
     writeDebug({

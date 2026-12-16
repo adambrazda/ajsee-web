@@ -408,3 +408,16 @@ test('Vite production build resolves the GTM flag for explicit enabled and disab
     assert.equal(module.GTM_ENABLED,value==='true');
   }
 });
+
+test('marketing consent version gate does not recognise legacy grants when Meta consent is required',async()=>{
+  const {build: viteBuild}=await import('vite');
+  const result=await viteBuild({configFile:false,logLevel:'silent',define:{'import.meta.env.VITE_META_CONSENT_REQUIRED':'"true"'},build:{
+    write:false,minify:true,lib:{entry:fileURLToPath(new URL('../src/utils/analytics-config.js',import.meta.url)),formats:['es'],fileName:'analytics-config'}
+  }});
+  const output=Array.isArray(result)?result[0].output:result.output;
+  const code=output.find(x=>x.type==='chunk').code;
+  const config=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+  assert.equal(config.META_CONSENT_REQUIRED,true);
+  for(const old of [null,{}, {marketing:false},{marketing:true},{marketing:true,marketingVersion:1}])assert.equal(config.marketingConsentGranted(old),false);
+  assert.equal(config.marketingConsentGranted({marketing:true,marketingVersion:2}),true);
+});

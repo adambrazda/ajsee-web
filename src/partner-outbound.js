@@ -1,4 +1,4 @@
-import { CONSENT_KEY, GA4_MEASUREMENT_ID, GTM_ENABLED } from './utils/analytics-config.js';
+import { CONSENT_KEY, GA4_MEASUREMENT_ID, GTM_ENABLED, marketingConsentGranted } from './utils/analytics-config.js';
 import { AMAZING_PLACES_VOUCHER_URL } from '../shared/amazing-places.js';
 
 const trackedActivations = new WeakSet();
@@ -18,7 +18,7 @@ function trackingConsent(win) {
     const consent = JSON.parse(win.localStorage.getItem(CONSENT_KEY));
     return {
       analytics: consent?.analytics === true,
-      marketing: consent?.marketing === true,
+      marketing: marketingConsentGranted(consent),
     };
   } catch {
     return { analytics: false, marketing: false };

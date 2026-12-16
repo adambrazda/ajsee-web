@@ -3,6 +3,7 @@
   writeConsent,
   applyConsent,
   initializeConsentMode,
+  hasConsentDecision,
 } from './consent.js';
 
 const COOKIE_BANNER_FALLBACKS = {
@@ -280,7 +281,7 @@ function updateUiCopy(root, lang) {
 }
 
 function mountUi(lang, { force = false, openPreferences = false, hideBanner = false } = {}) {
-  if (!force && readConsent()) return;
+  if (!force && hasConsentDecision()) return;
 
   const resolvedLang = getActiveLang(lang);
   const existingBanner = document.getElementById('cookie-banner');
@@ -336,7 +337,7 @@ function closeModal() {
   const modal = document.getElementById('cookie-preferences');
   const banner = document.getElementById('cookie-banner');
 
-  if (readConsent()) {
+  if (hasConsentDecision()) {
     removeBannerUi();
     return;
   }
@@ -450,7 +451,7 @@ function initCookieBanner({ lang = null } = {}) {
   const existingConsent = readConsent();
   if (existingConsent) {
     applyConsent(existingConsent);
-    return;
+    if (!existingConsent.marketingRenewalRequired) return;
   }
 
   mountUi(lang);

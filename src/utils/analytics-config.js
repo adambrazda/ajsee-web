@@ -3,3 +3,8 @@ export const GA4_MEASUREMENT_ID = 'G-K0ZS0D9JLK';
 export const GTM_ID = 'GTM-T5NZVSSW';
 // Exact property access is needed for Vite's production substitution.
 export const GTM_ENABLED = typeof import.meta.env !== 'undefined' && import.meta.env.VITE_GTM_ENABLED === 'true';
+
+// META-01 activation is separate from build-time GTM availability.
+export const META_CONSENT_REQUIRED = typeof import.meta.env !== 'undefined' && import.meta.env.VITE_META_CONSENT_REQUIRED === 'true';
+export const MARKETING_CONSENT_VERSION = 2;
+export const marketingConsentGranted = consent => consent?.marketing === true && (!META_CONSENT_REQUIRED || consent.marketingVersion === MARKETING_CONSENT_VERSION);

@@ -76,13 +76,18 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '.city-photo{margin:0;min-width:0}.city-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#dfe9e8}.city-photo figcaption{font-size:.75rem;line-height:1.45;padding:5px 12px;color:inherit}.city-photo figcaption a{text-decoration:underline;color:inherit}.city-photo--hero{margin:16px 0 24px}.city-photo--hero img{aspect-ratio:12/5;max-height:420px;border-radius:20px}.city-photo--hero figcaption{padding-inline:0}'+
 '.city-photo--hero.city-photo--full{width:100%;max-width:960px;margin-inline:auto}.city-photo--hero.city-photo--full img{aspect-ratio:auto;max-height:none;height:auto;object-fit:contain;background:transparent}'+
 '[data-city-catalogue] .city-photo-link{display:block;cursor:pointer}[data-city-catalogue] .city-photo-link:hover img{filter:brightness(.94)}[data-city-catalogue] .city-photo-link:focus-visible{outline:3px solid currentColor;outline-offset:-4px;position:relative;z-index:1}[data-city-catalogue] .city-name-link{color:inherit;text-decoration:none}[data-city-catalogue] .city-name-link:hover{text-decoration:underline}[data-city-catalogue] .city-name-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}'+
-'[data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;overflow:hidden;border-radius:10px;background:#dfe9e8}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:cover}'+
-'@media(min-width:640px){[data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){[data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
+// The generic body:is(...) .detail-related-card rule is more specific than the old city selector.
+'.detail-main [data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}'+
+'.detail-main [data-city-events] .city-event-card[hidden]{display:none}'+
+'[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;min-width:0;align-self:start;overflow:hidden;border-radius:10px;background:var(--detail-soft,#eef4f1)}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}'+
+'@media(min-width:640px){.detail-main [data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){.detail-main [data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
 '@media(max-width:760px){.detail-main [data-city-overview-bar]{position:sticky;top:var(--city-header-height,calc(var(--header-h,76px) + 1px));z-index:5;display:flex;align-items:center;padding:6px 0 8px;margin-bottom:8px;background:var(--detail-bg,#fafbf8)}.detail-main [data-city-overview-bar] .city-back{margin:0;background:var(--detail-surface,#fff);color:var(--detail-ink,#14303e);font-size:.875rem;max-width:100%;line-height:1.4}.detail-main [data-city-events] :is(a,input,label),.detail-main [data-city-additional-events] :is(a,summary){scroll-margin-top:calc(var(--city-header-height,77px) + var(--city-overview-height,64px) + 12px)}}'+
+'.detail-main .city-original-title{display:block;font-size:.875rem;line-height:1.4;margin:0;color:var(--detail-ink,#14303e);overflow-wrap:anywhere;font-weight:400}'+
 '[data-city-category][hidden]{display:none}'+CITY_BACK_CSS+
 '</style>';
 export const CITY_DETAIL_CSS='<style data-city-detail-visuals>'+
 '.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap{background:#e8efee;border:0;overflow:hidden;aspect-ratio:8/5;display:flex;align-items:center;justify-content:center}.detail-main .detail-artwork[data-city-artwork] .detail-image{width:100%;height:100%;object-fit:contain;display:block;background:transparent}.detail-main .detail-artwork[data-city-artwork] .detail-image-wrap img{max-width:100%;max-height:100%}'+
+'.detail-main .city-original-title{font-size:.875rem;line-height:1.4;margin:0;color:var(--detail-ink,#14303e);overflow-wrap:anywhere;font-weight:400}'+
 CITY_BACK_CSS+
 '</style>';
 const cityNames={praha:'v Praze',brno:'v Brně',ostrava:'v Ostravě',plzen:'v Plzni',zlin:'ve Zlíně',bratislava:'v Bratislavě'};
@@ -157,7 +162,7 @@ export function installCityReturn(document){
     if(!card||link.target==='_blank')return;
     try{
       const dest=new URL(link.href);
-      if(dest.origin!==win.location.origin||!/^\/(?:previews\/catalog-cities\/detail\/tip-[a-f0-9]{20}|udalosti\/akce-[a-f0-9]{24})\/$/.test(dest.pathname))return;
+      if(dest.origin!==win.location.origin||!/^\/(?:previews\/catalog-cities\/detail\/tip-[a-f0-9]{20}|(?:(?:en|de|sk|pl|hu)\/)?udalosti\/akce-[a-f0-9]{24})\/$/.test(dest.pathname))return;
       win.sessionStorage.setItem(key,JSON.stringify({target:dest.pathname,category:root.querySelector('[data-city-filter]:checked')?.value||'all',scroll:win.scrollY,card:card.id}));
     }catch{/* storage unavailable: browser back still works */}
   });

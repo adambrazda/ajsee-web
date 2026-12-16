@@ -13,7 +13,7 @@
       "title": "Cookies Policy",
       "lead": "On this page, you can find information about how AJSEE uses cookies and similar technologies, which are necessary for the website to function, which are optional, and how you can manage your preferences.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "3 December 2026"
+      "updatedDate": "16 December 2026"
     },
     "toc": {
       "title": "Contents",
@@ -33,7 +33,7 @@
     },
     "how": {
       "title": "2. How we use cookies",
-      "p1": "AJSEE uses certain technologies so that the website functions properly and securely, and so that it can remember basic choices such as language, region or cookie settings. We only use other technologies if you give your consent, for example for analytics or measuring content performance.",
+      "p1": "AJSEE uses certain technologies so that the website functions properly and securely, and so that it can remember basic choices such as language, region or cookie settings. We only use other technologies if you give your consent, for example for analytics, measuring content performance or advertising campaigns.",
       "p2": "Not all cookies serve the same purpose. Some are necessary for the technical operation of the website, others help us understand how people use the website, and some may relate to visits to partner websites or the measurement of attribution parameters."
     },
     "types": {
@@ -54,6 +54,10 @@
         "4": {
           "title": "Partner / attribution",
           "text": "In some cases, referral or attribution parameters may be used when you move from AJSEE to a partner website in order to help assess whether the visit came from AJSEE."
+        },
+        "5": {
+          "title": "Marketing",
+          "text": "These technologies may measure advertising performance and conversions through tools such as Google Ads and Meta Pixel. We use them only with marketing consent."
         }
       }
     },
@@ -81,9 +85,17 @@
           "label": "Partner / referral parameters",
           "text": "Parameters or measurement mechanisms related to transitions to partner websites, for example as part of affiliate or referral cooperation."
         },
+        "6": {
+          "label": "Google Ads",
+          "text": "When advertising campaigns are launched, it may be used to measure their performance and conversions. We enable advertising storage and related processing only after marketing consent."
+        },
         "7": {
           "label": "Article and review reactions",
           "text": "When you click the heart, we store a random identifier in localStorage (key prefix ajsee.review.visitor.v1:) to remember and remove your reaction. The older ajsee.review.visitor.v1 key may be used to restore an earlier reaction. The entry persists until cleared in your browser. New reads do not create a persistent identifier or a localStorage entry."
+        },
+        "8": {
+          "label": "Meta Pixel (Facebook, Instagram)",
+          "text": "Meta Pixel, provided by Meta Platforms Ireland Limited, is used with marketing consent to measure page views and ticket clicks and may personalise ads on Facebook and Instagram. It may store first-party cookies _fbp (browser identifier) and _fbc (ad click identifier) on AJSEE, typically for 90 days from creation or renewal; browsers may shorten this period. Meta may also use cookies on its own domains and other storage. You can withdraw consent at any time in cookie settings. See the <a href=\"https://www.facebook.com/privacy/policies/cookies/\">Meta Cookies Policy</a>."
         }
       },
       "p2": "Specific names, purposes, and retention periods may change over time depending on the technical development of the website, the integrations used, or partner updates. If a material change occurs, we will update this page accordingly."

@@ -1,0 +1,47 @@
+name: City translation regression
+on:
+  pull_request:
+    paths:
+      - 'shared/event-details/**'
+      - 'shared/translations/**'
+      - 'shared/application-rate-limit.js'
+      - 'netlify/functions/ate-translate.js'
+      - 'netlify/functions/sitemap-candidate.js'
+      - 'tests/external-api-rate-limit.test.mjs'
+      - 'netlify/functions/translation-verify-preview.js'
+      - 'content/city-translation-policy.json'
+      - 'scripts/prepare-city-partner-content.mjs'
+      - 'scripts/audit-translation-inventory.mjs'
+      - 'scripts/build-city-publication.mjs'
+      - 'scripts/normalize-translation-sources.mjs'
+      - 'scripts/ate-preview-source.mjs'
+      - 'scripts/sync-smsticket-events.mjs'
+      - 'src/adapters/ticketmaster.js'
+      - 'tests/city-translation-*.test.mjs'
+      - 'tests/city-partner-content.test.mjs'
+      - 'tests/sitemap-history.test.mjs'
+      - 'scripts/project-localized-sitemap.mjs'
+      - 'scripts/project-localized-indexnow.mjs'
+      - 'scripts/build-localized-seo-shadow.mjs'
+      - 'scripts/build-sitemap-history.mjs'
+      - 'plugins/sitemap-history-reader/**'
+      - 'netlify/functions/event-detail-page.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/city-translation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.23.0'
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/sitemap-history.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-partner-content.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-sources.test.mjs tests/city-translation-engine.test.mjs tests/city-translation-quota.test.mjs tests/city-translation-azure-verify.test.mjs tests/city-translation-preview-verify.test.mjs tests/external-api-rate-limit.test.mjs

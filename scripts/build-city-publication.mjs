@@ -1,7 +1,15 @@
+import { catalogPreviewBuild, fullSourcePreparationBuild, productionPreparationBuild } from '../shared/translations/catalog-preview-context.js';
+import { installPreviewHeaderLanguages } from '../shared/translations/operator-detail-preview.js';
+import { buildCityTitlePreview,loadCityTitleSources } from '../shared/translations/city-title-bundle.js';
+import { buildFullSourcePreview } from './build-full-source-preview.mjs';
+import { auditNormalizedDescriptions } from './normalize-translation-sources.mjs';
+import { previewDescriptionPath,readPreviewDescriptions } from './ate-preview-source.mjs';
+import { auditTranslationInventory } from './audit-translation-inventory.mjs';
+import { planCityTranslationPilot } from '../shared/event-details/city-translation-plan.js';
 // Real city publication pipeline; approval is independent of individual event details.
 import { cityRefreshEvidence } from '../shared/city-refresh-evidence.js';
 import { automaticCityEnabled } from '../shared/city-automatic-manifest.js';
-import { planAutomaticCityPublication } from './plan-automatic-city-publication.mjs';
+import { planAutomaticCityPublication,CITY_BUILD_MIN_REMAINING_MS } from './plan-automatic-city-publication.mjs';
 import { HISTORY_BASELINE } from '../shared/sitemap-history.js';
 import { resolveCityRouteBaseline } from '../shared/city-release-safety.js';
 import { readFile,mkdir,writeFile,access } from 'node:fs/promises';
@@ -73,7 +81,7 @@ export function groupAdditionalCityDetails(cities,approvedDetails,manifest,snaps
   for(const group of groups.values())group.sort((a,b)=>a.baseline.startDate.localeCompare(b.baseline.startDate)||a.baseline.title.localeCompare(b.baseline.title,'cs')||a.slug.localeCompare(b.slug));
   return groups;
 }
-export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now){
+export async function writeCityDetailPublication(dist,shell,manifest,snapshot,now,{detailTranslations=false}={}){
   validateCatalogApprovals(manifest);
   if(!manifest.enabled||manifest.version!==2)throw Error('City detail publication not enabled');
   const approvals=catalogApprovalMap(manifest);
@@ -83,7 +91,7 @@ export async function writeCityDetailPublication(dist,shell,manifest,snapshot,no
     if(page.status===410)continue; // runtime handler supplies real HTTP 410, never a static 200 tombstone
     const dir=join(dist,'udalosti',record.slug);
     await mkdir(dir,{recursive:true});
-    await writeFile(join(dir,'index.html'),page.html);
+    await writeFile(join(dir,'index.html'),detailTranslations&&page.indexable?installPreviewHeaderLanguages(page.html,record.event.partner,'cs',record.slug,{staticPreview:true}):page.html);
   }
 }
 
@@ -106,7 +114,7 @@ export async function writeCityPublication(dist,shell,plan){
   }
   await writeHomeCityNavigation(dist,plan.cities);
 }
-export async function verifyCityPublication(dist,config,{localized=false}={}){
+export async function verifyCityPublication(dist,config,{localized=false,detailTranslations=false,titleSources=new Map()}={}){
   validateCityPublication(config);
   const sitemap=new JSDOM(await readFile(join(dist,'sitemap.xml'),'utf8'),{contentType:'text/xml'});
   let locs;
@@ -155,7 +163,7 @@ export async function verifyCityPublication(dist,config,{localized=false}={}){
     }finally{dom.window.close();}
   }
   await verifyHomeCityPages(dist,config.enabled,{localized});
-  const localizedPages=localized?await verifyLocalizedCityPages(dist,config.enabled,locs):0;
+  const localizedPages=localized?await verifyLocalizedCityPages(dist,config.enabled,locs,{detailTranslations,titleSources}):0;
   return {enabled:config.enabled,indexedCities:config.enabled?CITIES.length:0,sitemapCount:locs.size,...(localized?{localizedPages}:{})};
 }
 // The same activation writer runs in the real hosted build and the private
@@ -168,9 +176,9 @@ export async function writeAutomaticCityRelease({dist,shell,config,committed,pol
   if(!history)throw Error('Automatic city publication requires verified history');
   const markerPath=join(dist,'data/refresh-status.json'),marker=await json(markerPath);
   if(marker.deployId!==env.DEPLOY_ID)throw Error('City refresh marker deploy mismatch');
-  const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now);
+  const result=planAutomaticCityPublication(selectCityCatalog(feeds,{now,includeInventory:true}),feeds,policy,history,now,{publicationLeadMs:CITY_BUILD_MIN_REMAINING_MS});
   const plan=prepareCityPublication(config,feeds,result.manifest,result.snapshot,now);
-  await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now);
+  await writeCityDetailPublication(dist,shell,result.manifest,result.snapshot,now,{detailTranslations:catalogPreviewBuild(env)});
   await writeCityPublication(dist,shell,plan);
   await writeFile(join(dist,'event-detail-assets/catalog.json'),JSON.stringify(result.snapshot));
   await writeFile(markerPath,JSON.stringify({...marker,cityCatalog:cityRefreshEvidence(result.snapshot)})+'\n');
@@ -183,7 +191,8 @@ async function main(){
     const snapshot=await json('dist/event-detail-assets/catalog.json');
     const marker=await json('dist/data/refresh-status.json');
     if(JSON.stringify(marker.cityCatalog)!==JSON.stringify(cityRefreshEvidence(snapshot)))throw Error('City refresh marker does not match the verified snapshot');
-    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config,{localized:true})));
+    const titleSources=catalogPreviewBuild()?await loadCityTitleSources({snapshot,deployId:process.env.DEPLOY_ID}):new Map();
+    console.log('[city publication verified] '+JSON.stringify(await verifyCityPublication('dist',config,{localized:true,detailTranslations:catalogPreviewBuild(),titleSources})));
     return;
   }
   let detailManifest=validateCatalogApprovals(await json('content/catalog-publication.json'));
@@ -195,11 +204,31 @@ async function main(){
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
+  let fullSms=new Map();
+  if(fullSourcePreparationBuild()){
+    console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));
+    fullSms=await readPreviewDescriptions(previewDescriptionPath(),feeds.smsticket);
+    console.log('[ATE source normalization] '+JSON.stringify(auditNormalizedDescriptions(feeds,fullSms)));
+  }
   const shell=await readFile('dist/event-detail-assets/cs.txt','utf8');
   let snapshot=await json('dist/event-detail-assets/catalog.json');
   if(automatic){
     const result=await writeAutomaticCityRelease({dist:'dist',shell,config,committed:detailManifest,policy,previous:await json(HISTORY_BASELINE),feeds,now});
-    await writeLocalizedCityPages('dist',result.plan);
+    let titleSources=new Map();
+    if(catalogPreviewBuild()||productionPreparationBuild()){
+      const titles=await buildCityTitlePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,now,deployId:process.env.DEPLOY_ID});
+      titleSources=titles.sources;
+      console.log('[ATE title inventory] '+JSON.stringify(titles.summary));
+    }
+    await writeLocalizedCityPages('dist',result.plan,{detailTranslations:catalogPreviewBuild(),titleSources:catalogPreviewBuild()?titleSources:new Map()});
+    if(fullSourcePreparationBuild()){
+      const sourceSummary=await buildFullSourcePreview({manifest:result.manifest,snapshot:result.snapshot,feeds,fullSms,now,deployId:process.env.DEPLOY_ID});
+      console.log('[ATE private source linkage] '+JSON.stringify(sourceSummary));
+      const translationPolicy=await json('content/city-translation-policy.json');
+      const pilot=planCityTranslationPilot({manifest:result.manifest,snapshot:result.snapshot,policy:translationPolicy,now});
+      // Log counts only: no partner descriptions, URLs, credentials or paid work.
+      console.log('[city translation pilot] '+JSON.stringify(pilot.summary));
+    }
     console.log('[city automatic publication] '+JSON.stringify(result.stats));
     console.log('[city curation] '+JSON.stringify(result.plan.cities.map(c=>({city:c.slug,selected:c.items.length,eligibleInWindow:c.eligibleInWindow,coverage:c.ticketmasterCoverage?.state??null,...c.curation}))));
     console.log('[city publication] '+JSON.stringify({enabled:true,cities:result.plan.cities.length,items:result.plan.cities.reduce((n,c)=>n+c.items.length,0),ticketmasterRequests:feeds.ticketmaster.requests}));

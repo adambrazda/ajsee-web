@@ -335,7 +335,7 @@
   "footer-cookies-policy": "Cookie-szabályzat",
   "cookie-banner": {
     "title": "Sütiket használunk",
-    "desc": "A működéshez szükséges sütiket, hozzájárulásoddal pedig analitikai és marketing sütiket használunk a forgalom és kampányok mérésére, valamint az AJSEE.cz fejlesztésére.",
+    "desc": "A webhely működéséhez szükséges sütiket használunk. Hozzájárulásoddal a Google Analytics és marketingtechnológiák (Google Ads és Meta Pixel) segítségével mérjük a forgalmat, a hirdetéseket és a kattintásokat, valamint személyre szabjuk a Facebook- és Instagram-hirdetéseket.",
     "privacy": "Adatvédelmi tájékoztató",
     "cookies": "Cookie-szabályzat",
     "reject": "Elutasítás",
@@ -349,7 +349,7 @@
     "analyticsText": "Segítenek mérni a forgalmat és fejleszteni a weboldalt a Google Analytics segítségével.",
     "allowAnalytics": "Analitika engedélyezése",
     "marketingTitle": "Marketing sütik",
-    "marketingText": "Lehetővé teszik a kampányok és hirdetések, köztük a Google Ads mérését. Csak a hozzájárulásoddal használjuk őket.",
+    "marketingText": "A Google Ads és a Meta Pixel (Facebook, Instagram) segít a kampányok, oldalmegtekintések és jegylinkekre kattintások mérésében, valamint a Meta-platformokon megjelenő hirdetések személyre szabásában. Csak a hozzájárulásoddal használjuk őket.",
     "allowMarketing": "Marketing engedélyezése",
     "save": "Beállítások mentése"
   },

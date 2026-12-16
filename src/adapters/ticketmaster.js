@@ -1,3 +1,4 @@
+import { providerLanguage } from '../../shared/translations/source-language.js';
 // /src/adapters/ticketmaster.js
 // ---------------------------------------------------------
 // Ticketmaster Discovery API adapter (via Netlify function proxy)
@@ -774,6 +775,7 @@ export function mapTicketmasterEvent(
     id: `ticketmaster-${ev.id}`,
     title: { [locale]: ev.name },
     description: desc ? { [locale]: desc } : {},
+    ...(desc?{descriptionSourceLanguage:providerLanguage(ev?.locale),descriptionSourceKey:locale}:{}),
     category,
     taxonomy,
     datetime: dt,

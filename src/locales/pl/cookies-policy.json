@@ -13,7 +13,7 @@
       "title": "Polityka cookies",
       "lead": "Na tej stronie znajdziesz informacje o tym, w jaki sposób AJSEE wykorzystuje pliki cookies i podobne technologie, które są niezbędne do działania strony, które są opcjonalne oraz jak możesz zarządzać swoimi preferencjami.",
       "updatedLabel": "Ostatnia aktualizacja:",
-      "updatedDate": "3 grudnia 2026 r."
+      "updatedDate": "16 grudnia 2026 r."
     },
     "toc": {
       "title": "Spis treści",
@@ -57,7 +57,7 @@
         },
         "5": {
           "title": "Marketingowe",
-          "text": "Te technologie mogą mierzyć skuteczność kampanii reklamowych i konwersje, na przykład przez Google Ads. Używamy ich tylko wtedy, gdy włączysz je oddzielnie."
+          "text": "Technologie te mogą mierzyć skuteczność kampanii reklamowych i konwersje, np. za pomocą Google Ads i Meta Pixel. Używamy ich wyłącznie za zgodą marketingową."
         }
       }
     },
@@ -92,6 +92,10 @@
         "7": {
           "label": "Reakcje na artykuły i recenzje",
           "text": "Po kliknięciu serca zapisujemy losowy identyfikator w localStorage (prefiks klucza ajsee.review.visitor.v1:), aby zapamiętać i umożliwić usunięcie reakcji. Starszy klucz ajsee.review.visitor.v1 może przywrócić wcześniejszą reakcję. Wpis pozostaje do wyczyszczenia pamięci przeglądarki. Nowe odczyty nie tworzą trwałego identyfikatora ani wpisu w localStorage."
+        },
+        "8": {
+          "label": "Meta Pixel (Facebook, Instagram)",
+          "text": "Meta Pixel firmy Meta Platforms Ireland Limited jest używany za zgodą marketingową do pomiaru odsłon i kliknięć w bilety oraz może personalizować reklamy na Facebooku i Instagramie. W domenie AJSEE może zapisywać pliki _fbp (identyfikator przeglądarki) i _fbc (identyfikator kliknięcia reklamy), zwykle na 90 dni od utworzenia lub odnowienia; przeglądarka może skrócić ten okres. Meta może używać również cookies we własnych domenach i innych mechanizmów przechowywania. Zgodę możesz wycofać w każdej chwili w ustawieniach cookies. Więcej informacji: <a href=\"https://www.facebook.com/privacy/policies/cookies/\">zasady cookies Meta</a>."
         }
       },
       "p2": "Konkretne nazwy, cele i okresy przechowywania mogą z czasem się zmieniać w zależności od rozwoju technicznego strony, wykorzystywanych integracji lub aktualizacji partnerów. Jeśli nastąpi istotna zmiana, odpowiednio zaktualizujemy tę stronę."

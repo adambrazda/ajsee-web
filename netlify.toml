@@ -35,7 +35,10 @@
   included_files = ["generated/sitemap-history/manifest.json", "generated/sitemap-history/candidate.xml", "dist/sitemap.xml"]
 
 [functions."event-detail-page"]
-  included_files = ["dist/event-detail-assets/*"]
+  included_files = ["dist/event-detail-assets/*", "generated/ate-full-source/*.json", "dist/sitemap.xml"]
+
+[functions."operator-detail-preview"]
+  included_files = ["dist/event-detail-assets/*", "generated/ate-full-source/*.json"]
 
 [functions."catalog-http-preview"]
   included_files = ["generated/catalog-http-preview/marker.json"]
@@ -260,3 +263,9 @@
   targetPort = 5173
   autoLaunch = false
   framework  = "#custom"
+
+[functions."ate-migrate-v2"]
+  included_files = ["dist/event-detail-assets/catalog.json", "generated/ate-full-source/seo-release.json", "generated/ate-full-source/sources.json"]
+
+[functions."ate-translate"]
+  included_files = ["dist/event-detail-assets/catalog.json", "generated/ate-full-source/runtime-release.json", "generated/ate-full-source/production-candidate.json", "generated/ate-full-source/sources.json", "generated/ate-full-source/titles.json"]

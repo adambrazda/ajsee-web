@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "enabled": false,
+  "recipeVersion": "v1",
+  "maxJobs": 100,
+  "maxSourceCharacters": 100000,
+  "providers": {
+    "smsticket": {
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
+    },
+    "colosseumticket": {
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
+    },
+    "ticketmaster": {
+      "translationsAllowed": true,
+      "externalProcessingAllowed": true,
+      "rightsRef": "AJSEE-OWNER-CONFIRMED-TRANSLATION-2026-12-15",
+      "confirmedAt": "2026-12-15T12:32:00+01:00"
+    }
+  }
+}

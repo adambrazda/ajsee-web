@@ -54,3 +54,9 @@ public/images/home-cards/
 
 # Generated deploy-bound freshness evidence
 /public/data/refresh-status.json
+
+# Private deploy-bound full translation source rehearsal
+/generated/ate-full-source/
+
+# One-use private build plugin handoff (not bundled or published)
+/generated/ate-cache-handoff/

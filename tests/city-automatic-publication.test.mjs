@@ -226,3 +226,27 @@ test('previously registered same-day occurrences remain in additional links, not
   assert.equal([...extra.values()].flat().length,6);
   for(const city of d.cities)assert.equal(extra.get(city.slug)[0].slug,cityDetailSlug(city.inventory[0].id));
 });
+
+import {CITY_BUILD_MIN_REMAINING_MS} from '../scripts/plan-automatic-city-publication.mjs';
+test('hosted build lead excludes imminent occurrences before rendering and keeps historical identity across show start',()=>{
+ const first=plan(),history=publish(first),deadline=Date.parse('2027-01-10T19:00:00+01:00');
+ const before=new Date(deadline-CITY_BUILD_MIN_REMAINING_MS-1),inside=new Date(deadline-5*60*1000),after=new Date(deadline+1000);
+ const options={publicationLeadMs:CITY_BUILD_MIN_REMAINING_MS};
+ const earlier=plan(data(before),history,before,policy,options);
+ assert.equal(earlier.stats.current,6);
+ const held=plan(data(inside),history,inside,policy,options);
+ assert.equal(held.stats.current,0);assert.equal(held.stats.held,6);
+ assert.deepEqual(held.snapshot.cityRegistry,first.snapshot.cityRegistry);
+ for(const r of held.snapshot.records){
+  const approval=held.manifest.entries.find(a=>a.id===r.id);
+  assert.equal(r.event,null);
+  assert.equal(catalogCurrent(r,approval,inside),false);
+  assert.equal(catalogCurrent(r,approval,after),false);
+ }
+ const noNew=plan(data(inside),initial,inside,policy,options);
+ assert.equal(noNew.stats.new,0);
+ const ordinary=plan(data(inside),history,inside);
+ assert.equal(ordinary.stats.current,6);
+ assert.equal(catalogCurrent(ordinary.snapshot.records[0],ordinary.manifest.entries.find(a=>a.id===ordinary.snapshot.records[0].id),after),false);
+ assert.throws(()=>plan(data(inside),history,inside,policy,{publicationLeadMs:-1}));
+});

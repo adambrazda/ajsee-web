@@ -13,7 +13,7 @@
       "title": "Privacy Policy",
       "lead": "On this page, you can find information about what personal data AJSEE may process, why we process it, how long we keep it, and what rights you have.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "3 December 2026"
+      "updatedDate": "16 December 2026"
     },
     "toc": {
       "title": "Contents",
@@ -102,6 +102,11 @@
           "title": "Legal obligations and protection of claims",
           "text": "We may retain or use relevant records where necessary to comply with legal obligations, keep records, protect our rights or defend legal claims.",
           "basis": "legal obligation and legitimate interests."
+        },
+        "8": {
+          "title": "Advertising campaign measurement",
+          "text": "If we run advertising campaigns and you give marketing consent, we may measure their performance, page views and ticket clicks through Google Ads, Google Tag Manager and Meta Pixel and personalise ads on Meta platforms.",
+          "basis": "consent."
         }
       },
       "p1": "We do not sell your personal data."
@@ -117,14 +122,17 @@
         "2": "technologies used to remember cookie preferences, language and regional settings;",
         "3": "Google Tag Manager for managing tags and integrations depending on the current configuration and consent status;",
         "4": "Google Analytics, where enabled, to understand aggregated website usage and improve the service;",
-        "5": "partner or attribution tracking parameters when you move from AJSEE to selected third parties."
+        "5": "partner or attribution tracking parameters when you move from AJSEE to selected third parties.",
+        "6": "Google Ads, where marketing consent is enabled separately, to measure advertising campaigns and conversions;",
+        "7": "Meta Pixel (Facebook, Instagram), only with marketing consent, for measuring page views and ticket clicks and personalising ads."
       },
       "p2": "You can manage optional cookies through the cookie banner, the link in the website footer, or your browser settings. Disabling some cookies may affect certain non-essential functions or measurement capabilities. You can find more information in our <a href=\"/cookies-policy\" data-lang-link>Cookies Policy</a>."
     },
     "sharing": {
       "title": "6. Sharing and processors",
       "p1": "We may share personal data with trusted service providers and processors who help us operate the website, hosting, forms, communications, analytics, security or other necessary business functions. Where these providers act as processors, they may process personal data only on our instructions.",
-      "p2": "If you click through to a partner website, such as a ticketing, accommodation or other partner provider, that third party becomes independently responsible for the data you provide on its website. We therefore recommend reviewing the privacy information of the relevant third party as well."
+      "p2": "If you click through to a partner website, such as a ticketing, accommodation or other partner provider, that third party becomes independently responsible for the data you provide on its website. We therefore recommend reviewing the privacy information of the relevant third party as well.",
+      "p3": "When Meta Pixel is used, page visit, browser and device data (including IP address and cookie identifiers) and ticket-click data may be transmitted to Meta Platforms Ireland Limited. AJSEE and Meta Platforms Ireland Limited act as joint controllers for the collection and transmission of this data under the <a href=\"https://www.facebook.com/legal/controller_addendum\">Meta Controller Addendum</a>. Meta may process the data further as an independent controller, including transfers to the US; the <a href=\"https://www.facebook.com/privacy/policy/\">Meta Privacy Policy</a> explains the purposes, retention and exercise of rights. You can exercise your rights with AJSEE or Meta and withdraw marketing consent at any time in cookie settings."
     },
     "transfers": {
       "title": "7. International transfers",

@@ -16,12 +16,12 @@ export function productionCatalogClusters(args){
  }
  return result;
 }
-export function renderPublicCatalogVariant(shell,cluster,lang,now,{titleSources=new Map()}={}){
+export function renderPublicCatalogVariant(shell,cluster,lang,now,{titleSources=new Map(),allUiLanguages=false}={}){
  const variant=cluster?.variants.get(lang);
  if(!variant||variant.sample.record.slug!==cluster.record.slug)throw Error('Missing public variant');
  const title=titleSources.get(cluster.record.slug);
  const displayTitle=title?.id===cluster.record.id&&title.original===cluster.record.event.title?resolveCityTitle(title,lang):null;
  return renderOperatorDetail(shell,variant.sample,lang,variant.kind==='cached'?variant.description:null,now,{
-  catalogRoute:true,displayTitle,seoLanguages:cluster.languages,publicPage:true
+  catalogRoute:true,displayTitle,seoLanguages:cluster.languages,publicPage:true,allUiLanguages
  });
 }

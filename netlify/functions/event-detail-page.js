@@ -17,6 +17,8 @@ import { cityDeadline } from '../../shared/event-details/city-detail-publication
 import { catalogPreviewContext } from '../../shared/translations/catalog-preview-context.js';
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import { createBundledLocalizedSelector,productionLocalizedContext } from '../../shared/translations/catalog-runtime-release.js';
+import { productionDemandContext } from '../../shared/translations/catalog-v2-demand.js';
+import { appendPublicDemandControls } from '../../shared/translations/catalog-public-demand-client.js';
 import { catalogPreviewSample,createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
 const assets = new Map();
 async function readAsset(name) {
@@ -81,6 +83,18 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           if(request.method!=='POST'&&!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
           return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
         }
+        const withDemand=async(html,current)=>{
+          if(!productionDemandContext(url,context,runtimeEnv)||request.method==='HEAD')return html;
+          const verified=await bundledCandidate.getVerified({snapshot,manifest:cachedCityManifest,now:current,deployId:context.deploy.id});
+          const source=verified.fullSourcesById.get(record.id);
+          if(!source)return html;
+          const languages=LANGUAGES.filter(l=>{
+            if(l===lang)return false;
+            const sample=catalogPreviewSample({record,approval,source,lang:l,translationPolicy,now:current});
+            return sample&&(sample.source.partner[l]||sample.demandPilot);
+          });
+          return appendPublicDemandControls(html,{slug,lang,deployId:context.deploy.id,languages});
+        };
         if(candidateRoute&&catalogCurrent(record,approval,now())){
           const current=now();
           const selection=await selector({record,approval,snapshot,manifest:cachedCityManifest,lang,now:current,deployId:context?.deploy?.id});
@@ -89,7 +103,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
             if(cluster.record.id!==record.id||cluster.record.slug!==slug||
               !cluster.variants.has(lang)||!cluster.languages.includes(lang))throw Error('Invalid localized route candidate');
             if(!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
-            const html=renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources});
+            const html=await withDemand(renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources}),current);
             const seconds=Math.max(0,Math.min(pageCacheSeconds(record.event,current),
               Math.floor((cityDeadline(record.baseline)-+current)/1000),
               Math.floor((Date.parse(record.observedAt)+86400000-+current)/1000)));
@@ -104,7 +118,7 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
         if(seoRehearsal||request.method==='POST'||lang!=='cs')return notFound();
         if (!url.pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
         const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
-        return new Response(request.method==='HEAD'?null:result.html,{status:result.status||200,headers:{
+        return new Response(request.method==='HEAD'?null:result.indexable?await withDemand(result.html,now()):result.html,{status:result.status||200,headers:{
           'Content-Type':'text/html; charset=utf-8','Content-Language':'cs',
           ...(!result.indexable?{'X-Robots-Tag':'noindex, follow'}:{}),
           'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':result.seconds?'public, durable, max-age='+result.seconds:'no-store',

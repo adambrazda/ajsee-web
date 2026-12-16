@@ -21,11 +21,11 @@ export function readRuntimeRelease({marker,release,bundle,titles,deployId,mode='
  const fullSourcesById=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
  const titleSources=readCityTitleBundle(titles,{snapshot,deployId});
  const clusters=productionCatalogClusters({release,manifest,snapshot,fullSourcesById,translationPolicy,now,deployId,makeSample});
- return {clusters,titleSources};
+ return {clusters,titleSources,fullSourcesById};
 }
 export function createBundledLocalizedSelector({loadAsset,translationPolicy,makeSample,mode='production'}){
  let cache=null;
- return async ({record,snapshot,manifest,lang,now,deployId})=>{
+ const getVerified=async ({snapshot,manifest,now,deployId})=>{
   // The actual handler checks current occurrence freshness on each request.
   // Cache only immutable verified assets for this exact deploy and snapshot.
   if(!cache||cache.deployId!==deployId||cache.snapshot!==snapshot){
@@ -33,7 +33,9 @@ export function createBundledLocalizedSelector({loadAsset,translationPolicy,make
    const result=readRuntimeRelease({marker,release,bundle,titles,deployId,mode,snapshot,manifest,translationPolicy,now,makeSample});
    cache={...result,deployId,snapshot};
   }
-  const cluster=cache.clusters.get(record.slug);
-  return cluster?.variants.has(lang)?{cluster,titleSources:cache.titleSources}:null;
+  return cache;
  };
+ const select=async args=>{const loaded=await getVerified(args),cluster=loaded.clusters.get(args.record.slug);return cluster?.variants.has(args.lang)?{cluster,titleSources:loaded.titleSources}:null;};
+ select.getVerified=getVerified;
+ return select;
 }

@@ -266,3 +266,6 @@
 
 [functions."ate-migrate-v2"]
   included_files = ["dist/event-detail-assets/catalog.json", "generated/ate-full-source/seo-release.json", "generated/ate-full-source/sources.json"]
+
+[functions."ate-translate"]
+  included_files = ["dist/event-detail-assets/catalog.json", "generated/ate-full-source/runtime-release.json", "generated/ate-full-source/production-candidate.json", "generated/ate-full-source/sources.json", "generated/ate-full-source/titles.json"]

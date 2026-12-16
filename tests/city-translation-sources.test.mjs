@@ -155,3 +155,77 @@ test('runtime publication gate requires canonical origin, explicit flag and trus
  assert.equal(productionLocalizedContext(url,{...context,deploy:{...context.deploy,context:'deploy-preview'}},env),false);
  assert.equal(productionLocalizedContext(new URL('https://deploy-preview-377--ajsee-demo.netlify.app'),context,env),false);
 });
+
+import {translateV2Demand,productionDemandContext} from '../shared/translations/catalog-v2-demand.js';
+import {createProductionDemandHandler} from '../netlify/functions/ate-translate.js';
+import {migrateProductionRelease} from '../shared/translations/migrate-production-release.js';
+import {LEGACY_TRANSLATION_STORE,TRANSLATION_V2_STORE} from '../shared/translations/catalog-translation-migration.js';
+import {appendPublicDemandControls,runPublicCatalogDemand} from '../shared/translations/catalog-public-demand-client.js';
+function memoryV2(){
+ const entries=new Map();let seq=0;
+ return {entries,getWithMetadata:async k=>entries.get(k)||null,setJSON:async(k,data,options)=>{
+  const prior=entries.get(k);
+  if(options.onlyIfNew&&prior||options.onlyIfMatch&&prior?.etag!==options.onlyIfMatch)return {modified:false};
+  entries.set(k,{data,etag:String(++seq)});return {modified:true};
+ }};
+}
+async function demandFixture(t){
+ const x=sourceFixture(),dir=await mkdtemp(join(tmpdir(),'ate-v2-demand-'));
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ await buildFullSourcePreview({...x,dir});
+ const bundle=JSON.parse(await readFile(join(dir,'sources.json'),'utf8'));
+ const fullSourcesById=readFullSourceBundle({...x,bundle});
+ const record=x.snapshot.records[0],approval=x.manifest.entries[0],source=fullSourcesById.get(record.id);
+ const sample=catalogPreviewSample({record,approval,source,lang:'en',translationPolicy,now:x.now});
+ assert.ok(sample.demandPilot);
+ return {...x,bundle,fullSourcesById,record,approval,source,sample};
+}
+const translated='An exact translated description with sufficient text to preserve the original event context.';
+test('V2 demand claims once, reuses complete migration-compatible cache, and blocks uncertain attempts permanently',async t=>{
+ const x=await demandFixture(t),store=memoryV2();let calls=0;
+ const run=()=>translateV2Demand({sample:x.sample,store,translate:async()=>{calls++;return translated;}});
+ const pair=await Promise.all([run(),run()]);assert.equal(calls,1);
+ assert.ok(pair.some(r=>r.status==='translated'));
+ const cached=await run();assert.equal(cached.status,'cached');assert.equal(cached.description,translated);assert.equal(calls,1);
+ const failed=memoryV2();
+ await assert.rejects(()=>translateV2Demand({sample:x.sample,store:failed,translate:async()=>{throw Error('transport');}}));
+ assert.equal((await translateV2Demand({sample:x.sample,store:failed,translate:()=>assert.fail('retry')})).status,'blocked');
+});
+test('production migration copies exact current legacy claim once, verifies readback, and preflights conflicting destination',async t=>{
+ const x=await demandFixture(t),slot='detail-'+x.sample.key,legacyData={key:x.sample.key,targetLanguage:'en',status:'complete',description:translated};
+ const legacy={list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:legacyData}),setJSON:()=>assert.fail('legacy write')};
+ const args={...x,translationPolicy,makeSample:catalogPreviewSample,rows:[{slot,data:legacyData}]};
+ const {release}=buildLocalizedRelease(args),store=memoryV2();
+ const url=new URL('https://ajsee.cz/api/ate/migrate-v2'),context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'production',published:true}};
+ const env={AJSEE_ATE_MIGRATE_V2:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const input={url,context,env,args:{...args,release},loadFullSources:async()=>x.fullSourcesById,getStoreFn:opts=>opts.name===LEGACY_TRANSLATION_STORE?legacy:opts.name===TRANSLATION_V2_STORE?store:assert.fail('other store'),log:{info(){}}};
+ const first=await migrateProductionRelease(input);assert.equal(first.copied,1);assert.equal(first.verified,1);
+ const second=await migrateProductionRelease(input);assert.equal(second.unchanged,1);assert.equal(second.productionWrites,0);
+ const old=store.entries.get(slot);store.entries.set(slot,{...old,data:{...old.data,description:translated+' Changed.'}});
+ await assert.rejects(()=>migrateProductionRelease(input),/Destination conflicts/);
+ assert.equal(store.entries.get(slot).data.description,translated+' Changed.');
+});
+test('public demand endpoint denies unsupported contexts and request inputs before assets, store or transport',async()=>{
+ const context={site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'production',published:true}},env={AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_DEMAND_ENABLED:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const url='https://ajsee.cz/api/ate/translate';
+ const handler=createProductionDemandHandler({env,loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),fetchImpl:()=>assert.fail('transport')});
+ assert.equal(productionDemandContext(new URL(url),context,env),true);
+ assert.equal(productionDemandContext(new URL(url),context,{...env,AJSEE_ATE_DEMAND_ENABLED:'false'}),false);
+ assert.equal((await handler(new Request(url),context)).status,405);
+ assert.equal((await handler(new Request(url,{method:'POST',headers:{origin:'https://other.example'}}),context)).status,403);
+ assert.equal((await handler(new Request(url,{method:'POST'}),{...context,deploy:{...context.deploy,published:false}})).status,404);
+});
+test('public description controls send only event and language after a click, restore original, and escape returned text',async()=>{
+ const slug='akce-'+'a'.repeat(24);
+ const html='<html lang="cs"><body><main><section aria-labelledby="partner-description"><h2 id="partner-description">O události</h2><p lang="cs">Původní popis</p></section></main></body></html>';
+ const dom=new JSDOM(appendPublicDemandControls(html,{slug,lang:'cs',deployId:sourceDeploy,languages:['en','de']}));
+ try{
+  const doc=dom.window.document;let calls=0;
+  runPublicCatalogDemand({doc,fetchFn:async(url,init)=>{calls++;assert.equal(url,'/api/ate/translate');assert.equal(init.body,undefined);assert.equal(init.headers['X-AJSEE-Event-Slug'],slug);assert.equal(init.headers['X-AJSEE-Target-Language'],'en');return Response.json({status:'translated',targetLanguage:'en',description:'<b>English</b>'});}});
+  assert.equal(calls,0);assert.equal(doc.querySelector('[data-ate-public-demand]').hidden,false);
+  doc.querySelector('[data-ate-submit]').click();await new Promise(r=>setImmediate(r));
+  const p=doc.querySelector('p[lang]');assert.equal(calls,1);assert.equal(p.textContent,'<b>English</b>');assert.equal(p.lang,'en');assert.equal(p.children.length,0);
+  doc.querySelector('[data-ate-reset]').click();assert.equal(p.textContent,'Původní popis');
+  doc.querySelector('[data-ate-submit]').click();assert.equal(calls,1);
+ }finally{dom.window.close();}
+});

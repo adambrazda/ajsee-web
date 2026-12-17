@@ -371,46 +371,9 @@ test('public description status is single and truthful during loading, failure, 
  }finally{dom.window.close();}
 });
 
-import {previewColdSmokeContext,coldSmokeSampleEligible,runPreviewColdSmoke,COLD_SMOKE_STORE,COLD_SMOKE_SLUG,COLD_SMOKE_LANGUAGE,COLD_SMOKE_CONFIRM} from '../shared/translations/catalog-preview-cold-smoke.js';
-test('cold V2 smoke is disabled by default, exact preview and admin only, rejected before admission or storage',async()=>{
+test('retired cold smoke header is rejected before admission or storage',async()=>{
  const context={site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'deploy-preview',published:false}};
- const env={AJSEE_ATE_PREVIEW_COLD_SMOKE:'true',AJSEE_TRANSLATION_ENABLED:'false'};
- const url=SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate';
- const headers={origin:SIX_LANGUAGE_PREVIEW_ORIGIN,'x-ajsee-translate':'one-description','x-ajsee-deploy-id':sourceDeploy,'x-ajsee-event-slug':COLD_SMOKE_SLUG,'x-ajsee-target-language':COLD_SMOKE_LANGUAGE,'x-ajsee-cold-smoke':COLD_SMOKE_CONFIRM};
- const request=overrides=>new Request(url,{method:'POST',headers:{...headers,...overrides}});
- const options={verifyOriginFn:()=>{},getUserFn:async()=>null,loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),rateLimiter:()=>assert.fail('admission'),fetchImpl:()=>assert.fail('Azure')};
- const handler=createProductionDemandHandler({...options,env});
- assert.equal(previewColdSmokeContext(new URL(url),context,env),true);
- assert.equal(previewColdSmokeContext(new URL(url),context,{...env,AJSEE_TRANSLATION_ENABLED:'true'}),false);
- assert.equal(previewColdSmokeContext(new URL(url),context,{...env,AJSEE_ATE_MIGRATE_V2:'true'}),false);
- assert.equal((await createProductionDemandHandler({...options,env:{}})(request(),context)).status,404);
- assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:true}})).status,404);
- assert.equal((await handler(request({'x-ajsee-target-language':'hu'}),context)).status,403);
- assert.equal((await handler(request({'x-ajsee-cold-smoke':'wrong'}),context)).status,403);
- assert.equal((await handler(request({origin:'https://ajsee.cz'}),context)).status,403);
- assert.equal((await handler(request(),context)).status,403);
- const admin=createProductionDemandHandler({...options,env,getUserFn:async()=>({roles:['admin']}),rateLimiter:async()=>({allowed:false,retryAfter:30})});
- assert.equal((await admin(request(),context)).status,429);
- assert.notEqual(COLD_SMOKE_STORE,TEST_TRANSLATION_V2_STORE);assert.notEqual(COLD_SMOKE_STORE,TRANSLATION_V2_STORE);
-});
-
-test('one approved cold smoke writes isolated V2 once and reuses it without transport; changed source cannot trigger a second call',async()=>{
- const sample={record:{slug:COLD_SMOKE_SLUG,event:{partner:'colosseumticket'}},source:{sourceLanguage:'cs',sourceText:'Původní český popis kulturní události s hudbou, tancem a zajímavým programem pro návštěvníky.',partner:{}},targetLanguage:COLD_SMOKE_LANGUAGE,key:'a'.repeat(64),recipeVersion:'test',demandPilot:true};
- assert.equal(coldSmokeSampleEligible(sample),true);
- assert.equal(coldSmokeSampleEligible({...sample,source:{...sample.source,sourceText:'a'.repeat(1001)}}),false);
- assert.equal(coldSmokeSampleEligible({...sample,targetLanguage:'hu'}),false);
- const store=memoryV2(),description='Polski opis wydarzenia kulturalnego z muzyką, tańcem i ciekawym programem dla uczestników.';
- let calls=0;
- const run=current=>runPreviewColdSmoke({sample:current,store,translate:async()=>{calls++;return description;}});
- assert.deepEqual(await run(sample),{status:'translated',description,translationCalls:1});
- assert.deepEqual(await run(sample),{status:'cached',description,translationCalls:0});
- assert.equal(calls,1);
- assert.equal(store.entries.size,2);
- const changed={...sample,key:'b'.repeat(64),source:{...sample.source,sourceText:sample.source.sourceText+' Změna.'}};
- await assert.rejects(()=>run(changed),/already attempted/);
- assert.equal(calls,1);
- assert.equal((await run(changed)).status,'blocked');
- const failed=memoryV2();
- await assert.rejects(()=>runPreviewColdSmoke({sample,store:failed,translate:async()=>{throw Error('uncertain');}}));
- assert.equal((await runPreviewColdSmoke({sample,store:failed,translate:()=>assert.fail('retry')})).status,'blocked');
+ const handler=createProductionDemandHandler({env:{AJSEE_ATE_PREVIEW_COLD_SMOKE:'true'},loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),rateLimiter:()=>assert.fail('admission'),fetchImpl:()=>assert.fail('Azure')});
+ const request=new Request(SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate',{method:'POST',headers:{'x-ajsee-cold-smoke':'one-colosseum-pl-v2'}});
+ assert.equal((await handler(request,context)).status,404);
 });

@@ -244,3 +244,136 @@ test('ATE demand applies shared admission before release assets, cache or Azure'
   assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:false}})).status,404);assert.equal(calls,1);
  }
 });
+
+import {createEventDetailPage} from '../netlify/functions/event-detail-page.js';
+import {sixLanguagePreviewContext,sixLanguageProductionContext,SIX_LANGUAGE_PREVIEW_ORIGIN} from '../shared/translations/catalog-six-language-ui.js';
+import {readV2Demand} from '../shared/translations/catalog-v2-demand.js';
+import {TEST_TRANSLATION_V2_STORE} from '../shared/translations/catalog-verified-publication.js';
+
+test('six-language UI has independent production and exact read-only rehearsal gates',()=>{
+ const url=new URL('https://ajsee.cz'),context={site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'production',published:true}};
+ const env={AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_SIX_LANGUAGE_UI:'true'};
+ assert.equal(sixLanguageProductionContext(url,context,env),true);
+ assert.equal(sixLanguageProductionContext(url,context,{AJSEE_ATE_PUBLIC_RELEASE:'true'}),false);
+ assert.equal(sixLanguageProductionContext(url,context,{AJSEE_ATE_SIX_LANGUAGE_UI:'true'}),false);
+ const preview={...context,deploy:{...context.deploy,context:'deploy-preview',published:false}};
+ assert.equal(sixLanguagePreviewContext(new URL(SIX_LANGUAGE_PREVIEW_ORIGIN),preview),true);
+ assert.equal(sixLanguagePreviewContext(new URL('https://deploy-preview-380--ajsee-demo.netlify.app'),preview),false);
+ assert.equal(sixLanguagePreviewContext(new URL(SIX_LANGUAGE_PREVIEW_ORIGIN),context),false);
+ assert.equal(sixLanguageProductionContext(new URL(SIX_LANGUAGE_PREVIEW_ORIGIN),preview,env),false);
+});
+test('real detail routes expose six UI languages without adding SEO claims, preserve links and read exact V2 without writes',async t=>{
+ const x=await demandFixture(t),{bundle:titles}=createCityTitleBundle(x);
+ const {release}=buildLocalizedRelease({...x,translationPolicy,makeSample:catalogPreviewSample,v2Records:[]});
+ const store=memoryV2(),sample=catalogPreviewSample({...x,lang:'pl',translationPolicy});
+ assert.ok(sample.demandPilot);
+ const resultText='Opis wydarzenia w języku polskim. Koncert obejmuje znane utwory i wyjątkowy program muzyczny.';
+ assert.equal(await readV2Demand({sample,store}),null);
+ const files={'production-candidate.json':release,'sources.json':x.bundle,'titles.json':titles,
+ 'runtime-release.json':createRuntimeReleaseMarker({...x,release,bundle:x.bundle,titles,mode:'production'})};
+ const shell=l=>'<!doctype html><html lang="'+l+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><nav></nav></header><!--AJSEE_EVENT_BODY--></body></html>';
+ const options={publication:x.manifest,policy:{productionEnabled:false},now:()=>x.now,
+  loadAsset:async n=>n==='catalog.json'?JSON.stringify(x.snapshot):shell(n.slice(0,2)),
+  loadLocalizedAsset:async n=>JSON.stringify(files[n]),getStoreFn:({name})=>{
+    assert.equal(name,TRANSLATION_V2_STORE);
+    return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('GET wrote V2')};
+  }};
+ const context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'production',published:true}};
+ const env={AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_SIX_LANGUAGE_UI:'true',AJSEE_ATE_DEMAND_ENABLED:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const handler=createEventDetailPage({...options,runtimeEnv:env});
+ const route=l=>'https://ajsee.cz'+(l==='cs'?'':'/'+l)+'/udalosti/'+x.record.slug+'/';
+ const disabled=createEventDetailPage({...options,runtimeEnv:{AJSEE_ATE_PUBLIC_RELEASE:'true'}});
+ assert.equal((await disabled(new Request(route('pl')),context)).status,404);
+ for(const l of ['cs','en','de','sk','pl','hu']){
+  const res=await handler(new Request(route(l)),context);
+  assert.equal(res.status,200,l);
+  const dom=new JSDOM(await res.text());try{
+   const d=dom.window.document;
+   assert.equal(d.documentElement.lang,l);
+   const menus=d.querySelectorAll('[data-ate-language-switcher]');
+   assert.equal(menus.length,2);
+   for(const menu of menus)assert.deepEqual([...menu.querySelectorAll('a[data-lang]')].map(a=>a.dataset.lang),['cs','en','de','sk','pl','hu']);
+   assert.ok(d.querySelector('.detail-cta'),l);
+   if(l!=='cs'){
+    assert.match(res.headers.get('x-robots-tag'),/noindex/);
+    assert.equal(d.querySelectorAll('head link[hreflang]').length,0);
+    assert.equal(d.querySelector('#ate-partner-text').textContent,x.source.sourceText);
+    assert.equal(d.querySelector('#ate-partner-text').lang,x.source.sourceLanguage);
+    assert.equal(d.querySelector('select').value,l);
+    assert.equal(d.querySelector('[data-ate-translate-button]'),null);
+   }
+  }finally{dom.window.close();}
+ }
+ assert.equal(store.entries.size,0);
+ const head=await handler(new Request(route('hu'),{method:'HEAD'}),context);
+ assert.equal(head.status,200);assert.match(head.headers.get('x-robots-tag'),/noindex/);assert.equal(await head.text(),'');
+ await translateV2Demand({sample,store,translate:async()=>resultText});
+ const warm=await handler(new Request(route('pl')),context);
+ const dom=new JSDOM(await warm.text());try{
+  assert.equal(dom.window.document.querySelector('#ate-partner-text').textContent,resultText);
+  assert.equal(dom.window.document.querySelector('[data-ate-submit]'),null);
+  assert.match(warm.headers.get('x-robots-tag'),/noindex/);
+ }finally{dom.window.close();}
+ const off=createEventDetailPage({...options,runtimeEnv:{...env,AJSEE_ATE_DEMAND_ENABLED:'false'}});
+ const noAction=new JSDOM(await (await off(new Request(route('hu')),context)).text());try{
+  assert.equal(noAction.window.document.querySelector('[data-ate-submit]'),null);
+ }finally{noAction.window.close();}
+});
+test('PR 381 demand reads isolated V2 on click and never writes or invokes Azure',async t=>{
+ const x=await demandFixture(t),{bundle:titles}=createCityTitleBundle(x);
+ const {release}=buildLocalizedRelease({...x,translationPolicy,makeSample:catalogPreviewSample,v2Records:[]});
+ const files={'production-candidate.json':release,'sources.json':x.bundle,'titles.json':titles,
+ 'runtime-release.json':createRuntimeReleaseMarker({...x,release,bundle:x.bundle,titles,mode:'rehearsal'})};
+ const store=memoryV2();
+ const context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'deploy-preview',published:false},ip:'192.0.2.10'};
+ const handler=createProductionDemandHandler({env:{},committed:x.manifest,rights:{productionEnabled:false},clock:()=>x.now,
+  loadSnapshot:async()=>x.snapshot,loadAsset:async n=>JSON.stringify(files[n]),rateLimiter:async()=>({allowed:true}),
+  getStoreFn:({name})=>{assert.equal(name,TEST_TRANSLATION_V2_STORE);return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('preview write')};},
+  fetchImpl:()=>assert.fail('preview transport')});
+ const request=()=>new Request(SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate',{method:'POST',headers:{origin:SIX_LANGUAGE_PREVIEW_ORIGIN,'x-ajsee-translate':'one-description','x-ajsee-deploy-id':x.deployId,'x-ajsee-event-slug':x.record.slug,'x-ajsee-target-language':'en'}});
+ assert.equal((await handler(request(),context)).status,409);
+ assert.equal(store.entries.size,0);
+ await translateV2Demand({sample:x.sample,store,translate:async()=>translated});
+ const res=await handler(request(),context);assert.equal(res.status,200);
+ assert.deepEqual(await res.json(),{status:'cached',description:translated,translationCalls:0,targetLanguage:'en'});
+ assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:true}})).status,404);
+});
+
+
+test('public description status is single and truthful during loading, failure, cached success and restore',async()=>{
+ const slug='akce-'+'a'.repeat(24);
+ const html='<html lang="pl"><body><section aria-labelledby="partner-description"><h2 id="partner-description">O wydarzeniu</h2><p role="status" data-ate-description-status="original">Previous unavailable notice</p><p id="ate-partner-text" lang="cs">Původní popis</p></section></body></html>';
+ const expected={cs:'Původní popis',en:'Original description',de:'Originalbeschreibung',sk:'Pôvodný opis',pl:'Oryginalny opis',hu:'Eredeti leírás'};
+ for(const [lang,label] of Object.entries(expected)){
+  const dom=new JSDOM(appendPublicDemandControls(html,{slug,lang,deployId:sourceDeploy,languages:[lang]}));
+  try{
+   const d=dom.window.document;assert.equal(d.querySelector('[data-ate-description-status]').textContent,label);
+  }finally{dom.window.close();}
+ }
+ const dom=new JSDOM(appendPublicDemandControls(html,{slug,lang:'pl',deployId:sourceDeploy,languages:['pl','de']}));
+ try{
+  const d=dom.window.document,root=d.querySelector('[data-ate-public-demand]'),initial=d.querySelector('[data-ate-description-status]'),note=root.querySelector('[role=status]'),button=root.querySelector('[data-ate-submit]'),reset=root.querySelector('[data-ate-reset]'),select=root.querySelector('select'),p=d.querySelector('#ate-partner-text');
+  let calls=0,settle;
+  runPublicCatalogDemand({doc:d,fetchFn:async(_url,init)=>{
+   calls++;if(init.headers['X-AJSEE-Target-Language']==='pl')return new Promise(resolve=>{settle=resolve;});
+   return Response.json({status:'cached',targetLanguage:'de',description:'Deutsche Beschreibung'});
+  }});
+  assert.equal(initial.hidden,false);assert.equal(note.textContent,'');assert.equal(calls,0);
+  button.click();assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.loading);assert.equal(button.disabled,true);
+  settle(new Response(null,{status:409}));await new Promise(r=>setImmediate(r));
+  assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.unavailable);assert.equal(p.textContent,'Původní popis');assert.equal(p.lang,'cs');assert.equal(reset.hidden,true);
+  button.click();assert.equal(calls,1);
+  select.value='de';button.click();await new Promise(r=>setImmediate(r));
+  assert.equal(calls,2);assert.equal(p.lang,'de');assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.automatic);
+  select.value='pl';button.click();assert.equal(calls,2);assert.equal(p.lang,'cs');assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.unavailable);
+  select.value='de';button.click();assert.equal(calls,2);assert.equal(p.lang,'de');
+  reset.click();assert.equal(p.lang,'cs');assert.equal(initial.hidden,false);assert.equal(note.textContent,'');
+ }finally{dom.window.close();}
+});
+
+test('retired cold smoke header is rejected before admission or storage',async()=>{
+ const context={site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'deploy-preview',published:false}};
+ const handler=createProductionDemandHandler({env:{AJSEE_ATE_PREVIEW_COLD_SMOKE:'true'},loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),rateLimiter:()=>assert.fail('admission'),fetchImpl:()=>assert.fail('Azure')});
+ const request=new Request(SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate',{method:'POST',headers:{'x-ajsee-cold-smoke':'one-colosseum-pl-v2'}});
+ assert.equal((await handler(request,context)).status,404);
+});

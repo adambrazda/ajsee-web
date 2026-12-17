@@ -18,6 +18,10 @@ import { catalogPreviewContext,catalogPreviewReadContext } from '../../shared/tr
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import { createBundledLocalizedSelector,productionLocalizedContext } from '../../shared/translations/catalog-runtime-release.js';
 import { productionDemandContext } from '../../shared/translations/catalog-v2-demand.js';
+import { sixLanguageProductionContext,sixLanguagePreviewContext,renderCatalogLanguageFallback,installSixLanguageHeader } from '../../shared/translations/catalog-six-language-ui.js';
+import { readV2Demand } from '../../shared/translations/catalog-v2-demand.js';
+import { TRANSLATION_V2_STORE } from '../../shared/translations/catalog-translation-migration.js';
+import { TEST_TRANSLATION_V2_STORE } from '../../shared/translations/catalog-verified-publication.js';
 import { appendPublicDemandControls } from '../../shared/translations/catalog-public-demand-client.js';
 import { catalogPreviewSample,createCatalogTranslationPreview } from '../../shared/translations/catalog-translation-preview.js';
 const assets = new Map();
@@ -45,6 +49,7 @@ async function readFeaturedEvent(slug, loadAsset, getStoreFn) {
 export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readAsset, now = () => new Date(), publication = catalogManifest, policy = contentPolicy, previewOptions = {}, localizedCandidate = null, loadLocalizedAsset = readLocalizedAsset, runtimeEnv = process.env } = {}) {
   let cachedCityRaw,cachedCitySnapshot,cachedCityApprovals,cachedCityManifest;
   const bundledCandidate=createBundledLocalizedSelector({loadAsset:loadLocalizedAsset,translationPolicy,makeSample:catalogPreviewSample});
+  const rehearsalCandidate=createBundledLocalizedSelector({loadAsset:loadLocalizedAsset,translationPolicy,makeSample:catalogPreviewSample,mode:'rehearsal'});
   const preview=createCatalogTranslationPreview({...previewOptions,getStoreFn,clock:now});
   return async (request,context) => {
     const url=new URL(request.url);
@@ -61,8 +66,10 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
       // Only trusted production context and an explicit flag can select a
       // production-marked immutable release. The rehearsal marker is rejected.
-      const selector=localizedCandidate||(productionLocalizedContext(url,context,runtimeEnv)?bundledCandidate:null);
-      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&url.origin==='https://ajsee.cz'&&typeof selector==='function';
+      const uiPreview=cityRoute&&!seoRehearsal&&sixLanguagePreviewContext(url,context);
+      const sixUi=uiPreview||(cityRoute&&!seoRehearsal&&sixLanguageProductionContext(url,context,runtimeEnv));
+      const selector=localizedCandidate||(uiPreview?rehearsalCandidate:productionLocalizedContext(url,context,runtimeEnv)?bundledCandidate:null);
+      const candidateRoute=cityRoute&&!translationPreview&&!seoRehearsal&&(url.origin==='https://ajsee.cz'||uiPreview)&&typeof selector==='function';
       if(cityRoute&&lang!=='cs'&&!translationPreview&&!candidateRoute)return notFound();
       let citySnapshot=null;
       if(cityRoute){
@@ -83,15 +90,16 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
           if(request.method!=='POST'&&!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
           return await preview({request,context,record,approval,manifest:cachedCityManifest,snapshot,lang,loadShell:l=>loadAsset(l+'.txt')});
         }
-        const withDemand=async(html,current)=>{
-          if(!cityRoute||!productionDemandContext(url,context,runtimeEnv)||request.method==='HEAD')return html;
-          const verified=await bundledCandidate.getVerified({snapshot,manifest:cachedCityManifest,now:current,deployId:context.deploy.id});
+        const uiVerified=async current=>(uiPreview?rehearsalCandidate:bundledCandidate).getVerified({snapshot,manifest:cachedCityManifest,now:current,deployId:context.deploy.id});
+        const withDemand=async(html,current,{fallback=false}={})=>{
+          if(!cityRoute||(!uiPreview&&!productionDemandContext(url,context,runtimeEnv))||request.method==='HEAD')return html;
+          const verified=await uiVerified(current);
           const source=verified.fullSourcesById.get(record.id);
           if(!source)return html;
           const languages=LANGUAGES.filter(l=>{
-            if(l===lang)return false;
+            if(sixUi ? (!fallback||l!==lang) : l===lang)return false;
             const sample=catalogPreviewSample({record,approval,source,lang:l,translationPolicy,now:current});
-            return sample&&(sample.source.partner[l]||sample.demandPilot);
+            return sample&&(sixUi?sample.demandPilot:(sample.source.partner[l]||sample.demandPilot));
           });
           return appendPublicDemandControls(html,{slug,lang,deployId:context.deploy.id,languages});
         };
@@ -103,25 +111,51 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
             if(cluster.record.id!==record.id||cluster.record.slug!==slug||
               !cluster.variants.has(lang)||!cluster.languages.includes(lang))throw Error('Invalid localized route candidate');
             if(!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
-            const html=await withDemand(renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources}),current);
+            const html=await withDemand(renderPublicCatalogVariant(await loadAsset(lang+'.txt'),cluster,lang,current,{titleSources,allUiLanguages:sixUi}),current);
             const seconds=Math.max(0,Math.min(pageCacheSeconds(record.event,current),
               Math.floor((cityDeadline(record.baseline)-+current)/1000),
               Math.floor((Date.parse(record.observedAt)+86400000-+current)/1000)));
             return new Response(request.method==='HEAD'?null:html,{status:200,headers:{
               'Content-Type':'text/html; charset=utf-8','Content-Language':lang,
-              'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':seconds?'public, durable, max-age='+seconds:'no-store',
+              ...(uiPreview?{'X-Robots-Tag':'noindex, nofollow'}:{}),
+              'Cache-Control':uiPreview?'no-store':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':uiPreview?'no-store':seconds?'public, durable, max-age='+seconds:'no-store',
               'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
               'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
             }});
           }
         }
+        // Current, approved UI-only languages use a localized shell with the
+        // original description or an exact completed V2 record. GET/HEAD
+        // never claim a translation or call Azure. No sitemap/hreflang changes.
+        if(sixUi&&candidateRoute&&lang!=='cs'&&catalogCurrent(record,approval,now())){
+          if(!url.pathname.endsWith('/'))return Response.redirect(new URL(detailPath(slug,lang),request.url),301);
+          const current=now(),verified=await uiVerified(current);
+          const sample=catalogPreviewSample({record,approval,source:verified.fullSourcesById.get(record.id),lang,translationPolicy,now:current});
+          if(!sample)return notFound();
+          let translated=null;
+          if(request.method==='GET'&&sample.demandPilot&&sample.key){
+            try{
+              const store=getStoreFn({name:uiPreview?TEST_TRANSLATION_V2_STORE:TRANSLATION_V2_STORE,consistency:'strong'});
+              translated=(await readV2Demand({sample,store}))?.description||null;
+            }catch{/* Preserve the original on unavailable or invalid cache. */}
+          }
+          let html=renderCatalogLanguageFallback(await loadAsset(lang+'.txt'),sample,lang,current,{translated,titleSources:verified.titleSources});
+          if(!translated&&!sample.source.partner[lang])html=await withDemand(html,current,{fallback:true});
+          return new Response(request.method==='HEAD'?null:html,{status:200,headers:{
+            'Content-Type':'text/html; charset=utf-8','Content-Language':lang,'X-Robots-Tag':'noindex, nofollow',
+            'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+            'Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
+            'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
+          }});
+        }
         if(seoRehearsal||request.method==='POST'||lang!=='cs')return notFound();
         if (!url.pathname.endsWith('/')) return Response.redirect(new URL(detailPath(slug),request.url),301);
         const result=renderCatalogRecord(await loadAsset('cs.txt'),record,approval,now());
-        return new Response(request.method==='HEAD'?null:result.indexable?await withDemand(result.html,now()):result.html,{status:result.status||200,headers:{
+        const baselineHtml=result.indexable&&sixUi?installSixLanguageHeader(result.html,record,'cs'):result.html;
+        return new Response(request.method==='HEAD'?null:result.indexable?await withDemand(baselineHtml,now(),{fallback:sixUi}):baselineHtml,{status:result.status||200,headers:{
           'Content-Type':'text/html; charset=utf-8','Content-Language':'cs',
-          ...(!result.indexable?{'X-Robots-Tag':'noindex, follow'}:{}),
-          'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':result.seconds?'public, durable, max-age='+result.seconds:'no-store',
+          ...(!result.indexable||uiPreview?{'X-Robots-Tag':uiPreview?'noindex, nofollow':'noindex, follow'}:{}),
+          'Cache-Control':uiPreview?'no-store':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':uiPreview?'no-store':result.seconds?'public, durable, max-age='+result.seconds:'no-store',
           'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN',
           'Permissions-Policy':'geolocation=(), microphone=(), camera=()'
         }});

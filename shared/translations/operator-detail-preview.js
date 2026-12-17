@@ -88,23 +88,23 @@ const loading={"cs":"Popis se překládá …","en":"Translating the description
 const unavailable={"cs":"Překlad nyní není dostupný. Zobrazuje se původní popis.","en":"Translation is currently unavailable. The original description is shown.","de":"Übersetzung derzeit nicht verfügbar. Die Originalbeschreibung wird angezeigt.","sk":"Preklad teraz nie je dostupný. Zobrazuje sa pôvodný opis.","pl":"Tłumaczenie jest obecnie niedostępne. Wyświetlany jest oryginalny opis.","hu":"A fordítás jelenleg nem érhető el. Az eredeti leírás jelenik meg."};
 const signIn={"cs":"Pro testování překladu se přihlaste do administrace náhledu.","en":"Sign in to the preview administration to test translation.","de":"Melden Sie sich zum Testen der Übersetzung in der Vorschau-Administration an.","sk":"Na testovanie prekladu sa prihláste do administrácie náhľadu.","pl":"Aby przetestować tłumaczenie, zaloguj się do panelu administracyjnego wersji testowej.","hu":"A fordítás teszteléséhez jelentkezzen be az előnézet adminisztrációs felületére."};
 const actions={"cs":["Přeložit do češtiny","Zobrazit originál","Zobrazit překlad"],"en":["Translate to English","Show original","Show translation"],"de":["Ins Deutsche übersetzen","Original anzeigen","Übersetzung anzeigen"],"sk":["Preložiť do slovenčiny","Zobraziť originál","Zobraziť preklad"],"pl":["Przetłumacz na polski","Pokaż oryginał","Pokaż tłumaczenie"],"hu":["Fordítás magyarra","Eredeti megjelenítése","Fordítás megjelenítése"]};
-export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null,seoLanguages=null,publicPage=false}={}){
+export function renderOperatorDetail(shell,sample,lang,translated,now,{catalogRoute=false,displayTitle=null,seoLanguages=null,publicPage=false,uiOnly=false,allUiLanguages=false}={}){
  const {record,source,targetLanguage}=sample,labels=copy[lang],provider=record.event.partner;
  const native=source.partner[lang],automatic=!native&&lang===targetLanguage&&translated;
  const description=native||automatic||source.sourceText,descriptionLanguage=native||automatic?lang:source.sourceLanguage;
  const status=native?'native':automatic?'automatic':'original';
  const event={...record.event,partnerContent:description?{...record.event.partnerContent,language:descriptionLanguage,description}:undefined,descriptions:record.event.descriptions};
  const demand=sample.demandPilot&&status==='original';
- const controls=!publicPage&&!!(demand||automatic),action=actions[lang];
+ const controls=!publicPage&&!uiOnly&&!!(demand||automatic),action=actions[lang];
  const note='<p class="detail-price-note" role="status" aria-live="polite" data-ate-description-status="'+status+'">'+e(status==='automatic'?labels[4]:status==='native'||demand?labels[3]:labels[5])+'</p>';
  const toolbar=controls?'<div class="detail-translation-toolbar">'+note+'<button type="button" class="detail-translate-button" data-ate-translate-button aria-controls="ate-partner-text" hidden>'+e(automatic?action[1]:action[0])+'</button></div>':note;
- const original=automatic&&publicPage?'<details class="detail-original-description"><summary>'+e(action[1])+'</summary><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></details>':automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
+ const original=automatic&&(publicPage||uiOnly)?'<details class="detail-original-description"><summary>'+e(action[1])+'</summary><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></details>':automatic?'<template data-ate-original><p lang="'+e(source.sourceLanguage)+'">'+e(source.sourceText)+'</p></template>':'';
  // Existing event renderer preserves facts, artwork and purchase links.
  // Only the explicit admin SEO rehearsal may retain proposed metadata.
  // Both modes remain noindex; never expose a rehearsal as a public page.
  const rehearsal=catalogRoute&&Array.isArray(seoLanguages)&&seoLanguages.includes(lang)&&descriptionLanguage===lang&&(native||automatic);
  if(seoLanguages!==null&&!rehearsal||publicPage&&!rehearsal)throw Error('Ineligible SEO rehearsal');
- let html=installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null,catalogSeoLanguages:rehearsal?seoLanguages:null}),provider,lang,catalogRoute?record.slug:null,publicPage?{allowedLanguages:seoLanguages}:{});
+ let html=installPreviewHeaderLanguages(renderEventPage(shell,event,null,{lang,now,catalog:true,citySlug:record.baseline.citySlug,displayTitle:catalogRoute?displayTitle:null,catalogSeoLanguages:rehearsal?seoLanguages:null}),provider,lang,catalogRoute?record.slug:null,publicPage&&!allUiLanguages?{allowedLanguages:seoLanguages}:{});
  if(!rehearsal)html=html.replace(/<link rel="canonical"[^>]*>/g,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g,'');
  return html
   .replace('</head>',publicPage?'</head>':'<meta name="robots" content="noindex, nofollow"></head>')

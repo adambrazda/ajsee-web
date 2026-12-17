@@ -1,4 +1,4 @@
-name: SEC-03B candidate validation
+name: SEC-03C combined candidate validation
 on:
   pull_request:
     paths:
@@ -12,12 +12,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        vite: ['6.4.6', '7.3.8']
+        vite: ['6.4.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: '24'
+          node-version: '24.23.0'
       - name: Resolve candidate without lifecycle scripts
         env:
           CANDIDATE_VITE: ${{ matrix.vite }}
@@ -27,6 +27,7 @@ jobs:
           npm view css-select@7.0.0 dependencies engines --json
           npm view css-what@8.1.0 engines --json
           npm pkg set "devDependencies.vite=$CANDIDATE_VITE"
+          npm pkg set "devDependencies.svgo=4.1.0" "overrides.svgo.css-select=7.0.0" "overrides.svgo.css-what=8.1.0" "overrides.css-select.css-what=8.1.0"
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           npm ls vite esbuild svgo css-select css-what --all
@@ -35,3 +36,54 @@ jobs:
           npm audit --json > "$RUNNER_TEMP/full.json" || true
           npm audit --omit=dev --json > "$RUNNER_TEMP/production.json" || true
           node --input-type=module -e 'import fs from "node:fs"; for(const scope of ["full","production"]){const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/"+scope+".json")); if(a.error || !a.metadata?.vulnerabilities) throw Error("Invalid audit"); console.log(scope,JSON.stringify(a.metadata.vulnerabilities)); for(const [name,v] of Object.entries(a.vulnerabilities??{})) console.log(name,JSON.stringify({severity:v.severity,via:v.via,range:v.range,fixAvailable:v.fixAvailable})); if(a.metadata.vulnerabilities.total) process.exitCode=1;}'
+      - name: SVG regression on repository assets
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {optimize} from 'svgo';
+          import {JSDOM} from 'jsdom';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root='public/images/microguides/seating-map';
+          const files=fs.readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.svg'));
+          assert(files.length>0);
+          for(const file of files){
+            const source=fs.readFileSync(path.join(root,file),'utf8');
+            const result=optimize(source,{multipass:true}).data;
+            const doc=new JSDOM(result,{contentType:'image/svg+xml'}).window.document;
+            assert.equal(doc.documentElement.localName,'svg');
+            assert(result.length>0);
+          }
+          const fixture='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><style>.seat{fill:red}</style><path class="seat" d="M0 0h10v10z"/></svg>';
+          assert.match(optimize(fixture,{multipass:true}).data, /(?:red|#f00)/);
+          console.log('SVG fixtures passed:',files.length);
+          JS
+      - name: Vite build and isolated regression suites
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          AJSEE_TRANSLATION_ENABLED: 'false'
+          AJSEE_ATE_DEMAND_ENABLED: 'false'
+          VITE_GTM_ENABLED: 'false'
+          VITE_META_CONSENT_REQUIRED: 'false'
+        run: |
+          npm run check:locales
+          npm run analytics:test
+          npm run styles:guard
+          npm run blog:test
+          npm run faq:test
+          npm run svgo:mg
+          npx --no-install vite build
+      - name: Emit exact candidate lockfile delta
+        if: success()
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {isDeepStrictEqual} from 'node:util';
+          const before=JSON.parse(execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));
+          const after=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for(const key of new Set([...Object.keys(before.packages),...Object.keys(after.packages)])){
+            if(!isDeepStrictEqual(before.packages[key],after.packages[key])) console.log('LOCK_CHANGE_JSON '+JSON.stringify([key,after.packages[key]??null]));
+          }
+          console.log('PACKAGE_JSON '+JSON.stringify(JSON.parse(fs.readFileSync('package.json','utf8'))));
+          JS

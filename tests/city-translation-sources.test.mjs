@@ -338,3 +338,79 @@ test('PR 381 demand reads isolated V2 on click and never writes or invokes Azure
  assert.deepEqual(await res.json(),{status:'cached',description:translated,translationCalls:0,targetLanguage:'en'});
  assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:true}})).status,404);
 });
+
+
+test('public description status is single and truthful during loading, failure, cached success and restore',async()=>{
+ const slug='akce-'+'a'.repeat(24);
+ const html='<html lang="pl"><body><section aria-labelledby="partner-description"><h2 id="partner-description">O wydarzeniu</h2><p role="status" data-ate-description-status="original">Previous unavailable notice</p><p id="ate-partner-text" lang="cs">Původní popis</p></section></body></html>';
+ const expected={cs:'Původní popis',en:'Original description',de:'Originalbeschreibung',sk:'Pôvodný opis',pl:'Oryginalny opis',hu:'Eredeti leírás'};
+ for(const [lang,label] of Object.entries(expected)){
+  const dom=new JSDOM(appendPublicDemandControls(html,{slug,lang,deployId:sourceDeploy,languages:[lang]}));
+  try{
+   const d=dom.window.document;assert.equal(d.querySelector('[data-ate-description-status]').textContent,label);
+  }finally{dom.window.close();}
+ }
+ const dom=new JSDOM(appendPublicDemandControls(html,{slug,lang:'pl',deployId:sourceDeploy,languages:['pl','de']}));
+ try{
+  const d=dom.window.document,root=d.querySelector('[data-ate-public-demand]'),initial=d.querySelector('[data-ate-description-status]'),note=root.querySelector('[role=status]'),button=root.querySelector('[data-ate-submit]'),reset=root.querySelector('[data-ate-reset]'),select=root.querySelector('select'),p=d.querySelector('#ate-partner-text');
+  let calls=0,settle;
+  runPublicCatalogDemand({doc:d,fetchFn:async(_url,init)=>{
+   calls++;if(init.headers['X-AJSEE-Target-Language']==='pl')return new Promise(resolve=>{settle=resolve;});
+   return Response.json({status:'cached',targetLanguage:'de',description:'Deutsche Beschreibung'});
+  }});
+  assert.equal(initial.hidden,false);assert.equal(note.textContent,'');assert.equal(calls,0);
+  button.click();assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.loading);assert.equal(button.disabled,true);
+  settle(new Response(null,{status:409}));await new Promise(r=>setImmediate(r));
+  assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.unavailable);assert.equal(p.textContent,'Původní popis');assert.equal(p.lang,'cs');assert.equal(reset.hidden,true);
+  button.click();assert.equal(calls,1);
+  select.value='de';button.click();await new Promise(r=>setImmediate(r));
+  assert.equal(calls,2);assert.equal(p.lang,'de');assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.automatic);
+  select.value='pl';button.click();assert.equal(calls,2);assert.equal(p.lang,'cs');assert.equal(initial.hidden,true);assert.equal(note.textContent,root.dataset.unavailable);
+  select.value='de';button.click();assert.equal(calls,2);assert.equal(p.lang,'de');
+  reset.click();assert.equal(p.lang,'cs');assert.equal(initial.hidden,false);assert.equal(note.textContent,'');
+ }finally{dom.window.close();}
+});
+
+import {previewColdSmokeContext,coldSmokeSampleEligible,runPreviewColdSmoke,COLD_SMOKE_STORE,COLD_SMOKE_SLUG,COLD_SMOKE_LANGUAGE,COLD_SMOKE_CONFIRM} from '../shared/translations/catalog-preview-cold-smoke.js';
+test('cold V2 smoke is disabled by default, exact preview and admin only, rejected before admission or storage',async()=>{
+ const context={site:{name:'ajsee-demo'},deploy:{id:sourceDeploy,context:'deploy-preview',published:false}};
+ const env={AJSEE_ATE_PREVIEW_COLD_SMOKE:'true',AJSEE_TRANSLATION_ENABLED:'false'};
+ const url=SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate';
+ const headers={origin:SIX_LANGUAGE_PREVIEW_ORIGIN,'x-ajsee-translate':'one-description','x-ajsee-deploy-id':sourceDeploy,'x-ajsee-event-slug':COLD_SMOKE_SLUG,'x-ajsee-target-language':COLD_SMOKE_LANGUAGE,'x-ajsee-cold-smoke':COLD_SMOKE_CONFIRM};
+ const request=overrides=>new Request(url,{method:'POST',headers:{...headers,...overrides}});
+ const options={verifyOriginFn:()=>{},getUserFn:async()=>null,loadSnapshot:()=>assert.fail('snapshot'),getStoreFn:()=>assert.fail('store'),rateLimiter:()=>assert.fail('admission'),fetchImpl:()=>assert.fail('Azure')};
+ const handler=createProductionDemandHandler({...options,env});
+ assert.equal(previewColdSmokeContext(new URL(url),context,env),true);
+ assert.equal(previewColdSmokeContext(new URL(url),context,{...env,AJSEE_TRANSLATION_ENABLED:'true'}),false);
+ assert.equal(previewColdSmokeContext(new URL(url),context,{...env,AJSEE_ATE_MIGRATE_V2:'true'}),false);
+ assert.equal((await createProductionDemandHandler({...options,env:{}})(request(),context)).status,404);
+ assert.equal((await handler(request(),{...context,deploy:{...context.deploy,published:true}})).status,404);
+ assert.equal((await handler(request({'x-ajsee-target-language':'hu'}),context)).status,403);
+ assert.equal((await handler(request({'x-ajsee-cold-smoke':'wrong'}),context)).status,403);
+ assert.equal((await handler(request({origin:'https://ajsee.cz'}),context)).status,403);
+ assert.equal((await handler(request(),context)).status,403);
+ const admin=createProductionDemandHandler({...options,env,getUserFn:async()=>({roles:['admin']}),rateLimiter:async()=>({allowed:false,retryAfter:30})});
+ assert.equal((await admin(request(),context)).status,429);
+ assert.notEqual(COLD_SMOKE_STORE,TEST_TRANSLATION_V2_STORE);assert.notEqual(COLD_SMOKE_STORE,TRANSLATION_V2_STORE);
+});
+
+test('one approved cold smoke writes isolated V2 once and reuses it without transport; changed source cannot trigger a second call',async()=>{
+ const sample={record:{slug:COLD_SMOKE_SLUG,event:{partner:'colosseumticket'}},source:{sourceLanguage:'cs',sourceText:'Původní český popis kulturní události s hudbou, tancem a zajímavým programem pro návštěvníky.',partner:{}},targetLanguage:COLD_SMOKE_LANGUAGE,key:'a'.repeat(64),recipeVersion:'test',demandPilot:true};
+ assert.equal(coldSmokeSampleEligible(sample),true);
+ assert.equal(coldSmokeSampleEligible({...sample,source:{...sample.source,sourceText:'a'.repeat(1001)}}),false);
+ assert.equal(coldSmokeSampleEligible({...sample,targetLanguage:'hu'}),false);
+ const store=memoryV2(),description='Polski opis wydarzenia kulturalnego z muzyką, tańcem i ciekawym programem dla uczestników.';
+ let calls=0;
+ const run=current=>runPreviewColdSmoke({sample:current,store,translate:async()=>{calls++;return description;}});
+ assert.deepEqual(await run(sample),{status:'translated',description,translationCalls:1});
+ assert.deepEqual(await run(sample),{status:'cached',description,translationCalls:0});
+ assert.equal(calls,1);
+ assert.equal(store.entries.size,2);
+ const changed={...sample,key:'b'.repeat(64),source:{...sample.source,sourceText:sample.source.sourceText+' Změna.'}};
+ await assert.rejects(()=>run(changed),/already attempted/);
+ assert.equal(calls,1);
+ assert.equal((await run(changed)).status,'blocked');
+ const failed=memoryV2();
+ await assert.rejects(()=>runPreviewColdSmoke({sample,store:failed,translate:async()=>{throw Error('uncertain');}}));
+ assert.equal((await runPreviewColdSmoke({sample,store:failed,translate:()=>assert.fail('retry')})).status,'blocked');
+});

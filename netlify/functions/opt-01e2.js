@@ -16,7 +16,7 @@ export default async function handler(req,ctx){
  const phase=req.headers.get('x-ajsee-opt-test');
  if(req.headers.get('origin')!==origin||req.headers.get('sec-fetch-site')==='cross-site'||req.body!==null||!['seed','verify','cleanup'].includes(phase))return reply(403,{error:'request'});
  try{verifyRequestOrigin(req);if(!(await getUser())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
- const start=Date.now();let operations=0;
+ const start=Date.now();let operations=0;let step='initial';let race=null;
  try{
  const raw=getDeployStore({name:'opt-01e2-isolated-v1',consistency:'strong'});
  const store={getWithMetadata(k,o){operations++;return raw.getWithMetadata(k,{...o,consistency:'strong'});},setJSON(k,v,o){operations++;return raw.setJSON(k,v,o);}};
@@ -27,25 +27,30 @@ export default async function handler(req,ctx){
  await p.stage(a);check(await p.read()===null,'stage-visible');
  check(await p.activate(a.id,await p.pointer()),'seed-cas');
  }else if(phase==='verify'){
- const old=await p.pointer();check(old.id===a.id&&old.revision===1&&old.etag,'seed-missing');
+ step='seed-persistence';const old=await p.pointer();check(old.id===a.id&&old.revision===1&&old.etag,'seed-missing');
  check((await p.read()).id===a.id,'persistence');
- await p.stage(b);await p.stage(c);check((await p.read()).id===a.id,'stage-visible');
+ step='stage-candidates';await p.stage(b);await p.stage(c);check((await p.read()).id===a.id,'stage-visible');
  const q=createDurablePublication(store);
- const results=await Promise.all([p.activate(b.id,old),q.activate(c.id,old)]);
- check(results.filter(Boolean).length===1,'cas-race');
- const current=await p.pointer();check(current.revision===2&&current.etag!==old.etag,'etag');
- check((await p.read()).id===current.id,'atomic-read');
- check(await p.activate(b.id,old)===false,'stale-cas');
- check(await p.rollback(a.id,current),'rollback');
+ step='cas-race';
+ const results=await Promise.allSettled([p.activate(b.id,old),q.activate(c.id,old)]);
+ race={results:results.map(r=>r.status==='fulfilled'?(r.value===true?'modified':r.value===false?'not-modified':'unexpected'):'rejected'),revision:null,active:null,etagChanged:null};
+ const current=await p.pointer();
+ race.revision=current.revision;race.active=current.id===a.id?'seed':current.id===b.id?'b':current.id===c.id?'c':'other';race.etagChanged=current.etag!==old.etag;
+ check(results.every(r=>r.status==='fulfilled'&&typeof r.value==='boolean')&&results.filter(r=>r.value===true).length===1,'cas-race');
+ check(current.id===(results[0].value?b.id:c.id),'cas-winner');
+ step='etag';check(current.revision===2&&current.etag!==old.etag,'etag');
+ step='atomic-read';check((await p.read()).id===current.id,'atomic-read');
+ step='stale-cas';check(await p.activate(b.id,old)===false,'stale-cas');
+ step='rollback';check(await p.rollback(a.id,current),'rollback');
  check((await p.read()).id===a.id&&(await p.pointer()).revision===3,'rollback-read');
  // Corrupt input is rejected before any storage write.
- let rejected=false;try{await p.stage({...b,files:{...b.files,'sitemap.xml':'corrupt'}});}catch{rejected=true;}
+ step='integrity';let rejected=false;try{await p.stage({...b,files:{...b.files,'sitemap.xml':'corrupt'}});}catch{rejected=true;}
  check(rejected,'integrity');
  }else{
  for(const key of keys){operations++;await raw.delete(key);}
  for(const key of keys)check(await store.getWithMetadata(key,{type:'json'})===null,'cleanup');
  }
- return reply(200,{status:'pass',phase,deployId:ctx.deploy.id,requestId:ctx.requestId,operations,elapsedMs:Date.now()-start,syntheticBytes:a.bytes,serializedBytes:Buffer.byteLength(JSON.stringify(a)),scope:'deploy-only'});
- }catch(e){console.error('[opt-01e2]',phase,e?.name);return reply(409,{status:'failed',phase,operations,action:'inspect-before-retry'});}
+ return reply(200,{status:'pass',phase,deployId:ctx.deploy.id,requestId:ctx.requestId,operations,elapsedMs:Date.now()-start,syntheticBytes:a.bytes,serializedBytes:Buffer.byteLength(JSON.stringify(a)),scope:'deploy-only',race});
+ }catch(e){console.error('[opt-01e2]',phase,e?.name);return reply(409,{status:'failed',phase,operations,step,race,action:'inspect-before-retry'});}
 }
 export const config={path:'/api/opt-01e2',method:'POST'};

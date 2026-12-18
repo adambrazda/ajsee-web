@@ -104,7 +104,11 @@ test('automatic V2 registry, 36 city locale pages, sitemap and fingerprints surv
  assert.equal(await p.rollback(a,await p.pointer()),true);
  assert.deepEqual({...((await p.read()).files)},f);
  const snapshot=JSON.parse(f['catalog.json']),publication=JSON.parse(f['approvals.json']);
- const handle=createEventDetailPage({publication,policy,now:()=>new Date('2028-01-01T00:00:00Z'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell('cs')});
+ const options={policy,runtimeEnv:{},now:()=>new Date('2028-01-01T00:00:00Z'),loadAsset:async name=>name==='catalog.json'?JSON.stringify(snapshot):shell('cs'),getStoreFn:()=>{throw Error('Offline fixture: storage forbidden');}};
+ // Automatic publication expects the committed empty V2 activation, not the effective snapshot approvals.
+ const handle=createEventDetailPage({...options,publication:committed});
+ const invalid=createEventDetailPage({...options,publication});
+ assert.equal((await invalid(new Request(registryUrl(snapshot.records[0])))).status,503);
  for(const method of ['GET','HEAD']){
   const response=await handle(new Request(registryUrl(snapshot.records[0]),{method}));
   assert.equal(response.status,410);

@@ -1,0 +1,2 @@
+# OPT-01F4A
+Isolated semantic history projection using existing production validators. Synthetic editorial URL changes only. The publicationId is a fixture identity, not a Netlify deploy ID; production data identity contract remains unresolved. Trusted renderer fingerprints are injected. No coordinator wiring or relaxation of F3 byte protection yet. Next: actual city lifecycle, rendered sitemap and localized/affiliate parity, verified parent restore, freshness and activation gate. No production writes or network calls. Do not merge.

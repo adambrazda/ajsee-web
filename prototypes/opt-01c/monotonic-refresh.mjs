@@ -1,3 +1,4 @@
+import {createSemanticPublication} from './semantic-publication.mjs';
 import {dailySlot} from '../../shared/daily-refresh-schedule.js';
 import {validRunId} from '../../shared/daily-refresh.js';
 const protectedNames=['registry.json','history.json','localized-release.json','full-sources.json','title-sources.json','approvals.json','sitemap.xml','indexnow-manifest.json'];
@@ -12,7 +13,12 @@ function ledger(files){
  return l.runs;
 }
 // All ledger changes and content share one CAS. Never expose raw backward rollback.
-export function createMonotonicRefresh({publication,clock,prepare,validate}){
+export function createMonotonicRefresh(options){return coordinator(options,false);}
+export function createSemanticRefresh({storage,clock,prepare,validate}){
+ const publication=createSemanticPublication(storage);
+ return Object.freeze({...coordinator({publication,clock,prepare,validate},true),pointer:publication.pointer});
+}
+function coordinator({publication,clock,prepare,validate},semantic){
  if(typeof clock!=='function'||typeof prepare!=='function'||typeof validate!=='function')throw Error('Explicit dependencies required');
  async function baseline(){
   const p=await publication.pointer(),b=await publication.read(),q=await publication.pointer();
@@ -35,7 +41,7 @@ export function createMonotonicRefresh({publication,clock,prepare,validate}){
    if(runs.some(r=>r.runId===runId||r.slot>=slot))return {status:'already-covered'};
    const files=await prepare(structuredClone(b.files),{slot,runId});
    // Conservative initial policy: changed protected data needs a later semantic validator.
-   for(const name of protectedNames)if(files[name]!==b.files[name])throw Error('Protected asset changed: '+name);
+   for(const name of protectedNames)if(!semantic&&files[name]!==b.files[name])throw Error('Protected asset changed: '+name);
    return publish(p,b,files,[...runs,{slot,runId}],'refresh',runId,slot);
   },
   async restore(targetId){

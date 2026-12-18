@@ -98,3 +98,30 @@ test('semantic history gate is mandatory at CAS boundary; failed candidates rema
  assert.equal(await p.activate(good,expected),false);assert.equal(calls,2);
  assert.equal((await p.read()).id,good);assert.equal(p.rollback,undefined);
 });
+
+import {createSemanticRefresh} from './monotonic-refresh.mjs';
+test('daily coordinator publishes legitimate rotation only through semantic CAS gate',async()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
+ for(const c of d.cities)c.items=[c.inventory[1]];
+ const second=plan(d,a.state,clock),b=release(second,a.state,clock,'second');
+ const map=new Map();let pointer=null,allow=false,calls=0;
+ const blobs={getWithMetadata:async k=>map.has(k)?{data:map.get(k)}:null,setJSON:async(k,v)=>{if(map.has(k))return {modified:false};map.set(k,v);return {modified:true};}};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
+ const storage={blobs,redis,key:'opt-01e3g-test:semantic-daily-fixture:active',validateBaseline:async()=>true,validateLocalized:async()=>allow,renderEvidence:async()=>({observedAt:clock.toISOString(),publicationId:'second',renderedPages:b.pages})};
+ const p=createSemanticPublication(storage);
+ const files=(r,planned)=>({...Object.fromEntries(['approvals','full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'catalog.json':JSON.stringify(planned.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...r.files});
+ const base=await p.stage(files(a,first));assert.equal(await p.activate(base,{id:null,revision:0}),true);
+ const run='a'.repeat(32),opts={storage,clock:()=>+clock,prepare:async()=>files(b,second),validate:async()=>true};
+ const c=createSemanticRefresh(opts),before=await c.pointer();
+ await assert.rejects(c.refresh(run),/SEO rejected/);assert.deepEqual(await c.pointer(),before);assert.equal(calls,1);
+ allow=true;
+ const bad=createSemanticRefresh({...opts,prepare:async()=>({...files(b,second),'history.json':a.files['history.json']})});
+ await assert.rejects(bad.refresh(run));assert.equal(calls,1);
+ assert.equal((await c.refresh(run)).status,'activated');
+ assert.equal((await c.refresh(run)).status,'already-covered');
+ assert.equal((await c.inspect(run)).completed,true);
+ assert.equal((await c.pointer()).revision,2);
+ await assert.rejects(c.restore(base),/Unsafe restore/);
+ assert.equal((await c.pointer()).revision,2);
+ assert.equal(c.rollback,undefined);
+});

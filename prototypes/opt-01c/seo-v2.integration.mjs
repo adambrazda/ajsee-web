@@ -115,3 +115,47 @@ test('automatic V2 registry, 36 city locale pages, sitemap and fingerprints surv
   assert.equal((await handle(new Request('https://ajsee.cz/udalosti/akce-000000000000000000000000/',{method}))).status,404);
  }
 });
+
+import {chunkCandidate} from './chunked.mjs';
+import {createShadowReader} from './shadow-reader.mjs';
+import {performance} from 'node:perf_hooks';
+test('shadow reader feeds actual city renderers and detail handler; baseline remains authoritative',async()=>{
+ const f=assets(),candidate=chunkCandidate(f),store=new Map(),calls=[];
+ store.set('manifest/'+candidate.id,candidate.manifest);
+ for(const [h,v] of candidate.blocks)store.set('block/'+h,v);
+ const reader=createShadowReader({blobs:{async getWithMetadata(k){calls.push(k);return store.has(k)?{data:store.get(k)}:null;}},readPointer:async()=>({id:candidate.id,revision:1})});
+ const t=performance.now(),session=await reader.open(),loaded={};
+ for(const n of names)loaded[n]=await session.read(n);
+ const cold=performance.now()-t,coldCalls=calls.length;
+ const warmStart=performance.now(),warm=await reader.open();
+ for(const n of names)assert.equal(await warm.read(n),f[n]);
+ const warmMs=performance.now()-warmStart;
+ assert.deepEqual(projection(loaded),projection(f));
+ assert.deepEqual(JSON.parse(loaded['localized-release.json']),projection(f).localized);
+ const snapshot=JSON.parse(f['catalog.json']);
+ const opts={policy,publication:committed,runtimeEnv:{},getStoreFn:()=>{throw Error('Offline storage forbidden');}};
+ const handler=(load,clock)=>createEventDetailPage({...opts,now:()=>clock,loadAsset:n=>n==='catalog.json'?load(n):shell(n.replace('.txt',''))});
+ const baseline=n=>f[n],shadow=n=>session.read(n);
+ async function response(h,url,method){const r=await h(new Request(url,{method}));return {status:r.status,headers:[...r.headers],body:await r.text()};}
+ for(const clock of [now,new Date('2028-01-01T00:00:00Z')]){
+  const a=handler(baseline,clock),b=handler(shadow,clock);
+  for(const record of snapshot.records)for(const method of ['GET','HEAD']){
+   const url=registryUrl(record),expected=await response(a,url,method);
+   assert.deepEqual(await response(b,url,method),expected);
+   assert.equal(expected.status,clock===now?200:410);
+   if(clock===now&&method==='GET'){
+    const dom=new JSDOM(expected.body);
+    try{assert.ok([...dom.window.document.querySelectorAll('a[href]')].some(x=>x.href.includes('a_box=test')));}finally{dom.window.close();}
+   }
+  }
+  for(const method of ['GET','HEAD'])assert.deepEqual(await response(b,'https://ajsee.cz/udalosti/akce-000000000000000000000000/',method),await response(a,'https://ajsee.cz/udalosti/akce-000000000000000000000000/',method));
+ }
+ const url=registryUrl(snapshot.records[0]),a=handler(baseline,now);
+ const expected=await response(a,url,'GET');
+ const unavailable=createShadowReader({blobs:{},readPointer:async()=>{throw Error('offline');}});
+ // Shadow failure is observed separately; the authoritative response is never replaced.
+ let shadowFailed=false;
+ try{await unavailable.open();}catch{shadowFailed=true;}
+ assert.equal(shadowFailed,true);assert.deepEqual(await response(a,url,'GET'),expected);
+ console.log(JSON.stringify({coldMs:cold,warmMs,coldBlobReads:coldCalls,warmBlobReads:calls.length-coldCalls,scope:'offline-map-double'}));
+});

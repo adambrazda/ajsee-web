@@ -1,0 +1,2 @@
+# OPT-01E3O
+Offline integration of the selective reader with the existing V2 fixture and actual city/detail renderers. Exact HTML/fingerprint parity for 36 city guide locale pages; Czech detail GET/HEAD current/expired and unknown route parity, affiliate link presence, baseline remains authoritative on shadow pointer outage. Local timing and Blob-double operation counts are diagnostic, not cloud latency. No production routing or storage changes. Localized event-detail candidates and real cloud fallback remain separate gates.

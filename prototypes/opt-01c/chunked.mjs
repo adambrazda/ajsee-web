@@ -22,6 +22,37 @@ export function chunkCandidate(files,parent=null){
  const manifest=JSON.stringify({version:2,parent,entries});
  return {id:hash(manifest),manifest,blocks,total};
 }
+// Sequential staging: retain only one encoded block at a time; manifest format unchanged.
+export async function stageSequential(files,parent,put){
+ if(parent!==null&&!valid(parent))throw Error('Invalid parent');
+ const names=Object.keys(files).sort();
+ if(names.length>32||required.some(n=>!names.includes(n)))throw Error('Incomplete candidate');
+ let total=0;
+ for(const name of names){
+  if(!/^[a-z][a-z0-9-]*\.(json|xml)$/.test(name)||typeof files[name]!=='string')throw Error('Invalid asset');
+  total+=Buffer.byteLength(files[name]);if(total>MAX)throw Error('Capacity exceeded');
+  if(name.endsWith('.json'))JSON.parse(files[name]);
+  if(!files[name].isWellFormed())throw Error('Invalid Unicode');
+ }
+ const entries=[];
+ for(const name of names){
+  const value=files[name],digest=createHash('sha256'),parts=[];
+  let pending=Buffer.alloc(0);
+  async function emit(b){const id=hash(b);digest.update(b);await put('block/'+id,b.toString('base64'));parts.push(id);}
+  for(let i=0;i<value.length;){
+   let end=Math.min(i+CHUNK/4,value.length);
+   if(end<value.length&&value.charCodeAt(end-1)>=0xd800&&value.charCodeAt(end-1)<=0xdbff)end++;
+   const bytes=Buffer.from(value.slice(i,end));i=end;
+   const joined=Buffer.concat([pending,bytes]);
+   if(joined.length>=CHUNK){await emit(joined.subarray(0,CHUNK));pending=Buffer.from(joined.subarray(CHUNK));}
+   else pending=joined;
+  }
+  if(pending.length)await emit(pending);
+  entries.push({name,bytes:Buffer.byteLength(value),hash:digest.digest('hex'),parts});
+ }
+ const manifest=JSON.stringify({version:2,parent,entries}),id=hash(manifest);
+ await put('manifest/'+id,manifest);return id;
+}
 export function createChunkedPublication({blobs,redis,key,validateSEO}){
  if(!/^opt-01e3g-test:[a-z0-9-]{12,80}:active$/.test(key)||typeof validateSEO!=='function')throw Error('Isolated dependencies required');
  const get=async k=>(await blobs.getWithMetadata(k,{type:'json',consistency:'strong'}))?.data;
@@ -46,20 +77,24 @@ export function createChunkedPublication({blobs,redis,key,validateSEO}){
   for(const e of m.entries){
    if(!/^[a-z][a-z0-9-]*\.(json|xml)$/.test(e.name)||Object.hasOwn(files,e.name)||!Number.isSafeInteger(e.bytes)||e.bytes<0||!Array.isArray(e.parts)||e.parts.length!==Math.ceil(e.bytes/CHUNK))throw Error('Invalid entry');
    total+=e.bytes;if(total>MAX)throw Error('Capacity exceeded');
-   const parts=[];
+   const asset=Buffer.alloc(e.bytes);const digest=createHash('sha256');
    for(let i=0;i<e.parts.length;i++){
     const h=e.parts[i];if(!valid(h))throw Error('Invalid block');
     const raw=await get('block/'+h);
     if(typeof raw!=='string'||raw.length>Math.ceil(CHUNK/3)*4)throw Error('Missing or oversized block');
     const b=Buffer.from(raw,'base64');
     if(b.toString('base64')!==raw||hash(b)!==h||b.length!==Math.min(CHUNK,e.bytes-i*CHUNK))throw Error('Block integrity');
-    parts.push(b);
+    digest.update(b);b.copy(asset,i*CHUNK);
    }
-   const b=Buffer.concat(parts);if(hash(b)!==e.hash)throw Error('Asset integrity');
-   files[e.name]=b.toString();
+   if(digest.digest('hex')!==e.hash)throw Error('Asset integrity');
+   const value=asset.toString();if(!Buffer.from(value).equals(asset))throw Error('Invalid Unicode');
+   if(e.name.endsWith('.json'))JSON.parse(value);
+   files[e.name]=value;
   }
-  const rebuilt=chunkCandidate(files,m.parent);
-  if(rebuilt.manifest!==manifest)throw Error('Noncanonical manifest');
+  const names=Object.keys(files).sort();
+  if(m.parent!==null&&!valid(m.parent)||required.some(n=>!names.includes(n)))throw Error('Incomplete candidate');
+  const canonical=JSON.stringify({version:2,parent:m.parent,entries:names.map(name=>{const e=m.entries.find(x=>x.name===name);return {name,bytes:e.bytes,hash:e.hash,parts:e.parts};})});
+  if(canonical!==manifest)throw Error('Noncanonical manifest');
   return {id,manifest,files};
  }
  async function change(id,expected,rollback){
@@ -73,8 +108,6 @@ export function createChunkedPublication({blobs,redis,key,validateSEO}){
   return result===1;
  }
  return {pointer,async stage(files,parent=null){
-  const c=chunkCandidate(files,parent);
-  for(const [id,value] of c.blocks)await put('block/'+id,value);
-  await put('manifest/'+c.id,c.manifest);await verify(c.id);return c.id;
+  const id=await stageSequential(files,parent,put);await verify(id);return id;
  },activate:(id,p)=>change(id,p,false),rollback:(id,p)=>change(id,p,true),async read(){const p=await pointer();return p.id===null?null:verify(p.id);}};
 }

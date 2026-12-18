@@ -1,4 +1,4 @@
-name: OPT-01E3L offline SEO parity
+name: OPT-01E3P offline SEO parity
 on:
   pull_request:
     paths:
@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test prototypes/opt-01c/seo-parity.integration.mjs prototypes/opt-01c/seo-v2.integration.mjs tests/city-lifecycle.test.mjs tests/city-automatic-publication.test.mjs tests/city-localization.test.mjs tests/city-translation-cache-handoff.test.mjs
+      - run: node --test prototypes/opt-01c/seo-localized.integration.mjs prototypes/opt-01c/seo-parity.integration.mjs prototypes/opt-01c/seo-v2.integration.mjs tests/city-lifecycle.test.mjs tests/city-automatic-publication.test.mjs tests/city-localization.test.mjs tests/city-translation-cache-handoff.test.mjs

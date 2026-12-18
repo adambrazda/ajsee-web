@@ -90,3 +90,32 @@ test('fault injection against real Redis CAS and isolated Blob double',async()=>
   console.log('Fault injection: before/after CAS, ambiguous response, Redis/Blob outage, integrity, SEO gate, rollback race, missing active release');
  }finally{await command(['DEL',key]);assert.equal(await redis.get(key),null);}
 });
+
+test('capacity and latency benchmark, isolated Redis and serialized Blob double',async()=>{
+ const percentile=(a,p)=>Math.round(a.slice().sort((x,y)=>x-y)[Math.ceil(a.length*p)-1]*1000)/1000;
+ const stats=a=>({n:a.length,p50:percentile(a,.5),p95:percentile(a,.95),p99:percentile(a,.99)});
+ for(const n of [1000,5000,10000,25000]){
+  const rows=Array.from({length:n},(_,i)=>({id:'synthetic-'+i,title:'Synthetic event '+i,city:'Prague',description:'Synthetic description '.repeat(60),date:'2027-01-15',url:'https://example.invalid/event/'+i}));
+  const files=Object.fromEntries(names.map(k=>[k,k.endsWith('.xml')?'<urlset>'+rows.map(r=>'<url><loc>'+r.url+'</loc></url>').join('')+'</urlset>':JSON.stringify(k==='catalog.json'?rows:k==='registry.json'?rows.map(({id,url})=>({id,url})):k==='full-sources.json'?rows.map(({id,description})=>({id,description})):[])]));
+  const rawBytes=Object.values(files).reduce((s,v)=>s+Buffer.byteLength(v),0);
+  let a;try{a=candidate(files);}catch(e){assert.ok(rawBytes>16*1024*1024);assert.match(e.message,/Candidate too large/);console.log(JSON.stringify({n,rawBytes,status:'rejected-capacity'}));continue;}
+  const key='opt-01e3-test:'+randomUUID()+':active',data=new Map(),counts={get:0,eval:0,blobGet:0,blobSet:0};
+  const measuredRedis={get(k){counts.get++;return redis.get(k);},eval(...args){counts.eval++;return redis.eval(...args);}};
+  const blobs={async getWithMetadata(k){counts.blobGet++;return data.has(k)?{data:JSON.parse(data.get(k))}:null;},async setJSON(k,v){counts.blobSet++;if(data.has(k))return {modified:false};data.set(k,JSON.stringify(v));return {modified:true};}};
+  const p=createHybridPublication({blobs,redis:measuredRedis,key,validateSEO:async()=>true});
+  const timings={stage:[],activate:[],read:[],rollback:[]};
+  const measure=async(k,fn)=>{const t=performance.now();const result=await fn();timings[k].push(performance.now()-t);return result;};
+  try{
+   await p.stage(a);assert.equal(await p.activate(a.id,await p.pointer()),true);
+   for(let i=0;i<20;i++){
+    const b=candidate({...files,'refresh-status.json':JSON.stringify({iteration:i})},a.id);
+    await measure('stage',()=>p.stage(b));const before=await p.pointer();
+    assert.equal(await measure('activate',()=>p.activate(b.id,before)),true);
+    for(let j=0;j<5;j++)assert.equal((await measure('read',()=>p.read())).id,b.id);
+    const now=await p.pointer();assert.equal(await measure('rollback',()=>p.rollback(a.id,now)),true);
+    data.delete('release/'+b.id);
+   }
+   console.log(JSON.stringify({n,rawBytes,envelopeBytes:Buffer.byteLength(JSON.stringify(a)),status:'pass',latencyMs:Object.fromEntries(Object.entries(timings).map(([k,v])=>[k,stats(v)])),counts,retainedBytes:Buffer.byteLength(data.get('release/'+a.id))}));
+  }finally{await command(['DEL',key]);assert.equal(await redis.get(key),null);data.clear();}
+ }
+});

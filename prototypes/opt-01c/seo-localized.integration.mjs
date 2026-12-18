@@ -22,7 +22,7 @@ const fullText='Večer nabídne živou hudbu a pestrý program. Návštěvníci 
 function sourceFixture(provider='smsticket') {
  const providers=['smsticket','colosseumticket','ticketmaster'];
  const item={id:'smsticket-full-1',provider:'smsticket',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Koncert test',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt:sourceStamp,tickets:'https://www.smsticket.cz/event?a_box=test',price:null};
- if(provider!=='smsticket')Object.assign(item,{id:provider+'-test-content',provider,tickets:provider==='ticketmaster'?'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content':'https://colosseumticket.sk/event?a_box=test'});
+ if(provider!=='smsticket')Object.assign(item,{id:provider+'-test-content',provider,tickets:provider==='ticketmaster'?'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content':'https://colosseumticket.cz/event?a_box=test'});
  const city={slug:'praha',sources:Object.fromEntries(providers.map(p=>[p,sourceStamp])),items:[item]};
  const rights={version:1,productionEnabled:false,ownerConfirmed:true,confirmedAt:sourceStamp,providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
  const feeds={smsticket:{events:[{id:item.id,partner:item.provider,description:{cs:fullText.slice(0,800)},image:'https://www.smsticket.cz/cdn/events/a.jpg'}]},colosseumticket:{events:[]},ticketmaster:{events:[]}};
@@ -67,7 +67,7 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
   if(method==='HEAD'){assert.equal(a.body,'');continue;}
   const dom=new JSDOM(a.body);try{
    const d=dom.window.document;assert.equal(d.documentElement.lang,lang);
-   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets??record.event.ticketUrl??x.feeds[provider].events[0].tickets??(provider==='smsticket'?'https://www.smsticket.cz/event?a_box=test':provider==='colosseumticket'?'https://colosseumticket.sk/event?a_box=test':'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content'));
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets??record.event.ticketUrl??x.feeds[provider].events[0].tickets??(provider==='smsticket'?'https://www.smsticket.cz/event?a_box=test':provider==='colosseumticket'?'https://colosseumticket.cz/event?a_box=test':'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content'));
    assert.ok(!a.body.includes('approvedContentHash'));assert.ok(!a.body.includes('snapshotHash'));
    if(provider==='smsticket'&&lang==='en')assert.ok(d.body.textContent.includes(cached));
    if(!a.headers.some(([k,v])=>k==='x-robots-tag'&&v.includes('noindex')))assert.equal(fingerprint(b.body,url),fingerprint(a.body,url));

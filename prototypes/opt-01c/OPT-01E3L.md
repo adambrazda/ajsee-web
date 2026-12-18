@@ -1,0 +1,2 @@
+# OPT-01E3L
+Offline synthetic V2 planner fixture, chunked storage doubles, real city renderers, registry and history checks, fingerprints and identical-data rollback. Existing lifecycle, localization and translation preservation tests run alongside the integration. No production writes or network calls in new test. Full localized detail release parity, legitimate changing-data rollback and cloud integration remain separate gates. No runtime changes.

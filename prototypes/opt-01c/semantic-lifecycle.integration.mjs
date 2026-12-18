@@ -75,3 +75,26 @@ test('held and expired events leave index but retain permanent route history',()
  const outage=data(clock);outage.cities[0].sources.ticketmaster=null;
  assert.throws(()=>plan(outage,a.state,clock),/source unavailable/);
 });
+
+import {createSemanticPublication} from './semantic-publication.mjs';
+test('semantic history gate is mandatory at CAS boundary; failed candidates remain invisible',async()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
+ for(const c of d.cities)c.items=[c.inventory[1]];
+ const second=plan(d,a.state,clock),b=release(second,a.state,clock,'second');
+ const map=new Map();let pointer=null,calls=0,allow=true;
+ const blobs={getWithMetadata:async k=>map.has(k)?{data:map.get(k)}:null,setJSON:async(k,v)=>{if(map.has(k))return {modified:false};map.set(k,v);return {modified:true};}};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
+ const opts={blobs,redis,key:'opt-01e3g-test:semantic-boundary:active',validateBaseline:async()=>true,validateLocalized:async()=>allow,renderEvidence:async()=>({observedAt:clock.toISOString(),publicationId:'second',renderedPages:b.pages})};
+ assert.throws(()=>createSemanticPublication({...opts,validateLocalized:undefined}),/Mandatory/);
+ const p=createSemanticPublication(opts);
+ const files=(r,planned)=>({...Object.fromEntries(['approvals','full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'catalog.json':JSON.stringify(planned.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...r.files});
+ const base=await p.stage(files(a,first));assert.equal(await p.activate(base,{id:null,revision:0}),true);
+ const expected=await p.pointer(),candidate=files(b,second);
+ const bad=await p.stage({...candidate,'history.json':a.files['history.json']},base);
+ await assert.rejects(p.activate(bad,expected));assert.deepEqual(await p.pointer(),expected);assert.equal(calls,1);
+ const good=await p.stage(candidate,base);allow=false;
+ await assert.rejects(p.activate(good,expected),/SEO rejected/);assert.equal(calls,1);
+ allow=true;assert.equal(await p.activate(good,expected),true);
+ assert.equal(await p.activate(good,expected),false);assert.equal(calls,2);
+ assert.equal((await p.read()).id,good);assert.equal(p.rollback,undefined);
+});

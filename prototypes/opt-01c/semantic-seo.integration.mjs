@@ -5,36 +5,8 @@ import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 import {fingerprint} from '../../scripts/build-indexnow.mjs';
 import {validatePages,changedUrls} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
-// Expected clusters must originate from the verified localized release, not the XML.
-function verify({xml,html,clusters}){
- const doc=new JSDOM(xml,{contentType:'text/xml'});
- try{
- const expected=new Map(clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x])));
- const actual=new Map();
- for(const node of doc.window.document.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','url')){
- const loc=node.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','loc')[0]?.textContent;
- if(!expected.has(loc)||actual.has(loc))throw Error('Unexpected sitemap URL');
- const links=[...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].map(n=>({language:n.getAttribute('hreflang'),url:n.getAttribute('href')}));
- if(!isDeepStrictEqual(links,expected.get(loc).alternates))throw Error('Sitemap alternates mismatch');
- actual.set(loc,true);
- }
- if(actual.size!==expected.size)throw Error('Missing sitemap URL');
- const pages={};
- for(const [url,body] of Object.entries(html)){
- const d=new JSDOM(body);try{
- const h=d.window.document,canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
- if(canonical.length!==1||canonical[0].getAttribute('href')!==url)throw Error('Canonical mismatch');
- const noindex=robots.some(v=>/\bnoindex\b/i.test(v));
- if(noindex===expected.has(url))throw Error('Index eligibility mismatch');
- const links=[...h.querySelectorAll('link[rel=alternate][hreflang]')].map(n=>({language:n.hreflang,url:n.getAttribute('href')}));
- if(!isDeepStrictEqual(links,expected.get(url)?.alternates??[]))throw Error('HTML alternates mismatch');
- if(!noindex)pages[url]=fingerprint(body,url);
- }finally{d.window.close();}
- }
- if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
- return validatePages(pages);
- }finally{doc.window.close();}
-}
+import {verifySEO as verify} from './semantic-seo.mjs';
+import {createEvidenceGate} from './semantic-evidence.mjs';
 const slug='akce-'+'a'.repeat(24);
 function fixture(langs){
  const cluster=catalogSeoCluster(slug,new Map(langs.map(l=>[l,{}])));
@@ -57,4 +29,20 @@ test('reject missing sitemap locale, broken canonical, noindex and nonreciprocal
  assert.throws(()=>verify({...f,html:{...f.html,[url]:f.html[url].replace('rel="canonical"','rel="invalid"')}}),/Canonical/);
  assert.throws(()=>verify({...f,html:{...f.html,[url]:f.html[url].replace('</head>','<meta name="robots" content="noindex"/></head>')}}),/Index eligibility/);
  assert.throws(()=>verify({...f,html:{...f.html,[url]:f.html[url].replace('hreflang="en"','hreflang="de"')}}),/HTML alternates/);
+});
+
+test('composed evidence gate rejects cache, affiliate and sitemap mutations',async()=>{
+ const f=fixture(['cs','en']);
+ const names=['localized-release.json','full-sources.json','title-sources.json','approvals.json'];
+ const files=Object.fromEntries(names.map(n=>[n,'{"fixture":true}']));
+ const affiliate=Object.fromEntries(Object.keys(f.html).map(u=>[u,['https://www.smsticket.cz/event?a_box=test']]));
+ const html=Object.fromEntries(Object.entries(f.html).map(([u,h])=>[u,h.replace('</main>','<a class="detail-cta" href="'+affiliate[u][0]+'">Tickets</a></main>')]));
+ const evidence={html,renderedPages:verify({...f,html})};
+ const gate=createEvidenceGate({rebuild:async()=>({files,clusters:f.clusters,affiliate})});
+ const next={...files,'sitemap.xml':f.xml};
+ assert.equal(await gate(next,{},evidence),true);
+ for(const n of names)await assert.rejects(gate({...next,[n]:'{}'},{},evidence),/Protected evidence/);
+ await assert.rejects(gate({...next,'sitemap.xml':'<urlset/>'},{},evidence),/Missing sitemap/);
+ const bad=Object.fromEntries(Object.entries(html).map(([u,h])=>[u,h.replace('a_box=test','a_box=wrong')]));
+ await assert.rejects(gate(next,{},{html:bad,renderedPages:verify({...f,html:bad})}),/Affiliate mismatch/);
 });

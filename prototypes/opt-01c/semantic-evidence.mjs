@@ -1,0 +1,23 @@
+import {verifySEO} from './semantic-seo.mjs';
+import {isDeepStrictEqual} from 'node:util';
+import {JSDOM} from 'jsdom';
+// Trusted evidence must be independently rebuilt from approved sources and prior cache.
+export function createEvidenceGate({rebuild}){
+ if(typeof rebuild!=='function')throw Error('Trusted rebuild required');
+ return async (next,previous,evidence)=>{
+  const expected=await rebuild(structuredClone(previous),evidence);
+  for(const name of ['localized-release.json','full-sources.json','title-sources.json','approvals.json']){
+   if(typeof expected.files?.[name]!=='string'||!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Protected evidence mismatch: '+name);
+  }
+  const pages=verifySEO({xml:next['sitemap.xml'],html:evidence.html,clusters:expected.clusters});
+  if(!isDeepStrictEqual(pages,evidence.renderedPages))throw Error('Rendered fingerprint mismatch');
+  if(!isDeepStrictEqual(Object.keys(evidence.html).sort(),Object.keys(expected.affiliate).sort()))throw Error('Affiliate coverage mismatch');
+  for(const [url,html] of Object.entries(evidence.html)){
+   const d=new JSDOM(html);try{
+    const links=[...d.window.document.querySelectorAll('.detail-cta')].map(n=>n.getAttribute('href'));
+    if(!isDeepStrictEqual(links,expected.affiliate[url]))throw Error('Affiliate mismatch');
+   }finally{d.window.close();}
+  }
+  return true;
+ };
+}

@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planAutomaticCityPublication } from '../../scripts/plan-automatic-city-publication.mjs';
+import { cityDetailSlug,cityArchiveEnd } from '../../shared/event-details/city-detail-publication.js';
+import { catalogCurrent } from '../../shared/event-details/catalog-publication.js';
+import { automaticCityEnabled,effectiveCatalogManifest } from '../../shared/city-automatic-manifest.js';
+import { registryUrl,transitionCityRegistry,validateCityRegistry } from '../../shared/city-identity-registry.js';
+import { nextHistory,validateHistory } from '../../shared/sitemap-history.js';
+import { createHistoryRecorder } from '../../netlify/functions/register-sitemap-history.js';
+import { createEventDetailPage } from '../../netlify/functions/event-detail-page.js';
+const now=new Date('2026-12-15T12:00:00Z');
+const stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
+const policy={version:1,productionEnabled:true,ownerConfirmed:true,confirmedAt:'2026-12-15T00:00:00Z',providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
+const committed={version:2,enabled:true,entries:[]},disabled={...committed,enabled:false};
+const hash='a'.repeat(64),basePages={'https://ajsee.cz/events':{hash,date:null}};
+const initial={version:2,deployId:'base',publishedAt:'2026-12-15T10:00:00Z',pages:basePages,retired:{}};
+const citiesInfo=[['praha','Praha','CZ'],['brno','Brno','CZ'],['ostrava','Ostrava','CZ'],['plzen','Plzeň','CZ'],['zlin','Zlín','CZ'],['bratislava','Bratislava','SK']];
+const desc='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení.';
+function data(clock=now){
+  const observedAt=clock.toISOString();
+  const cities=citiesInfo.map(([city,actualCity,country])=>{
+    const provider=country==='SK'?'colosseumticket':'smsticket';
+    const items=[0,1].map(i=>({id:provider+'-'+city+'-'+i,provider,city,actualCity,country,title:'Koncert '+actualCity+' '+i,venue:'Sál',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',observedAt,tickets:provider==='smsticket'?'https://www.smsticket.cz/event?a_box=test':'https://colosseumticket.sk/event?a_box=test',price:null}));
+    return {slug:city,items:[items[0]],inventory:items,sources:Object.fromEntries(providers.map(p=>[p,observedAt]))};
+  });
+  const feeds=Object.fromEntries(providers.map(p=>[p,{events:cities.flatMap(c=>c.inventory).filter(x=>x.provider===p).map(x=>({id:x.id,partner:p,description:{cs:desc},image:p==='smsticket'?'https://www.smsticket.cz/cdn/events/a.jpg':'https://www.datocms-assets.com/123/photo.jpg'}))}]));
+  return {cities,feeds};
+}
+function plan({cities,feeds}=data(),history=initial,clock=now,p=policy,options={}){
+  return planAutomaticCityPublication(cities,feeds,p,history,clock,options);
+}
+function publish(p,previous=initial,clock=now,id='first'){
+  const pages={...basePages};
+  for(const r of p.snapshot.records)if(catalogCurrent(r,p.manifest.entries.find(a=>a.id===r.id),clock))pages[registryUrl(r)]={hash,date:null};
+  return nextHistory(previous,{version:2,deployId:id,observedAt:clock.toISOString(),pages,cityRegistry:p.snapshot.cityRegistry},{id,publishedAt:clock.toISOString()}).state;
+}
+
+import {renderCatalogRecord} from '../../shared/event-details/catalog-publication.js';
+import {fingerprint} from '../../scripts/build-indexnow.mjs';
+import {validateHistoryTransition} from './semantic-history.mjs';
+function release(p,previous,clock,id){
+ const pages={...Object.fromEntries(Object.entries(basePages).map(([u,v])=>[u,v.hash]))};
+ const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+ for(const r of p.snapshot.records){
+  const page=renderCatalogRecord(shell,r,p.manifest.entries.find(a=>a.id===r.id),clock);
+  if(page.indexable)pages[registryUrl(r)]=fingerprint(page.html,registryUrl(r));
+ }
+ const observedAt=clock.toISOString();
+ const state=nextHistory(previous,{version:2,deployId:id,observedAt,pages:Object.fromEntries(Object.entries(pages).map(([u,hash])=>[u,{hash,date:null}])),cityRegistry:p.snapshot.cityRegistry},{id,publishedAt:observedAt}).state;
+ const files={'history.json':JSON.stringify(state),'registry.json':JSON.stringify(p.snapshot.cityRegistry),'indexnow-manifest.json':JSON.stringify({version:1,pages})};
+ const result=validateHistoryTransition({'history.json':JSON.stringify(previous)},files,{observedAt,publicationId:id,renderedPages:pages});
+ return {state,files,result,pages};
+}
+test('daily rotation and changed content use real renderer fingerprints and preserve identity',()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
+ for(const c of d.cities)c.items=[c.inventory[1]];
+ for(const feed of Object.values(d.feeds))for(const r of feed.events)r.description.cs=desc+' Aktualizovaný program je uveden pořadatelem.';
+ const second=plan(d,a.state,clock),b=release(second,a.state,clock,'second');
+ assert.equal(second.stats.new,6);assert.equal(second.stats.retained,6);
+ assert.equal(b.state.cityDetailRoutes.length,12);
+ for(const r of first.snapshot.cityRegistry.entries){assert.deepEqual(second.snapshot.cityRegistry.entries.find(x=>x.id===r.id),r);assert.ok(b.result.changed.includes(registryUrl(r)));}
+ const bad=structuredClone(second.snapshot.cityRegistry);bad.entries.pop();
+ assert.throws(()=>validateHistoryTransition(a.files,{...b.files,'registry.json':JSON.stringify(bad)},{observedAt:clock.toISOString(),publicationId:'second',renderedPages:b.pages}));
+});
+test('held and expired events leave index but retain permanent route history',()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock),target=d.cities[0].items[0].id;
+ d.feeds.smsticket.events.find(x=>x.id===target).description.cs='Krátké';
+ const held=plan(d,a.state,clock),b=release(held,a.state,clock,'held');
+ assert.equal(held.snapshot.records.find(r=>r.id===target).state,'held');
+ assert.ok(!Object.hasOwn(b.pages,registryUrl({id:target})));
+ assert.ok(b.result.changed.includes(registryUrl({id:target})));
+ const late=new Date(cityArchiveEnd(a.state.cityRegistry.entries[0].baseline)+90*86400000),expired=plan(data(late),b.state,late),c=release(expired,b.state,late,'expired');
+ assert.equal(c.state.cityRegistry.entries.length,0);
+ assert.deepEqual(c.state.cityDetailRoutes,a.state.cityDetailRoutes);
+ const outage=data(clock);outage.cities[0].sources.ticketmaster=null;
+ assert.throws(()=>plan(outage,a.state,clock),/source unavailable/);
+});

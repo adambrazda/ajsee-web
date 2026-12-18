@@ -3,7 +3,7 @@ import {getUser,verifyRequestOrigin} from '@netlify/identity';
 import {candidate} from '../../prototypes/opt-01c/publication.mjs';
 import {createDurablePublication} from '../../prototypes/opt-01c/durable.mjs';
 const origin='https://deploy-preview-383--ajsee-demo.netlify.app';
-const path='/previews/opt-01e2/';
+const path='/api/opt-01e2';
 const headers={'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'};
 const reply=(status,data)=>Response.json(data,{status,headers});
 const names=['catalog.json','approvals.json','registry.json','full-sources.json','title-sources.json','localized-release.json','sitemap.xml','indexnow-manifest.json','history.json','refresh-status.json'];
@@ -18,7 +18,7 @@ export default async function handler(req,ctx){
  try{verifyRequestOrigin(req);if(!(await getUser())?.roles?.includes('admin'))return reply(403,{error:'forbidden'});}catch{return reply(403,{error:'forbidden'});}
  const start=Date.now();let operations=0;
  try{
- const raw=getDeployStore('opt-01e2-isolated-v1');
+ const raw=getDeployStore({name:'opt-01e2-isolated-v1',consistency:'strong'});
  const store={getWithMetadata(k,o){operations++;return raw.getWithMetadata(k,{...o,consistency:'strong'});},setJSON(k,v,o){operations++;return raw.setJSON(k,v,o);}};
  const p=createDurablePublication(store),a=sample(1),b=sample(2,a.id),c=sample(3,a.id);
  const keys=['active','release/'+a.id,'release/'+b.id,'release/'+c.id];
@@ -48,4 +48,4 @@ export default async function handler(req,ctx){
  return reply(200,{status:'pass',phase,deployId:ctx.deploy.id,requestId:ctx.requestId,operations,elapsedMs:Date.now()-start,syntheticBytes:a.bytes,serializedBytes:Buffer.byteLength(JSON.stringify(a)),scope:'deploy-only'});
  }catch(e){console.error('[opt-01e2]',phase,e?.name);return reply(409,{status:'failed',phase,operations,action:'inspect-before-retry'});}
 }
-export const config={path,method:'POST'};
+export const config={path:'/api/opt-01e2',method:'POST'};

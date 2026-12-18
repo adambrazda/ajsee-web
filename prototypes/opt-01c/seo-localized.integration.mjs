@@ -10,7 +10,7 @@ import {buildFullSourcePreview} from '../../scripts/build-full-source-preview.mj
 import {readFullSourceBundle} from '../../shared/translations/full-source-bundle.js';
 import {createRuntimeReleaseMarker} from '../../shared/translations/catalog-runtime-release.js';
 import {createCityTitleBundle} from '../../shared/translations/city-title-bundle.js';
-import {buildLocalizedRelease} from '../../shared/translations/catalog-localized-release.js';
+import {readLocalizedRelease,buildLocalizedRelease} from '../../shared/translations/catalog-localized-release.js';
 import {catalogPreviewSample} from '../../shared/translations/catalog-translation-preview.js';
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 import {createEventDetailPage} from '../../netlify/functions/event-detail-page.js';
@@ -47,6 +47,25 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
  const rows=provider==='smsticket'?[{slot:'detail-'+sample.key,data:{key:sample.key,targetLanguage:'en',status:'complete',description:cached}}]:[];
  const {release}=buildLocalizedRelease({...x,fullSourcesById,translationPolicy,makeSample:catalogPreviewSample,rows});
  const {bundle:titles}=createCityTitleBundle(x);
+ // Rebuild using existing cache evidence only; never invoke a translator.
+ const args={...x,fullSourcesById,translationPolicy,makeSample:catalogPreviewSample};
+ const rebuilt=buildLocalizedRelease({...args,v2Records:release.migration});
+ assert.deepEqual(rebuilt.release,release);
+ assert.equal(rebuilt.summary.translationCalls,0);
+ const clusters=readLocalizedRelease({...args,release});
+ if(provider==='smsticket'){
+  assert.equal(clusters.get(record.slug).variants.get('en').description,cached);
+  const changed=structuredClone(source);
+  changed.sourceText+=' Nový program.';
+  changed.partner[changed.sourceLanguage]=changed.sourceText;
+  const changedSources=new Map(fullSourcesById);changedSources.set(record.id,changed);
+  const changedArgs={...args,fullSourcesById:changedSources};
+  assert.throws(()=>readLocalizedRelease({...changedArgs,release}),/Release source mismatch/);
+  const next=buildLocalizedRelease({...changedArgs,v2Records:release.migration});
+  assert.equal(next.summary.translationCalls,0);
+  assert.ok(!next.release.entries.some(e=>e.variants.en?.kind==='cached'));
+  assert.equal(next.summary.unmatchedV2Records,1);
+ }
  const marker=createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'production'});
  const privateFiles={'runtime-release.json':marker,'production-candidate.json':release,'sources.json':bundle,'titles.json':titles};
  const mapping={'runtime-release.json':'refresh-status.json','production-candidate.json':'localized-release.json','sources.json':'full-sources.json','titles.json':'title-sources.json'};
@@ -67,7 +86,7 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
   if(method==='HEAD'){assert.equal(a.body,'');continue;}
   const dom=new JSDOM(a.body);try{
    const d=dom.window.document;assert.equal(d.documentElement.lang,lang);
-   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),record.event.tickets??record.event.ticketUrl??x.feeds[provider].events[0].tickets??(provider==='smsticket'?'https://www.smsticket.cz/event?a_box=test':provider==='colosseumticket'?'https://colosseumticket.cz/event?a_box=test':'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content'));
+   assert.equal(d.querySelector('.detail-cta').getAttribute('href'),(provider==='smsticket'?'https://www.smsticket.cz/event?a_box=test':provider==='colosseumticket'?'https://colosseumticket.cz/event?a_box=test':'/.netlify/functions/tmOutbound?to=https%3A%2F%2Fwww.ticketmaster.cz%2Fevent&eid=ticketmaster-test-content'));
    assert.ok(!a.body.includes('approvedContentHash'));assert.ok(!a.body.includes('snapshotHash'));
    if(provider==='smsticket'&&lang==='en')assert.ok(d.body.textContent.includes(cached));
    if(!a.headers.some(([k,v])=>k==='x-robots-tag'&&v.includes('noindex')))assert.equal(fingerprint(b.body,url),fingerprint(a.body,url));

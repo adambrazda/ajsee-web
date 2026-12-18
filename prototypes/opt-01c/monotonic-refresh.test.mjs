@@ -18,7 +18,7 @@ async function fixture(){
 test('forward restore preserves completed slot and revision',async()=>{
  const f=await fixture(),c=createMonotonicRefresh(f.opts);
  assert.equal((await c.refresh(run)).status,'activated');
- assert.equal((await c.restore(f.base)).status,'activated');
+ assert.equal((await c.restore(f.base.id)).status,'activated');
  assert.equal((await f.publication.pointer()).revision,3);
  assert.equal((await f.publication.read()).files['catalog.json'],'{}');
  assert.equal((await c.refresh(next)).status,'already-covered');
@@ -43,4 +43,20 @@ test('concurrent refresh has one winner',async()=>{
  const r=await Promise.allSettled([c.refresh(run),c.refresh(next)]);
  assert.equal(r.filter(x=>x.status==='fulfilled'&&x.value.status==='activated').length,1);
  assert.equal((await f.publication.pointer()).revision,2);
+});
+
+test('restore rejects caller-supplied content and corrupted stored parent',async()=>{
+ const f=await fixture(),c=createMonotonicRefresh(f.opts);
+ await c.refresh(run);const before=await f.publication.pointer();
+ await assert.rejects(c.restore(f.base),/Wrong restore target/);
+ const broken=createMonotonicRefresh({...f.opts,publication:{...f.publication,readVerified:async()=>{throw Error('Manifest integrity');}}});
+ await assert.rejects(broken.restore(f.base.id),/Manifest integrity/);
+ assert.deepEqual(await f.publication.pointer(),before);
+});
+test('restore and next daily publication compete on the same revision',async()=>{
+ const f=await fixture(),c=createMonotonicRefresh(f.opts);await c.refresh(run);f.advance();
+ const results=await Promise.allSettled([c.restore(f.base.id),c.refresh(next)]);
+ assert.equal(results.filter(x=>x.status==='fulfilled'&&x.value.status==='activated').length,1);
+ assert.equal((await f.publication.pointer()).revision,3);
+ assert.equal((await c.inspect(run)).completed,true);
 });

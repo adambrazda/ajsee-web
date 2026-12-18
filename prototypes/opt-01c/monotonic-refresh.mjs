@@ -38,10 +38,12 @@ export function createMonotonicRefresh({publication,clock,prepare,validate}){
    for(const name of protectedNames)if(files[name]!==b.files[name])throw Error('Protected asset changed: '+name);
    return publish(p,b,files,[...runs,{slot,runId}],'refresh',runId,slot);
   },
-  async restore(target){
+  async restore(targetId){
    const {p,b,runs}=await baseline();
-   if(!validId(target?.id)||JSON.parse(b.manifest).parent!==target.id)throw Error('Wrong restore target');
-   // Caller supplies a verified immutable release; validation must check catalog consistency.
+   if(!validId(targetId)||JSON.parse(b.manifest).parent!==targetId)throw Error('Wrong restore target');
+   const target=await publication.readVerified(targetId);
+   if(target.id!==targetId)throw Error('Restore integrity');
+   // Preserve current protected assets and ledger; reject incompatible parent.
    for(const name of protectedNames)if(target.files[name]!==b.files[name])throw Error('Unsafe restore: '+name);
    return publish(p,b,{...b.files,'catalog.json':target.files['catalog.json']},runs,'restore',null,runs.at(-1)?.slot??null);
   },

@@ -107,7 +107,7 @@ export function createChunkedPublication({blobs,redis,key,validateSEO}){
   if(result!==0&&result!==1)throw Error('Uncertain CAS; inspect before retry');
   return result===1;
  }
- return {pointer,async stage(files,parent=null){
+ return {pointer,readVerified:verify,async stage(files,parent=null){
   const id=await stageSequential(files,parent,put);await verify(id);return id;
  },activate:(id,p)=>change(id,p,false),rollback:(id,p)=>change(id,p,true),async read(){const p=await pointer();return p.id===null?null:verify(p.id);}};
 }

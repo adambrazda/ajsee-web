@@ -60,3 +60,33 @@ test('real Redis Lua CAS, independent TCP connections, rollback and integrity',a
   console.log('Redis: 16 bootstrap contenders, 10 x 16 activation contenders, 10 rollbacks; exactly one winner per race');
  }finally{await command(['DEL',key]);assert.equal(await redis.get(key),null);}
 });
+
+test('fault injection against real Redis CAS and isolated Blob double',async()=>{
+ const key='opt-01e3-test:'+randomUUID()+':active',data=new Map();
+ let blobOffline=false,redisOffline=false,mode='normal',calls=0;
+ const blobs={async getWithMetadata(k){if(blobOffline)throw Error('Blob offline');return data.has(k)?{data:structuredClone(data.get(k))}:null;},async setJSON(k,v){if(blobOffline)throw Error('Blob offline');if(data.has(k))return {modified:false};data.set(k,structuredClone(v));return {modified:true};}};
+ const faultRedis={async get(k){if(redisOffline)throw Error('Redis offline');return redis.get(k);},async eval(...args){calls++;if(mode==='before')throw Error('before write');const result=await redis.eval(...args);if(mode==='after')throw Error('lost response');if(mode==='invalid')return null;return result;}};
+ const options={blobs,redis:faultRedis,key,validateSEO:async()=>true},p=createHybridPublication(options);
+ try{
+  const a=sample(1),b=sample(2,a.id),c=sample(3,b.id);
+  await p.stage(a);assert.equal(await p.activate(a.id,await p.pointer()),true);
+  await p.stage(b);await p.stage(c);const old=await p.pointer();
+  redisOffline=true;await assert.rejects(p.activate(b.id,old),/Redis offline/);await assert.rejects(p.read(),/Redis offline/);redisOffline=false;
+  assert.deepEqual(await p.pointer(),old);
+  mode='before';let count=calls;await assert.rejects(p.activate(b.id,old),/before write/);assert.equal(calls,count+1);assert.deepEqual(await p.pointer(),old);
+  mode='after';count=calls;await assert.rejects(p.activate(b.id,old),/lost response/);assert.equal(calls,count+1);mode='normal';
+  const now=await p.pointer();assert.deepEqual(now,{id:b.id,revision:2});assert.equal(await p.activate(b.id,old),false);
+  blobOffline=true;await assert.rejects(p.activate(c.id,now),/Blob offline/);await assert.rejects(p.read(),/Blob offline/);blobOffline=false;
+  assert.deepEqual(await p.pointer(),now);
+  const original=structuredClone(data.get('release/'+c.id));data.get('release/'+c.id).files['sitemap.xml']='corrupt';
+  await assert.rejects(p.activate(c.id,now),/Integrity/);assert.deepEqual(await p.pointer(),now);data.set('release/'+c.id,original);
+  for(const validateSEO of [async()=>false,async()=>{throw Error('SEO unavailable');},async()=>undefined]){
+   const q=createHybridPublication({...options,validateSEO});count=calls;await assert.rejects(q.activate(c.id,now),/SEO/);assert.equal(calls,count);assert.deepEqual(await p.pointer(),now);
+  }
+  const results=await Promise.all([p.rollback(a.id,now),createHybridPublication(options).activate(c.id,now)]);
+  assert.equal(results.filter(Boolean).length,1);const winner=await p.pointer();assert.deepEqual(winner,{id:results[0]?a.id:c.id,revision:3});assert.equal((await p.read()).id,winner.id);
+  const d=sample(4,winner.id);await p.stage(d);mode='invalid';count=calls;await assert.rejects(p.activate(d.id,winner),/Uncertain CAS/);assert.equal(calls,count+1);mode='normal';assert.deepEqual(await p.pointer(),{id:d.id,revision:4});
+  data.delete('release/'+d.id);await assert.rejects(p.read(),/Missing release/);assert.deepEqual(await p.pointer(),{id:d.id,revision:4});
+  console.log('Fault injection: before/after CAS, ambiguous response, Redis/Blob outage, integrity, SEO gate, rollback race, missing active release');
+ }finally{await command(['DEL',key]);assert.equal(await redis.get(key),null);}
+});

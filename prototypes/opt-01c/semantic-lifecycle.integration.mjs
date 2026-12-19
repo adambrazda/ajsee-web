@@ -185,3 +185,30 @@ test('daily planner through artifact generation and semantic activation',async()
  assert.equal((await pipeline.inspect(run)).completed,true);
  const active=await p.read();assert.equal(JSON.parse(active.files['history.json']).cityDetailRoutes.length,12);
 });
+
+import {prepareDailyLocalization} from './daily-source-adapter.mjs';
+import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
+test('daily coordinator carries reconstructed localization into artifact preparation',async()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
+ d.fullSms=new Map(d.feeds.smsticket.events.map(r=>[r.id,desc.repeat(8)]));
+ const map=new Map();let pointer=null,calls=0;
+ const blobs={getWithMetadata:async k=>map.has(k)?{data:map.get(k)}:null,setJSON:async(k,v)=>{if(map.has(k))return {modified:false};map.set(k,v);return {modified:true};}};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
+ const storage={blobs,redis,key:'opt-01e3g-test:daily-localized-fixture:active'};
+ const p=createSemanticPublication({...storage,validateBaseline:async()=>true,validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected rendering')});
+ const initialInput=data();initialInput.fullSms=new Map(initialInput.feeds.smsticket.events.map(r=>[r.id,desc.repeat(8)]));
+ const config={deployId:'abcdefghijkl',translationPolicy};
+ const seed=await prepareDailyLocalization({planned:first,previous:{'localized-release.json':'{"version":1,"migration":[]}'},input:initialInput,now,...config});
+ const baseFiles={...seed.protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const base=await p.stage(baseFiles);assert.equal(await p.activate(base,{id:null,revision:0}),true);
+ let prepared=false;
+ const pipeline=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,localization:config,buildArtifacts:async({localization})=>{
+  assert.ok(localization);assert.equal(localization.summary.translationCalls,0);
+  assert.equal(JSON.parse(localization.protectedFiles['localized-release.json']).version,1);
+  assert.ok(localization.protectedFiles['runtime-release.json']);
+  prepared=true;
+  return {...baseFiles,...localization.protectedFiles,'runtime-release.json':'{}'};
+ },renderEvidence:async()=>assert.fail('unexpected rendering'),rebuild:async()=>assert.fail('unexpected rebuild'),validateBaseline:async()=>false,validate:async()=>true});
+ await assert.rejects(pipeline.refresh('d'.repeat(32)),/Localization artifact mismatch: runtime-release.json/);
+ assert.equal(prepared,true);assert.equal(calls,1);assert.equal((await pipeline.pointer()).id,base);
+});

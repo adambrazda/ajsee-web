@@ -145,3 +145,40 @@ test('daily pipeline rejects missing partner before artifact preparation',async(
  await assert.rejects(mismatch.refresh('b'.repeat(32)),/Planner artifact mismatch/);
  assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);
 });
+
+import {buildDailyArtifacts} from './daily-artifacts.mjs';
+import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
+test('daily planner through artifact generation and semantic activation',async()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
+ for(const c of d.cities)c.items=[c.inventory[1]];
+ const map=new Map();let pointer=null,calls=0;
+ const blobs={getWithMetadata:async k=>map.has(k)?{data:map.get(k)}:null,setJSON:async(k,v)=>{if(map.has(k))return {modified:false};map.set(k,v);return {modified:true};}};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
+ const storage={blobs,redis,key:'opt-01e3g-test:daily-artifact-fixture:active'};
+ const p=createSemanticPublication({...storage,validateBaseline:async()=>true,validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected rendering')});
+ const protectedFiles=Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}']));
+ const baseFiles={...protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const base=await p.stage(baseFiles);assert.equal(await p.activate(base,{id:null,revision:0}),true);
+ function evidence(previous){
+  const planned=plan(d,JSON.parse(previous['history.json']),clock);
+  const html={},affiliate={},clusters=[];
+  for(const r of planned.snapshot.records){
+   const approval=planned.manifest.entries.find(x=>x.id===r.id);
+   if(!catalogCurrent(r,approval,clock))continue;
+   const cluster=catalogSeoCluster(r.slug,new Map([['cs',{}]]));clusters.push(cluster);
+   const url=cluster.sitemapCandidates[0].loc;
+   const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+   html[url]=renderCatalogRecord(shell,r,approval,clock).html;
+   affiliate[url]=[d.cities.flatMap(c=>c.inventory).find(x=>x.id===r.id).tickets];
+  }
+  const files=buildDailyArtifacts({planned,previous,observedAt:clock.toISOString(),publicationId:'second',html,clusters,protectedFiles});
+  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages};
+ }
+ const pipeline=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,buildArtifacts:async({previous})=>evidence(previous).files,renderEvidence:async(_next,previous)=>{const e=evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'second'};},rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true});
+ const run='c'.repeat(32);
+ assert.equal((await pipeline.refresh(run)).status,'activated');
+ assert.equal((await pipeline.pointer()).revision,2);assert.equal(calls,2);
+ assert.equal((await pipeline.refresh(run)).status,'already-covered');
+ assert.equal((await pipeline.inspect(run)).completed,true);
+ const active=await p.read();assert.equal(JSON.parse(active.files['history.json']).cityDetailRoutes.length,12);
+});

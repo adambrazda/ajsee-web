@@ -1,0 +1,2 @@
+# OPT-01F4E4
+Offline daily artifact generation from rendered pages and expected clusters; sitemap, history and IndexNow fingerprints, actual planner and Czech renderer, semantic CAS integration test. Protected translation artifacts are fixture placeholders, not actual cached translations; existing localized tests remain separate. Only event detail subset, no full-site sitemap or lastmod parity, baseline fixture bypass, no real cloud storage or forward semantic restore. CI pending. No production changes.

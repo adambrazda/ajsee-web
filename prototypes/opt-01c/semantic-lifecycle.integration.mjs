@@ -125,3 +125,23 @@ test('daily coordinator publishes legitimate rotation only through semantic CAS 
  assert.equal((await c.pointer()).revision,2);
  assert.equal(c.rollback,undefined);
 });
+
+import {createDailyCatalogPipeline} from './daily-catalog-pipeline.mjs';
+test('daily pipeline rejects missing partner before artifact preparation',async()=>{
+ const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000);
+ const map=new Map();let pointer=null,calls=0;
+ const blobs={getWithMetadata:async k=>map.has(k)?{data:map.get(k)}:null,setJSON:async(k,v)=>{if(map.has(k))return {modified:false};map.set(k,v);return {modified:true};}};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
+ const storage={blobs,redis,key:'opt-01e3g-test:daily-pipeline-fixture:active'};
+ const p=createSemanticPublication({...storage,validateBaseline:async()=>true,validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected rendering')});
+ const files={...Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const base=await p.stage(files);assert.equal(await p.activate(base,{id:null,revision:0}),true);
+ const before=await p.pointer(),input=data(clock);delete input.feeds.ticketmaster;
+ const opts={storage,clock:()=>+clock,policy,loadSources:async()=>input,buildArtifacts:async()=>assert.fail('unexpected artifact preparation'),renderEvidence:async()=>assert.fail('unexpected rendering'),rebuild:async()=>assert.fail('unexpected rebuild'),validateBaseline:async()=>true,validate:async()=>true};
+ const pipeline=createDailyCatalogPipeline(opts);
+ await assert.rejects(pipeline.refresh('b'.repeat(32)),/Missing provider: ticketmaster/);
+ assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);
+ const mismatch=createDailyCatalogPipeline({...opts,loadSources:async()=>data(clock),buildArtifacts:async()=>files});
+ await assert.rejects(mismatch.refresh('b'.repeat(32)),/Planner artifact mismatch/);
+ assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);
+});

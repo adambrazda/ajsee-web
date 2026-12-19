@@ -141,6 +141,9 @@ test('daily pipeline rejects missing partner before artifact preparation',async(
  const pipeline=createDailyCatalogPipeline(opts);
  await assert.rejects(pipeline.refresh('b'.repeat(32)),/Missing provider: ticketmaster/);
  assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);
+ const localized=createDailyCatalogPipeline({...opts,loadSources:async()=>data(clock),localization:{deployId:'abcdefghijkl',translationPolicy:{} }});
+ await assert.rejects(localized.refresh('b'.repeat(32)),/Full SMS source map required/);
+ assert.deepEqual(await localized.pointer(),before);assert.equal(calls,1);
  const mismatch=createDailyCatalogPipeline({...opts,loadSources:async()=>data(clock),buildArtifacts:async()=>files});
  await assert.rejects(mismatch.refresh('b'.repeat(32)),/Planner artifact mismatch/);
  assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);

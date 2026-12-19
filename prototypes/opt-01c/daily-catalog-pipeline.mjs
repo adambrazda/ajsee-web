@@ -9,7 +9,7 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
  const localized=localization===undefined?null:structuredClone(localization);
  if(localized&&(!localized.translationPolicy||typeof localized.deployId!=='string'))throw Error('Missing localization configuration');
  return createSemanticRefresh({
-  storage:{...storage,renderEvidence,validateBaseline,validateLocalized:createEvidenceGate({rebuild})},
+  storage:{...storage,renderEvidence,validateBaseline,validateLocalized:createEvidenceGate({rebuild,dailyCatalog:true})},
   clock,validate,
   prepare:async(previous,identity)=>{
    const now=new Date(clock());

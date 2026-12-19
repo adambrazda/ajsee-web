@@ -1,9 +1,9 @@
-import {composeSiteSEO} from './site-seo.mjs';
+import {composeSiteSEO,composeDailySiteSEO} from './site-seo.mjs';
 import {verifySEO} from './semantic-seo.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {JSDOM} from 'jsdom';
 // Trusted evidence must be independently rebuilt from approved sources and prior cache.
-export function createEvidenceGate({rebuild}){
+export function createEvidenceGate({rebuild,dailyCatalog=false}){
  if(typeof rebuild!=='function')throw Error('Trusted rebuild required');
  return async (next,previous,evidence)=>{
   const expected=await rebuild(structuredClone(previous),evidence);
@@ -17,7 +17,11 @@ export function createEvidenceGate({rebuild}){
   // Full-site mode requires independently reconstructed ownership and catalog XML.
   // Never infer ownership from candidate HTML or URL prefixes.
   let pages;
-  if(expected.siteSEO!==undefined){
+  if(dailyCatalog){
+   const composed=composeDailySiteSEO({previous,registry:JSON.parse(expected.files['registry.json']),observedAt:evidence.observedAt,html:evidence.html,clusters:expected.clusters});
+   if(next['sitemap.xml']!==composed.xml)throw Error('Full-site sitemap mismatch');
+   pages=composed.pages;
+  }else if(expected.siteSEO!==undefined){
    const composed=composeSiteSEO({previous,ownedUrls:expected.siteSEO.ownedUrls,delta:{xml:expected.siteSEO.catalogXml,html:evidence.html,clusters:expected.clusters}});
    if(next['sitemap.xml']!==composed.xml)throw Error('Full-site sitemap mismatch');
    pages=composed.pages;

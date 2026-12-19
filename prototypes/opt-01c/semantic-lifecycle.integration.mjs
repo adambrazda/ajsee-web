@@ -12,7 +12,12 @@ const now=new Date('2026-12-15T12:00:00Z');
 const stamp=now.toISOString(),providers=['smsticket','colosseumticket','ticketmaster'];
 const policy={version:1,productionEnabled:true,ownerConfirmed:true,confirmedAt:'2026-12-15T00:00:00Z',providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
 const committed={version:2,enabled:true,entries:[]},disabled={...committed,enabled:false};
-const hash='a'.repeat(64),basePages={'https://ajsee.cz/events':{hash,date:null}};
+const hash='a'.repeat(64),basePages={
+ 'https://ajsee.cz/events':{hash,date:'2026-12-14'},
+ 'https://ajsee.cz/':{hash,date:'2026-12-14'},
+ 'https://ajsee.cz/blog/editorial-fixture/':{hash,date:'2026-12-13'},
+ 'https://ajsee.cz/udalosti/tip-editorial-fixture/':{hash,date:null}
+};
 const initial={version:2,deployId:'base',publishedAt:'2026-12-15T10:00:00Z',pages:basePages,retired:{}};
 const citiesInfo=[['praha','Praha','CZ'],['brno','Brno','CZ'],['ostrava','Ostrava','CZ'],['plzen','Plzeň','CZ'],['zlin','Zlín','CZ'],['bratislava','Bratislava','SK']];
 const desc='Večer nabídne živou hudbu a pestrý program. Návštěvníci uslyší známé skladby v podání hudebního souboru, který představí také další část svého repertoáru v samostatném koncertním vystoupení.';
@@ -134,7 +139,7 @@ test('daily pipeline rejects missing partner before artifact preparation',async(
  const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{calls++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}};
  const storage={blobs,redis,key:'opt-01e3g-test:daily-pipeline-fixture:active'};
  const p=createSemanticPublication({...storage,validateBaseline:async()=>true,validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected rendering')});
- const files={...Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const files={...Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':baselineSitemap(a.state),...a.files};
  const base=await p.stage(files);assert.equal(await p.activate(base,{id:null,revision:0}),true);
  const before=await p.pointer(),input=data(clock);delete input.feeds.ticketmaster;
  const opts={storage,clock:()=>+clock,policy,loadSources:async()=>input,buildArtifacts:async()=>assert.fail('unexpected artifact preparation'),renderEvidence:async()=>assert.fail('unexpected rendering'),rebuild:async()=>assert.fail('unexpected rebuild'),validateBaseline:async()=>true,validate:async()=>true};
@@ -150,6 +155,10 @@ test('daily pipeline rejects missing partner before artifact preparation',async(
 });
 
 import {buildDailyArtifacts} from './daily-artifacts.mjs';
+import {dailyCatalogOwnership,composeDailySiteSEO,catalogSitemapXml} from './site-seo.mjs';
+function baselineSitemap(history){
+ return '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+Object.entries(history.pages).map(([url,entry])=>'<url><loc>'+url+'</loc>'+(entry.date?'<lastmod>'+entry.date+'</lastmod>':'')+'</url>').join('')+'</urlset>';
+}
 import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 test('daily planner through artifact generation and semantic activation',async()=>{
  const first=plan(),a=release(first,initial,now,'first'),clock=new Date(+now+86400000),d=data(clock);
@@ -160,7 +169,7 @@ test('daily planner through artifact generation and semantic activation',async()
  const storage={blobs,redis,key:'opt-01e3g-test:daily-artifact-fixture:active'};
  const p=createSemanticPublication({...storage,validateBaseline:async()=>true,validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected rendering')});
  const protectedFiles=Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}']));
- const baseFiles={...protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const baseFiles={...protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':baselineSitemap(a.state),...a.files};
  const base=await p.stage(baseFiles);assert.equal(await p.activate(base,{id:null,revision:0}),true);
  function evidence(previous){
   const planned=plan(d,JSON.parse(previous['history.json']),clock);
@@ -177,13 +186,37 @@ test('daily planner through artifact generation and semantic activation',async()
   const files=buildDailyArtifacts({planned,previous,observedAt:clock.toISOString(),publicationId:'second',html,clusters,protectedFiles});
   return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages};
  }
- const pipeline=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,buildArtifacts:async({previous})=>evidence(previous).files,renderEvidence:async(_next,previous)=>{const e=evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'second'};},rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true});
+ const opts={storage,clock:()=>+clock,policy,loadSources:async()=>d,buildArtifacts:async({previous})=>evidence(previous).files,renderEvidence:async(_next,previous)=>{const e=evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'second'};},rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true};
+ const pipeline=createDailyCatalogPipeline(opts);
  const run='c'.repeat(32);
+ const before=await pipeline.pointer();
+ const broken=createDailyCatalogPipeline({...opts,buildArtifacts:async({previous})=>{
+  const e=evidence(previous);
+  return {...e.files,'sitemap.xml':catalogSitemapXml(e.clusters)};
+ }});
+ await assert.rejects(broken.refresh(run),/Full-site sitemap mismatch/);
+ assert.deepEqual(await pipeline.pointer(),before);
+ assert.equal(calls,1);
+ const brokenDate=createDailyCatalogPipeline({...opts,buildArtifacts:async({previous})=>{
+  const e=evidence(previous);
+  return {...e.files,'sitemap.xml':e.files['sitemap.xml'].replace('2026-12-14','2026-12-15')};
+ }});
+ await assert.rejects(brokenDate.refresh(run),/Full-site sitemap mismatch/);
+ assert.deepEqual(await pipeline.pointer(),before);
+ assert.equal(calls,1);
  assert.equal((await pipeline.refresh(run)).status,'activated');
  assert.equal((await pipeline.pointer()).revision,2);assert.equal(calls,2);
  assert.equal((await pipeline.refresh(run)).status,'already-covered');
  assert.equal((await pipeline.inspect(run)).completed,true);
- const active=await p.read();assert.equal(JSON.parse(active.files['history.json']).cityDetailRoutes.length,12);
+ const active=await p.read(),history=JSON.parse(active.files['history.json']),indexnow=JSON.parse(active.files['indexnow-manifest.json']).pages;
+ assert.equal(history.cityDetailRoutes.length,12);
+ for(const [url,entry] of Object.entries(a.state.pages)){
+  if(!Object.hasOwn(basePages,url))continue;
+  assert.deepEqual(history.pages[url],entry);
+  assert.equal(indexnow[url],entry.hash);
+  assert.ok(active.files['sitemap.xml'].includes('<loc>'+url+'</loc>'+(entry.date?'<lastmod>'+entry.date+'</lastmod>':'')));
+ }
+ assert.equal(Object.keys(indexnow).length,Object.keys(basePages).length+12);
 });
 
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
@@ -199,7 +232,7 @@ test('daily coordinator carries reconstructed localization into artifact prepara
  const initialInput=data();initialInput.fullSms=new Map(initialInput.feeds.smsticket.events.map(r=>[r.id,desc.repeat(8)]));
  const config={deployId:'abcdefghijkl',translationPolicy};
  const seed=await prepareDailyLocalization({planned:first,previous:{'localized-release.json':'{"version":1,"migration":[]}'},input:initialInput,now,...config});
- const baseFiles={...seed.protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...a.files};
+ const baseFiles={...seed.protectedFiles,'approvals.json':JSON.stringify(first.manifest),'catalog.json':JSON.stringify(first.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':baselineSitemap(a.state),...a.files};
  const base=await p.stage(baseFiles);assert.equal(await p.activate(base,{id:null,revision:0}),true);
  let prepared=false;
  const pipeline=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,localization:config,buildArtifacts:async({localization})=>{
@@ -242,4 +275,53 @@ test('daily coordinator carries reconstructed localization into artifact prepara
  for(const name of ['localized-release.json','full-sources.json','title-sources.json','runtime-release.json','sitemap.xml','indexnow-manifest.json','history.json'])assert.equal(active.files[name],expected.files[name]);
  assert.equal((await good.refresh(run)).status,'already-covered');
  assert.equal(calls,2);
+});
+
+test('daily full-site ownership refuses a mismatched baseline registry or editorial URL',()=>{
+ const first=plan(),a=release(first,initial,now,'first');
+ const previous={...a.files,'sitemap.xml':baselineSitemap(a.state)};
+ const owned=dailyCatalogOwnership(previous);
+ assert.equal(owned.length,6);
+ assert.ok(owned.every(url=>!Object.hasOwn(basePages,url)));
+ assert.throws(()=>dailyCatalogOwnership({...previous,'registry.json':'{"version":1,"entries":[]}'}),/Baseline registry mismatch/);
+ const foreign='https://ajsee.cz/blog/injected/';
+ const cluster={sitemapCandidates:[{loc:foreign,alternates:[]}]};
+ assert.throws(()=>composeDailySiteSEO({previous,registry:first.snapshot.cityRegistry,observedAt:now.toISOString(),html:{},clusters:[cluster]}),/Daily catalog scope mismatch/);
+ const corrupt=structuredClone(a.state);
+ corrupt.pages['https://ajsee.cz/en/udalosti/akce-'+'f'.repeat(24)+'/']={hash,date:null};
+ assert.throws(()=>dailyCatalogOwnership({...previous,'history.json':JSON.stringify(corrupt)}),/Unowned baseline catalog route/);
+});
+test('all catalog details may leave sitemap after verified expiry without removing unrelated pages',()=>{
+ const first=plan(),a=release(first,initial,now,'first');
+ const clock=new Date(cityArchiveEnd(a.state.cityRegistry.entries[0].baseline)+90*86400000);
+ const expired=plan(data(clock),a.state,clock);
+ assert.equal(expired.snapshot.cityRegistry.entries.length,0);
+ const previous={...a.files,'sitemap.xml':baselineSitemap(a.state)};
+ const protectedFiles=Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}']));
+ const files=buildDailyArtifacts({planned:expired,previous,observedAt:clock.toISOString(),publicationId:'expired',html:{},clusters:[],protectedFiles});
+ assert.deepEqual(JSON.parse(files['history.json']).pages,Object.fromEntries(Object.keys(basePages).map(url=>[url,a.state.pages[url]])));
+ assert.deepEqual(JSON.parse(files['indexnow-manifest.json']).pages,Object.fromEntries(Object.keys(basePages).map(url=>[url,a.state.pages[url].hash])));
+ assert.deepEqual(JSON.parse(files['history.json']).cityDetailRoutes,a.state.cityDetailRoutes);
+ assert.ok(!files['sitemap.xml'].includes('/udalosti/akce-'));
+});
+
+test('daily full-site composition handles all six locale routes and exact eligibility removal',()=>{
+ const first=plan(),a=release(first,initial,now,'first'),record=first.snapshot.records[0];
+ const previous={...a.files,'sitemap.xml':baselineSitemap(a.state)};
+ const langs=['cs','en','de','sk','pl','hu'],all=catalogSeoCluster(record.slug,new Map(langs.map(l=>[l,{}])));
+ function variant(eligible){
+  const cluster=catalogSeoCluster(record.slug,new Map(eligible.map(l=>[l,{}])));
+  const html=Object.fromEntries(all.sitemapCandidates.map(x=>[x.loc,'<!doctype html><html lang="'+x.language+'"><head><title>Fixture</title><link rel="canonical" href="'+x.loc+'"/>'+(eligible.includes(x.language)?cluster.alternates.map(a=>'<link rel="alternate" hreflang="'+a.language+'" href="'+a.url+'"/>').join(''):'<meta name="robots" content="noindex,follow"/>')+'</head><body><main><h1>Fixture</h1></main></body></html>']));
+  return {html,clusters:[cluster]};
+ }
+ const clock=new Date(+now+86400000),observedAt=clock.toISOString();
+ const registry=first.snapshot.cityRegistry;
+ const six=composeDailySiteSEO({previous,registry,observedAt,...variant(langs)});
+ for(const candidate of all.sitemapCandidates)assert.ok(Object.hasOwn(six.pages,candidate.loc));
+ const history=nextHistory(a.state,{version:2,deployId:'six',observedAt,pages:Object.fromEntries(Object.entries(six.pages).map(([url,hash])=>[url,{hash,date:null}])),cityRegistry:registry},{id:'six',publishedAt:observedAt}).state;
+ const nextBaseline={...previous,'history.json':JSON.stringify(history),'sitemap.xml':six.xml,'indexnow-manifest.json':JSON.stringify({version:1,pages:six.pages})};
+ const two=composeDailySiteSEO({previous:nextBaseline,registry,observedAt:new Date(+clock+86400000).toISOString(),...variant(['cs','de'])});
+ for(const candidate of all.sitemapCandidates)assert.equal(Object.hasOwn(two.pages,candidate.loc),['cs','de'].includes(candidate.language));
+ for(const [url,entry] of Object.entries(basePages))assert.equal(two.pages[url],entry.hash);
+ assert.equal(Object.keys(two.pages).length,Object.keys(basePages).length+2);
 });

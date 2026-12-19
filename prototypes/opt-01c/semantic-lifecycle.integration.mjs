@@ -211,4 +211,35 @@ test('daily coordinator carries reconstructed localization into artifact prepara
  },renderEvidence:async()=>assert.fail('unexpected rendering'),rebuild:async()=>assert.fail('unexpected rebuild'),validateBaseline:async()=>false,validate:async()=>true});
  await assert.rejects(pipeline.refresh('d'.repeat(32)),/Localization artifact mismatch: runtime-release.json/);
  assert.equal(prepared,true);assert.equal(calls,1);assert.equal((await pipeline.pointer()).id,base);
+ // Independently reconstruct the candidate at the semantic boundary.
+ async function evidence(previous,planned=plan(d,JSON.parse(previous['history.json']),clock),localization=null){
+  const local=localization??await prepareDailyLocalization({planned,previous,input:d,now:clock,...config});
+  const html={},affiliate={},clusters=[];
+  for(const record of planned.snapshot.records){
+   const approval=planned.manifest.entries.find(x=>x.id===record.id);
+   if(!catalogCurrent(record,approval,clock))continue;
+   const cluster=catalogSeoCluster(record.slug,new Map([['cs',{}]]));
+   const verified=local.clusters.get(record.slug);
+   if(verified)assert.deepEqual(verified.sitemapCandidates,cluster.sitemapCandidates);
+   clusters.push(cluster);
+   const url=cluster.sitemapCandidates[0].loc;
+   const shell='<!doctype html><html lang="cs"><head><!--AJSEE_EVENT_HEAD--></head><body><!--AJSEE_EVENT_BODY--></body></html>';
+   html[url]=renderCatalogRecord(shell,record,approval,clock).html;
+   affiliate[url]=[d.cities.flatMap(c=>c.inventory).find(x=>x.id===record.id).tickets];
+  }
+  const files=buildDailyArtifacts({planned,previous,observedAt:clock.toISOString(),publicationId:'localized-second',html,clusters,protectedFiles:local.protectedFiles});
+  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages};
+ }
+ const good=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,localization:config,
+  buildArtifacts:async({previous,planned,localization})=>(await evidence(previous,planned,localization)).files,
+  renderEvidence:async(_next,previous)=>{const e=await evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'localized-second'};},
+  rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true});
+ const run='d'.repeat(32);
+ assert.equal((await good.refresh(run)).status,'activated');
+ assert.equal(calls,2);assert.equal((await good.pointer()).revision,2);
+ const active=await p.read();
+ const expected=await evidence(baseFiles);
+ for(const name of ['localized-release.json','full-sources.json','title-sources.json','runtime-release.json','sitemap.xml','indexnow-manifest.json','history.json'])assert.equal(active.files[name],expected.files[name]);
+ assert.equal((await good.refresh(run)).status,'already-covered');
+ assert.equal(calls,2);
 });

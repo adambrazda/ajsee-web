@@ -19,7 +19,7 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
    }
    const planned=planAutomaticCityPublication(input.cities,input.feeds,structuredClone(rights),JSON.parse(previous['history.json']),now);
    const prepared=localized?await prepareDailyLocalization({planned,previous,input,now,...localized}):null;
-   const files=await buildArtifacts({planned,previous,input,now,identity,localization:prepared});
+   const files=await buildArtifacts(structuredClone({planned,previous,input,now,identity,localization:prepared}));
    if(prepared){
     if(prepared.summary.translationCalls!==0)throw Error('Unexpected translation calls');
     for(const [name,value] of Object.entries(prepared.protectedFiles))if(files[name]!==value)throw Error('Localization artifact mismatch: '+name);

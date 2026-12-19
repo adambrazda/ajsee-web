@@ -77,3 +77,20 @@ test('site composition retains unrelated pages and lastmod while changing catalo
  assert.throws(()=>composeSiteSEO({previous:{...previous,'history.json':'{"pages":{}}'},ownedUrls,delta:b}),/Baseline history mismatch/);
  assert.throws(()=>composeSiteSEO({previous:{...previous,'sitemap.xml':a.xml},ownedUrls,delta:b}),/Baseline sitemap mismatch/);
 });
+
+test('full-site evidence gate rejects unrelated URL deletion and altered fingerprints',async()=>{
+ const a=fixture(['cs','en']),b=fixture(['cs','de']);
+ const url='https://ajsee.cz/events';
+ const pages={...verify(a),[url]:'a'.repeat(64)};
+ const previous={'sitemap.xml':a.xml.replace('</urlset>','<url><loc>'+url+'</loc><lastmod>2026-12-15</lastmod></url></urlset>'),'indexnow-manifest.json':JSON.stringify({version:1,pages}),'history.json':JSON.stringify({pages:Object.fromEntries(Object.entries(pages).map(([u,hash])=>[u,{hash}]))})};
+ const files=Object.fromEntries(['localized-release.json','full-sources.json','title-sources.json','approvals.json','catalog.json','registry.json'].map(n=>[n,'{}']));
+ const affiliate=Object.fromEntries(Object.keys(b.html).map(u=>[u,[]]));
+ const siteSEO={ownedUrls:Object.keys(a.html),catalogXml:b.xml};
+ const composed=composeSiteSEO({previous,ownedUrls:siteSEO.ownedUrls,delta:b});
+ const gate=createEvidenceGate({rebuild:async()=>({files,clusters:b.clusters,affiliate,siteSEO})});
+ const next={...files,'sitemap.xml':composed.xml};
+ const evidence={html:b.html,renderedPages:composed.pages};
+ assert.equal(await gate(next,previous,evidence),true);
+ await assert.rejects(gate({...next,'sitemap.xml':b.xml},previous,evidence),/Full-site sitemap mismatch/);
+ await assert.rejects(gate(next,previous,{...evidence,renderedPages:{...composed.pages,[url]:'b'.repeat(64)}}),/Rendered fingerprint mismatch/);
+});

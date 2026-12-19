@@ -1,3 +1,4 @@
+import {composeSiteSEO} from './site-seo.mjs';
 import {verifySEO} from './semantic-seo.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {JSDOM} from 'jsdom';
@@ -13,7 +14,16 @@ export function createEvidenceGate({rebuild}){
    if(typeof expected.files?.[name]!=='string'||!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Planner evidence mismatch: '+name);
   }
   if(next['runtime-release.json']!==expected.files['runtime-release.json'])throw Error('Runtime marker mismatch');
-  const pages=verifySEO({xml:next['sitemap.xml'],html:evidence.html,clusters:expected.clusters});
+  // Full-site mode requires independently reconstructed ownership and catalog XML.
+  // Never infer ownership from candidate HTML or URL prefixes.
+  let pages;
+  if(expected.siteSEO!==undefined){
+   const composed=composeSiteSEO({previous,ownedUrls:expected.siteSEO.ownedUrls,delta:{xml:expected.siteSEO.catalogXml,html:evidence.html,clusters:expected.clusters}});
+   if(next['sitemap.xml']!==composed.xml)throw Error('Full-site sitemap mismatch');
+   pages=composed.pages;
+  }else{
+   pages=verifySEO({xml:next['sitemap.xml'],html:evidence.html,clusters:expected.clusters});
+  }
   if(!isDeepStrictEqual(pages,evidence.renderedPages))throw Error('Rendered fingerprint mismatch');
   if(!isDeepStrictEqual(Object.keys(evidence.html).sort(),Object.keys(expected.affiliate).sort()))throw Error('Affiliate coverage mismatch');
   for(const [url,html] of Object.entries(evidence.html)){

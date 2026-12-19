@@ -72,6 +72,15 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
   assert.ok(!next.release.entries.some(e=>e.variants.en?.kind==='cached'));
   assert.equal(next.summary.unmatchedV2Records,1);
  }
+ // Exercise independent source reconstruction with identical source content.
+ const nextSnapshot=structuredClone(x.snapshot);
+ const nextDir=await mkdtemp(join(tmpdir(),'opt-daily-cache-'));t.after(()=>rm(nextDir,{recursive:true,force:true}));
+ // Rebuild the private source bundle independently rather than trusting candidate cache.
+ await buildFullSourcePreview({...x,dir:nextDir});
+ const nextBundle=JSON.parse(await readFile(join(nextDir,'sources.json'),'utf8'));
+ const nextDaily=rebuildDailyLocalization({...x,snapshot:nextSnapshot,bundle:nextBundle,translationPolicy,previous:{'localized-release.json':JSON.stringify(release)}});
+ assert.deepEqual(JSON.parse(nextDaily.protectedFiles['localized-release.json']),release);
+ assert.equal(nextDaily.summary.translationCalls,0);
  const marker=createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'production'});
  const privateFiles={'runtime-release.json':marker,'production-candidate.json':release,'sources.json':bundle,'titles.json':titles};
  const mapping={'runtime-release.json':'refresh-status.json','production-candidate.json':'localized-release.json','sources.json':'full-sources.json','titles.json':'title-sources.json'};

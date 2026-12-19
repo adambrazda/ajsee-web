@@ -33,6 +33,7 @@ function sourceFixture(provider='smsticket') {
  return {manifest,snapshot,feeds,fullSms:new Map(provider==='smsticket'?[[item.id,fullText]]:[]),now:sourceNow,deployId:sourceDeploy,id:item.id};
 }
 
+import {prepareDailyLocalization} from './daily-source-adapter.mjs';
 import {rebuildDailyLocalization} from './daily-localization.mjs';
 const langs=['cs','en','de','sk','pl','hu'];
 const shell=l=>'<!doctype html><html lang="'+l+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><nav></nav></header><!--AJSEE_EVENT_BODY--></body></html>';
@@ -82,6 +83,10 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
  const nextDaily=rebuildDailyLocalization({...x,snapshot:nextSnapshot,bundle:nextBundle,translationPolicy,previous:{'localized-release.json':JSON.stringify(release)}});
  assert.deepEqual(JSON.parse(nextDaily.protectedFiles['localized-release.json']),release);
  assert.equal(nextDaily.summary.translationCalls,0);
+ const prepared=await prepareDailyLocalization({planned:{manifest:x.manifest,snapshot:x.snapshot},previous:{'localized-release.json':JSON.stringify(release)},input:{feeds:x.feeds,fullSms:x.fullSms},now:x.now,deployId:x.deployId,translationPolicy});
+ assert.deepEqual(prepared.protectedFiles,nextDaily.protectedFiles);
+ assert.equal(prepared.summary.translationCalls,0);
+ await assert.rejects(prepareDailyLocalization({planned:{manifest:x.manifest,snapshot:x.snapshot},input:{feeds:x.feeds},now:x.now,deployId:x.deployId,translationPolicy}),/Full SMS source map required/);
  const marker=createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'production'});
  const privateFiles={'runtime-release.json':marker,'production-candidate.json':release,'sources.json':bundle,'titles.json':titles};
  const mapping={'runtime-release.json':'runtime-release.json','production-candidate.json':'localized-release.json','sources.json':'full-sources.json','titles.json':'title-sources.json'};

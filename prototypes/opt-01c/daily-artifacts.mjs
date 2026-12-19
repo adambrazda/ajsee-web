@@ -11,5 +11,6 @@ export function buildDailyArtifacts({planned,previous,observedAt,publicationId,h
   if(typeof protectedFiles[n]!=='string')throw Error('Missing protected artifact: '+n);
   JSON.parse(protectedFiles[n]);files[n]=protectedFiles[n];
  }
+ if(protectedFiles['runtime-release.json']!==undefined){JSON.parse(protectedFiles['runtime-release.json']);files['runtime-release.json']=protectedFiles['runtime-release.json'];}
  return {...files,'catalog.json':JSON.stringify(planned.snapshot),'approvals.json':JSON.stringify(planned.manifest),'registry.json':JSON.stringify(registry),'history.json':JSON.stringify(history),'sitemap.xml':xml,'indexnow-manifest.json':JSON.stringify({version:1,pages}),'refresh-status.json':'{"version":1}'};
 }

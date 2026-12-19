@@ -56,6 +56,7 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
  assert.deepEqual(JSON.parse(daily.protectedFiles['localized-release.json']),release);
  assert.deepEqual(JSON.parse(daily.protectedFiles['title-sources.json']),titles);
  assert.equal(daily.summary.translationCalls,0);
+ assert.deepEqual(JSON.parse(daily.protectedFiles['runtime-release.json']),createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'rehearsal'}));
  assert.throws(()=>rebuildDailyLocalization({...x,bundle,translationPolicy,previous:{'localized-release.json':'{}'}}),/Verified previous localization required/);
  assert.equal(rebuilt.summary.translationCalls,0);
  const clusters=readLocalizedRelease({...args,release});
@@ -83,7 +84,7 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
  assert.equal(nextDaily.summary.translationCalls,0);
  const marker=createRuntimeReleaseMarker({...x,release,bundle,titles,mode:'production'});
  const privateFiles={'runtime-release.json':marker,'production-candidate.json':release,'sources.json':bundle,'titles.json':titles};
- const mapping={'runtime-release.json':'refresh-status.json','production-candidate.json':'localized-release.json','sources.json':'full-sources.json','titles.json':'title-sources.json'};
+ const mapping={'runtime-release.json':'runtime-release.json','production-candidate.json':'localized-release.json','sources.json':'full-sources.json','titles.json':'title-sources.json'};
  const files=Object.fromEntries(['catalog.json','approvals.json','registry.json','full-sources.json','title-sources.json','localized-release.json','sitemap.xml','indexnow-manifest.json','history.json','refresh-status.json'].map(n=>[n,n.endsWith('.xml')?'<urlset/>':'{}']));
  files['catalog.json']=JSON.stringify(x.snapshot);files['approvals.json']=JSON.stringify(x.manifest);
  for(const [n,v] of Object.entries(privateFiles))files[mapping[n]]=JSON.stringify(v);

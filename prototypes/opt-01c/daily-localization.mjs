@@ -1,3 +1,4 @@
+import {createRuntimeReleaseMarker} from '../../shared/translations/catalog-runtime-release.js';
 import {buildLocalizedRelease,readLocalizedRelease} from '../../shared/translations/catalog-localized-release.js';
 import {catalogPreviewSample} from '../../shared/translations/catalog-translation-preview.js';
 import {readFullSourceBundle} from '../../shared/translations/full-source-bundle.js';
@@ -13,5 +14,6 @@ export function rebuildDailyLocalization({previous,manifest,snapshot,bundle,feed
  const {release,summary}=buildLocalizedRelease({...options,v2Records:prior.migration});
  const clusters=readLocalizedRelease({...options,release});
  const {bundle:titles}=createCityTitleBundle({...args,feeds});
- return {protectedFiles:{'localized-release.json':JSON.stringify(release),'full-sources.json':JSON.stringify(bundle),'title-sources.json':JSON.stringify(titles)},clusters,summary};
+ const marker=createRuntimeReleaseMarker({deployId,release,bundle,titles,mode:'rehearsal'});
+ return {protectedFiles:{'runtime-release.json':JSON.stringify(marker),'localized-release.json':JSON.stringify(release),'full-sources.json':JSON.stringify(bundle),'title-sources.json':JSON.stringify(titles)},clusters,summary};
 }

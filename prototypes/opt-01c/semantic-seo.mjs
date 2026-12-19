@@ -1,0 +1,43 @@
+import {JSDOM} from 'jsdom';
+import {fingerprint} from '../../scripts/build-indexnow.mjs';
+import {validatePages} from '../../shared/indexnow.js';
+import {isDeepStrictEqual} from 'node:util';
+// Expected clusters must originate from the verified localized release, not the XML.
+export function verifySEO({xml,html,clusters,allowEmpty=false}){
+ const doc=new JSDOM(xml,{contentType:'text/xml'});
+ try{
+ const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
+ const expected=new Map(entries);
+ if(expected.size!==entries.length)throw Error('Duplicate expected sitemap URL');
+ const ns='http://www.sitemaps.org/schemas/sitemap/0.9';
+ const root=doc.window.document.documentElement;
+ if(root.localName!=='urlset'||root.namespaceURI!==ns)throw Error('Missing sitemap namespace');
+ if([...root.children].some(n=>n.localName!=='url'||n.namespaceURI!==ns))throw Error('Unexpected sitemap element');
+ const actual=new Map();
+ for(const node of doc.window.document.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','url')){
+ const locs=node.getElementsByTagNameNS(ns,'loc');
+ if(locs.length!==1||locs[0].parentNode!==node)throw Error('Invalid sitemap loc');
+ const loc=locs[0].textContent;
+ if(!expected.has(loc)||actual.has(loc))throw Error('Unexpected sitemap URL');
+ const links=[...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].map(n=>({language:n.getAttribute('hreflang'),url:n.getAttribute('href')}));
+ if([...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].some(n=>n.parentNode!==node||n.getAttribute('rel')!=='alternate'))throw Error('Invalid sitemap alternate');
+ if(!isDeepStrictEqual(links,expected.get(loc).alternates))throw Error('Sitemap alternates mismatch');
+ actual.set(loc,true);
+ }
+ if(actual.size!==expected.size)throw Error('Missing sitemap URL');
+ const pages={};
+ for(const [url,body] of Object.entries(html)){
+ const d=new JSDOM(body);try{
+ const h=d.window.document,canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
+ if(canonical.length!==1||canonical[0].getAttribute('href')!==url)throw Error('Canonical mismatch');
+ const noindex=robots.some(v=>/\bnoindex\b/i.test(v));
+ if(noindex===expected.has(url))throw Error('Index eligibility mismatch');
+ const links=[...h.querySelectorAll('link[rel=alternate][hreflang]')].map(n=>({language:n.hreflang,url:n.getAttribute('href')}));
+ if(!isDeepStrictEqual(links,expected.get(url)?.alternates??[]))throw Error('HTML alternates mismatch');
+ if(!noindex)pages[url]=fingerprint(body,url);
+ }finally{d.window.close();}
+ }
+ if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
+ return allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
+ }finally{doc.window.close();}
+}

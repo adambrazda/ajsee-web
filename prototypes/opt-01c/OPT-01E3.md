@@ -1,0 +1,5 @@
+# OPT-01E3 isolated hybrid contract
+The E2b live probe returned two modified results for the same expected ETag. Do not use Blob CAS as the active pointer.
+This prototype stores content-addressed bundles in Blobs and uses one Redis Lua GET/compare/SET operation for the pointer. No TTL, no automatic retry, monotonic revision, strong Blob reads, mandatory injected SEO gate. A test key prefix is defense in depth, NOT proof of database isolation.
+The contract tests use in-memory doubles; Lua has not been executed against Redis. The SEO callback is a test seam, not semantic SEO parity. No runtime route, scheduler, credentials, production configuration or dependencies are changed.
+Before live validation: provision a separate nonproduction Redis database with dedicated credentials, verify its identity independently, use deploy-scoped Blobs and unique test keys, run real Lua concurrency and rollback tests, check missing/corrupt data and ambiguous responses, test realistic serialized capacity and cleanup. Never use existing production Redis credentials. Production publication, retention, semantic SEO parity and availability fallback require later explicit gates.

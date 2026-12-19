@@ -1,0 +1,2 @@
+# Isolated runtime marker separation
+The localized adapter now emits a rehearsal-only runtime marker separate from coordinator refresh-status. The artifact builder carries it and the evidence gate compares it against independent rebuild output. Legacy fixtures without a marker remain supported. Shadow parity tests use the separate asset. No production wiring, full daily localization composition or semantic restore is claimed.

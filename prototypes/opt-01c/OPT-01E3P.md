@@ -1,0 +1,2 @@
+# OPT-01E3P
+Offline synthetic provider fixtures, actual localized release and HTTP renderer, chunked shadow read, GET/HEAD parity, affiliate and cached text assertions, missing/corrupt source block with authoritative baseline unchanged. No live stores or Azure. Synthetic production context is passed only to injected handlers. Private metadata assertions are not a full public deployment leak audit. No routing or production changes. CI results required before acceptance.

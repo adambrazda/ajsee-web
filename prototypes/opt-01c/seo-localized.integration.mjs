@@ -33,6 +33,7 @@ function sourceFixture(provider='smsticket') {
  return {manifest,snapshot,feeds,fullSms:new Map(provider==='smsticket'?[[item.id,fullText]]:[]),now:sourceNow,deployId:sourceDeploy,id:item.id};
 }
 
+import {rebuildDailyLocalization} from './daily-localization.mjs';
 const langs=['cs','en','de','sk','pl','hu'];
 const shell=l=>'<!doctype html><html lang="'+l+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><nav></nav></header><!--AJSEE_EVENT_BODY--></body></html>';
 const cached='Enjoy an unforgettable evening with your friends. The performance will feature music from their favourite composers throughout this concert. The audience will enjoy this experience.';
@@ -51,6 +52,11 @@ for(const provider of ['smsticket','colosseumticket','ticketmaster'])test('local
  const args={...x,fullSourcesById,translationPolicy,makeSample:catalogPreviewSample};
  const rebuilt=buildLocalizedRelease({...args,v2Records:release.migration});
  assert.deepEqual(rebuilt.release,release);
+ const daily=rebuildDailyLocalization({...x,bundle,translationPolicy,previous:{'localized-release.json':JSON.stringify(release)}});
+ assert.deepEqual(JSON.parse(daily.protectedFiles['localized-release.json']),release);
+ assert.deepEqual(JSON.parse(daily.protectedFiles['title-sources.json']),titles);
+ assert.equal(daily.summary.translationCalls,0);
+ assert.throws(()=>rebuildDailyLocalization({...x,bundle,translationPolicy,previous:{'localized-release.json':'{}'}}),/Verified previous localization required/);
  assert.equal(rebuilt.summary.translationCalls,0);
  const clusters=readLocalizedRelease({...args,release});
  if(provider==='smsticket'){

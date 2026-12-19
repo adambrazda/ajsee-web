@@ -10,7 +10,7 @@ export function createEvidenceGate({rebuild}){
    if(typeof expected.files?.[name]!=='string'||!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Protected evidence mismatch: '+name);
   }
   for(const name of ['catalog.json','registry.json']){
-   if(expected.files?.[name]!==undefined&&!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Planner evidence mismatch: '+name);
+   if(typeof expected.files?.[name]!=='string'||!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Planner evidence mismatch: '+name);
   }
   if(next['runtime-release.json']!==expected.files['runtime-release.json'])throw Error('Runtime marker mismatch');
   const pages=verifySEO({xml:next['sitemap.xml'],html:evidence.html,clusters:expected.clusters});

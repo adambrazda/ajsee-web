@@ -34,13 +34,19 @@ test('reject missing sitemap locale, broken canonical, noindex and nonreciprocal
 test('composed evidence gate rejects cache, affiliate and sitemap mutations',async()=>{
  const f=fixture(['cs','en']);
  const names=['localized-release.json','full-sources.json','title-sources.json','approvals.json'];
- const files=Object.fromEntries(names.map(n=>[n,'{"fixture":true}']));
+ const files=Object.fromEntries([...names,'catalog.json','registry.json'].map(n=>[n,'{"fixture":true}']));
  const affiliate=Object.fromEntries(Object.keys(f.html).map(u=>[u,['https://www.smsticket.cz/event?a_box=test']]));
  const html=Object.fromEntries(Object.entries(f.html).map(([u,h])=>[u,h.replace('</main>','<a class="detail-cta" href="'+affiliate[u][0]+'">Tickets</a></main>')]));
  const evidence={html,renderedPages:verify({...f,html})};
  const gate=createEvidenceGate({rebuild:async()=>({files,clusters:f.clusters,affiliate})});
  const next={...files,'sitemap.xml':f.xml};
  assert.equal(await gate(next,{},evidence),true);
+ for(const n of ['catalog.json','registry.json']){
+  await assert.rejects(gate({...next,[n]:'{}'},{},evidence),/Planner evidence/);
+  const incomplete={...files};delete incomplete[n];
+  const missing=createEvidenceGate({rebuild:async()=>({files:incomplete,clusters:f.clusters,affiliate})});
+  await assert.rejects(missing(next,{},evidence),/Planner evidence/);
+ }
  for(const n of names)await assert.rejects(gate({...next,[n]:'{}'},{},evidence),/Protected evidence/);
  await assert.rejects(gate({...next,'sitemap.xml':'<urlset/>'},{},evidence),/Missing sitemap/);
  const bad=Object.fromEntries(Object.entries(html).map(([u,h])=>[u,h.replace('a_box=test','a_box=wrong')]));

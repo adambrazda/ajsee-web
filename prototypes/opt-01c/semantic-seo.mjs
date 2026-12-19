@@ -6,12 +6,21 @@ import {isDeepStrictEqual} from 'node:util';
 export function verifySEO({xml,html,clusters}){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
  try{
- const expected=new Map(clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x])));
+ const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
+ const expected=new Map(entries);
+ if(expected.size!==entries.length)throw Error('Duplicate expected sitemap URL');
+ const ns='http://www.sitemaps.org/schemas/sitemap/0.9';
+ const root=doc.window.document.documentElement;
+ if(root.localName!=='urlset'||root.namespaceURI!==ns)throw Error('Missing sitemap namespace');
+ if([...root.children].some(n=>n.localName!=='url'||n.namespaceURI!==ns))throw Error('Unexpected sitemap element');
  const actual=new Map();
  for(const node of doc.window.document.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','url')){
- const loc=node.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','loc')[0]?.textContent;
+ const locs=node.getElementsByTagNameNS(ns,'loc');
+ if(locs.length!==1||locs[0].parentNode!==node)throw Error('Invalid sitemap loc');
+ const loc=locs[0].textContent;
  if(!expected.has(loc)||actual.has(loc))throw Error('Unexpected sitemap URL');
  const links=[...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].map(n=>({language:n.getAttribute('hreflang'),url:n.getAttribute('href')}));
+ if([...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','link')].some(n=>n.parentNode!==node||n.getAttribute('rel')!=='alternate'))throw Error('Invalid sitemap alternate');
  if(!isDeepStrictEqual(links,expected.get(loc).alternates))throw Error('Sitemap alternates mismatch');
  actual.set(loc,true);
  }

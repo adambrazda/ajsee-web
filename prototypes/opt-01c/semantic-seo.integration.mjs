@@ -46,3 +46,11 @@ test('composed evidence gate rejects cache, affiliate and sitemap mutations',asy
  const bad=Object.fromEntries(Object.entries(html).map(([u,h])=>[u,h.replace('a_box=test','a_box=wrong')]));
  await assert.rejects(gate(next,{},{html:bad,renderedPages:verify({...f,html:bad})}),/Affiliate mismatch/);
 });
+
+test('sitemap rejects duplicate expected URLs, duplicate loc and invalid alternate relation',()=>{
+ const f=fixture(['cs','en']);
+ assert.throws(()=>verify({...f,clusters:[...f.clusters,...f.clusters]}),/Duplicate expected/);
+ assert.throws(()=>verify({...f,xml:f.xml.replace('</loc>','</loc><loc>https://ajsee.cz/other</loc>')}),/Invalid sitemap loc/);
+ assert.throws(()=>verify({...f,xml:f.xml.replace('rel="alternate"','rel="canonical"')}),/Invalid sitemap alternate/);
+ assert.throws(()=>verify({...f,xml:f.xml.replace('http://www.sitemaps.org/schemas/sitemap/0.9','urn:invalid')}),/Missing sitemap namespace/);
+});

@@ -2,6 +2,7 @@ import {planAutomaticCityPublication} from '../../scripts/plan-automatic-city-pu
 import {createSemanticRefresh} from './monotonic-refresh.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
 import {createEvidenceGate} from './semantic-evidence.mjs';
+import {prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
 // Offline composition only. Source and artifact adapters must be explicitly supplied.
 export function createDailyCatalogPipeline({storage,clock,policy,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate,localization}){
  for(const fn of [clock,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate])if(typeof fn!=='function')throw Error('Missing daily pipeline dependency');
@@ -19,7 +20,9 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
    }
    const planned=planAutomaticCityPublication(input.cities,input.feeds,structuredClone(rights),JSON.parse(previous['history.json']),now);
    const prepared=localized?await prepareDailyLocalization({planned,previous,input,now,...localized}):null;
-   const files=await buildArtifacts(structuredClone({planned,previous,input,now,identity,localization:prepared}));
+   const dependentHtml=prepareDailyDependentHtml({previous,planned,input,localization:prepared,now});
+   const files=await buildArtifacts(structuredClone({planned,previous,input,now,identity,localization:prepared,dependentHtml}));
+   if(files['dependent-pages.json']!==(dependentHtml===undefined?undefined:JSON.stringify({version:1,html:dependentHtml})))throw Error('Dependent artifact mismatch');
    if(prepared){
     if(prepared.summary.translationCalls!==0)throw Error('Unexpected translation calls');
     for(const [name,value] of Object.entries(prepared.protectedFiles))if(files[name]!==value)throw Error('Localization artifact mismatch: '+name);

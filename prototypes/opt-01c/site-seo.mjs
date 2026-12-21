@@ -2,7 +2,9 @@ import {JSDOM} from 'jsdom';
 import {validatePages} from '../../shared/indexnow.js';
 import {verifySEO} from './semantic-seo.mjs';
 import {isDeepStrictEqual} from 'node:util';
-import {validateHistory} from '../../shared/sitemap-history.js';
+import {validateHistory,projectHistory} from '../../shared/sitemap-history.js';
+import {historyFingerprint,renderCandidateXml} from '../../scripts/sitemap-artifacts.mjs';
+import {verifyDependentPages} from './daily-dependent-pages.mjs';
 import {validateCityRegistry} from '../../shared/city-identity-registry.js';
 import {cityDetailSlug} from '../../shared/event-details/city-detail-publication.js';
 import {LANGUAGES,ORIGIN,detailPath} from '../../shared/event-details/state.js';
@@ -31,7 +33,11 @@ export function composeSiteSEO({previous,ownedUrls,delta}){
  if(manifest.version!==1)throw Error('Invalid baseline IndexNow manifest');
  const baseline=validatePages(manifest.pages);
  const history=JSON.parse(previous['history.json']).pages;
- if(!isDeepStrictEqual(baseline,Object.fromEntries(Object.entries(history).map(([u,v])=>[u,v.hash]))))throw Error('Baseline history mismatch');
+ const baselineHistory=Object.fromEntries(Object.entries(history).map(([u,v])=>[u,v.hash]));
+ // Price-verification notes are omitted only by historyFingerprint, not IndexNow.
+ if(!isDeepStrictEqual(Object.keys(baseline).sort(),Object.keys(baselineHistory).sort())||
+  Object.keys(baseline).some(url=>!new URL(url).pathname.includes('/udalosti/')&&baseline[url]!==baselineHistory[url]))throw Error('Baseline history mismatch');
+ validatePages(baselineHistory);
  const changed=verifySEO({...delta,allowEmpty:true});
  const a=parse(previous['sitemap.xml']);
  let b;
@@ -53,7 +59,8 @@ export function composeSiteSEO({previous,ownedUrls,delta}){
   a.root.appendChild(a.dom.window.document.importNode(node,true));
  }
  const pages=validatePages({...Object.fromEntries(Object.entries(baseline).filter(([u])=>!owned.has(u))),...changed});
- return {xml:a.dom.serialize(),pages};
+ const historyPages=validatePages({...Object.fromEntries(Object.entries(baselineHistory).filter(([u])=>!owned.has(u))),...Object.fromEntries(Object.keys(changed).map(url=>[url,historyFingerprint(delta.html[url],url)]))});
+ return {xml:a.dom.serialize(),pages,historyPages};
  }finally{a.dom.window.close();b?.dom.window.close();}
 }
 
@@ -79,7 +86,7 @@ export function dailyCatalogOwnership(previous){
  }
  return baselineUrls.filter(url=>routes.has(url));
 }
-export function composeDailySiteSEO({previous,registry,observedAt,html,clusters}){
+export function composeDailySiteSEO({previous,registry,observedAt,html,clusters,dependentHtml}){
  const verified=validateCityRegistry(registry,new Date(observedAt));
  const routes=exactRoutes(verified.entries.map(r=>cityDetailSlug(r.id)));
  if([...Object.keys(html),...clusters.flatMap(c=>c.sitemapCandidates.map(x=>x.loc))].some(url=>!routes.has(url)))throw Error('Daily catalog scope mismatch');
@@ -93,5 +100,10 @@ export function composeDailySiteSEO({previous,registry,observedAt,html,clusters}
   }
  }finally{baseline.dom.window.close();}
  const xml=catalogSitemapXml(clusters);
- return composeSiteSEO({previous,ownedUrls,delta:{xml,html,clusters}});
+ const composed=composeSiteSEO({previous,ownedUrls,delta:{xml,html,clusters}});
+ const dependents=verifyDependentPages({previous,html:dependentHtml,eligible:new Set(Object.keys(composed.pages))});
+ Object.assign(composed.pages,dependents);
+ Object.assign(composed.historyPages,dependents); // these are not event detail routes
+ const projected=projectHistory(validateHistory(JSON.parse(previous['history.json'])),Object.fromEntries(Object.entries(composed.historyPages).map(([url,hash])=>[url,{hash,date:null}])),observedAt);
+ return {...composed,xml:renderCandidateXml(composed.xml,projected.pages)};
 }

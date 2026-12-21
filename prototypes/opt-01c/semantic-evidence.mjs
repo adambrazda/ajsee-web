@@ -18,7 +18,11 @@ export function createEvidenceGate({rebuild,dailyCatalog=false}){
   // Never infer ownership from candidate HTML or URL prefixes.
   let pages;
   if(dailyCatalog){
-   const composed=composeDailySiteSEO({previous,registry:JSON.parse(expected.files['registry.json']),observedAt:evidence.observedAt,html:evidence.html,clusters:expected.clusters});
+   const composed=composeDailySiteSEO({previous,registry:JSON.parse(expected.files['registry.json']),observedAt:evidence.observedAt,html:evidence.html,clusters:expected.clusters,dependentHtml:evidence.dependentHtml});
+   if(!isDeepStrictEqual(expected.dependentHtml,evidence.dependentHtml))throw Error('Independent dependent HTML mismatch');
+   const stored=evidence.dependentHtml===undefined?undefined:JSON.stringify({version:1,html:evidence.dependentHtml});
+   if(next['dependent-pages.json']!==stored)throw Error('Dependent HTML asset mismatch');
+   if(!isDeepStrictEqual(composed.historyPages,evidence.renderedHistoryPages??evidence.renderedPages))throw Error('Rendered history fingerprint mismatch');
    if(next['sitemap.xml']!==composed.xml)throw Error('Full-site sitemap mismatch');
    pages=composed.pages;
   }else if(expected.siteSEO!==undefined){

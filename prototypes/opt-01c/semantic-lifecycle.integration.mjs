@@ -325,3 +325,85 @@ test('daily full-site composition handles all six locale routes and exact eligib
  for(const [url,entry] of Object.entries(basePages))assert.equal(two.pages[url],entry.hash);
  assert.equal(Object.keys(two.pages).length,Object.keys(basePages).length+2);
 });
+
+import {dependentRoutes,renderDailyDependentPages,verifyDependentPages,prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
+import {CITIES} from '../../scripts/build-city-catalog-preview.mjs';
+import {CITY_LANGS,cityLocalePath,cityEventsPath} from '../../scripts/city-locale-copy.mjs';
+import {localizeCityPage} from '../../scripts/build-localized-city-pages.mjs';
+import {insertHomeCityNavigation} from '../../scripts/city-home-navigation.mjs';
+import {historyFingerprint} from '../../scripts/sitemap-artifacts.mjs';
+import {createEvidenceGate} from './semantic-evidence.mjs';
+import {JSDOM} from 'jsdom';
+
+test('daily data refresh renders all dependent routes, updates real hashes and dates, preserves unrelated pages and blocks tampering',async()=>{
+ const shell=l=>'<!doctype html><html lang="'+l+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"><ul></ul></nav></div></header><!--AJSEE_EVENT_BODY--></body></html>';
+ const cityShells=new Map(CITY_LANGS.map(l=>[l,shell(l)])),registry={version:1,entries:[]},stamp=now.toISOString(),clock=new Date(+now+86400000);
+ const cityEvent={id:'smsticket-dependent',provider:'smsticket',slug:'tip-0123456789abcdef0123',city:'praha',country:'CZ',actualCity:'Praha',venue:'Sál',title:'Událost v katalogu',category:'concert',date:'2027-01-10',time:'19:00',startDate:'2027-01-10T19:00:00+01:00',expiresAt:+now+10*86400000,tickets:'https://www.smsticket.cz/event?a_box=test',price:null,artwork:'https://www.smsticket.cz/cdn/events/a.jpg'};
+ const cityPlan={enabled:true,cities:CITIES.map(c=>({...c,items:[],counts:{concert:0,stage:0,sport:0}})),approvedDetails:new Map(),additionalDetails:new Map()};
+ const baseHtml={};
+ for(const r of dependentRoutes){
+  if(r.kind==='guide'){baseHtml[r.url]=localizeCityPage(shell(r.lang),cityPlan.cities.find(c=>c.slug===r.city),{lang:r.lang});continue;}
+  const href=l=>'https://ajsee.cz'+(r.kind==='home'?(l==='cs'?'/':'/'+l+'/'):cityEventsPath(l));
+  const links=[...CITY_LANGS,'x-default'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+href(l==='x-default'?'cs':l)+'"/>').join('');
+  const tips=r.kind==='home'?'<div id="eventsList"></div><script id="home-featured-data" type="application/json">{}</script>':'<div id="eventsList"><div data-events-static><div class="events-list"></div></div></div><script id="events-static-data" type="application/json">{}</script>';
+  const dom=new JSDOM('<html lang="'+r.lang+'"><head><title>Fixture</title><link rel="canonical" href="'+r.url+'"/>'+links+'</head><body><main><h1>Fixture</h1><section class="home-partners--tickets"><p>Static editorial</p></section>'+tips+'<script data-city-overview-i18n></script></main></body></html>',{url:r.url});
+  try{
+   const doc=dom.window.document;insertHomeCityNavigation(doc,cityPlan.cities,r.lang);
+   for(const [i,card] of [...doc.querySelectorAll('.city-card')].entries())for(const a of card.querySelectorAll('.city-name-link,.city-photo-link,.city-action')){a.setAttribute('href',cityLocalePath(CITIES[i].slug,r.lang));a.hreflang=r.lang;}
+   baseHtml[r.url]=dom.serialize();
+  }finally{dom.window.close();}
+ }
+ const priorPages={...Object.fromEntries(Object.entries(baseHtml).map(([url,html])=>[url,{hash:fingerprint(html,url),date:'2026-12-14'}])),'https://ajsee.cz/blog/editorial-fixture/':{hash,date:'2026-12-13'}};
+ const history={version:2,deployId:'dep-base',publishedAt:'2026-12-15T11:00:00Z',pages:priorPages,retired:{},cityRegistry:registry};
+ const previous={'history.json':JSON.stringify(history),'registry.json':JSON.stringify(registry),'sitemap.xml':baselineSitemap(history),'indexnow-manifest.json':JSON.stringify({version:1,pages:Object.fromEntries(Object.entries(priorPages).map(([url,e])=>[url,e.hash]))})};
+ const nextPlan=structuredClone(cityPlan);nextPlan.cities[0].items=[cityEvent];nextPlan.cities[0].counts.concert=1;
+ const tips=Array.from({length:6},(_,i)=>({id:'fixture-tip-'+i,title:'Tip '+i,partner:'smsticket',date:'2027-01-10',time:'19:00',datetime:'2027-01-10T19:00:00',location:{city:'Brno',country:'CZ'},venue:{name:'Venue',city:'Brno'},image:'https://www.smsticket.cz/cdn/events/image.jpg',types:['Koncert'],categories:['Hudba'],tickets:'https://www.smsticket.cz/vstupenky/tip-'+i+'?a_box=preserved',taxonomy:{domains:['music'],eventTypes:['concert'],genres:[]}}));
+ const homeSnapshot={version:1,generatedAt:clock.toISOString(),policy:{},events:tips,recommendedIds:tips.map(x=>x.id),sources:Object.fromEntries(['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].map(p=>[p,{state:'ok',observedAt:clock.toISOString()}]))};
+ const translations=Object.fromEntries(CITY_LANGS.map(l=>[l,{}]));
+ const snapshot={records:[],cityRegistry:registry};
+ const args={previous,baseHtml,cityPlan:nextPlan,cityShells,homeSnapshot,translations,clusters:new Map(),snapshot,now:clock};
+ const dependentHtml=renderDailyDependentPages(args);
+ assert.equal(Object.keys(dependentHtml).length,48);
+ assert.ok(dependentHtml['https://ajsee.cz/'].includes('Tip 0'));
+ assert.ok(dependentHtml['https://ajsee.cz/en/akce/praha/'].includes('Událost v katalogu'));
+ assert.ok(dependentHtml['https://ajsee.cz/de/'].includes('Static editorial'));
+ assert.throws(()=>prepareDailyDependentHtml({previous,input:{},planned:{snapshot},now:clock}),/Missing full-site rendering sources/);
+ const protectedFiles=Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}']));
+ const planned={snapshot,manifest:{version:2,enabled:true,entries:[]}};
+ const options={planned,previous,observedAt:clock.toISOString(),publicationId:'dependent-next',html:{},clusters:[],protectedFiles};
+ assert.throws(()=>buildDailyArtifacts(options),/Incomplete dependent HTML coverage/);
+ const files=buildDailyArtifacts({...options,dependentHtml});
+ const pages=JSON.parse(files['indexnow-manifest.json']).pages,nextHistoryState=JSON.parse(files['history.json']);
+ assert.equal(Object.keys(pages).length,49);
+ for(const url of ['https://ajsee.cz/','https://ajsee.cz/en/events/','https://ajsee.cz/en/akce/praha/']){
+  assert.notEqual(pages[url],priorPages[url].hash);
+  assert.equal(nextHistoryState.pages[url].date,'2026-12-16');
+  assert.match(files['sitemap.xml'],new RegExp('<loc>'+url+'<\\/loc><lastmod>2026-12-16<\\/lastmod>'));
+ }
+ assert.deepEqual(nextHistoryState.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
+ const gate=createEvidenceGate({dailyCatalog:true,rebuild:async()=>({files,clusters:[],affiliate:{},dependentHtml})});
+ const e={html:{},dependentHtml,renderedPages:pages,renderedHistoryPages:Object.fromEntries(Object.entries(nextHistoryState.pages).map(([url,v])=>[url,v.hash])),observedAt:options.observedAt,publicationId:options.publicationId};
+ assert.equal(await gate(files,previous,e),true);
+ await assert.rejects(gate({...files,'dependent-pages.json':'{}'},previous,e),/Dependent HTML asset mismatch/);
+ await assert.rejects(gate(files,previous,{...e,dependentHtml:{...dependentHtml,'https://ajsee.cz/':dependentHtml['https://ajsee.cz/'].replace('Static editorial','Changed editorial')}}),/Independent dependent HTML mismatch/);
+ const bad={...dependentHtml};delete bad['https://ajsee.cz/hu/akce/praha/'];
+ assert.throws(()=>verifyDependentPages({previous,html:bad,eligible:new Set(Object.keys(pages))}),/Incomplete dependent HTML coverage/);
+ const wrong={...dependentHtml,'https://ajsee.cz/en/akce/praha/':dependentHtml['https://ajsee.cz/en/akce/praha/'].replace('href="https://ajsee.cz/en/akce/praha/"','href="https://ajsee.cz/en/akce/brno/"')};
+ assert.throws(()=>verifyDependentPages({previous,html:wrong,eligible:new Set(Object.keys(pages))}),/Dependent page identity/);
+ // An unchanging visible page retains its date even though the next observation is newer.
+ const repeat=buildDailyArtifacts({...options,previous:files,observedAt:new Date(+clock+86400000).toISOString(),publicationId:'dependent-repeat',dependentHtml});
+ assert.deepEqual(JSON.parse(repeat['history.json']).pages,nextHistoryState.pages);
+});
+
+test('price verification notes distinguish IndexNow and history hashes without blocking full-site composition',()=>{
+ const first=plan(),a=release(first,initial,now,'first'),record=first.snapshot.records[0],url=registryUrl(record);
+ const cluster=catalogSeoCluster(record.slug,new Map([['cs',{}]]));
+ const html='<html lang="cs"><head><title>Fixture</title><link rel="canonical" href="'+url+'">'+cluster.sitemapCandidates[0].alternates.map(a=>'<link rel="alternate" hreflang="'+a.language+'" href="'+a.url+'"/>').join('')+'</head><body><main><h1>Fixture</h1><p class="detail-price-note">Kontrola ceny 1</p></main></body></html>';
+ const oldPages={...a.pages,[url]:fingerprint(html,url)},history=structuredClone(a.state);
+ history.pages[url]={hash:historyFingerprint(html,url),date:null};
+ const previous={...a.files,'history.json':JSON.stringify(history),'indexnow-manifest.json':JSON.stringify({version:1,pages:oldPages}),'sitemap.xml':baselineSitemap(history)};
+ const rendered=html.replace('Kontrola ceny 1','Kontrola ceny 2');
+ const composed=composeDailySiteSEO({previous,registry:first.snapshot.cityRegistry,observedAt:new Date(+now+86400000).toISOString(),html:{[url]:rendered},clusters:[cluster]});
+ assert.notEqual(composed.pages[url],oldPages[url]);
+ assert.equal(composed.historyPages[url],history.pages[url].hash);
+});

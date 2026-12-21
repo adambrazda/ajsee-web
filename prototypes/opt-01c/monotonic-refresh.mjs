@@ -1,7 +1,7 @@
 import {createSemanticPublication} from './semantic-publication.mjs';
 import {dailySlot} from '../../shared/daily-refresh-schedule.js';
 import {validRunId} from '../../shared/daily-refresh.js';
-const protectedNames=['registry.json','history.json','localized-release.json','full-sources.json','title-sources.json','approvals.json','sitemap.xml','indexnow-manifest.json'];
+const protectedNames=['registry.json','history.json','localized-release.json','full-sources.json','title-sources.json','approvals.json','sitemap.xml','indexnow-manifest.json','dependent-pages.json'];
 const validId=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function ledger(files){
  const raw=files['daily-ledger.json'];

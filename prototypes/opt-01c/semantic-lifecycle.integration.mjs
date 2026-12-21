@@ -184,9 +184,9 @@ test('daily planner through artifact generation and semantic activation',async()
    affiliate[url]=[d.cities.flatMap(c=>c.inventory).find(x=>x.id===r.id).tickets];
   }
   const files=buildDailyArtifacts({planned,previous,observedAt:clock.toISOString(),publicationId:'second',html,clusters,protectedFiles});
-  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages};
+  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash]))};
  }
- const opts={storage,clock:()=>+clock,policy,loadSources:async()=>d,buildArtifacts:async({previous})=>evidence(previous).files,renderEvidence:async(_next,previous)=>{const e=evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'second'};},rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true};
+ const opts={storage,clock:()=>+clock,policy,loadSources:async()=>d,buildArtifacts:async({previous})=>evidence(previous).files,renderEvidence:async(_next,previous)=>{const e=evidence(previous);return {html:e.html,renderedPages:e.renderedPages,renderedHistoryPages:e.renderedHistoryPages,observedAt:clock.toISOString(),publicationId:'second'};},rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true};
  const pipeline=createDailyCatalogPipeline(opts);
  const run='c'.repeat(32);
  const before=await pipeline.pointer();
@@ -261,11 +261,11 @@ test('daily coordinator carries reconstructed localization into artifact prepara
    affiliate[url]=[d.cities.flatMap(c=>c.inventory).find(x=>x.id===record.id).tickets];
   }
   const files=buildDailyArtifacts({planned,previous,observedAt:clock.toISOString(),publicationId:'localized-second',html,clusters,protectedFiles:local.protectedFiles});
-  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages};
+  return {files,html,clusters,affiliate,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash]))};
  }
  const good=createDailyCatalogPipeline({storage,clock:()=>+clock,policy,loadSources:async()=>d,localization:config,
   buildArtifacts:async({previous,planned,localization})=>(await evidence(previous,planned,localization)).files,
-  renderEvidence:async(_next,previous)=>{const e=await evidence(previous);return {html:e.html,renderedPages:e.renderedPages,observedAt:clock.toISOString(),publicationId:'localized-second'};},
+  renderEvidence:async(_next,previous)=>{const e=await evidence(previous);return {html:e.html,renderedPages:e.renderedPages,renderedHistoryPages:e.renderedHistoryPages,observedAt:clock.toISOString(),publicationId:'localized-second'};},
   rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true});
  const run='d'.repeat(32);
  assert.equal((await good.refresh(run)).status,'activated');
@@ -406,4 +406,11 @@ test('price verification notes distinguish IndexNow and history hashes without b
  const composed=composeDailySiteSEO({previous,registry:first.snapshot.cityRegistry,observedAt:new Date(+now+86400000).toISOString(),html:{[url]:rendered},clusters:[cluster]});
  assert.notEqual(composed.pages[url],oldPages[url]);
  assert.equal(composed.historyPages[url],history.pages[url].hash);
+ const observedAt=new Date(+now+86400000).toISOString(),publicationId='price-note-next';
+ const protectedFiles=Object.fromEntries(['full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}']));
+ const files=buildDailyArtifacts({planned:first,previous,observedAt,publicationId,html:{[url]:rendered},clusters:[cluster],protectedFiles});
+ assert.equal(JSON.parse(files['history.json']).pages[url].date,null);
+ assert.throws(()=>validateHistoryTransition(previous,files,{observedAt,publicationId,renderedPages:composed.pages}),/History transition mismatch/);
+ const validated=validateHistoryTransition(previous,files,{observedAt,publicationId,renderedPages:composed.pages,renderedHistoryPages:composed.historyPages});
+ assert.ok(validated.changed.includes(url));
 });

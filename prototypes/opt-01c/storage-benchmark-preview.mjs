@@ -3,6 +3,7 @@
 import {JSDOM} from 'jsdom';
 import {dependentRoutes} from './daily-dependent-pages.mjs';
 import {benchmark} from './storage-benchmark.mjs';
+import {compressedBenchmark} from './page-storage-benchmark.mjs';
 
 const origin='https://6b28dd544fbbe8ad73ffd49c--ajsee-demo.netlify.app';
 const commit='1cb3dfbf434d4c99bf83d53d022affd06ed5e0c1';
@@ -46,4 +47,5 @@ for(const route of dependentRoutes){
  html[route.url]=body;
 }
 console.log('OPT-01F4E14: loaded '+Object.keys(html).length+' verified static preview documents; commit '+commit);
-console.log('OPT-01F4E14_REAL '+JSON.stringify(await benchmark(html,{source:'immutable-preview:'+commit})));
+if(process.argv.includes('--compressed'))console.log('OPT-01F4E15_REAL '+JSON.stringify(await compressedBenchmark(html,{source:'immutable-preview:'+commit})));
+else console.log('OPT-01F4E14_REAL '+JSON.stringify(await benchmark(html,{source:'immutable-preview:'+commit})));

@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const valid=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+import {CHUNK,CODEC,parseManifest,verifyBlock,decodePage,materializeDependent} from './page-storage.mjs';
 const DAY=86400000;
 export function planRetention({now,active,backups,manifests,blocks,complete,quiescent}){
  if(complete!==true||quiescent!==true||!Number.isSafeInteger(now)||!valid(active?.id)||!Number.isSafeInteger(active.revision)||active.revision<1||!Array.isArray(backups)||!Array.isArray(manifests)||!Array.isArray(blocks))throw Error('Unverified inventory');
@@ -14,14 +15,27 @@ export function planRetention({now,active,backups,manifests,blocks,complete,quie
  }
  for(const x of manifests){
   if(!valid(x.id)||m.has(x.id)||typeof x.manifest!=='string'||hash(x.manifest)!==x.id||!['published','staged'].includes(x.state))throw Error('Manifest integrity');
-  age(x.createdAt);const v=JSON.parse(x.manifest);
-  if(v.version!==2||!Array.isArray(v.entries)||!v.entries.length||!(v.parent===null||valid(v.parent)))throw Error('Invalid manifest');
+  age(x.createdAt);const v=parseManifest(x.manifest);
   const refs=new Set();
-  for(const e of v.entries){
-   if(!Array.isArray(e.parts)||!Number.isSafeInteger(e.bytes)||e.bytes<0||e.parts.length!==Math.ceil(e.bytes/1048576))throw Error('Invalid entry');
-   const h=createHash('sha256');let size=0;
-   for(const id of e.parts){if(!b.has(id))throw Error('Missing block');const raw=Buffer.from(b.get(id).value,'base64');h.update(raw);size+=raw.length;refs.add(id);}
-   if(size!==e.bytes||h.digest('hex')!==e.hash)throw Error('Asset integrity');
+  function verifyParts(entry,collect=false){
+   const h=createHash('sha256');let size=0;const data=collect?Buffer.alloc(entry.bytes):null;
+   for(let i=0;i<entry.parts.length;i++){
+    const id=entry.parts[i];if(!b.has(id))throw Error('Missing block');
+    const raw=verifyBlock(Buffer.from(b.get(id).value,'base64'),id,Math.min(CHUNK,entry.bytes-i*CHUNK));
+    h.update(raw);if(data)raw.copy(data,size);size+=raw.length;refs.add(id);
+   }
+   if(size!==entry.bytes||h.digest('hex')!==entry.hash)throw Error('Asset integrity');
+   return data;
+  }
+  for(const e of v.entries.values()){
+   if(e.codec===CODEC){
+    const pages=[];
+    for(const p of e.pages){
+     const data=verifyParts({bytes:p.compressedBytes,hash:p.compressedHash,parts:p.parts},true);
+     pages.push([p.url,decodePage(p,data)]);
+    }
+    materializeDependent(e,pages);
+   }else verifyParts(e);
   }
   m.set(x.id,{...x,parent:v.parent,refs});
  }

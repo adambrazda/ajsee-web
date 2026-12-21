@@ -123,7 +123,10 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
  if(previous['dependent-pages.json']!==undefined){const stored=JSON.parse(previous['dependent-pages.json']);if(stored.version!==1||!isDeepStrictEqual(stored.html,baseHtml))throw Error('Dependent baseline asset mismatch');}
  const prior=JSON.parse(previous['indexnow-manifest.json']).pages;
  const eligible=new Set([...Object.keys(prior).filter(u=>!detailRoute.test(new URL(u).pathname)),...([...clusters.values()].flatMap(c=>c.sitemapCandidates.map(v=>v.loc)))]);
- const counts={},rendered={},docs=new Map();
+ // Keep the original route order and retain only the twelve overview DOMs
+ // until the shared language dictionary is known. Close each of the 36 guides
+ // immediately after serialization; do not retain all 48 DOM trees.
+ const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),docs=new Map();
  try{
   for(const l of CITY_LANGS){
    const temp=new JSDOM('<html lang="'+l+'"><body><main><section class="home-partners--tickets"></section></main></body></html>');
@@ -144,13 +147,15 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
     checkDocument(next.window.document,r);
     one(d,'main').replaceWith(d.importNode(one(next.window.document,'main'),true));
    }finally{next.window.close();}
+   rendered[r.url]=dom.serialize();dom.window.close();docs.delete(r.url);
   }
   const dictionary=Object.fromEntries(CITY_LANGS.map(l=>[l,overviewDictionary(docs.get(home(l)).window.document)]));
   const script='('+installCityOverviewLanguage.toString()+')(document,'+JSON.stringify(dictionary).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+');';
   for(const r of dependentRoutes){
+   if(r.kind==='guide')continue;
    const dom=docs.get(r.url),doc=dom.window.document;
-   if(r.kind!=='guide')one(doc,'script[data-city-overview-i18n]').textContent=script;
-   rendered[r.url]=dom.serialize();
+   one(doc,'script[data-city-overview-i18n]').textContent=script;
+   rendered[r.url]=dom.serialize();dom.window.close();docs.delete(r.url);
   }
   verifyDependentPages({previous,html:rendered,eligible});
   return rendered;

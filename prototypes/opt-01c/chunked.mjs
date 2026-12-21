@@ -3,6 +3,7 @@ import {CAS_LUA} from './hybrid.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const valid=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const required=['catalog.json','approvals.json','registry.json','full-sources.json','title-sources.json','localized-release.json','sitemap.xml','indexnow-manifest.json','history.json','refresh-status.json'];
+import {DEPENDENTS,CODEC,parseDependent,encodePage,parseManifest,decodeBlock,readAsset} from './page-storage.mjs';
 const CHUNK=1024*1024, MAX=128*CHUNK;
 export function chunkCandidate(files,parent=null){
  if(parent!==null&&!valid(parent))throw Error('Invalid parent');
@@ -23,7 +24,8 @@ export function chunkCandidate(files,parent=null){
  return {id:hash(manifest),manifest,blocks,total};
 }
 // Sequential staging: retain only one encoded block at a time; manifest format unchanged.
-export async function stageSequential(files,parent,put){
+export async function stageSequential(files,parent,put,{compressDependentPages=false}={}){
+ if(typeof compressDependentPages!=='boolean')throw Error('Invalid storage codec configuration');
  if(parent!==null&&!valid(parent))throw Error('Invalid parent');
  const names=Object.keys(files).sort();
  if(names.length>32||required.some(n=>!names.includes(n)))throw Error('Incomplete candidate');
@@ -34,8 +36,18 @@ export async function stageSequential(files,parent,put){
   if(name.endsWith('.json'))JSON.parse(files[name]);
   if(!files[name].isWellFormed())throw Error('Invalid Unicode');
  }
+ const dependent=compressDependentPages&&Object.hasOwn(files,DEPENDENTS)?parseDependent(files[DEPENDENTS]):null;
  const entries=[];
  for(const name of names){
+  if(name===DEPENDENTS&&dependent){
+   const pages=[];
+   for(const [url,body] of dependent){
+    const {page,blocks}=encodePage(url,body);
+    for(const [id,block] of blocks)await put('block/'+id,block.toString('base64'));
+    pages.push(page);
+   }
+   entries.push({name,bytes:Buffer.byteLength(files[name]),hash:hash(files[name]),codec:CODEC,pages});continue;
+  }
   const value=files[name],digest=createHash('sha256'),parts=[];
   let pending=Buffer.alloc(0);
   async function emit(b){const id=hash(b);digest.update(b);await put('block/'+id,b.toString('base64'));parts.push(id);}
@@ -50,14 +62,16 @@ export async function stageSequential(files,parent,put){
   if(pending.length)await emit(pending);
   entries.push({name,bytes:Buffer.byteLength(value),hash:digest.digest('hex'),parts});
  }
- const manifest=JSON.stringify({version:2,parent,entries}),id=hash(manifest);
+ const manifest=JSON.stringify({version:dependent?3:2,parent,entries}),id=hash(manifest);
+ parseManifest(manifest);
  await put('manifest/'+id,manifest);return id;
 }
-export function createChunkedPublication({blobs,redis,key,validateSEO}){
- if(!/^opt-01e3g-test:[a-z0-9-]{12,80}:active$/.test(key)||typeof validateSEO!=='function')throw Error('Isolated dependencies required');
+export function createChunkedPublication({blobs,redis,key,validateSEO,compressDependentPages=false}){
+ if(typeof compressDependentPages!=='boolean'||!/^opt-01e3g-test:[a-z0-9-]{12,80}:active$/.test(key)||typeof validateSEO!=='function')throw Error('Isolated dependencies required');
  const get=async k=>(await blobs.getWithMetadata(k,{type:'json',consistency:'strong'}))?.data;
  async function put(k,value){
   const old=await get(k);
+  if(compressDependentPages&&old!==undefined&&old!==null){if(old!==value)throw Error('Stored integrity mismatch');return;}
   if(old===undefined||old===null){const result=await blobs.setJSON(k,value,{onlyIfNew:true});if(typeof result?.modified!=='boolean')throw Error('Uncertain write');}
   if(await get(k)!==value)throw Error('Stored integrity mismatch');
  }
@@ -71,30 +85,9 @@ export function createChunkedPublication({blobs,redis,key,validateSEO}){
   if(!valid(id))throw Error('Invalid release');
   const manifest=await get('manifest/'+id);
   if(typeof manifest!=='string'||manifest.length>256*1024||hash(manifest)!==id)throw Error('Manifest integrity');
-  const m=JSON.parse(manifest);
-  if(m.version!==2||!Array.isArray(m.entries)||m.entries.length>32)throw Error('Invalid manifest');
-  const files=Object.create(null);let total=0;
-  for(const e of m.entries){
-   if(!/^[a-z][a-z0-9-]*\.(json|xml)$/.test(e.name)||Object.hasOwn(files,e.name)||!Number.isSafeInteger(e.bytes)||e.bytes<0||!Array.isArray(e.parts)||e.parts.length!==Math.ceil(e.bytes/CHUNK))throw Error('Invalid entry');
-   total+=e.bytes;if(total>MAX)throw Error('Capacity exceeded');
-   const asset=Buffer.alloc(e.bytes);const digest=createHash('sha256');
-   for(let i=0;i<e.parts.length;i++){
-    const h=e.parts[i];if(!valid(h))throw Error('Invalid block');
-    const raw=await get('block/'+h);
-    if(typeof raw!=='string'||raw.length>Math.ceil(CHUNK/3)*4)throw Error('Missing or oversized block');
-    const b=Buffer.from(raw,'base64');
-    if(b.toString('base64')!==raw||hash(b)!==h||b.length!==Math.min(CHUNK,e.bytes-i*CHUNK))throw Error('Block integrity');
-    digest.update(b);b.copy(asset,i*CHUNK);
-   }
-   if(digest.digest('hex')!==e.hash)throw Error('Asset integrity');
-   const value=asset.toString();if(!Buffer.from(value).equals(asset))throw Error('Invalid Unicode');
-   if(e.name.endsWith('.json'))JSON.parse(value);
-   files[e.name]=value;
-  }
-  const names=Object.keys(files).sort();
-  if(m.parent!==null&&!valid(m.parent)||required.some(n=>!names.includes(n)))throw Error('Incomplete candidate');
-  const canonical=JSON.stringify({version:2,parent:m.parent,entries:names.map(name=>{const e=m.entries.find(x=>x.name===name);return {name,bytes:e.bytes,hash:e.hash,parts:e.parts};})});
-  if(canonical!==manifest)throw Error('Noncanonical manifest');
+  const m=parseManifest(manifest);
+  const files=Object.create(null);
+  for(const [name,entry] of m.entries)files[name]=await readAsset(entry,async id=>decodeBlock(await get('block/'+id)));
   return {id,manifest,files};
  }
  async function change(id,expected,rollback){
@@ -108,6 +101,6 @@ export function createChunkedPublication({blobs,redis,key,validateSEO}){
   return result===1;
  }
  return {pointer,readVerified:verify,async stage(files,parent=null){
-  const id=await stageSequential(files,parent,put);await verify(id);return id;
+  const id=await stageSequential(files,parent,put,{compressDependentPages});await verify(id);return id;
  },activate:(id,p)=>change(id,p,false),rollback:(id,p)=>change(id,p,true),async read(){const p=await pointer();return p.id===null?null:verify(p.id);}};
 }

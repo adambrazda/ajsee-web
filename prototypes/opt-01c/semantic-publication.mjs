@@ -3,7 +3,7 @@ import {createChunkedPublication} from './chunked.mjs';
 // Isolated activation boundary. Renderer and policy checks are trusted dependencies.
 export function createSemanticPublication({blobs,redis,key,renderEvidence,validateLocalized,validateBaseline}){
  for(const fn of [renderEvidence,validateLocalized,validateBaseline])if(typeof fn!=='function')throw Error('Mandatory semantic dependencies');
- const publication=createChunkedPublication({blobs,redis,key,validateSEO:async(next,previous)=>{
+ const publication=createChunkedPublication({blobs,redis,key,compressDependentPages:true,validateSEO:async(next,previous)=>{
   if(!previous)return await validateBaseline(next.files)===true;
   const evidence=await renderEvidence(structuredClone(next.files),structuredClone(previous.files));
   validateHistoryTransition(previous.files,next.files,evidence);

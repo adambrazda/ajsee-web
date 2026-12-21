@@ -334,6 +334,9 @@ import {insertHomeCityNavigation} from '../../scripts/city-home-navigation.mjs';
 import {historyFingerprint} from '../../scripts/sitemap-artifacts.mjs';
 import {createEvidenceGate} from './semantic-evidence.mjs';
 import {JSDOM} from 'jsdom';
+import {PAGE_URLS,parseManifest} from './page-storage.mjs';
+import {createChunkedPublication} from './chunked.mjs';
+import {createShadowReader} from './shadow-reader.mjs';
 
 test('daily data refresh renders all dependent routes, updates real hashes and dates, preserves unrelated pages and blocks tampering',async()=>{
  const shell=l=>'<!doctype html><html lang="'+l+'"><head><!--AJSEE_EVENT_HEAD--></head><body><header class="site-header"><div class="header-inner"><nav class="main-nav"><ul></ul></nav></div></header><!--AJSEE_EVENT_BODY--></body></html>';
@@ -384,6 +387,30 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
  const gate=createEvidenceGate({dailyCatalog:true,rebuild:async()=>({files,clusters:[],affiliate:{},dependentHtml})});
  const e={html:{},dependentHtml,renderedPages:pages,renderedHistoryPages:Object.fromEntries(Object.entries(nextHistoryState.pages).map(([url,v])=>[url,v.hash])),observedAt:options.observedAt,publicationId:options.publicationId};
  assert.equal(await gate(files,previous,e),true);
+ // Exercise the real semantic CAS boundary over the new storage version,
+ // with the exact legacy logical asset and independently rebuilt SEO proof.
+ assert.deepEqual([...PAGE_URLS].sort(),dependentRoutes.map(r=>r.url).sort());
+ const values=new Map();let pointer=null,cas=0;
+ const blobs={getWithMetadata:async k=>values.has(k)?{data:values.get(k)}:null,setJSON:async(k,v)=>{
+  if(values.has(k))return {modified:false};values.set(k,v);return {modified:true};
+ }};
+ const redis={get:async()=>pointer,eval:async(_s,_k,[old,value])=>{
+  cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;
+ }};
+ const storage={blobs,redis,key:'opt-01e3g-test:dependent-compression-fixture:active'};
+ const legacy=createChunkedPublication({...storage,validateSEO:async()=>true});
+ const baseline={...files,...previous,'dependent-pages.json':JSON.stringify({version:1,html:baseHtml})};
+ const legacyId=await legacy.stage(baseline);assert.equal(await legacy.activate(legacyId,{id:null,revision:0}),true);
+ const semantic=createSemanticPublication({...storage,renderEvidence:async()=>e,validateLocalized:gate,validateBaseline:async()=>false});
+ const candidateId=await semantic.stage(files,legacyId);
+ assert.equal(parseManifest(values.get('manifest/'+candidateId)).version,3);
+ assert.deepEqual(await semantic.pointer(),{id:legacyId,revision:1});
+ assert.equal(await semantic.activate(candidateId,{id:legacyId,revision:1}),true);
+ const active=await semantic.read();
+ for(const [name,value] of Object.entries(files))assert.equal(active.files[name],value);
+ const shadow=await createShadowReader({blobs,readPointer:semantic.pointer,cacheBytes:0}).open();
+ for(const url of ['https://ajsee.cz/','https://ajsee.cz/en/akce/praha/','https://ajsee.cz/hu/events/'])assert.equal(await shadow.readPage(url),dependentHtml[url]);
+ assert.equal(cas,2);
  await assert.rejects(gate({...files,'dependent-pages.json':'{}'},previous,e),/Dependent HTML asset mismatch/);
  await assert.rejects(gate(files,previous,{...e,dependentHtml:{...dependentHtml,'https://ajsee.cz/':dependentHtml['https://ajsee.cz/'].replace('Static editorial','Changed editorial')}}),/Independent dependent HTML mismatch/);
  const bad={...dependentHtml};delete bad['https://ajsee.cz/hu/akce/praha/'];

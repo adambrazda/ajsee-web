@@ -6,7 +6,7 @@ import {JSDOM} from 'jsdom';
 export function createEvidenceGate({rebuild,dailyCatalog=false}){
  if(typeof rebuild!=='function')throw Error('Trusted rebuild required');
  return async (next,previous,evidence)=>{
-  const expected=await rebuild(structuredClone(previous),evidence);
+  const expected=await rebuild({...previous},evidence);
   for(const name of ['localized-release.json','full-sources.json','title-sources.json','approvals.json']){
    if(typeof expected.files?.[name]!=='string'||!isDeepStrictEqual(JSON.parse(next[name]),JSON.parse(expected.files[name])))throw Error('Protected evidence mismatch: '+name);
   }

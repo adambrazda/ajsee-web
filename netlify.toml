@@ -20,6 +20,9 @@
 [[plugins]]
   package = "./plugins/sitemap-history-reader"
 
+[[plugins]]
+  package = "./plugins/opt-01f4e16"
+
 [functions]
   directory    = "netlify/functions"
   node_bundler = "esbuild"

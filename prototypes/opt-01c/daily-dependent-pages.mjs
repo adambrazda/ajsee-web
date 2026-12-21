@@ -123,43 +123,54 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
  if(previous['dependent-pages.json']!==undefined){const stored=JSON.parse(previous['dependent-pages.json']);if(stored.version!==1||!isDeepStrictEqual(stored.html,baseHtml))throw Error('Dependent baseline asset mismatch');}
  const prior=JSON.parse(previous['indexnow-manifest.json']).pages;
  const eligible=new Set([...Object.keys(prior).filter(u=>!detailRoute.test(new URL(u).pathname)),...([...clusters.values()].flatMap(c=>c.sitemapCandidates.map(v=>v.loc)))]);
- // Keep the original route order and retain only the twelve overview DOMs
- // until the shared language dictionary is known. Close each of the 36 guides
- // immediately after serialization; do not retain all 48 DOM trees.
- const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),docs=new Map();
+ // Preserve the published asset order. Only six home DOMs are needed
+ // to generate the shared dictionary; close them before opening events/guides.
+ const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),homes=new Map();
+ function openVerified(r){
+  if(fingerprint(baseHtml[r.url],r.url)!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);
+  const dom=new JSDOM(baseHtml[r.url],{url:r.url});
+  try{checkDocument(dom.window.document,r);return dom;}catch(e){dom.window.close();throw e;}
+ }
  try{
   for(const l of CITY_LANGS){
    const temp=new JSDOM('<html lang="'+l+'"><body><main><section class="home-partners--tickets"></section></main></body></html>');
    try{insertHomeCityNavigation(temp.window.document,cityPlan.cities,l);counts[l]=[...temp.window.document.querySelectorAll('[data-city-catalogue] .city-card '+countSelector)].map(n=>n.textContent);}
    finally{temp.window.close();}
   }
-  for(const r of dependentRoutes){
-   if(fingerprint(baseHtml[r.url],r.url)!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);
-   const dom=new JSDOM(baseHtml[r.url],{url:r.url});docs.set(r.url,dom);
-   const d=dom.window.document;checkDocument(d,r);
-   if(r.kind!=='guide'){updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);continue;}
-   const city=cityPlan.cities.find(c=>c.slug===r.city);
-   const expected=new Set((snapshot?.records||[]).filter(record=>record.state==='current'&&record.baseline.citySlug===city.slug).map(record=>record.slug));
-   const fresh=localizeCityPage(cityShells.get(r.lang),city,{lang:r.lang,approvedDetails:cityPlan.approvedDetails,additionalDetails:cityPlan.additionalDetails?.get(city.slug)||[],detailTranslations:titleSources.size>0,titleSources});
-   const projected=projectLocalizedCityLinks({html:finalizeSeoHtml(fresh),city:city.slug,lang:r.lang,expected,clusters,urls:eligible});
-   const next=new JSDOM(projected.html,{url:r.url});
-   try{
-    checkDocument(next.window.document,r);
-    one(d,'main').replaceWith(d.importNode(one(next.window.document,'main'),true));
-   }finally{next.window.close();}
-   rendered[r.url]=dom.serialize();dom.window.close();docs.delete(r.url);
+  for(const r of dependentRoutes.filter(r=>r.kind==='home')){
+   const dom=openVerified(r);homes.set(r.url,dom);
+   const d=dom.window.document;updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
   }
-  const dictionary=Object.fromEntries(CITY_LANGS.map(l=>[l,overviewDictionary(docs.get(home(l)).window.document)]));
+  const dictionary=Object.fromEntries(CITY_LANGS.map(l=>[l,overviewDictionary(homes.get(home(l)).window.document)]));
   const script='('+installCityOverviewLanguage.toString()+')(document,'+JSON.stringify(dictionary).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+');';
-  for(const r of dependentRoutes){
-   if(r.kind==='guide')continue;
-   const dom=docs.get(r.url),doc=dom.window.document;
+  for(const r of dependentRoutes.filter(r=>r.kind==='home')){
+   const dom=homes.get(r.url),doc=dom.window.document;
    one(doc,'script[data-city-overview-i18n]').textContent=script;
-   rendered[r.url]=dom.serialize();dom.window.close();docs.delete(r.url);
+   rendered[r.url]=dom.serialize();dom.window.close();homes.delete(r.url);
+  }
+  for(const r of dependentRoutes.filter(r=>r.kind!=='home')){
+   const dom=openVerified(r),d=dom.window.document;
+   try{
+    if(r.kind==='events'){
+     updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
+     one(d,'script[data-city-overview-i18n]').textContent=script;
+    }else{
+     const city=cityPlan.cities.find(c=>c.slug===r.city);
+     const expected=new Set((snapshot?.records||[]).filter(record=>record.state==='current'&&record.baseline.citySlug===city.slug).map(record=>record.slug));
+     const fresh=localizeCityPage(cityShells.get(r.lang),city,{lang:r.lang,approvedDetails:cityPlan.approvedDetails,additionalDetails:cityPlan.additionalDetails?.get(city.slug)||[],detailTranslations:titleSources.size>0,titleSources});
+     const projected=projectLocalizedCityLinks({html:finalizeSeoHtml(fresh),city:city.slug,lang:r.lang,expected,clusters,urls:eligible});
+     const next=new JSDOM(projected.html,{url:r.url});
+     try{
+      checkDocument(next.window.document,r);
+      one(d,'main').replaceWith(d.importNode(one(next.window.document,'main'),true));
+     }finally{next.window.close();}
+    }
+    rendered[r.url]=dom.serialize();
+   }finally{dom.window.close();}
   }
   verifyDependentPages({previous,html:rendered,eligible});
   return rendered;
- }finally{for(const dom of docs.values())dom.window.close();}
+ }finally{for(const dom of homes.values())dom.window.close();}
 }
 
 // Full-site pipeline binding. Derive canonical coverage from actual approved

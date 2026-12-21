@@ -21,7 +21,7 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
    const planned=planAutomaticCityPublication(input.cities,input.feeds,structuredClone(rights),JSON.parse(previous['history.json']),now);
    const prepared=localized?await prepareDailyLocalization({planned,previous,input,now,...localized}):null;
    const dependentHtml=prepareDailyDependentHtml({previous,planned,input,localization:prepared,now});
-   const files=await buildArtifacts(structuredClone({planned,previous,input,now,identity,localization:prepared,dependentHtml}));
+   const files=await buildArtifacts({...structuredClone({planned,input,now,identity,localization:prepared}),previous:{...previous},dependentHtml:dependentHtml===undefined?undefined:{...dependentHtml}});
    if(files['dependent-pages.json']!==(dependentHtml===undefined?undefined:JSON.stringify({version:1,html:dependentHtml})))throw Error('Dependent artifact mismatch');
    if(prepared){
     if(prepared.summary.translationCalls!==0)throw Error('Unexpected translation calls');

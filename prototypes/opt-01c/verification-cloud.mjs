@@ -19,11 +19,12 @@ base['sitemap.xml']='<urlset/>';
 const asset=html=>JSON.stringify({version:1,html});
 const files=html=>({...base,[DEPENDENTS]:asset(html)});
 const bytes=v=>Buffer.byteLength(JSON.stringify(v));
-export async function cloudVerificationBenchmark({store,html}){
+export async function cloudVerificationBenchmark({store,html,memoryMode=false}){
  if(typeof store?.getWithMetadata!=='function'||typeof store?.setJSON!=='function'||typeof store?.delete!=='function')throw Error('Explicit deploy-only store required');
  const ordered=Object.fromEntries(Object.entries(html).sort(([a],[b])=>a.localeCompare(b)));
- const payload=asset(ordered);parseDependent(payload);
+ const payload=asset(ordered);
  if(Buffer.byteLength(payload)>16*1024*1024)throw Error('Isolated benchmark capacity');
+ parseDependent(payload,{incrementalCanonical:memoryMode});
  const url=Object.keys(ordered)[0],next={...ordered,[url]:ordered[url].replace('</main>','<p>OPT-01F4E16 synthetic edit</p></main>')};
  assert.notEqual(next[url],ordered[url]);
  const firstFiles=files(ordered),secondFiles=files(next);
@@ -49,25 +50,25 @@ export async function cloudVerificationBenchmark({store,html}){
    stats.writeBytes+=bytes(v);sample();return r;
   }
  };
- function publication(cache,initial=null,validateSEO=async()=>true){
+ function publication(cache,initial=null,validateSEO=async()=>true,streamStageVerification=false){
   let active=initial;
-  return createChunkedPublication({blobs,compressDependentPages:true,verificationCacheBytes:cache,validateSEO,key:'opt-01e3g-test:f4e16-cloud-fixture:active',
+  return createChunkedPublication({blobs,compressDependentPages:true,verificationCacheBytes:cache,streamStageVerification,validateSEO,key:'opt-01e3g-test:f4e16-cloud-fixture:active',
    redis:{get:async()=>active,eval:async(_s,_k,[old,value])=>{
     if(JSON.stringify(active??{id:null,revision:0})!==old)return 0;active=JSON.parse(value);return 1;
    }}});
  }
- async function measure(name,fn){phase=name;reset();const began=performance.now(),value=await fn();sample();return {value,metrics:{...stats,ms:Math.round(performance.now()-began)}};}
+ async function measure(name,fn){phase=name;reset();const cpu=process.cpuUsage(),began=performance.now(),value=await fn();sample();const used=process.cpuUsage(cpu);return {value,metrics:{...stats,ms:Math.round(performance.now()-began),cpuMs:Math.round((used.user+used.system)/1000)}};}
  const matches=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.entries(a).every(([name,value])=>b[name]===value);
  let result,failed;
  try{
   // Seed the two identical immutable releases once. Both measured modes begin
   // with the same already-present objects, so read counts/latency are comparable.
-  const seeded=publication(DEFAULT_VERIFICATION_CACHE);
+  const seeded=publication(DEFAULT_VERIFICATION_CACHE,null,undefined,memoryMode);
   const a=await measure('seed-base',()=>seeded.stage(firstFiles));
   const b=await measure('seed-next',()=>seeded.stage(secondFiles,a.value));
   const modes={};
-  for(const [name,cache] of [['uncached',0],['optimized',DEFAULT_VERIFICATION_CACHE]]){
-   const pub=publication(cache,{id:a.value,revision:1},async(n,p)=>matches(n.files,secondFiles)&&matches(p.files,firstFiles));
+  for(const [name,cache,stream] of memoryMode?[['e16',DEFAULT_VERIFICATION_CACHE,false],['e17',DEFAULT_VERIFICATION_CACHE,true]]:[['uncached',0,false],['optimized',DEFAULT_VERIFICATION_CACHE,false]]){
+   const pub=publication(cache,{id:a.value,revision:1},async(n,p)=>matches(n.files,secondFiles)&&matches(p.files,firstFiles),stream);
    const stage=await measure(name+'-stage',()=>pub.stage(secondFiles,a.value));
    assert.equal(stage.value,b.value);assert.equal(stage.metrics.sets,0);
    const activated=await measure(name+'-activate',()=>pub.activate(b.value,{id:a.value,revision:1}));assert.equal(activated.value,true);
@@ -77,8 +78,10 @@ export async function cloudVerificationBenchmark({store,html}){
    assert.equal(selective.value,next[url]);
    modes[name]={stage:stage.metrics,activate:activated.metrics,selective:selective.metrics};
   }
-  assert.ok(modes.optimized.stage.gets<modes.uncached.stage.gets&&modes.optimized.activate.gets<modes.uncached.activate.gets);
-  result={version:1,scope:'deploy-only SDK, preseeded V3 objects, local CAS, 48 HTML pages, synthetic edit; no site-store writes',rawBytes:Buffer.byteLength(payload),pages:48,
+  if(memoryMode){
+   for(const phase of ['stage','activate','selective'])for(const field of ['gets','sets','readBytes','writeBytes'])assert.equal(modes.e16[phase][field],modes.e17[phase][field]);
+  }else assert.ok(modes.optimized.stage.gets<modes.uncached.stage.gets&&modes.optimized.activate.gets<modes.uncached.activate.gets);
+  result={version:1,scope:'deploy-only SDK, preseeded V3 objects, local CAS, 48 HTML pages, synthetic edit; no site-store writes',memoryMode,rawBytes:Buffer.byteLength(payload),pages:48,
    seed:{baseline:a.metrics,candidate:b.metrics},modes,operations,processPeakRssBytes:process.resourceUsage().maxRSS*1024};
  }catch(e){failed=Error('Isolated cloud benchmark failed in '+phase+': '+e.name);}
  // No list/deleteAll; only this invocation's attempted content-addressed keys.

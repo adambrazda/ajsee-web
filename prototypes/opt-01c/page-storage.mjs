@@ -16,13 +16,21 @@ const urls=new Set(PAGE_URLS);
 const exactUrls=entries=>entries.length===urls.size&&new Set(entries).size===urls.size&&entries.every(u=>urls.has(u));
 const byteLength=v=>Buffer.byteLength(v);
 const validSize=(n,max,min=0)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
-export function parseDependent(raw){
+export function parseDependent(raw,{incrementalCanonical=false}={}){
  if(typeof raw!=='string'||!raw.isWellFormed()||byteLength(raw)>MAX)throw Error('Invalid dependent asset');
  const doc=JSON.parse(raw);
  if(!doc||doc.version!==1||!doc.html||typeof doc.html!=='object'||Array.isArray(doc.html)||!exactUrls(Object.keys(doc.html)))throw Error('Invalid dependent page coverage');
  const entries=Object.entries(doc.html);
  for(const [,body] of entries)if(typeof body!=='string'||!body.isWellFormed()||!validSize(byteLength(body),MAX_PAGE,1))throw Error('Invalid dependent page');
- if(JSON.stringify({version:1,html:doc.html})!==raw)throw Error('Noncanonical dependent asset');
+ if(incrementalCanonical){
+  // Compare exact canonical JSON in bounded page-sized fragments. No second
+  // full serialization; startsWith uses the original UTF-16 offsets.
+  let offset=0;
+  const consume=fragment=>{if(!raw.startsWith(fragment,offset))throw Error('Noncanonical dependent asset');offset+=fragment.length;};
+  consume('{"version":1,"html":{');
+  for(const [i,[url,body]] of entries.entries()){if(i)consume(',');consume(JSON.stringify(url)+':');consume(JSON.stringify(body));}
+  consume('}}');if(offset!==raw.length)throw Error('Noncanonical dependent asset');
+ }else if(JSON.stringify({version:1,html:doc.html})!==raw)throw Error('Noncanonical dependent asset');
  return entries;
 }
 export function encodePage(url,body){
@@ -120,4 +128,20 @@ export async function readAsset(e,getBlock){
  const value=utf8(await collectParts(e,getBlock));
  if(e.name.endsWith('.json'))JSON.parse(value);
  return value;
+}
+
+
+// Verify the exact canonical logical asset without retaining all decoded pages.
+// The manifest has already validated coverage/order/size. Every physical part,
+// compressed hash, decompressed length/hash, UTF-8 and logical digest is checked.
+export async function verifyDependentAsset(e,getBlock){
+ if(e.codec!==CODEC)throw Error('Unexpected page codec');
+ const digest=createHash('sha256');let bytes=0;
+ function add(fragment){bytes+=byteLength(fragment);if(bytes>e.bytes)throw Error('Dependent asset integrity');digest.update(fragment);}
+ add('{"version":1,"html":{');
+ for(const [i,p] of e.pages.entries()){
+  if(i)add(',');add(JSON.stringify(p.url)+':');add(JSON.stringify(await readPage(p,getBlock)));
+ }
+ add('}}');
+ if(bytes!==e.bytes||digest.digest('hex')!==e.hash)throw Error('Dependent asset integrity');
 }

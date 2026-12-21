@@ -4,6 +4,7 @@ import {JSDOM} from 'jsdom';
 import {dependentRoutes} from './daily-dependent-pages.mjs';
 import {benchmark} from './storage-benchmark.mjs';
 import {compressedBenchmark} from './page-storage-benchmark.mjs';
+import {memoryBenchmark} from './memory-benchmark.mjs';
 import {verificationBenchmark} from './verification-benchmark.mjs';
 
 const origin='https://6b28dd544fbbe8ad73ffd49c--ajsee-demo.netlify.app';
@@ -48,6 +49,7 @@ for(const route of dependentRoutes){
  html[route.url]=body;
 }
 console.log('OPT-01F4E14: loaded '+Object.keys(html).length+' verified static preview documents; commit '+commit);
-if(process.argv.includes('--verification'))console.log('OPT-01F4E16_REAL '+JSON.stringify(verificationBenchmark(html,{source:'immutable-preview:'+commit})));
+if(process.argv.includes('--memory'))console.log('OPT-01F4E17_REAL '+JSON.stringify(memoryBenchmark(html,{source:'immutable-preview:'+commit})));
+else if(process.argv.includes('--verification'))console.log('OPT-01F4E16_REAL '+JSON.stringify(verificationBenchmark(html,{source:'immutable-preview:'+commit})));
 else if(process.argv.includes('--compressed'))console.log('OPT-01F4E15_REAL '+JSON.stringify(await compressedBenchmark(html,{source:'immutable-preview:'+commit})));
 else console.log('OPT-01F4E14_REAL '+JSON.stringify(await benchmark(html,{source:'immutable-preview:'+commit})));

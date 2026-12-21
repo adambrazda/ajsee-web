@@ -1,0 +1,27 @@
+name: OPT-01F4E17 isolated memory benchmark
+on:
+  pull_request:
+    paths:
+      - 'prototypes/opt-01c/**'
+      - 'netlify/functions/opt-01f4e17-runtime.mjs'
+      - 'plugins/opt-01f4e17/**'
+      - '.github/workflows/opt-01f4e17-memory.yml'
+permissions:
+  contents: read
+jobs:
+  memory:
+    if: github.event.pull_request.number == 383 && github.event.pull_request.head.ref == 'opt-01c-atomic-publication-prototype' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Three paired fresh-process measurements
+        run: node --input-type=module -e 'import {fixtureHtml} from "./prototypes/opt-01c/storage-benchmark.mjs"; import {memoryBenchmark} from "./prototypes/opt-01c/memory-benchmark.mjs"; console.log("OPT-01F4E17_FIXTURE "+JSON.stringify(memoryBenchmark(fixtureHtml())))'
+      - name: Measure immutable prior Deploy Preview
+        run: node prototypes/opt-01c/storage-benchmark-preview.mjs --memory

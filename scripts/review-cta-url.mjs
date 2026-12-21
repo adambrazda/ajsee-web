@@ -66,3 +66,12 @@ export function buildReviewCtaDestination(rawUrl = '', lang = 'cs', linkType) {
     return `${value}${separator}utm_content=${encodeURIComponent(safeLanguage(lang))}`;
   }
 }
+
+// Determine navigation from the original destination (not an affiliate redirect).
+// Official external resources open separately without being marked as sponsored.
+export function buildReviewCtaLinkAttributes(rawUrl = '', linkType) {
+  if (!rawUrl || isFirstPartyReviewDestination(rawUrl)) return '';
+  return linkType === 'official'
+    ? ' target="_blank" rel="noopener"'
+    : ' target="_blank" rel="noopener sponsored"';
+}

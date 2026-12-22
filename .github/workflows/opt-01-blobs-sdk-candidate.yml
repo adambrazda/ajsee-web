@@ -613,7 +613,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
-          const targets={"netlify/functions/register-sitemap-history.js":1,"netlify/functions/home-featured-refresh.js":1,"shared/event-details/featured.js":1,"shared/event-details/city-translation-store.js":1,"netlify/functions/indexnow-sync.js":3,"shared/translations/free-quota-store.js":1,"netlify/functions/daily-production-refresh.js":1,"shared/translations/catalog-v2-demand.js":2,"netlify/functions/article-comments-admin.js":2,"netlify/functions/article-comments.js":2,"shared/review-rate-limit.js":1,"netlify/functions/review-engagement.js":1,"netlify/functions/ai-search-learning.js":1,"shared/translations/catalog-translation-migration.js":1,"shared/translations/operator-detail-preview.js":2,"shared/translations/preview-smoke.js":2,"netlify/functions/event-detail-refresh.js":1};
+          const targets={"netlify/functions/register-sitemap-history.js":1,"netlify/functions/home-featured-refresh.js":1,"shared/event-details/featured.js":1,"shared/event-details/city-translation-store.js":1,"netlify/functions/indexnow-sync.js":3,"shared/translations/free-quota-store.js":1,"shared/indexnow-recovery.js":1,"netlify/functions/daily-production-refresh.js":1,"shared/translations/catalog-v2-demand.js":2,"netlify/functions/article-comments-admin.js":2,"netlify/functions/article-comments.js":2,"shared/review-rate-limit.js":1,"netlify/functions/review-engagement.js":1,"netlify/functions/ai-search-learning.js":1,"shared/translations/catalog-translation-migration.js":1,"shared/translations/operator-detail-preview.js":2,"shared/translations/preview-smoke.js":2,"netlify/functions/event-detail-refresh.js":1};
           let sites=0;
           for(const [file,count] of Object.entries(targets)){
             const source=fs.readFileSync(file,'utf8');
@@ -622,7 +622,7 @@ jobs:
             sites+=count;
             console.log(JSON.stringify({file,protectedCallSites:count}));
           }
-          assert.equal(sites,24);
+          assert.equal(sites,25);
           console.log(JSON.stringify({protectedCallSites:sites,modules:Object.keys(targets).length,scope:'known modules; not exhaustive semantic audit'}));
           JS
 
@@ -643,7 +643,7 @@ jobs:
           writeFileSync('public/data/home-featured-events.json',JSON.stringify({version:1,generatedAt:'2000-01-01T00:00:00Z',policy:{},events:[],sources:{}}),{flag:'wx'});
           writeFileSync('/tmp/opt-01-final-guard.mjs',"globalThis.fetch=async()=>{throw Error('Unexpected real fetch in isolated regression')};",{flag:'wx'});
           JS
-          node --import /tmp/opt-01-final-guard.mjs --test tests/conditional-write-metadata.test.mjs tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/indexnow.test.mjs tests/city-translation-quota.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/article-comments.test.mjs tests/article-comments-rate-retention.test.mjs tests/review-rate-limit.test.mjs tests/review-reactions-privacy.test.mjs tests/review-engagement-content-type.test.mjs tests/ai-search-learning-function.test.mjs tests/ai-search-learning-retention.test.mjs tests/ai-search-learning-feedback.test.mjs tests/city-translation-preview-verify.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs tests/event-details-live.test.mjs
+          node --import /tmp/opt-01-final-guard.mjs --test tests/conditional-write-metadata.test.mjs tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/indexnow.test.mjs tests/city-translation-quota.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/article-comments.test.mjs tests/article-comments-rate-retention.test.mjs tests/review-rate-limit.test.mjs tests/review-reactions-privacy.test.mjs tests/review-engagement-content-type.test.mjs tests/ai-search-learning-function.test.mjs tests/ai-search-learning-retention.test.mjs tests/ai-search-learning-feedback.test.mjs tests/city-translation-preview-verify.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs tests/event-details-live.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs
           git diff --exit-code
 
       - name: Verify IndexNow batch identity and response classification
@@ -657,6 +657,11 @@ jobs:
         run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs
 
       - name: Verify authorized IndexNow recovery core
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs
+
+      - name: Verify final IndexNow recovery safety
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs

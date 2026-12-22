@@ -1,7 +1,7 @@
 // Explicit deploy-only adapter; caller must construct getDeployStore after
 // checking the preview context. No site store, actual Redis, provider or index calls.
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {createChunkedPublication} from './chunked.mjs';
 import {createShadowReader} from './shadow-reader.mjs';
@@ -19,8 +19,9 @@ base['sitemap.xml']='<urlset/>';
 const asset=html=>JSON.stringify({version:1,html});
 const files=html=>({...base,[DEPENDENTS]:asset(html)});
 const bytes=v=>Buffer.byteLength(JSON.stringify(v));
-export async function cloudVerificationBenchmark({store,html,memoryMode=false}){
+export async function cloudVerificationBenchmark({store,html,memoryMode=false,onlyMode=null}){
  if(typeof store?.getWithMetadata!=='function'||typeof store?.setJSON!=='function'||typeof store?.delete!=='function')throw Error('Explicit deploy-only store required');
+ if(onlyMode!==null&&(!memoryMode||!['e16','e17'].includes(onlyMode)))throw Error('Invalid isolated benchmark mode');
  const ordered=Object.fromEntries(Object.entries(html).sort(([a],[b])=>a.localeCompare(b)));
  const payload=asset(ordered);
  if(Buffer.byteLength(payload)>16*1024*1024)throw Error('Isolated benchmark capacity');
@@ -67,7 +68,8 @@ export async function cloudVerificationBenchmark({store,html,memoryMode=false}){
   const a=await measure('seed-base',()=>seeded.stage(firstFiles));
   const b=await measure('seed-next',()=>seeded.stage(secondFiles,a.value));
   const modes={};
-  for(const [name,cache,stream] of memoryMode?[['e16',DEFAULT_VERIFICATION_CACHE,false],['e17',DEFAULT_VERIFICATION_CACHE,true]]:[['uncached',0,false],['optimized',DEFAULT_VERIFICATION_CACHE,false]]){
+  const variants=memoryMode?[['e16',DEFAULT_VERIFICATION_CACHE,false],['e17',DEFAULT_VERIFICATION_CACHE,true]]:[['uncached',0,false],['optimized',DEFAULT_VERIFICATION_CACHE,false]];
+  for(const [name,cache,stream] of variants.filter(([name])=>onlyMode===null||name===onlyMode)){
    const pub=publication(cache,{id:a.value,revision:1},async(n,p)=>matches(n.files,secondFiles)&&matches(p.files,firstFiles),stream);
    const stage=await measure(name+'-stage',()=>pub.stage(secondFiles,a.value));
    assert.equal(stage.value,b.value);assert.equal(stage.metrics.sets,0);
@@ -78,10 +80,10 @@ export async function cloudVerificationBenchmark({store,html,memoryMode=false}){
    assert.equal(selective.value,next[url]);
    modes[name]={stage:stage.metrics,activate:activated.metrics,selective:selective.metrics};
   }
-  if(memoryMode){
+  if(memoryMode&&onlyMode===null){
    for(const phase of ['stage','activate','selective'])for(const field of ['gets','sets','readBytes','writeBytes'])assert.equal(modes.e16[phase][field],modes.e17[phase][field]);
-  }else assert.ok(modes.optimized.stage.gets<modes.uncached.stage.gets&&modes.optimized.activate.gets<modes.uncached.activate.gets);
-  result={version:1,scope:'deploy-only SDK, preseeded V3 objects, local CAS, 48 HTML pages, synthetic edit; no site-store writes',memoryMode,rawBytes:Buffer.byteLength(payload),pages:48,
+  }else if(!memoryMode)assert.ok(modes.optimized.stage.gets<modes.uncached.stage.gets&&modes.optimized.activate.gets<modes.uncached.activate.gets);
+  result={version:1,scope:'deploy-only SDK, preseeded V3 objects, local CAS, 48 HTML pages, synthetic edit; no site-store writes',memoryMode,...(onlyMode?{onlyMode,fixtureHash:createHash('sha256').update(payload).digest('hex'),releaseIds:{baseline:a.value,candidate:b.value}}:{}),rawBytes:Buffer.byteLength(payload),pages:48,
    seed:{baseline:a.metrics,candidate:b.metrics},modes,operations,processPeakRssBytes:process.resourceUsage().maxRSS*1024};
  }catch(e){failed=Error('Isolated cloud benchmark failed in '+phase+': '+e.name);}
  // No list/deleteAll; only this invocation's attempted content-addressed keys.

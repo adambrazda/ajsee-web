@@ -26,6 +26,9 @@
 [[plugins]]
   package = "./plugins/opt-01f4e17"
 
+[[plugins]]
+  package = "./plugins/opt-01f4e18"
+
 [functions]
   directory    = "netlify/functions"
   node_bundler = "esbuild"

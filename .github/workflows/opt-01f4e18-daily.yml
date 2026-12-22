@@ -1,0 +1,25 @@
+name: OPT-01F4E18 offline daily capacity
+on:
+  pull_request:
+    paths:
+      - 'prototypes/opt-01c/**'
+      - '.github/workflows/opt-01f4e18-daily.yml'
+permissions:
+  contents: read
+jobs:
+  capacity:
+    if: github.event.pull_request.number == 383 && github.head_ref == 'opt-01c-atomic-publication-prototype'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [10, 60]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test prototypes/opt-01c/isolated-memory-runtime.test.mjs
+      - run: node --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }}

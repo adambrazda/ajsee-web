@@ -4,6 +4,7 @@ import {JSDOM} from 'jsdom';
 import {performance} from 'node:perf_hooks';
 import {getHeapStatistics} from 'node:v8';
 import {createDailyMemoryBudget} from './daily-memory-budget.mjs';
+import {readDailyCheckpoint,writeDailyCheckpoint,E22_RELEASE_DIGESTS} from './daily-isolation.mjs';
 import {createHash} from 'node:crypto';
 import {setImmediate as yieldTurn} from 'node:timers/promises';
 import {CITIES,selectCityCatalog} from '../../scripts/build-city-catalog-preview.mjs';
@@ -27,6 +28,9 @@ const size=Number(process.argv[2]);
 assert.ok([10,60].includes(size),'Supported synthetic inventory: 10 or 60 per city');
 const mode=process.argv[3]??'control',days=Number(process.argv[4]??1);
 assert.ok(days===1||(days===4&&size===60&&mode==='phase-checkpoints'),'Longitudinal scenario requires 4 days, full capacity and checkpoints');
+const isolation=process.argv[5]===undefined?null:{day:Number(process.argv[5]),path:process.argv[6]};
+if(isolation)assert.ok(days===4&&Number.isSafeInteger(isolation.day)&&isolation.day>=0&&isolation.day<4&&typeof isolation.path==='string','Invalid isolated daily worker');
+const restored=isolation&&isolation.day>0?await readDailyCheckpoint(isolation.path,isolation.day):null;
 const budget=createDailyMemoryBudget({mode,collect:globalThis.gc,samplePeak:()=>process.resourceUsage().maxRSS*1024,heapLimitBytes:getHeapStatistics().heap_size_limit});
 console.log('OPT-01F4E21_CONFIG '+JSON.stringify({mode,size,node:process.version,execArgv:process.execArgv,heapLimitBytes:getHeapStatistics().heap_size_limit}));
 const initialTime=Date.parse('2026-12-16T12:00:00Z'),DAY=86400000,hash='a'.repeat(64);
@@ -47,7 +51,7 @@ function baselineSitemap(history){
  const cityPlan={enabled:true,cities:CITIES.map(c=>({...c,items:[],counts:{concert:0,stage:0,sport:0}})),approvedDetails:new Map(),additionalDetails:new Map()};
  const baseHtml={};
  let setupPages=0;
- for(const r of dependentRoutes){
+ for(const r of restored?[]:dependentRoutes){
   if(++setupPages%4===0)await yieldTurn();
   budget.checkpoint({phase:"setup-pages",processed:setupPages});
   if(r.kind==='guide'){baseHtml[r.url]=localizeCityPage(shell(r.lang),cityPlan.cities.find(c=>c.slug===r.city),{lang:r.lang});continue;}
@@ -71,10 +75,10 @@ function baselineSitemap(history){
  const history={version:2,deployId:'dep-base',publishedAt:'2026-12-15T11:00:00Z',pages:priorPages,retired:{},cityRegistry:registry};
  const previous={'history.json':JSON.stringify(history),'registry.json':JSON.stringify(registry),'sitemap.xml':baselineSitemap(history),'indexnow-manifest.json':JSON.stringify({version:1,pages:Object.fromEntries(Object.entries(priorPages).map(([url,e])=>[url,e.hash]))})};
 
-const baseFiles={...previous,'dependent-pages.json':JSON.stringify({version:1,html:baseHtml}),'catalog.json':JSON.stringify({version:1,records:[],cityRegistry:registry}),'approvals.json':'{"version":2,"enabled":true,"entries":[]}','refresh-status.json':'{"version":1}','localized-release.json':'{"version":1,"migration":[]}','full-sources.json':'{}','title-sources.json':'{}'};
+const baseFiles=restored?null:{...previous,'dependent-pages.json':JSON.stringify({version:1,html:baseHtml}),'catalog.json':JSON.stringify({version:1,records:[],cityRegistry:registry}),'approvals.json':'{"version":2,"enabled":true,"entries":[]}','refresh-status.json':'{"version":1}','localized-release.json':'{"version":1,"migration":[]}','full-sources.json':'{}','title-sources.json':'{}'};
 // Keep the initial fixture byte-for-byte identical. Later days use a rolling
 // inventory; a visible occurrence is replaced for one day, then returns.
-const replacementIds=new Set(),driftIds=new Set();
+const replacementIds=new Set(restored?.replacementIds),driftIds=new Set(restored?.driftIds);
 function sourcesForDay(offset,{mutate=true}={}){
  const rows=CITIES.flatMap(c=>Array.from({length:size},(_,j)=>{
   const i=j+offset,partner=c.country==='SK'||i%2===1?'colosseumticket':'smsticket';
@@ -91,8 +95,8 @@ function sourcesForDay(offset,{mutate=true}={}){
  const homeSnapshot={version:1,generatedAt:observedStamp,policy:{},events:tips,recommendedIds:tips.map(x=>x.id),sources:Object.fromEntries(['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].map(p=>[p,{state:'ok',observedAt:observedStamp}]))};
  return {cities,feeds,fullSms:new Map(sms.map(r=>[r.id,desc.repeat(8)])),dependents:{cityConfig,baseHtml,cityShells,homeSnapshot,translations:Object.fromEntries(CITY_LANGS.map(l=>[l,{}]))}};
 }
-let input=sourcesForDay(0),expectedCurrent=6*Math.min(size,50);
-if(days>1){
+let input=restored?null:sourcesForDay(0),expectedCurrent=6*Math.min(size,50);
+if(days>1&&!restored){
  const next=sourcesForDay(1,{mutate:false});
  for(const c of input.cities){
   const following=new Set(next.cities.find(x=>x.slug===c.slug).items.map(x=>x.id));
@@ -102,18 +106,18 @@ if(days>1){
  }
  assert.equal(replacementIds.size,6);assert.equal(driftIds.size,6);
 }
-const values=new Map();let pointer=null,cas=0;
+const values=restored?.values??new Map();let pointer=restored?.pointer??null,cas=restored?.cas??0;
 const counters={gets:0,sets:0,readBytes:0,writeBytes:0};
 const bytes=v=>Buffer.byteLength(JSON.stringify(v));
 const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
  getWithMetadata:async(k,o)=>{assert.equal(o.consistency,'strong');counters.gets++;if(!values.has(k))return null;const data=values.get(k);counters.readBytes+=bytes(data);return {data};},
  setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(v);return {modified:true};}},
  redis:{get:async()=>pointer,eval:async(_s,_k,[old,value])=>{cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}}};
-const seed=createSemanticPublication({...storage,validateBaseline:async files=>Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
-budget.checkpoint({phase:'seed',processed:1});
-const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);
+const seed=createSemanticPublication({...storage,validateBaseline:async files=>baseFiles!==null&&Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
+if(!restored){budget.checkpoint({phase:'seed',processed:1});
+ const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);}
 const start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
-let evidenceBuilds=0,context='prepare',lastPhase=null;
+let evidenceBuilds=restored?.evidenceBuilds??0,context='prepare',lastPhase=null;
 const memoryProfile={};
 function progress({phase,processed}){
  const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
@@ -158,7 +162,15 @@ const initialRun='e'.repeat(32);
 const digestFiles=files=>createHash('sha256').update(JSON.stringify(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
 const detailUrl=id=>'https://ajsee.cz/udalosti/'+cityDetailSlug(id)+'/';
 const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7282a4',60:'70e7b26d7bde244174c514496145c269c44f19796c3d2652b28fd8431c1d6cb7'}[size];
-let priorRegistry=registry,priorIndex=JSON.parse(baseFiles['indexnow-manifest.json']).pages;
+let priorRegistry=registry,priorIndex=baseFiles?JSON.parse(baseFiles['indexnow-manifest.json']).pages:null;
+if(restored){
+ // The persisted pointer must be readable through the original strong-read
+ // adapter; compare the complete logical prior release with E22 before reuse.
+ const active=await seed.read();assert.equal(active.id,restored.pointer.id);
+ assert.equal(digestFiles(active.files),E22_RELEASE_DIGESTS[isolation.day-1],'Checkpoint previous release parity');
+ priorRegistry=JSON.parse(active.files['registry.json']);priorIndex=JSON.parse(active.files['indexnow-manifest.json']).pages;
+ budget.checkpoint({phase:'restored-baseline',processed:1});
+}
 const reports=[];
 async function runDay(){
  const run=day===0?initialRun:day.toString(16).padStart(32,'0');
@@ -212,10 +224,11 @@ async function runDay(){
  if(day===3)for(const id of driftIds)assert.ok(added.includes(detailUrl(id)));
  const artifactDigest=digestFiles(active.files);
  if(day===0)assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
+ if(isolation)assert.equal(artifactDigest,E22_RELEASE_DIGESTS[day],'E22 exact full-release parity for every isolated day');
  priorRegistry=nextRegistry;priorIndex=pages;
  return {day:day+1,stamp,refreshMs,refreshIO,artifactDigest,selected:selected.size,details:current.size,held:registered.size-current.size,registered:registered.size,knownRoutes:nextHistory.cityDetailRoutes.length,indexedUrls:Object.keys(pages).length,added:added.length,removed:removed.length,changed:changed.length,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),revision:currentPointer.revision,ledger:ledger.runs.length,evidenceBuilds:evidenceBuilds-beforeEvidence,missingProviderRejected:day===2};
 }
-for(day=0;day<days;day++){
+for(day=isolation?.day??0;day<(isolation?isolation.day+1:days);day++){
  now=new Date(initialTime+day*DAY);stamp=now.toISOString();
  if(day>0)input=sourcesForDay(day);
  const report=await runDay();
@@ -226,6 +239,13 @@ for(day=0;day<days;day++){
  const m=process.memoryUsage();Object.assign(report,{postCheckpointHeapBytes:m.heapUsed,postCheckpointRssBytes:m.rss,processPeakRssBytes:process.resourceUsage().maxRSS*1024});
  reports.push(report);console.log('OPT-01F4E22_DAY '+JSON.stringify(report));
 }
+if(isolation){
+ await writeDailyCheckpoint(isolation.path,{nextDay:isolation.day+1,pointer:await pipeline.pointer(),cas,evidenceBuilds,replacementIds,driftIds,values});
+ await yieldTurn();budget.checkpoint({phase:'checkpoint-written',processed:1});
+ const memoryBudget=budget.result();
+ console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,report:reports[0]}));
+ assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');
+}else{
 const first=reports[0],used=process.cpuUsage(cpu);
 // Keep the E18/E21 single-day log contract and exact artifact parity for regression comparisons.
 if(days===1){
@@ -236,3 +256,4 @@ const memoryBudget=budget.result();
 if(days===1)console.log('OPT-01F4E21_BUDGET '+JSON.stringify({integrity:'pass',size,details:first.details,artifactDigest:first.artifactDigest,refreshMs:first.refreshMs,...memoryBudget}));
 else console.log('OPT-01F4E22_LONGITUDINAL '+JSON.stringify({integrity:'pass',days,cas,evidenceBuilds,externalCalls,translationCalls:0,firstReleaseParity:true,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,reports}));
 if(mode==='phase-checkpoints')assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');
+}

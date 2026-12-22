@@ -479,3 +479,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: off
         run: node --test tests/sitemap-history.test.mjs
+
+      - name: Verify homepage snapshot integration
+        env:
+          AJSEE_TM_QUOTA_MODE: off
+        run: node --test tests/home-featured.test.mjs

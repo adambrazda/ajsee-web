@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {performance} from 'node:perf_hooks';
+import {getHeapStatistics} from 'node:v8';
+import {createDailyMemoryBudget} from './daily-memory-budget.mjs';
 import {createHash} from 'node:crypto';
 import {setImmediate as yieldTurn} from 'node:timers/promises';
 import {CITIES,selectCityCatalog} from '../../scripts/build-city-catalog-preview.mjs';
@@ -21,6 +23,9 @@ import translationPolicy from '../../content/city-translation-policy.json' with 
 
 const size=Number(process.argv[2]);
 assert.ok([10,60].includes(size),'Supported synthetic inventory: 10 or 60 per city');
+const mode=process.argv[3]??'control';
+const budget=createDailyMemoryBudget({mode,collect:globalThis.gc,samplePeak:()=>process.resourceUsage().maxRSS*1024,heapLimitBytes:getHeapStatistics().heap_size_limit});
+console.log('OPT-01F4E21_CONFIG '+JSON.stringify({mode,size,node:process.version,execArgv:process.execArgv,heapLimitBytes:getHeapStatistics().heap_size_limit}));
 const now=new Date('2026-12-16T12:00:00Z'),stamp=now.toISOString(),hash='a'.repeat(64);
 const providers=['smsticket','colosseumticket','ticketmaster'];
 const policy={version:1,productionEnabled:true,ownerConfirmed:true,confirmedAt:'2026-12-15T00:00:00Z',providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
@@ -40,6 +45,7 @@ function baselineSitemap(history){
  let setupPages=0;
  for(const r of dependentRoutes){
   if(++setupPages%4===0)await yieldTurn();
+  budget.checkpoint({phase:"setup-pages",processed:setupPages});
   if(r.kind==='guide'){baseHtml[r.url]=localizeCityPage(shell(r.lang),cityPlan.cities.find(c=>c.slug===r.city),{lang:r.lang});continue;}
   const href=l=>'https://ajsee.cz'+(r.kind==='home'?(l==='cs'?'/':'/'+l+'/'):cityEventsPath(l));
   const links=[...CITY_LANGS,'x-default'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+href(l==='x-default'?'cs':l)+'"/>').join('');
@@ -55,6 +61,7 @@ function baselineSitemap(history){
  for(const [url,html] of Object.entries(baseHtml)){
   priorPages[url]={hash:fingerprint(html,url),date:'2026-12-14'};
   if(++setupHashed%4===0)await yieldTurn();
+  budget.checkpoint({phase:"setup-fingerprints",processed:setupHashed});
  }
  priorPages['https://ajsee.cz/blog/editorial-fixture/']={hash,date:'2026-12-13'};
  const history={version:2,deployId:'dep-base',publishedAt:'2026-12-15T11:00:00Z',pages:priorPages,retired:{},cityRegistry:registry};
@@ -82,12 +89,14 @@ const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
  setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(v);return {modified:true};}},
  redis:{get:async()=>pointer,eval:async(_s,_k,[old,value])=>{cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}}};
 const seed=createSemanticPublication({...storage,validateBaseline:async files=>Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
+budget.checkpoint({phase:'seed',processed:1});
 const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);
 const before={...counters},start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
 let evidenceBuilds=0,context='prepare',lastPhase=null;
 const memoryProfile={};
 function progress({phase,processed}){
  const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
+ budget.checkpoint({phase:key,processed});
  const row=memoryProfile[key]??={samples:0,peakRssBytes:0,peakHeapUsedBytes:0,processPeakRssBytes:0};
  row.samples++;row.peakRssBytes=Math.max(row.peakRssBytes,m.rss);row.peakHeapUsedBytes=Math.max(row.peakHeapUsedBytes,m.heapUsed);row.processPeakRssBytes=Math.max(row.processPeakRssBytes,maxRSS);
  if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E20_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
@@ -126,6 +135,7 @@ const pipeline=createDailyCatalogPipeline({storage,onProgress:progress,clock:()=
 const run='e'.repeat(32);
 assert.equal((await pipeline.refresh(run)).status,'activated');
 const refreshMs=Math.round(performance.now()-start),used=process.cpuUsage(cpu);
+budget.checkpoint({phase:'post-activation-verification',processed:1});
 const refreshIO=Object.fromEntries(Object.keys(counters).map(k=>[k,counters[k]-before[k]]));
 assert.equal((await pipeline.pointer()).revision,2);assert.equal(cas,2);
 assert.equal(evidenceBuilds,3);
@@ -142,3 +152,7 @@ const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7
 assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
 console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest,e19ExactParity:true,rssAtRefreshStart}));
 console.log('OPT-01F4E20_PROFILE '+JSON.stringify(memoryProfile));
+
+const memoryBudget=budget.result();
+console.log('OPT-01F4E21_BUDGET '+JSON.stringify({integrity:'pass',size,details:nextHistory.cityDetailRoutes.length,artifactDigest,refreshMs,...memoryBudget}));
+if(mode==='phase-checkpoints')assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');

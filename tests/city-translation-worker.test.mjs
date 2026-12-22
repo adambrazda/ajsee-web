@@ -183,3 +183,26 @@ test('full-source worker uses complete fingerprint, preserves native variants, a
   if(scenario==='settle-offline'){assert.equal((await adapter.read()).data.claims[0].status,'reserved');assert.equal((await execute()).completed,0);assert.equal(translations,1);}
  }
 });
+
+test('worker refuses changed claim owner before transport',async()=>{
+ const store=memory();let calls=0;
+ const adapter={...store,compareAndSet:async(p,n)=>store.compareAndSet(p,{...n,claims:n.claims.map(c=>({...c,operationId:'11111111-1111-4111-8111-111111111111'}))})};
+ await assert.rejects(run(adapter,async()=>{calls++;return translated;}),/ownership changed/);
+ assert.equal(calls,0);
+});
+test('worker refuses settlement after claim ownership changes',async()=>{
+ const store=memory();
+ await assert.rejects(run(store,async()=>{
+  const p=await store.read();
+  await store.compareAndSet(p,{...p.data,claims:p.data.claims.map(c=>({...c,operationId:'11111111-1111-4111-8111-111111111111'}))});
+  return translated;
+ }),/Missing translation reservation/);
+ assert.equal((await store.read()).data.entries.length,0);
+});
+test('legacy claim remains blocked without automatic replay',async()=>{
+ const store=memory(),demands=[{id:'smsticket-worker-1',targetLanguage:'en'}];
+ await run(store,async()=>{throw Error('offline')},{demands});
+ const p=await store.read();
+ await store.compareAndSet(p,{...p.data,claims:p.data.claims.map(({operationId,...c})=>c)});
+ assert.equal((await run(store,async()=>assert.fail('transport'),{demands})).completed,0);
+});

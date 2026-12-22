@@ -570,3 +570,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/conditional-write-metadata.test.mjs
+
+      - name: Verify protected comment moderation
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs

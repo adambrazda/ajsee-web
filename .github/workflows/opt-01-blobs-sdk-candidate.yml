@@ -595,3 +595,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/catalog-protected-migration.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs
+
+      - name: Verify protected event detail snapshot
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/event-details-live.test.mjs tests/city-detail-publication.test.mjs

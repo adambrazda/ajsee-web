@@ -1,0 +1,76 @@
+
+name: OPT-01 Blobs SDK candidate
+
+on:
+  push:
+    branches:
+      - fix/opt-01-blobs-sdk-safety
+    paths:
+      - .github/workflows/opt-01-blobs-sdk-candidate.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opt-01-blobs-sdk-candidate
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/fix/opt-01-blobs-sdk-safety'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.23.0'
+
+      - name: Verify environment
+        run: |
+          node --version
+          npm --version
+          git rev-parse HEAD
+
+      - name: Inspect SDK candidate
+        run: |
+          npm view @netlify/blobs@11.1.7 version engines dependencies dist.integrity --json
+
+      - name: Install exact SDK candidate
+        run: |
+          npm install --save-exact @netlify/blobs@11.1.7 --ignore-scripts --no-audit --no-fund
+
+      - name: Verify dependency tree
+        run: |
+          npm ls @netlify/blobs --all
+          npm ls --all
+
+      - name: Verify clean installation
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify SDK exports
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { getStore, getDeployStore } from '@netlify/blobs';
+          assert.equal(typeof getStore, 'function');
+          assert.equal(typeof getDeployStore, 'function');
+          console.log('SDK export compatibility: PASS');
+          JS
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Inspect generated lockfile changes
+        if: always()
+        run: |
+          git diff --stat
+          git diff -- package.json package-lock.json
+          echo "No repository changes committed by workflow."

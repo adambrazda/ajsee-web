@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
 import {conditionalWrite} from '../shared/storage/conditional-write-candidate.js';
 const metadata={type:'article-comment',slug:'fixture',createdAt:'2026-01-01T00:00:00Z',schemaVersion:'1'};
@@ -40,21 +41,19 @@ test('SDK 11.1.7 transports application and security metadata with conditional w
  assert.equal(result.status,'COMMITTED');
  const put=requests.find(r=>r.method==='PUT'&&r.url==='https://offline.invalid/write');
  assert.ok(put);assert.equal(put.headers['if-none-match'],'*');assert.equal(put.body,JSON.stringify(args.data));
- // Inspect JSON metadata in the actual request headers, including base64 encoding.
- const candidates=[];
- for(const r of requests)for(const value of [...Object.values(r.headers),r.body,...new URL(r.url).searchParams.values()]){
-  const variants=new Set([value]);
-  for(let i=0;i<2;i++)for(const v of [...variants]){
-   try{variants.add(decodeURIComponent(v));}catch{}
-   variants.add(Buffer.from(v,'base64').toString('utf8'));
-  }
-  for(const decoded of variants){
-   try{const parsed=JSON.parse(decoded);if(parsed&&typeof parsed==='object')candidates.push(parsed,parsed.metadata);}catch{}
-  }
- }
- console.log(JSON.stringify({metadataWire:requests.map(r=>({signed:r.headers['netlify-blobs-metadata'],put:r.headers['x-amz-meta-user']})),requestHeaders:requests.map(r=>Object.keys(r.headers)),metadataFound:candidates.some(m=>m?.ajseeOperationId===args.operationId)}));
- const found=candidates.find(m=>m?.ajseeOperationId===args.operationId);
- assert.ok(found,'SDK metadata encoding not identified');
- for(const [k,v] of Object.entries(metadata))assert.equal(found[k],v);
- assert.match(found.ajseePayloadHash,/^[a-f0-9]{64}$/);assert.match(found.ajseeMetadataHash,/^[a-f0-9]{64}$/);
+ const signed=requests.filter(r=>r.headers.accept==='application/json;type=signed-url');
+ assert.equal(signed.length,1);
+ assert.equal(requests.length,2);
+ const decode=value=>{
+  assert.equal(typeof value,'string');
+  assert.match(value,/^b64;[A-Za-z0-9+/]+={0,2}$/);
+  return JSON.parse(Buffer.from(value.slice(4),'base64').toString('utf8'));
+ };
+ const signedMetadata=decode(signed[0].headers['netlify-blobs-metadata']);
+ const putMetadata=decode(put.headers['x-amz-meta-user']);
+ const hash=value=>createHash('sha256').update(value).digest('hex');
+ const expected={...metadata,ajseeOperationId:args.operationId,ajseePayloadHash:hash(JSON.stringify(args.data)),ajseeMetadataHash:hash(JSON.stringify(Object.fromEntries(Object.entries(metadata).sort(([a],[b])=>a<b?-1:a>b?1:0))))};
+ assert.deepEqual(signedMetadata,expected);
+ assert.deepEqual(putMetadata,expected);
+ console.log('Both SDK metadata headers: exact application fields, operation ID and SHA-256 hashes verified');
 });

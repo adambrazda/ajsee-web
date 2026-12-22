@@ -3,17 +3,30 @@
 import { createHash } from 'node:crypto';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const validTag = tag => typeof tag === 'string' && tag.trim().length > 0;
-export async function conditionalWrite({store,key,data,operationId,previousEtag,create=false}) {
+// Metadata is a flat JSON object of scalar values; reserved fields are internal.
+const reserved = new Set(['ajseeOperationId','ajseePayloadHash','ajseeMetadataHash','__proto__','constructor','prototype']);
+function normalizeMetadata(metadata) {
+  if (!metadata || ![Object.prototype,null].includes(Object.getPrototypeOf(metadata))) throw new TypeError('Invalid application metadata');
+  const entries = Object.entries(metadata);
+  for (const [key,value] of entries) {
+    if (!key || reserved.has(key) || !(typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value)) || value === null)) throw new TypeError('Invalid application metadata field');
+  }
+  return Object.fromEntries(entries.sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+export async function conditionalWrite({store,key,data,operationId,previousEtag,create=false,metadata={}}) {
   if (!store || typeof key !== 'string' || !key || typeof operationId !== 'string' || !operationId.trim() ||
       (create ? previousEtag !== undefined : !validTag(previousEtag))) throw new TypeError('Invalid conditional write');
   const body = JSON.stringify(data);
   if (typeof body !== 'string') throw new TypeError('Invalid JSON payload');
   const hash = digest(body);
+  const application = normalizeMetadata(metadata);
+  const metadataHash = digest(JSON.stringify(application));
+  const expectedMetadata = {...application,ajseeOperationId:operationId,ajseePayloadHash:hash,ajseeMetadataHash:metadataHash};
   let result;
   try {
     result = await store.set(key,body,{
       ...(create ? {onlyIfNew:true} : {onlyIfMatch:previousEtag}),
-      metadata:{ajseeOperationId:operationId,ajseePayloadHash:hash}
+      metadata:expectedMetadata
     });
   } catch {
     // A transport failure does not prove that the write did not happen.
@@ -22,7 +35,9 @@ export async function conditionalWrite({store,key,data,operationId,previousEtag,
   try {
     const current = await store.getWithMetadata(key,{type:'text',consistency:'strong'});
     if (current && validTag(current.etag) && current.metadata?.ajseeOperationId === operationId &&
-        current.metadata?.ajseePayloadHash === hash && typeof current.data === 'string' && digest(current.data) === hash) {
+        current.metadata?.ajseePayloadHash === hash && current.metadata?.ajseeMetadataHash === metadataHash &&
+        Object.keys(current.metadata).length === Object.keys(expectedMetadata).length &&
+        Object.entries(expectedMetadata).every(([k,v]) => Object.hasOwn(current.metadata,k) && current.metadata[k] === v) && typeof current.data === 'string' && digest(current.data) === hash) {
       return {status:'RECOVERED',etag:current.etag};
     }
   } catch {

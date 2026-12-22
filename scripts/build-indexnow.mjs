@@ -18,8 +18,11 @@ export function fingerprintDocument(doc, url) {
     const schema = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(node => sortJson(JSON.parse(node.textContent)));
     // Ignore bundles, styles, runtime state, whitespace, and build IDs.
     // Keep headings, visible copy, destinations, images and structured data.
-    const copy = main.cloneNode(true);
-    copy.querySelectorAll('script,style,template,noscript,[hidden]').forEach(node => node.remove());
+    const ignored = 'script,style,template,noscript,[hidden]';
+    // Avoid a deep clone when the original static document already contains
+    // only visible content. The fallback retains the original removal semantics.
+    const copy = main.querySelector(ignored) ? main.cloneNode(true) : main;
+    if (copy !== main) copy.querySelectorAll(ignored).forEach(node => node.remove());
     const links = [...copy.querySelectorAll('a[href]')].map(a => [a.getAttribute('href'), clean(a.textContent)]);
     const images = [...copy.querySelectorAll('img')].map(img => [img.getAttribute('src'), img.getAttribute('alt')]);
     const headings = [...copy.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(node => [node.tagName,clean(node.textContent)]);

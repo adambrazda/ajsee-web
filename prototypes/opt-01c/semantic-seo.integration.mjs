@@ -95,3 +95,48 @@ test('full-site evidence gate rejects unrelated URL deletion and altered fingerp
  await assert.rejects(gate({...next,'sitemap.xml':b.xml},previous,evidence),/Full-site sitemap mismatch/);
  await assert.rejects(gate(next,previous,{...evidence,renderedPages:{...composed.pages,[url]:'b'.repeat(64)}}),/Rendered fingerprint mismatch/);
 });
+
+import {createHash} from 'node:crypto';
+import {fingerprintDocument} from '../../scripts/build-indexnow.mjs';
+import {historyFingerprint} from '../../scripts/sitemap-artifacts.mjs';
+// Independent reference copied from the pre-E24 fingerprint algorithm: always
+// clone the main and strip descendants, including when there is nothing to strip.
+function legacyFingerprint(html,url){
+ const d=new JSDOM(html,{url});try{
+  const doc=d.window.document,clean=v=>String(v||'').replace(/\s+/g,' ').trim();
+  const sortJson=value=>Array.isArray(value)?value.map(sortJson):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,sortJson(value[key])])):value;
+  const schema=[...doc.querySelectorAll('script[type="application/ld+json"]')].map(n=>sortJson(JSON.parse(n.textContent)));
+  const copy=doc.querySelector('main').cloneNode(true);
+  copy.querySelectorAll('script,style,template,noscript,[hidden]').forEach(n=>n.remove());
+  const links=[...copy.querySelectorAll('a[href]')].map(n=>[n.getAttribute('href'),clean(n.textContent)]);
+  const images=[...copy.querySelectorAll('img')].map(n=>[n.getAttribute('src'),n.getAttribute('alt')]);
+  const headings=[...copy.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(n=>[n.tagName,clean(n.textContent)]);
+  return createHash('sha256').update(JSON.stringify({title:clean(doc.title),description:clean(doc.querySelector('meta[name="description"]')?.content),text:clean(copy.textContent),links,images,headings,schema,alternates:[...doc.querySelectorAll('link[hreflang]')].map(n=>[n.hreflang,n.href]).sort()})).digest('hex');
+ }finally{d.window.close();}
+}
+test('no-clone fingerprint exactly matches the legacy algorithm with and without ignored markup',()=>{
+ const f=fixture(['cs']),url=f.clusters[0].sitemapCandidates[0].loc,body=f.html[url];
+ const visible='<h2>Second</h2><a href="/events">Other</a><img src="/image.webp" alt="Image">';
+ for(const extra of [visible,visible+'<div hidden><a href="/private">hidden</a></div><script>void 0</script><style>p{color:red}</style><template><a href="/template">Never visible</a></template><noscript>Fallback</noscript>']){
+  const html=body.replace('</main>',extra+'</main>'),d=new JSDOM(html,{url});
+  try{const before=d.serialize();assert.equal(fingerprintDocument(d.window.document,url),legacyFingerprint(html,url));assert.equal(d.serialize(),before,'Fingerprint must not mutate supplied document');}finally{d.window.close();}
+ }
+});
+test('single-pass affiliate checks cover ordered raw hrefs, hidden and noindex pages, and missing coverage',()=>{
+ const f=fixture(['cs','en']);
+ const html=Object.fromEntries(Object.entries(f.html).map(([u,h])=>[u,h.replace('</main>','<a class="detail-cta" href="/tickets?x=1&amp;y=2">First</a><a hidden class="detail-cta" href="https://example.test/second">Second</a></main>')]));
+ const expectedAffiliate=Object.fromEntries(Object.keys(html).map(u=>[u,['/tickets?x=1&y=2','https://example.test/second']]));
+ const optimized=verify({...f,html,expectedAffiliate});assert.deepEqual(optimized,verify({...f,html}));
+ const hiddenUrl=Object.keys(html).find(u=>!Object.hasOwn(optimized,u));assert.ok(hiddenUrl);
+ const missing={...expectedAffiliate};delete missing[hiddenUrl];assert.throws(()=>verify({...f,html,expectedAffiliate:missing}),/Affiliate coverage/);
+ assert.throws(()=>verify({...f,html,expectedAffiliate:{...expectedAffiliate,[hiddenUrl]:[...expectedAffiliate[hiddenUrl]].reverse()}}),/Affiliate mismatch/);
+ assert.throws(()=>verify({...f,html:{...html,[hiddenUrl]:html[hiddenUrl].replace('href="https://example.test/second"','data-href="https://example.test/second"')},expectedAffiliate}),/Affiliate mismatch/);
+});
+test('history reuses exact serialized input and otherwise preserves legacy reparse including price notes',()=>{
+ const f=fixture(['cs']),url=f.clusters[0].sitemapCandidates[0].loc,html=f.html[url];
+ const d=new JSDOM(html,{url});let canonical;try{canonical=d.serialize();}finally{d.window.close();}
+ for(const body of [canonical,html,html.replace('</main>','<p class="detail-price-note">Checked today</p></main>'),html.replace('</main>','<p>Text <b>bold</p> dangling</b></main>')]){
+  const result=verify({...f,html:{...f.html,[url]:body},includeHistory:true});
+  assert.equal(result.pages[url],legacyFingerprint(body,url));assert.equal(result.historyPages[url],historyFingerprint(body,url));
+ }
+});

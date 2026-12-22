@@ -87,7 +87,7 @@ export function dailyCatalogOwnership(previous){
  }
  return baselineUrls.filter(url=>routes.has(url));
 }
-function* composeDailySteps({previous,registry,observedAt,html,clusters,dependentHtml}){
+function* composeDailySteps({previous,registry,observedAt,html,clusters,dependentHtml,expectedAffiliate}){
  const verified=validateCityRegistry(registry,new Date(observedAt));
  const routes=exactRoutes(verified.entries.map(r=>cityDetailSlug(r.id)));
  if([...Object.keys(html),...clusters.flatMap(c=>c.sitemapCandidates.map(x=>x.loc))].some(url=>!routes.has(url)))throw Error('Daily catalog scope mismatch');
@@ -101,7 +101,7 @@ function* composeDailySteps({previous,registry,observedAt,html,clusters,dependen
   }
  }finally{baseline.dom.window.close();}
  const xml=catalogSitemapXml(clusters);
- const composed=yield* composeSiteSteps({previous,ownedUrls,delta:{xml,html,clusters}});
+ const composed=yield* composeSiteSteps({previous,ownedUrls,delta:{xml,html,clusters,expectedAffiliate}});
  const dependents=yield* verifyDependentSteps({previous,html:dependentHtml,eligible:new Set(Object.keys(composed.pages))});
  Object.assign(composed.pages,dependents);
  Object.assign(composed.historyPages,dependents); // these are not event detail routes

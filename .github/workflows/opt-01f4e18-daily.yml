@@ -1,4 +1,4 @@
-name: OPT-01F4E23 offline daily capacity
+name: OPT-01F4E24 offline daily capacity
 on:
   pull_request:
     paths:
@@ -36,4 +36,6 @@ jobs:
       # E22 warm-loop remains runnable directly, but its known failure is not
       # the acceptance mode for isolated processes.
       - if: matrix.mode == 'isolated-processes'
-        run: node prototypes/opt-01c/daily-isolated.integration.mjs bounded
+        run: |
+          python3 -B prototypes/opt-01c/daily-lightweight.test.py
+          python3 -B prototypes/opt-01c/daily-lightweight.integration.py

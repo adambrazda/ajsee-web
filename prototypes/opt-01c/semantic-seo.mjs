@@ -4,7 +4,7 @@ import {fingerprint,fingerprintDocument} from '../../scripts/build-indexnow.mjs'
 import {validatePages} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
 // Expected clusters must originate from the verified localized release, not the XML.
-export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false}){
+export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false,expectedAffiliate}){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
  try{
  const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
@@ -27,7 +27,9 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
  }
  if(actual.size!==expected.size)throw Error('Missing sitemap URL');
  const pages={},historyPages={};
+ if(expectedAffiliate!==undefined&&!isDeepStrictEqual(Object.keys(html).sort(),Object.keys(expectedAffiliate).sort()))throw Error('Affiliate coverage mismatch');
  for(const [url,body] of Object.entries(html)){
+ let historySource;
  const d=new JSDOM(body,{url});try{
  const h=d.window.document,canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
  if(canonical.length!==1||canonical[0].getAttribute('href')!==url)throw Error('Canonical mismatch');
@@ -35,6 +37,12 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
  if(noindex===expected.has(url))throw Error('Index eligibility mismatch');
  const links=[...h.querySelectorAll('link[rel=alternate][hreflang]')].map(n=>({language:n.hreflang,url:n.getAttribute('href')}));
  if(!isDeepStrictEqual(links,expected.get(url)?.alternates??[]))throw Error('HTML alternates mismatch');
+ // The old gate parsed this same exact HTML a second time solely to check
+ // ordered literal href attributes, including noindex pages. Reuse this DOM.
+ if(expectedAffiliate!==undefined){
+  const affiliate=[...h.querySelectorAll('.detail-cta')].map(n=>n.getAttribute('href'));
+  if(!isDeepStrictEqual(affiliate,expectedAffiliate[url]))throw Error('Affiliate mismatch');
+ }
  if(!noindex){
   pages[url]=fingerprintDocument(h,url);
   if(includeHistory){
@@ -42,11 +50,17 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
    // Preserve exactly that operation with the already parsed document as its input.
    if(/\/(?:udalosti)\//.test(new URL(url).pathname)){
     h.querySelectorAll('main .detail-price-note').forEach(node=>node.remove());
-    historyPages[url]=fingerprint(d.serialize(),url);
+    const serialized=d.serialize();
+    // If the serialized document is literally the original input, reparsing
+    // with the identical URL/options produces the same fingerprint. Otherwise
+    // keep the legacy exact round-trip, after closing the first window.
+    if(serialized===body)historyPages[url]=pages[url];
+    else historySource=serialized;
    }else historyPages[url]=pages[url];
   }
  }
  }finally{d.window.close();}
+ if(historySource!==undefined)historyPages[url]=fingerprint(historySource,url);
  yield "detail-seo";
  }
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');

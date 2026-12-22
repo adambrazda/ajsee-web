@@ -1,4 +1,3 @@
-import {copyFileSync} from 'node:fs';
 import {workerFlags,workerEnv,verifyDay} from '../../prototypes/opt-01c/e33-measure.mjs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -9,7 +8,7 @@ export async function onBuild(){
   const env = process.env;
   if (!isE16Preview(env)) return;
   const subject = execFileSync('git',['show','-s','--format=%s',env.COMMIT_REF],{encoding:'utf8'}).trim();
-  if (subject !== 'OPT-01F4E33: reuse Prague date formatters and measure isolated daily RSS on PR 383') return;
+  if (subject !== 'OPT-01F4E34: verify full day-four publication in isolated deploy Blobs and test Redis recovery in CI') return;
   const {pack} = await import('./build.js');
   await pack();
   // Prepare an offline fixture outside the timed function. No build secrets in workers.
@@ -23,11 +22,10 @@ export async function onBuild(){
     const line=stdout.split('\n').find(row=>row.startsWith('OPT-01F4E23_WORKER '));
     const report=JSON.parse(line.slice(line.indexOf(' ')+1));
     verifyDay(report,day+1);
-    if(day<2) copyFileSync(checkpoint,resolve('generated/e32/day-'+(day+1)+'.json'));
-    console.log('E33 offline checkpoint',report.day,report.report.artifactDigest);
+    console.log('E34 offline checkpoint',report.day,report.report.artifactDigest);
   }
   const {getDeployStore} = await import('@netlify/blobs');
-  const store = getDeployStore({name:'opt-e33-v1',consistency:'strong'});
+  const store = getDeployStore({name:'opt-e34-v1',consistency:'strong'});
   const marker = {deploy:env.DEPLOY_ID,commit:env.COMMIT_REF,expires:Date.now()+12*3600000};
-  if (!(await store.setJSON('marker',marker,{onlyIfNew:true})).modified) throw Error('Duplicate E33 marker');
+  if (!(await store.setJSON('marker',marker,{onlyIfNew:true})).modified) throw Error('Duplicate E34 marker');
 }

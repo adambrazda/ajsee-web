@@ -22,9 +22,20 @@ export function verifyDay(w,day){
 
 // Poll the Linux child while it runs. Keep worker phase reports as a separate
 // fallback for runtimes that restrict /proc. Neither replaces OS high-water marks.
-export async function measureDay(day,entry,checkpoint){
-  const child=spawn(process.execPath,[...workerFlags,entry,'60','phase-checkpoints','4',String(day-1),checkpoint],
-    {env:workerEnv,timeout:600000,killSignal:'SIGKILL',stdio:['ignore','pipe','ignore']});
+export async function measureDay(day,entry,checkpoint,probe=null){
+  const child=spawn(process.execPath,[...workerFlags,entry,'60','phase-checkpoints','4',String(day-1),checkpoint,...(probe?['deploy-probe']:[])],
+    {env:workerEnv,timeout:680000,killSignal:'SIGKILL',stdio:['ignore','pipe','ignore',...(probe?['ipc']:[])]});
+  let verified=false,failure;
+  const inflight=new Set();
+  if(probe)child.on('message',message=>{
+    const task=probe.handle(message).then(result=>{
+      if(child.connected) child.send({id:message.id,result},()=>{});
+    }).catch(error=>{
+      failure=error;
+      if(child.connected) child.send({id:message.id,failed:true},()=>{});
+    }).finally(()=>inflight.delete(task));
+    inflight.add(task);
+  });
   const sampled={intervalMs:250,samples:0,peakBytes:0,phaseSamples:0,phasePeakBytes:0};
   function sample(){
     try{
@@ -41,6 +52,7 @@ export async function measureDay(day,entry,checkpoint){
   const lines=createInterface({input:child.stdout,crlfDelay:Infinity});
   lines.on('line',line=>{
     try{
+      if(line==='E34_VERIFIED lost-ack-recovered duplicate-skipped incompatible-restore-rejected')verified=true;
       if(line.startsWith(prefix)){
         if(report) invalid=true;
         report=JSON.parse(line.slice(prefix.length));
@@ -58,10 +70,14 @@ export async function measureDay(day,entry,checkpoint){
       child.once('error',reject);
       child.once('close',(code,signal)=>code===0?resolve():reject(Error(signal||'worker')));
     });
+    if(probe&&!verified)throw Error('recovery');
     if(invalid||!report) throw Error('protocol');
-    return {...verifyDay(report,day),sampled};
+    return {...verifyDay(report,day),sampled,...(probe?{recovered:true,unsafeRestoreRejected:true,refreshIO:report.report.refreshIO}:{})};
+  }catch(error){
+    throw failure||error;
   }finally{
     clearInterval(timer);
+    await Promise.allSettled([...inflight]);
     lines.close();
   }
 }

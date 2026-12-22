@@ -11,10 +11,10 @@ export async function gate(req,ctx,path,open){
        req.headers.get('sec-fetch-site')==='cross-site'||
        req.headers.get('content-type')?.split(';')[0]!=='application/x-www-form-urlencoded') return;
     const body=await req.text();
-    if(!/^day=[1-4]$/.test(body)) return;
+    if(body!=='day=4') return;
     day=Number(body.slice(4));
   }else if(path!==page||req.method!=='GET') return;
-  const store=open({name:'opt-e33-v1',consistency:'strong'});
+  const store=open({name:'opt-e34-v1',consistency:'strong'});
   const marker=await store.get('marker',{type:'json'});
   if(marker?.deploy!==d.id||!/^([a-f0-9]{40})$/.test(marker.commit)||
      !Number.isSafeInteger(marker.expires)||marker.expires<=Date.now()||marker.expires>Date.now()+43200000) return;

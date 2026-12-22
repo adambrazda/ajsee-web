@@ -113,6 +113,12 @@ const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
  getWithMetadata:async(k,o)=>{assert.equal(o.consistency,'strong');counters.gets++;if(!values.has(k))return null;const data=values.get(k);counters.readBytes+=bytes(data);return {data};},
  setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(v);return {modified:true};}},
  redis:{get:async()=>pointer,eval:async(_s,_k,[old,value])=>{cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}}};
+const deployProbe=process.argv[7]==='deploy-probe';
+if(deployProbe){
+ assert.equal(isolation?.day,3);
+ const {connectProbe}=await import('./e34-client.mjs');
+ connectProbe(storage,values,counters,()=>{cas++;});
+}
 const seed=createSemanticPublication({...storage,validateBaseline:async files=>baseFiles!==null&&Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
 if(!restored){budget.checkpoint({phase:'seed',processed:1});
  const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);}
@@ -197,7 +203,15 @@ async function runDay(){
   assert.equal((await pipeline.inspect(run)).completed,false);
  }
  context='day-'+day+'/prepare';
- const result=await pipeline.refresh(run);assert.equal(result.status,'activated');
+ let result;
+ if(deployProbe){
+  await assert.rejects(pipeline.refresh(run),/E34 lost acknowledgement/);
+  assert.equal((await pipeline.inspect(run)).completed,true);
+  const recovered=await pipeline.pointer();
+  assert.equal(recovered.revision,previousPointer.revision+1);
+  result={status:'activated',id:recovered.id};
+ }else result=await pipeline.refresh(run);
+ assert.equal(result.status,'activated');
  tailSample('activation-returned');
  const refreshMs=Math.round(performance.now()-startDay),refreshIO=Object.fromEntries(Object.keys(counters).map(k=>[k,counters[k]-before[k]]));
  const currentPointer=await pipeline.pointer();assert.equal(currentPointer.revision,day+2);assert.equal(currentPointer.id,result.id);assert.equal(cas,day+2);
@@ -236,6 +250,11 @@ async function runDay(){
  tailSample('after-release-digest');
  if(day===0)assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
  if(isolation)assert.equal(artifactDigest,E22_RELEASE_DIGESTS[day],'E22 exact full-release parity for every isolated day');
+ if(deployProbe){
+  await assert.rejects(pipeline.restore(previousPointer.id),/Unsafe restore:/);
+  assert.deepEqual(await pipeline.pointer(),currentPointer);
+  console.log('E34_VERIFIED lost-ack-recovered duplicate-skipped incompatible-restore-rejected');
+ }
  priorRegistry=nextRegistry;priorIndex=pages;
  return {day:day+1,stamp,refreshMs,refreshIO,artifactDigest,selected:selected.size,details:current.size,held:registered.size-current.size,registered:registered.size,knownRoutes:nextHistory.cityDetailRoutes.length,indexedUrls:Object.keys(pages).length,added:added.length,removed:removed.length,changed:changed.length,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),revision:currentPointer.revision,ledger:ledger.runs.length,evidenceBuilds:evidenceBuilds-beforeEvidence,missingProviderRejected:day===2};
 }
@@ -261,6 +280,7 @@ if(isolation){
  const memoryBudget=budget.result();
  console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,tailPeaks,phasePeaks:Object.entries(memoryProfile).map(([phase,m])=>({phase,...m})).sort((a,b)=>b.peakRssBytes-a.peakRssBytes).slice(0,8),report:reports[0]}));
  assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');
+ if(deployProbe)process.disconnect();
 }else{
 const first=reports[0],used=process.cpuUsage(cpu);
 // Keep the E18/E21 single-day log contract and exact artifact parity for regression comparisons.

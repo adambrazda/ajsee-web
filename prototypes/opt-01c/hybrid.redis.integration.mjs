@@ -119,3 +119,58 @@ test('capacity and latency benchmark, isolated Redis and serialized Blob double'
   }finally{await command(['DEL',key]);assert.equal(await redis.get(key),null);data.clear();}
  }
 });
+
+test('E34 isolated Redis lease ownership, lost CAS reply and forward catalogue recovery',async()=>{
+ const {createChunkedPublication}=await import('./chunked.mjs');
+ const {createMonotonicRefresh}=await import('./monotonic-refresh.mjs');
+ const prefix='opt-01e3g-test:'+randomUUID(),key=prefix+':active',lock=prefix+':lease';
+ const release="if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end";
+ const owners=Array.from({length:8},()=>randomUUID());
+ const blocks=new Map();
+ let gets=0,swaps=0,lose=false;
+ const adapter={
+  async get(k){assert.equal(k,key);gets++;return redis.get(k);},
+  async eval(script,keys,args){
+   assert.equal(script,CAS_LUA);assert.deepEqual(keys,[key]);swaps++;
+   const result=await redis.eval(script,keys,args);
+   if(lose){lose=false;throw Error('E34 lost reply');}
+   return result;
+  }
+ };
+ const blobs={async getWithMetadata(k){return blocks.has(k)?{data:blocks.get(k)}:null;},
+  async setJSON(k,v){if(blocks.has(k))return {modified:false};blocks.set(k,v);return {modified:true};}};
+ const publication=createChunkedPublication({blobs,redis:adapter,key,validateSEO:async()=>true});
+ try{
+  const results=await Promise.all(owners.map(owner=>command(['SET',lock,owner,'NX','PX','30000'])));
+  assert.equal(results.filter(x=>x==='OK').length,1);
+  const winner=owners[results.indexOf('OK')];
+  assert.equal(await redis.eval(release,[lock],[owners.find(x=>x!==winner)]),0);
+  assert.equal(await redis.get(lock),winner);
+  const files=Object.fromEntries(names.map(k=>[k,k==='sitemap.xml'?'<urlset/>':'{}']));
+  files['refresh-status.json']='{"version":1}';
+  const base=await publication.stage(files);
+  assert.equal(await publication.activate(base,await publication.pointer()),true);
+  const options={publication,clock:()=>Date.parse('2026-12-19T12:00:00Z'),
+    prepare:async previous=>({...previous,'catalog.json':'{"updated":true}'}),validate:async()=>true};
+  const run='d'.repeat(32),startGets=gets,startSwaps=swaps;
+  lose=true;
+  await assert.rejects(createMonotonicRefresh(options).refresh(run),/E34 lost reply/);
+  const normalGets=gets-startGets,normalSwaps=swaps-startSwaps;
+  const restarted=createMonotonicRefresh(options);
+  assert.equal((await restarted.inspect(run)).completed,true);
+  assert.equal((await restarted.refresh(run)).status,'already-covered');
+  assert.equal(swaps-startSwaps,1);
+  const before=await publication.read();
+  assert.equal((await restarted.restore(base)).status,'activated');
+  const after=await publication.read();
+  assert.notEqual(after.id,base);
+  assert.equal(after.files['catalog.json'],files['catalog.json']);
+  assert.equal(after.files['daily-ledger.json'],before.files['daily-ledger.json']);
+  assert.equal((await publication.pointer()).revision,3);
+  assert.equal((await restarted.inspect(run)).completed,true);
+  assert.equal(await redis.eval(release,[lock],[winner]),1);
+  console.log('E34_REDIS '+JSON.stringify({normalGets,normalSwaps,contenders:8,winners:1,restoredRevision:3,protectedLedger:true}));
+ }finally{
+  await command(['DEL',key,lock]);assert.equal(await redis.get(key),null);assert.equal(await redis.get(lock),null);
+ }
+});

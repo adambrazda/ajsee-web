@@ -69,7 +69,7 @@ export function* verifyDependentSteps({previous,html,eligible}){
      if(u.origin===ORIGIN&&/\/udalosti\//.test(u.pathname)&&!eligible.has(u.href))throw Error('Homepage detail requires verified route: '+u.href);
     }
    }
-   result[r.url]=fingerprintDocument(d,r.url);
+   result[r.url]=fingerprintDocument(d,r.url,{withoutClone:true});
   });
   yield "dependent-seo";
  }
@@ -131,7 +131,7 @@ export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,hom
  const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),homes=new Map();
  function openVerified(r){
   const dom=new JSDOM(baseHtml[r.url],{url:r.url});
-  try{if(fingerprintDocument(dom.window.document,r.url)!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);checkDocument(dom.window.document,r);return dom;}catch(e){dom.window.close();throw e;}
+  try{if(fingerprintDocument(dom.window.document,r.url,{withoutClone:reuseCityDom})!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);checkDocument(dom.window.document,r);return dom;}catch(e){dom.window.close();throw e;}
  }
  try{
   for(const l of CITY_LANGS){

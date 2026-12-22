@@ -170,3 +170,22 @@ test('detached documents match independent windows, document serialization and U
  }finally{parser.close();}
  assert.throws(()=>parser.withDocument('<main></main>','https://ajsee.cz/',()=>{}),/unavailable/);
 });
+
+test('E26 clone-free projection matches the independent reference for nested ignored nodes',()=>{
+ const f=fixture(['cs']),url=f.clusters[0].sitemapCandidates[0].loc,body=f.html[url];
+ const extras=[
+  '<h2>A<span hidden>private</span>B<!--comment-->C</h2><a href="/events">x<em hidden>gone</em>y<img src="/one.webp" alt="one"><img hidden src="/two.webp"></a>',
+  '<div hidden><h3>Hidden</h3><a href="/private">Hidden link</a><div hidden><img src="/private"></div></div><svg><a href="/svg"><text>svg label</text></a></svg>',
+  '<template><h1>Template</h1></template><noscript>Fallback</noscript><script type="application/ld+json">{"@type":"Thing","name":"Fixture"}</script><style>p{color:red}</style><p>A <span hidden>hidden</span> Z</p>',
+  '<h2>One</h2><a href="/events">Two</a><img src="/x.webp" alt="Photo">'
+ ];
+ for(const extra of extras){
+  const html=body.replace('</main>',extra+'</main>'),d=new JSDOM(html,{url});
+  try{
+   const before=d.serialize(),doc=d.window.document;
+   assert.equal(fingerprintDocument(doc,url,{withoutClone:true}),legacyFingerprint(html,url));
+   assert.equal(fingerprintDocument(doc,url,{withoutClone:true}),fingerprintDocument(doc,url));
+   assert.equal(d.serialize(),before,'Fingerprint must not mutate supplied document');
+  }finally{d.window.close();}
+ }
+});

@@ -1,4 +1,4 @@
-name: OPT-01F4E21 offline daily capacity
+name: OPT-01F4E22 offline daily capacity
 on:
   pull_request:
     paths:
@@ -19,10 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {size: 10, mode: control, flags: '--max-old-space-size=4096'}
-          - {size: 60, mode: control, flags: '--max-old-space-size=4096'}
-          - {size: 60, mode: heap-only, flags: '--max-old-space-size=512 --max-semi-space-size=8'}
-          - {size: 60, mode: phase-checkpoints, flags: '--max-old-space-size=512 --max-semi-space-size=8 --expose-gc'}
+          - {size: 10, days: 1, mode: control, flags: '--max-old-space-size=4096'}
+          - {size: 60, days: 1, mode: control, flags: '--max-old-space-size=4096'}
+          - {size: 60, days: 1, mode: heap-only, flags: '--max-old-space-size=512 --max-semi-space-size=8'}
+          - {size: 60, days: 1, mode: phase-checkpoints, flags: '--max-old-space-size=512 --max-semi-space-size=8 --expose-gc'}
+          - {size: 60, days: 4, mode: phase-checkpoints, flags: '--max-old-space-size=512 --max-semi-space-size=8 --expose-gc'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -30,4 +31,4 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: node --test prototypes/opt-01c/isolated-memory-runtime.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/daily-memory-budget.test.mjs
-      - run: node ${{ matrix.flags }} prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }} ${{ matrix.mode }}
+      - run: node ${{ matrix.flags }} prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }} ${{ matrix.mode }} ${{ matrix.days }}

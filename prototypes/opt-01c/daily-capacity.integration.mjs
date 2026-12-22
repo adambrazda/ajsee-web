@@ -13,6 +13,8 @@ import {insertHomeCityNavigation} from '../../scripts/city-home-navigation.mjs';
 import {fingerprint} from '../../scripts/build-indexnow.mjs';
 import {planAutomaticCityPublication} from '../../scripts/plan-automatic-city-publication.mjs';
 import {catalogCurrent,renderCatalogRecord} from '../../shared/event-details/catalog-publication.js';
+import {cityDetailSlug} from '../../shared/event-details/city-detail-publication.js';
+import {changedUrls} from '../../shared/indexnow.js';
 import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 import {createDailyCatalogPipeline} from './daily-catalog-pipeline.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
@@ -23,10 +25,12 @@ import translationPolicy from '../../content/city-translation-policy.json' with 
 
 const size=Number(process.argv[2]);
 assert.ok([10,60].includes(size),'Supported synthetic inventory: 10 or 60 per city');
-const mode=process.argv[3]??'control';
+const mode=process.argv[3]??'control',days=Number(process.argv[4]??1);
+assert.ok(days===1||(days===4&&size===60&&mode==='phase-checkpoints'),'Longitudinal scenario requires 4 days, full capacity and checkpoints');
 const budget=createDailyMemoryBudget({mode,collect:globalThis.gc,samplePeak:()=>process.resourceUsage().maxRSS*1024,heapLimitBytes:getHeapStatistics().heap_size_limit});
 console.log('OPT-01F4E21_CONFIG '+JSON.stringify({mode,size,node:process.version,execArgv:process.execArgv,heapLimitBytes:getHeapStatistics().heap_size_limit}));
-const now=new Date('2026-12-16T12:00:00Z'),stamp=now.toISOString(),hash='a'.repeat(64);
+const initialTime=Date.parse('2026-12-16T12:00:00Z'),DAY=86400000,hash='a'.repeat(64);
+let now=new Date(initialTime),stamp=now.toISOString(),day=0;
 const providers=['smsticket','colosseumticket','ticketmaster'];
 const policy={version:1,productionEnabled:true,ownerConfirmed:true,confirmedAt:'2026-12-15T00:00:00Z',providers:Object.fromEntries(providers.map(p=>[p,{descriptions:true,artwork:true}]))};
 const cityConfig={version:1,enabled:true,providers:Object.fromEntries(providers.map(p=>[p,{factualListingsConfirmed:true,rightsRef:'TEST-ONLY',approvedAt:stamp}]))};
@@ -68,19 +72,36 @@ function baselineSitemap(history){
  const previous={'history.json':JSON.stringify(history),'registry.json':JSON.stringify(registry),'sitemap.xml':baselineSitemap(history),'indexnow-manifest.json':JSON.stringify({version:1,pages:Object.fromEntries(Object.entries(priorPages).map(([url,e])=>[url,e.hash]))})};
 
 const baseFiles={...previous,'dependent-pages.json':JSON.stringify({version:1,html:baseHtml}),'catalog.json':JSON.stringify({version:1,records:[],cityRegistry:registry}),'approvals.json':'{"version":2,"enabled":true,"entries":[]}','refresh-status.json':'{"version":1}','localized-release.json':'{"version":1,"migration":[]}','full-sources.json':'{}','title-sources.json':'{}'};
-const rows=CITIES.flatMap(c=>Array.from({length:size},(_,i)=>{
- const partner=c.country==='SK'||i%2===1?'colosseumticket':'smsticket';
- const date=new Date(+now+(i+1)*86400000).toISOString().slice(0,10);
- return {id:partner+'-e18-'+c.slug+'-'+i,partner,sourceMarket:c.country,title:{cs:'Koncert '+c.name+' '+i},description:{cs:desc},date,time:'19:00',datetime:date+'T19:00:00',location:{city:c.name,country:c.country},venue:{name:'Sál',city:c.name},image:partner==='smsticket'?'https://www.smsticket.cz/cdn/events/a.jpg':'https://www.datocms-assets.com/123/photo.jpg',tickets:partner==='smsticket'?'https://www.smsticket.cz/event?a_box=test':'https://colosseumticket.'+c.country.toLowerCase()+'/event?a_box=test',categories:['Hudba'],category:'music',taxonomy:{domains:['music'],eventTypes:['concert'],genres:[]}};
-}));
-const events=p=>rows.filter(r=>r.partner===p);
-const sms=events('smsticket'),col=events('colosseumticket');
-const feeds={smsticket:{events:sms,count:sms.length,syncedAt:stamp,lastSyncAttemptAt:stamp,lastSyncStatus:'ok'},colosseumticket:{events:col,count:col.length,generatedAt:stamp,markets:Object.fromEntries(['CZ','SK'].map(country=>[country,{market:country,sourceUrl:'https://example.test/'+country,count:col.filter(r=>r.sourceMarket===country).length,generatedAt:stamp}]))},ticketmaster:{events:[],count:0,coverage:Object.fromEntries(CITIES.map(c=>[c.slug,{state:'ok',observedAt:stamp}]))}};
-const cities=selectCityCatalog(feeds,{now,includeInventory:true});
-assert.ok(cities.every(c=>c.inventory.length===size&&c.items.length===Math.min(size,50)),JSON.stringify(cities.map(c=>[c.slug,c.inventory.length,c.items.length,c.rejectedByProvider])));
-const tips=sms.slice(0,6);
-const homeSnapshot={version:1,generatedAt:stamp,policy:{},events:tips,recommendedIds:tips.map(x=>x.id),sources:Object.fromEntries(['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].map(p=>[p,{state:'ok',observedAt:stamp}]))};
-const input={cities,feeds,fullSms:new Map(sms.map(r=>[r.id,desc.repeat(8)])),dependents:{cityConfig,baseHtml,cityShells,homeSnapshot,translations:Object.fromEntries(CITY_LANGS.map(l=>[l,{}]))}};
+// Keep the initial fixture byte-for-byte identical. Later days use a rolling
+// inventory; a visible occurrence is replaced for one day, then returns.
+const replacementIds=new Set(),driftIds=new Set();
+function sourcesForDay(offset,{mutate=true}={}){
+ const rows=CITIES.flatMap(c=>Array.from({length:size},(_,j)=>{
+  const i=j+offset,partner=c.country==='SK'||i%2===1?'colosseumticket':'smsticket';
+  const date=new Date(initialTime+(i+1)*DAY).toISOString().slice(0,10);
+  const id=partner+'-e18-'+c.slug+'-'+i;
+  return {id:mutate&&offset===1&&replacementIds.has(id)?id+'-replacement':id,partner,sourceMarket:c.country,title:{cs:'Koncert '+c.name+' '+i+(mutate&&offset===2&&driftIds.has(id)?' změněný název':'')},description:{cs:desc},date,time:'19:00',datetime:date+'T19:00:00',location:{city:c.name,country:c.country},venue:{name:'Sál',city:c.name},image:partner==='smsticket'?'https://www.smsticket.cz/cdn/events/a.jpg':'https://www.datocms-assets.com/123/photo.jpg',tickets:partner==='smsticket'?'https://www.smsticket.cz/event?a_box=test':'https://colosseumticket.'+c.country.toLowerCase()+'/event?a_box=test',categories:['Hudba'],category:'music',taxonomy:{domains:['music'],eventTypes:['concert'],genres:[]}};
+ }));
+ const events=p=>rows.filter(r=>r.partner===p),sms=events('smsticket'),col=events('colosseumticket');
+ const observed=new Date(initialTime+offset*DAY),observedStamp=observed.toISOString();
+ const feeds={smsticket:{events:sms,count:sms.length,syncedAt:observedStamp,lastSyncAttemptAt:observedStamp,lastSyncStatus:'ok'},colosseumticket:{events:col,count:col.length,generatedAt:observedStamp,markets:Object.fromEntries(['CZ','SK'].map(country=>[country,{market:country,sourceUrl:'https://example.test/'+country,count:col.filter(r=>r.sourceMarket===country).length,generatedAt:observedStamp}]))},ticketmaster:{events:[],count:0,coverage:Object.fromEntries(CITIES.map(c=>[c.slug,{state:'ok',observedAt:observedStamp}]))}};
+ const cities=selectCityCatalog(feeds,{now:observed,includeInventory:true});
+ assert.ok(cities.every(c=>c.inventory.length===size&&c.items.length===Math.min(size,50)),JSON.stringify(cities.map(c=>[c.slug,c.inventory.length,c.items.length,c.rejectedByProvider])));
+ const tips=sms.slice(0,6);
+ const homeSnapshot={version:1,generatedAt:observedStamp,policy:{},events:tips,recommendedIds:tips.map(x=>x.id),sources:Object.fromEntries(['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].map(p=>[p,{state:'ok',observedAt:observedStamp}]))};
+ return {cities,feeds,fullSms:new Map(sms.map(r=>[r.id,desc.repeat(8)])),dependents:{cityConfig,baseHtml,cityShells,homeSnapshot,translations:Object.fromEntries(CITY_LANGS.map(l=>[l,{}]))}};
+}
+let input=sourcesForDay(0),expectedCurrent=6*Math.min(size,50);
+if(days>1){
+ const next=sourcesForDay(1,{mutate:false});
+ for(const c of input.cities){
+  const following=new Set(next.cities.find(x=>x.slug===c.slug).items.map(x=>x.id));
+  const eligible=c.items.filter(x=>following.has(x.id)&&Date.parse(x.date+'T12:00:00Z')>=initialTime+8*DAY);
+  assert.ok(eligible.length>=2,'Need distinct previously published future identities');
+  replacementIds.add(eligible[0].id);driftIds.add(eligible[1].id);
+ }
+ assert.equal(replacementIds.size,6);assert.equal(driftIds.size,6);
+}
 const values=new Map();let pointer=null,cas=0;
 const counters={gets:0,sets:0,readBytes:0,writeBytes:0};
 const bytes=v=>Buffer.byteLength(JSON.stringify(v));
@@ -91,7 +112,7 @@ const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
 const seed=createSemanticPublication({...storage,validateBaseline:async files=>Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
 budget.checkpoint({phase:'seed',processed:1});
 const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);
-const before={...counters},start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
+const start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
 let evidenceBuilds=0,context='prepare',lastPhase=null;
 const memoryProfile={};
 function progress({phase,processed}){
@@ -105,8 +126,8 @@ function progress({phase,processed}){
 async function evidence(previous,planned=null,localization=null,dependentHtml=undefined){
  evidenceBuilds++;context="evidence-"+evidenceBuilds;
  progress({phase:"start",processed:1});
- planned??=planAutomaticCityPublication(cities,feeds,policy,JSON.parse(previous['history.json']),now);
- assert.equal(planned.stats.current,6*Math.min(size,50));
+ planned??=planAutomaticCityPublication(input.cities,input.feeds,policy,JSON.parse(previous['history.json']),now);
+ assert.equal(planned.stats.current,expectedCurrent);
  const local=localization??await prepareDailyLocalization({planned,previous,input,now,...config});
  assert.equal(local.summary.translationCalls,0);
  progress({phase:"planner-localization",processed:1});
@@ -127,32 +148,91 @@ async function evidence(previous,planned=null,localization=null,dependentHtml=un
   if(++rendered%16===0){await yieldTurn();progress({phase:"detail-render",processed:rendered});}
  }
  progress({phase:"detail-render",processed:rendered});
- const files=await buildDailyArtifactsAsync({planned,previous,observedAt:stamp,publicationId:'daily-e18-'+size,html,clusters,protectedFiles:local.protectedFiles,dependentHtml},progress);
+ const publicationId='daily-e18-'+size+(day===0?'':'-day-'+day);
+ const files=await buildDailyArtifactsAsync({planned,previous,observedAt:stamp,publicationId,html,clusters,protectedFiles:local.protectedFiles,dependentHtml},progress);
  progress({phase:"artifacts-complete",processed:1});
- return {files,html,clusters,affiliate,dependentHtml,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash])),observedAt:stamp,publicationId:'daily-e18-'+size};
+ return {files,html,clusters,affiliate,dependentHtml,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash])),observedAt:stamp,publicationId};
 }
 const pipeline=createDailyCatalogPipeline({storage,onProgress:progress,clock:()=>+now,policy,loadSources:async()=>input,localization:config,buildArtifacts:async({previous,planned,localization,dependentHtml})=>(await evidence(previous,planned,localization,dependentHtml)).files,renderEvidence:async(_next,previous)=>evidence(previous),rebuild:async previous=>{const e=await evidence(previous);context="final-semantic-gate";return e;},validateBaseline:async()=>false,validate:async()=>true});
-const run='e'.repeat(32);
-assert.equal((await pipeline.refresh(run)).status,'activated');
-const refreshMs=Math.round(performance.now()-start),used=process.cpuUsage(cpu);
-budget.checkpoint({phase:'post-activation-verification',processed:1});
-const refreshIO=Object.fromEntries(Object.keys(counters).map(k=>[k,counters[k]-before[k]]));
-assert.equal((await pipeline.pointer()).revision,2);assert.equal(cas,2);
-assert.equal(evidenceBuilds,3);
-assert.equal((await pipeline.refresh(run)).status,'already-covered');assert.equal(cas,2);
-assert.equal((await pipeline.inspect(run)).completed,true);
-const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
-assert.equal(nextHistory.cityDetailRoutes.length,6*Math.min(size,50));assert.equal(Object.keys(pages).length,49+6*Math.min(size,50));
-assert.deepEqual(nextHistory.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
-assert.equal(externalCalls,0);
-const artifactDigest=createHash('sha256').update(JSON.stringify(Object.entries(active.files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
-// E19 CI emitted these exact release digests with the same input and publication IDs.
-// This detects even a one-byte difference across all logical publication artifacts.
+const initialRun='e'.repeat(32);
+const digestFiles=files=>createHash('sha256').update(JSON.stringify(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
+const detailUrl=id=>'https://ajsee.cz/udalosti/'+cityDetailSlug(id)+'/';
 const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7282a4',60:'70e7b26d7bde244174c514496145c269c44f19796c3d2652b28fd8431c1d6cb7'}[size];
-assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
-console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest,e19ExactParity:true,rssAtRefreshStart}));
+let priorRegistry=registry,priorIndex=JSON.parse(baseFiles['indexnow-manifest.json']).pages;
+const reports=[];
+async function runDay(){
+ const run=day===0?initialRun:day.toString(16).padStart(32,'0');
+ const oldIds=new Set(priorRegistry.entries.map(x=>x.id));
+ const selected=new Set(input.cities.flatMap(c=>c.items.map(x=>x.id)));
+ const inventory=new Set(input.cities.flatMap(c=>c.inventory.map(x=>x.id)));
+ const registered=new Set([...oldIds,...selected]); // All archives are younger than 90 days in these four cycles.
+ const current=new Set([...registered].filter(id=>inventory.has(id)&&!(day===2&&driftIds.has(id))));
+ expectedCurrent=current.size;
+ assert.equal(selected.size,6*Math.min(size,50));assert.ok(expectedCurrent>=selected.size-6);
+ const previousPointer=await pipeline.pointer(),before={...counters},startDay=performance.now(),beforeEvidence=evidenceBuilds;
+ if(day===2){
+  const correct=input,sets=counters.sets,attempts=cas;
+  try{const feeds={...input.feeds};delete feeds.ticketmaster;input={...input,feeds};
+   await assert.rejects(pipeline.refresh(run),/Missing provider: ticketmaster/);
+  }finally{input=correct;}
+  assert.deepEqual(await pipeline.pointer(),previousPointer);assert.equal(counters.sets,sets);assert.equal(cas,attempts);
+  assert.equal((await pipeline.inspect(run)).completed,false);
+ }
+ context='day-'+day+'/prepare';
+ const result=await pipeline.refresh(run);assert.equal(result.status,'activated');
+ const refreshMs=Math.round(performance.now()-startDay),refreshIO=Object.fromEntries(Object.keys(counters).map(k=>[k,counters[k]-before[k]]));
+ const currentPointer=await pipeline.pointer();assert.equal(currentPointer.revision,day+2);assert.equal(currentPointer.id,result.id);assert.equal(cas,day+2);
+ assert.equal(evidenceBuilds-beforeEvidence,3);
+ const sets=counters.sets;assert.equal((await pipeline.refresh(run)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);
+ if(day>0){assert.equal((await pipeline.refresh(initialRun)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);}
+ assert.equal((await pipeline.inspect(run)).completed,true);
+ const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
+ const nextRegistry=JSON.parse(active.files['registry.json']),snapshot=JSON.parse(active.files['catalog.json']),ledger=JSON.parse(active.files['daily-ledger.json']);
+ assert.equal(JSON.parse(active.manifest).parent,previousPointer.id);
+ assert.equal(ledger.runs.length,day+1);assert.equal(ledger.runs.at(-1).runId,run);
+ assert.equal(nextHistory.publishedAt,stamp);assert.deepEqual(nextRegistry,nextHistory.cityRegistry);
+ assert.deepEqual(new Set(nextRegistry.entries.map(x=>x.id)),registered);
+ assert.deepEqual(new Set(nextHistory.cityDetailRoutes),new Set([...registered].map(cityDetailSlug)));
+ for(const old of priorRegistry.entries)assert.deepEqual(nextRegistry.entries.find(x=>x.id===old.id),old,'Published identity must not drift');
+ for(const entry of nextRegistry.entries.filter(x=>!oldIds.has(x.id)))assert.equal(entry.firstApprovedAt,stamp);
+ assert.deepEqual(new Set(snapshot.records.filter(x=>x.state==='current').map(x=>x.id)),current);
+ assert.equal(snapshot.records.length,registered.size);
+ assert.equal(Object.keys(pages).length,49+current.size);
+ for(const id of registered){
+  const url=detailUrl(id),isCurrent=current.has(id);
+  assert.equal(Object.hasOwn(pages,url),isCurrent);assert.equal(Object.hasOwn(nextHistory.pages,url),isCurrent);
+  assert.equal(active.files['sitemap.xml'].includes('<loc>'+url+'</loc>'),isCurrent);
+ }
+ assert.deepEqual(nextHistory.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
+ assert.equal(externalCalls,0);
+ const changed=changedUrls(priorIndex,pages),removed=Object.keys(priorIndex).filter(u=>!Object.hasOwn(pages,u)),added=Object.keys(pages).filter(u=>!Object.hasOwn(priorIndex,u));
+ assert.ok([...removed,...added].every(u=>changed.includes(u)));
+ if(day===1){for(const id of replacementIds){assert.ok(removed.includes(detailUrl(id)));assert.ok(added.includes(detailUrl(id+'-replacement')));}}
+ if(day===2){for(const id of replacementIds){assert.ok(added.includes(detailUrl(id)));assert.ok(removed.includes(detailUrl(id+'-replacement')));}for(const id of driftIds)assert.ok(removed.includes(detailUrl(id)));}
+ if(day===3)for(const id of driftIds)assert.ok(added.includes(detailUrl(id)));
+ const artifactDigest=digestFiles(active.files);
+ if(day===0)assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
+ priorRegistry=nextRegistry;priorIndex=pages;
+ return {day:day+1,stamp,refreshMs,refreshIO,artifactDigest,selected:selected.size,details:current.size,held:registered.size-current.size,registered:registered.size,knownRoutes:nextHistory.cityDetailRoutes.length,indexedUrls:Object.keys(pages).length,added:added.length,removed:removed.length,changed:changed.length,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),revision:currentPointer.revision,ledger:ledger.runs.length,evidenceBuilds:evidenceBuilds-beforeEvidence,missingProviderRejected:day===2};
+}
+for(day=0;day<days;day++){
+ now=new Date(initialTime+day*DAY);stamp=now.toISOString();
+ if(day>0)input=sourcesForDay(day);
+ const report=await runDay();
+ // The previous run's rendered output is no longer retained by the test driver.
+ // RSS is a high-water mark over this entire process; retained heap is sampled
+ // after the collector and includes the simulated immutable object store.
+ await yieldTurn();budget.checkpoint({phase:'day-'+day+'/post-verification',processed:1});
+ const m=process.memoryUsage();Object.assign(report,{postCheckpointHeapBytes:m.heapUsed,postCheckpointRssBytes:m.rss,processPeakRssBytes:process.resourceUsage().maxRSS*1024});
+ reports.push(report);console.log('OPT-01F4E22_DAY '+JSON.stringify(report));
+}
+const first=reports[0],used=process.cpuUsage(cpu);
+// Keep the E18/E21 single-day log contract and exact artifact parity for regression comparisons.
+if(days===1){
+ console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:6*size,selected:first.selected,details:first.details,dependentPages:48,indexedUrls:first.indexedUrls,providerRows:Object.fromEntries(providers.map(p=>[p,input.feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs:first.refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO:first.refreshIO,storedObjects:first.storedObjects,storedBytes:first.storedBytes,elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest:first.artifactDigest,e19ExactParity:true,rssAtRefreshStart}));
+}
 console.log('OPT-01F4E20_PROFILE '+JSON.stringify(memoryProfile));
-
 const memoryBudget=budget.result();
-console.log('OPT-01F4E21_BUDGET '+JSON.stringify({integrity:'pass',size,details:nextHistory.cityDetailRoutes.length,artifactDigest,refreshMs,...memoryBudget}));
+if(days===1)console.log('OPT-01F4E21_BUDGET '+JSON.stringify({integrity:'pass',size,details:first.details,artifactDigest:first.artifactDigest,refreshMs:first.refreshMs,...memoryBudget}));
+else console.log('OPT-01F4E22_LONGITUDINAL '+JSON.stringify({integrity:'pass',days,cas,evidenceBuilds,externalCalls,translationCalls:0,firstReleaseParity:true,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,reports}));
 if(mode==='phase-checkpoints')assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');

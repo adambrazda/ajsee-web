@@ -9,6 +9,7 @@ on:
       - .github/workflows/opt-01-blobs-sdk-candidate.yml
       - package.json
       - package-lock.json
+      - tests/conditional-write-metadata.test.mjs
 
 permissions:
   contents: read
@@ -565,7 +566,7 @@ jobs:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/catalog-v2-protected-demand.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-quota.test.mjs
 
-      - name: Verify protected application metadata and SDK transport
+      - name: Verify protected application metadata and SDK transport (encoding diagnostic)
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/conditional-write-metadata.test.mjs

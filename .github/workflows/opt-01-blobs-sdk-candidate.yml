@@ -655,3 +655,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs
+
+      - name: Verify authorized IndexNow recovery core
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs

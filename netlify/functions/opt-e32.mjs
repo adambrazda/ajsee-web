@@ -9,7 +9,7 @@ export default async function status(req,ctx){
   const result=await store.get('result',{type:'json'}) || await store.get('claim',{type:'json'});
   if(result) return Response.json({commit,...result},{headers});
   return new Response(`<!doctype html><html lang="cs"><meta charset="utf-8"><title>AJSEE E32</title>
-  <h1>AJSEE E32</h1><p>${commit}</p><p>Čtyři simulované dny, 300 akcí. Pouze PR 383.</p>
+  <h1>AJSEE E32</h1><p>${commit}</p><p>Čtvrtý simulovaný den po ověřené obnově, 300 akcí. Pouze PR 383.</p>
   <form method="post" target="_blank" action="${start}"><button name="action" value="run">Spustit jeden test</button></form></html>`,
   {headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
 }

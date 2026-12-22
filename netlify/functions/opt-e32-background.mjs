@@ -1,6 +1,6 @@
 import {getDeployStore} from '@netlify/blobs';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,copyFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {gate,start} from '../../prototypes/opt-01c/e32-gate.mjs';
@@ -15,7 +15,7 @@ export default async function run(req,ctx){
   const {store}=access;
   const began=Date.now();
   if(!(await store.setJSON('claim',{status:'claimed',began},{onlyIfNew:true})).modified) return;
-  const result={status:'running',began,node:process.version,memoryMB:Number(process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE)||null,days:[]};
+  const result={status:'running',firstDay:4,began,node:process.version,memoryMB:Number(process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE)||null,days:[]};
   const save=async()=>{
     result.elapsedMs=Date.now()-began;
     result.parentPeak=process.resourceUsage().maxRSS*1024;
@@ -26,11 +26,12 @@ export default async function run(req,ctx){
   try{
     dir=mkdtempSync(join(tmpdir(),'e32-'));
     await save();
-    for(let i=0;i<4;i++){
+    copyFileSync(resolve('generated/e32/day-three.json'),join(dir,'checkpoint.json'));
+    for(let i=3;i<4;i++){
       const remaining=820000-(Date.now()-began);
       if(remaining<10000) throw Error('deadline');
       const child=spawnSync(process.execPath,[...flags,resolve('generated/e32/start.mjs'),'60','phase-checkpoints','4',String(i),join(dir,'checkpoint.json')],
-        {env,encoding:'utf8',timeout:Math.min(remaining,300000),killSignal:'SIGKILL',maxBuffer:2**21});
+        {env,encoding:'utf8',timeout:Math.min(remaining,480000),killSignal:'SIGKILL',maxBuffer:2**21});
       if(child.status!==0){
         result.exit=child.status;
         result.signal=child.signal;

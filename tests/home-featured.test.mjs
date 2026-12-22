@@ -9,7 +9,7 @@ import { collectHomeFeaturedSources, createHomeFeaturedSnapshot, normalizeHomeFe
 import { renderHomeFeaturedMarkup, loadHomeFeaturedSnapshot } from '../src/home-featured.js';
 import { createHomeFeaturedHandler } from '../netlify/functions/home-featured.js';
 import { createHomeFeaturedRefresh } from '../netlify/functions/home-featured-refresh.js';
-import { FEATURED_EVENT_STORE, prepareHomeFeaturedPublication } from '../shared/event-details/featured.js';
+import { FEATURED_EVENT_STORE, prepareHomeFeaturedPublication, publishFeaturedPages } from '../shared/event-details/featured.js';
 
 const now = new Date('2099-01-01T12:00:00Z');
 const make = (id, bucket = 'concert', extra = {}) => ({ id, title: 'Event ' + id, partner: 'smsticket',
@@ -261,9 +261,24 @@ test('preview featured transport can wait through repeated explicit pace denials
     if(scenario==='newer') entry.data.generatedAt='2099-01-02T00:00:00Z';
     if(scenario==='invalid-etag') entry.etag='';
     const home={async getWithMetadata(_key,opts){if(opts.type==='text'&&scenario==='read-failure')throw Error('offline');return entry;},async set(_key,body,opts){writes++;assert.equal(opts.onlyIfMatch,'old');assert.ok(details>0);if(scenario==='conflict'||scenario==='read-failure')return {modified:false};entry={data:body,metadata:opts.metadata,etag:'new'};return scenario==='normal'?{modified:true,etag:'new'}:scenario==='missing'?{modified:true,etag:''}:{modified:false};}};
-    const run=createHomeFeaturedRefresh({now:()=>now,collectSources:async()=>({events,sources:{smsticket:{state:'ok'}}}),getStoreFn:({name})=>name==='home-featured-v1'?home:{async getWithMetadata(){return null;},async setJSON(){details++;if(scenario==='detail-failure')throw Error('detail failed');return {modified:true};}}});
-    if(['conflict','read-failure','invalid-etag','detail-failure'].includes(scenario))await assert.rejects(run(),/uncertain write|Invalid homepage snapshot ETag|detail failed/);else await run();
+    const run=createHomeFeaturedRefresh({now:()=>now,collectSources:async()=>({events,sources:{smsticket:{state:'ok'}}}),getStoreFn:({name})=>name==='home-featured-v1'?home:{async getWithMetadata(){return null;},async set(){details++;if(scenario==='detail-failure')throw Error('detail failed');return {modified:true,etag:'detail-new'};}}});
+    if(['conflict','read-failure','invalid-etag','detail-failure'].includes(scenario))await assert.rejects(run(),/uncertain write|Invalid homepage snapshot ETag/);else await run();
     assert.equal(writes,['newer','invalid-etag','detail-failure'].includes(scenario)?0:1,scenario);
     if(['newer','invalid-etag'].includes(scenario))assert.equal(details,0);
+  }
+});
+
+ test('featured details stop on uncertainty, recover acknowledgement and preserve newer records',async()=>{
+  const page={slug:'tip-fixture',id:'fixture',startDate:'2099-01-10',status:'scheduled',lastVerifiedAt:now.toISOString(),tickets:'https://www.smsticket.cz/vstupenky/fixture?a_box=preserved'};
+  for(const scenario of ['normal','lost','missing','conflict','newer','invalid','partial','rescheduled']){
+    const entries=new Map(),calls=[];
+    if(['newer','invalid','rescheduled'].includes(scenario))entries.set(page.slug,{data:JSON.stringify({...page,startDate:'2099-01-09',lastVerifiedAt:scenario==='newer'?'2099-01-02T00:00:00Z':'2098-01-01T00:00:00Z'}),etag:scenario==='invalid'?'':'old'});
+    const store={async getWithMetadata(key,opts){const e=entries.get(key);return e?{...e,data:opts.type==='text'?e.data:JSON.parse(e.data)}:null;},async set(key,body,opts){calls.push({key,opts});if(scenario==='conflict'||(scenario==='partial'&&calls.length===2))return {modified:false};entries.set(key,{data:body,metadata:opts.metadata,etag:'new'});return scenario==='lost'?{modified:false}:scenario==='missing'?{modified:true,etag:''}:{modified:true,etag:'new'};}};
+    const pages=[page,{...page,slug:'tip-second'},{...page,slug:'tip-third'}];
+    if(['conflict','invalid','partial'].includes(scenario))await assert.rejects(publishFeaturedPages(store,pages),/uncertain write|Invalid featured detail ETag/);else await publishFeaturedPages(store,pages);
+    assert.equal(calls.length,({conflict:1,invalid:0,partial:2,newer:2})[scenario]??3,scenario);
+    if(scenario==='partial'){assert.ok(entries.has(page.slug));assert.ok(!entries.has('tip-third'));}
+    if(scenario==='rescheduled'){assert.equal(calls[0].opts.onlyIfMatch,'old');const saved=JSON.parse(entries.get(page.slug).data);assert.equal(saved.previousStartDate,'2099-01-09');assert.equal(saved.status,'rescheduled');assert.equal(saved.tickets,page.tickets);}
+    if(scenario==='newer')assert.equal(JSON.parse(entries.get(page.slug).data).lastVerifiedAt,'2099-01-02T00:00:00Z');
   }
 });

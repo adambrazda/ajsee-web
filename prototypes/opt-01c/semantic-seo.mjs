@@ -47,7 +47,7 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
   if(!isDeepStrictEqual(affiliate,expectedAffiliate[url]))throw Error('Affiliate mismatch');
  }
  if(!noindex){
-  pages[url]=fingerprintDocument(h,url,{withoutClone:true});
+  pages[url]=fingerprintDocument(h,url);
   if(includeHistory){
    // The original history helper removes price notes and reparses serialized HTML.
    // Preserve exactly that operation with the already parsed document as its input.
@@ -63,7 +63,7 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
   }
  }
  });
- if(historySource!==undefined)historyPages[url]=parser.withDocument(historySource,url,h=>fingerprintDocument(h,url,{withoutClone:true}));
+ if(historySource!==undefined)historyPages[url]=parser.withDocument(historySource,url,h=>fingerprintDocument(h,url));
  yield "detail-seo";
  }
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');

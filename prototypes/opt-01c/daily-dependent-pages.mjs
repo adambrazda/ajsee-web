@@ -9,7 +9,7 @@ import {catalogApprovalMap,catalogCurrent} from '../../shared/event-details/cata
 import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 import {readCityTitleBundle} from '../../shared/translations/city-title-bundle.js';
 import {CITY_LANGS,cityLocalePath,cityEventsPath} from '../../scripts/city-locale-copy.mjs';
-import {localizeCityPage,localizeCityPageDom} from '../../scripts/build-localized-city-pages.mjs';
+import {localizeCityPage,localizableCityHtml,localizeCityDocument} from '../../scripts/build-localized-city-pages.mjs';
 import {insertHomeCityNavigation} from '../../scripts/city-home-navigation.mjs';
 import {projectLocalizedCityLinks,projectLocalizedCityDocument} from '../../scripts/project-localized-city-links.mjs';
 import {finalizeSeoHtml,finalizeSeoDocument} from '../../scripts/finalize-seo.mjs';
@@ -69,7 +69,7 @@ export function* verifyDependentSteps({previous,html,eligible}){
      if(u.origin===ORIGIN&&/\/udalosti\//.test(u.pathname)&&!eligible.has(u.href))throw Error('Homepage detail requires verified route: '+u.href);
     }
    }
-   result[r.url]=fingerprintDocument(d,r.url,{withoutClone:true});
+   result[r.url]=fingerprintDocument(d,r.url);
   });
   yield "dependent-seo";
  }
@@ -116,7 +116,7 @@ function overviewDictionary(doc){
 // reconstructed from the same verified release and sources at the evidence gate.
 // Copy only the dynamic main of a real city renderer; preserve the verified
 // final document head, footer and other editorial sections.
-export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,homeSnapshot,translations,clusters,snapshot,now,titleSources=new Map(),reuseCityDom=true}){
+export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,homeSnapshot,translations,clusters,snapshot,now,titleSources=new Map(),detachedRender=true}){
  if(dependentScope(previous).length!==routeUrls.length||!exact(baseHtml,routeUrls)||
  !cityPlan?.enabled||!Array.isArray(cityPlan.cities)||!isDeepStrictEqual(cityPlan.cities.map(c=>c.slug),CITIES.map(c=>c.slug))||
  !(clusters instanceof Map)||!(cityShells instanceof Map)||!(titleSources instanceof Map)||!Number.isFinite(+now))throw Error('Missing trusted dependent rendering inputs');
@@ -126,36 +126,69 @@ export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,hom
  if(previous['dependent-pages.json']!==undefined){const stored=JSON.parse(previous['dependent-pages.json']);if(stored.version!==1||!isDeepStrictEqual(stored.html,baseHtml))throw Error('Dependent baseline asset mismatch');}
  const prior=JSON.parse(previous['indexnow-manifest.json']).pages;
  const eligible=new Set([...Object.keys(prior).filter(u=>!detailRoute.test(new URL(u).pathname)),...([...clusters.values()].flatMap(c=>c.sitemapCandidates.map(v=>v.loc)))]);
- // Preserve the published asset order. Only six home DOMs are needed
- // to generate the shared dictionary; close them before opening events/guides.
- const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),homes=new Map();
- function openVerified(r){
-  const dom=new JSDOM(baseHtml[r.url],{url:r.url});
-  try{if(fingerprintDocument(dom.window.document,r.url,{withoutClone:reuseCityDom})!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);checkDocument(dom.window.document,r);return dom;}catch(e){dom.window.close();throw e;}
+ // Preserve the published asset order. The synchronous path remains the
+ // independent live-window reference; the isolated async prototype parses
+ // one inert baseline and at most one fresh guide at a time.
+ const counts={},rendered=Object.fromEntries(dependentRoutes.map(r=>[r.url,undefined])),homes=new Map(),dictionary={};
+ let baselineParser=detachedRender?createDetachedSeoParser():null;
+ let freshParser;
+ function withDom(html,url,visit){
+  if(baselineParser)return baselineParser.withDocument(html,url,visit);
+  const dom=new JSDOM(html,{url});
+  try{return visit(dom.window.document,()=>dom.serialize());}
+  finally{dom.window.close();}
+ }
+ function verifyBaseline(d,r){
+  if(fingerprintDocument(d,r.url)!==prior[r.url])throw Error('Dependent baseline fingerprint mismatch: '+r.url);
+  checkDocument(d,r);
+ }
+ function withVerified(r,visit){
+  return withDom(baseHtml[r.url],r.url,(d,serialize)=>{
+   verifyBaseline(d,r);
+   return visit(d,serialize);
+  });
  }
  try{
+  if(detachedRender)freshParser=createDetachedSeoParser();
   for(const l of CITY_LANGS){
-   const temp=new JSDOM('<html lang="'+l+'"><body><main><section class="home-partners--tickets"></section></main></body></html>');
-   try{insertHomeCityNavigation(temp.window.document,cityPlan.cities,l);counts[l]=[...temp.window.document.querySelectorAll('[data-city-catalogue] .city-card '+countSelector)].map(n=>n.textContent);}
-   finally{temp.window.close();}
+   withDom('<html lang="'+l+'"><body><main><section class="home-partners--tickets"></section></main></body></html>','about:blank',d=>{
+    insertHomeCityNavigation(d,cityPlan.cities,l);
+    counts[l]=[...d.querySelectorAll('[data-city-catalogue] .city-card '+countSelector)].map(n=>n.textContent);
+   });
    yield "overview-counts";
   }
   for(const r of dependentRoutes.filter(r=>r.kind==='home')){
-   const dom=openVerified(r);homes.set(r.url,dom);
-   const d=dom.window.document;updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
+   if(detachedRender){
+    // Retain only the serialized result and plain-text dictionary, never six
+    // large documents across the subsequent language-finalization pass.
+    withVerified(r,(d,serialize)=>{
+     updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
+     dictionary[r.lang]=overviewDictionary(d);rendered[r.url]=serialize();
+    });
+   }else{
+    const dom=new JSDOM(baseHtml[r.url],{url:r.url});
+    homes.set(r.url,dom);
+    const d=dom.window.document;verifyBaseline(d,r);
+    updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
+    dictionary[r.lang]=overviewDictionary(d);
+   }
    yield "home-render";
   }
-  const dictionary=Object.fromEntries(CITY_LANGS.map(l=>[l,overviewDictionary(homes.get(home(l)).window.document)]));
   const script='('+installCityOverviewLanguage.toString()+')(document,'+JSON.stringify(dictionary).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+');';
   for(const r of dependentRoutes.filter(r=>r.kind==='home')){
-   const dom=homes.get(r.url),doc=dom.window.document;
-   one(doc,'script[data-city-overview-i18n]').textContent=script;
-   rendered[r.url]=dom.serialize();dom.window.close();homes.delete(r.url);
+   if(detachedRender){
+    withDom(rendered[r.url],r.url,(doc,serialize)=>{
+     one(doc,'script[data-city-overview-i18n]').textContent=script;rendered[r.url]=serialize();
+    });
+   }else{
+    const dom=homes.get(r.url),doc=dom.window.document;
+    one(doc,'script[data-city-overview-i18n]').textContent=script;
+    rendered[r.url]=dom.serialize();dom.window.close();homes.delete(r.url);
+   }
    yield "home-finalize";
   }
   for(const r of dependentRoutes.filter(r=>r.kind!=='home')){
-   const dom=openVerified(r),d=dom.window.document;
-   try{
+   withVerified(r,(d,serialize)=>{
     if(r.kind==='events'){
      updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
      one(d,'script[data-city-overview-i18n]').textContent=script;
@@ -163,39 +196,40 @@ export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,hom
      const city=cityPlan.cities.find(c=>c.slug===r.city);
      const expected=new Set((snapshot?.records||[]).filter(record=>record.state==='current'&&record.baseline.citySlug===city.slug).map(record=>record.slug));
      const options={lang:r.lang,approvedDetails:cityPlan.approvedDetails,additionalDetails:cityPlan.additionalDetails?.get(city.slug)||[],detailTranslations:titleSources.size>0,titleSources};
-     if(reuseCityDom){
-      const next=localizeCityPageDom(cityShells.get(r.lang),city,options);
-      try{
-       const doc=next.window.document;
+     if(detachedRender){
+      freshParser.withDocument(localizableCityHtml(cityShells.get(r.lang),city,options),r.url,doc=>{
+       localizeCityDocument(doc,city,options);
        if(!finalizeSeoDocument(doc))throw Error('Unfinalized city document');
-       // Project under the same canonical base URL as the previous string adapter.
-       next.reconfigure({url:r.url});
        projectLocalizedCityDocument({doc,city:city.slug,lang:r.lang,expected,clusters,urls:eligible});
        checkDocument(doc,r);
-       one(d,'main').replaceWith(d.importNode(one(doc,'main'),true));
-      }finally{next.window.close();}
+       // The freshly validated main has no other consumer. Transfer ownership
+       // instead of retaining a second deeply cloned tree.
+       one(d,'main').replaceWith(d.adoptNode(one(doc,'main')));
+      });
      }else{
-     const fresh=localizeCityPage(cityShells.get(r.lang),city,options);
-     const projected=projectLocalizedCityLinks({html:finalizeSeoHtml(fresh),city:city.slug,lang:r.lang,expected,clusters,urls:eligible});
-     const next=new JSDOM(projected.html,{url:r.url});
-     try{
-      checkDocument(next.window.document,r);
-      one(d,'main').replaceWith(d.importNode(one(next.window.document,'main'),true));
-     }finally{next.window.close();}
+      const fresh=localizeCityPage(cityShells.get(r.lang),city,options);
+      const projected=projectLocalizedCityLinks({html:finalizeSeoHtml(fresh),city:city.slug,lang:r.lang,expected,clusters,urls:eligible});
+      const next=new JSDOM(projected.html,{url:r.url});
+      try{
+       checkDocument(next.window.document,r);
+       one(d,'main').replaceWith(d.importNode(one(next.window.document,'main'),true));
+      }finally{next.window.close();}
      }
     }
-    rendered[r.url]=dom.serialize();
-   }finally{dom.window.close();}
+    rendered[r.url]=serialize();
+   });
    yield "dependent-render";
   }
+  // Release rendering realms before the independent verification pass.
+  freshParser?.close();freshParser=null;baselineParser?.close();baselineParser=null;
   yield* verifyDependentSteps({previous,html:rendered,eligible});
   return rendered;
- }finally{for(const dom of homes.values())dom.window.close();}
+ }finally{freshParser?.close();baselineParser?.close();for(const dom of homes.values())dom.window.close();}
 }
 
 // Full-site pipeline binding. Derive canonical coverage from actual approved
 // records and verified locale variants, never from candidate HTML or caller URL lists.
-function* prepareDependentSteps({previous,planned,input,localization,now,reuseCityDom=true}){
+function* prepareDependentSteps({previous,planned,input,localization,now,detachedRender=true}){
  if(!dependentScope(previous).length)return undefined;
  const data=input.dependents;
  if(!data)throw Error('Missing full-site rendering sources');
@@ -216,12 +250,12 @@ function* prepareDependentSteps({previous,planned,input,localization,now,reuseCi
   titleSources=readCityTitleBundle(bundle,{snapshot:planned.snapshot,deployId:bundle.deployId});
  }
  const baseHtml=previous['dependent-pages.json']===undefined?data.baseHtml:JSON.parse(previous['dependent-pages.json']).html;
- return yield* renderDependentSteps({previous,baseHtml,cityPlan,cityShells:data.cityShells,homeSnapshot:data.homeSnapshot,translations:data.translations,clusters,snapshot:planned.snapshot,now,titleSources,reuseCityDom});
+ return yield* renderDependentSteps({previous,baseHtml,cityPlan,cityShells:data.cityShells,homeSnapshot:data.homeSnapshot,translations:data.translations,clusters,snapshot:planned.snapshot,now,titleSources,detachedRender});
 }
 
 export const verifyDependentPages=args=>runStepsSync(verifyDependentSteps(args));
 export const verifyDependentPagesAsync=(args,onProgress)=>runSteps(verifyDependentSteps(args),onProgress);
-export const renderDailyDependentPages=args=>runStepsSync(renderDependentSteps({...args,reuseCityDom:false}));
+export const renderDailyDependentPages=args=>runStepsSync(renderDependentSteps({...args,detachedRender:false}));
 export const renderDailyDependentPagesAsync=(args,onProgress)=>runSteps(renderDependentSteps(args),onProgress);
-export const prepareDailyDependentHtml=args=>runStepsSync(prepareDependentSteps({...args,reuseCityDom:false}));
+export const prepareDailyDependentHtml=args=>runStepsSync(prepareDependentSteps({...args,detachedRender:false}));
 export const prepareDailyDependentHtmlAsync=(args,onProgress)=>runSteps(prepareDependentSteps(args),onProgress);

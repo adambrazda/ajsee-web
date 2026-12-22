@@ -171,7 +171,7 @@ test('detached documents match independent windows, document serialization and U
  assert.throws(()=>parser.withDocument('<main></main>','https://ajsee.cz/',()=>{}),/unavailable/);
 });
 
-test('E26 clone-free projection matches the independent reference for nested ignored nodes',()=>{
+test('fingerprint matches the independent reference for nested ignored nodes',()=>{
  const f=fixture(['cs']),url=f.clusters[0].sitemapCandidates[0].loc,body=f.html[url];
  const extras=[
   '<h2>A<span hidden>private</span>B<!--comment-->C</h2><a href="/events">x<em hidden>gone</em>y<img src="/one.webp" alt="one"><img hidden src="/two.webp"></a>',
@@ -183,8 +183,7 @@ test('E26 clone-free projection matches the independent reference for nested ign
   const html=body.replace('</main>',extra+'</main>'),d=new JSDOM(html,{url});
   try{
    const before=d.serialize(),doc=d.window.document;
-   assert.equal(fingerprintDocument(doc,url,{withoutClone:true}),legacyFingerprint(html,url));
-   assert.equal(fingerprintDocument(doc,url,{withoutClone:true}),fingerprintDocument(doc,url));
+   assert.equal(fingerprintDocument(doc,url),legacyFingerprint(html,url));
    assert.equal(d.serialize(),before,'Fingerprint must not mutate supplied document');
   }finally{d.window.close();}
  }

@@ -366,7 +366,12 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
  const snapshot={records:[],cityRegistry:registry};
  const args={previous,baseHtml,cityPlan:nextPlan,cityShells,homeSnapshot,translations,clusters:new Map(),snapshot,now:clock};
  const dependentHtml=renderDailyDependentPages(args);
+ // E27 single-document rendering and adoption must be byte-identical to the
+ // independent live-window renderer and reject tampered baselines before use.
  assert.deepEqual(await renderDailyDependentPagesAsync(args),dependentHtml);
+ const tampered={...baseHtml,'https://ajsee.cz/':baseHtml['https://ajsee.cz/'].replace('Static editorial','Untrusted editorial')};
+ await assert.rejects(renderDailyDependentPagesAsync({...args,baseHtml:tampered}),/Dependent baseline fingerprint mismatch/);
+ await assert.rejects(renderDailyDependentPagesAsync(args,({phase})=>{if(phase==='home-render')throw Error('E27 observer abort');}),/E27 observer abort/);
  assert.equal(Object.keys(dependentHtml).length,48);
  assert.ok(dependentHtml['https://ajsee.cz/'].includes('Tip 0'));
  assert.ok(dependentHtml['https://ajsee.cz/en/akce/praha/'].includes('Událost v katalogu'));

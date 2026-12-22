@@ -20,7 +20,7 @@ export function newFreeQuotaLedger({subscriptionId,initialCharacters,now=new Dat
  const day=dayNumber(now);
  return {version:1,subscriptionId,lastDay:day,days:initialCharacters?[{day,characters:initialCharacters}]:[]};
 }
-function validate(state,subscriptionId,today){
+export function validate(state,subscriptionId,today){
  if(!exact(state,['version','subscriptionId','lastDay','days'])||state.version!==1||state.subscriptionId!==subscriptionId||
    !int(state.lastDay,0,today)||!Array.isArray(state.days)||state.days.length>WINDOW_DAYS)throw Error('Invalid free quota ledger');
  let previous=-1;

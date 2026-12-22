@@ -128,8 +128,8 @@ test('a refresh advances a healthy provider while an unavailable provider retain
 
 test('scheduled snapshot persistence is separate from page reads', async () => {
   let written;
-  const fn=createEventDetailRefresh({now:()=>now,getStoreFn:()=>({get:async()=>null,setJSON:async(key,value)=>{assert.equal(key,'current');written=value;}}),collect:async events=>({version:1,generatedAt:now.toISOString(),events:events.map(item=>advanceOccurrence(item,null,null,now.toISOString()))})});
-  await fn();assert.equal(written.events.length,4);
+  const fn=createEventDetailRefresh({now:()=>now,getStoreFn:()=>({getWithMetadata:async()=>null,set:async(key,value)=>{assert.equal(key,'current');written=JSON.parse(value);return {modified:true,etag:'saved'};}}),collect:async events=>({version:1,generatedAt:now.toISOString(),events:events.map(item=>advanceOccurrence(item,null,null,now.toISOString()))})});
+  await fn(null,{deploy:{context:'production',published:true}});assert.equal(written.events.length,4);
 });
 
 test('the homepage link can enhance into a modal while ordinary cards open only the modal', () => {
@@ -159,7 +159,7 @@ test('a published tip remains reachable after rotation and an unpublished detail
   const store = {
     getWithMetadata: async slug => saved.has(slug) ? { data: saved.get(slug), etag: 'current' } : null,
     get: async slug => saved.get(slug) || null,
-    setJSON: async (slug, data) => { saved.set(slug, data); return { modified: true }; }
+    set: async (slug, body) => { saved.set(slug, JSON.parse(body)); return { modified: true, etag:'current' }; }
   };
   await publishFeaturedPages(store, [tip]);
   const moved = { ...tip, startDate: '2026-12-27', lastVerifiedAt: new Date(+now + 60000).toISOString() };
@@ -316,4 +316,37 @@ test('festival SEO title is localized and follows the resolved city/year without
       } finally { dom.window.close(); }
     }
   }
+});
+
+test('scheduled refresh refuses preview, stale baseline and failed baseline read before collection',async()=>{
+ const context={deploy:{context:'production',published:true}};
+ for(const mode of ['preview','stale','offline','invalid']){
+  let calls=0;
+  const fn=createEventDetailRefresh({now:()=>now,getStoreFn:()=>({getWithMetadata:async()=>{
+   if(mode==='offline')throw Error('offline');
+   return {etag:mode==='invalid'?'':'prior',data:snapshot()};
+  }}),collect:async()=>{calls++;throw Error('unexpected collection');}});
+  if(['offline','invalid'].includes(mode))await assert.rejects(fn(null,context));
+  else await fn(null,mode==='preview'?{deploy:{context:'deploy-preview',published:false}}:context);
+  assert.equal(calls,0);
+ }
+});
+test('scheduled refresh protects concurrent snapshot and recovers lost acknowledgement',async()=>{
+ const context={deploy:{context:'production',published:true}};
+ for(const mode of ['normal','lost','conflict','before']){
+  let saved=null,writes=0;
+  const store={async getWithMetadata(key,opts={}){return saved?{...saved,data:opts.type==='text'?JSON.stringify(saved.data):saved.data}:null;},
+   async set(key,body,opts){writes++;assert.equal(opts.onlyIfNew,true);
+    if(mode==='before')throw Error('offline');
+    const data=JSON.parse(body);
+    saved={data:mode==='conflict'?{...data,generatedAt:new Date(+now+1000).toISOString()}:data,etag:'saved',metadata:mode==='conflict'?{}:opts.metadata};
+    return mode==='normal'?{modified:true,etag:'saved'}:{modified:false};
+   }};
+  const fn=createEventDetailRefresh({now:()=>now,getStoreFn:()=>store,collect:async events=>({version:1,generatedAt:now.toISOString(),events:events.map(item=>advanceOccurrence(item,null,null,now.toISOString()))})});
+  if(['conflict','before'].includes(mode))await assert.rejects(fn(null,context),/uncertain write/);
+  else await fn(null,context);
+  assert.equal(writes,1);
+  if(mode==='conflict')assert.equal(saved.data.generatedAt,new Date(+now+1000).toISOString());
+  if(mode==='before')assert.equal(saved,null);
+ }
 });

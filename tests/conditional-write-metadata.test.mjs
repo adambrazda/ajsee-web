@@ -43,11 +43,16 @@ test('SDK 11.1.7 transports application and security metadata with conditional w
  // Inspect JSON metadata in the actual request headers, including base64 encoding.
  const candidates=[];
  for(const r of requests)for(const value of [...Object.values(r.headers),r.body,...new URL(r.url).searchParams.values()]){
-  for(const decoded of [value,Buffer.from(value,'base64').toString('utf8')]){
+  const variants=new Set([value]);
+  for(let i=0;i<2;i++)for(const v of [...variants]){
+   try{variants.add(decodeURIComponent(v));}catch{}
+   variants.add(Buffer.from(v,'base64').toString('utf8'));
+  }
+  for(const decoded of variants){
    try{const parsed=JSON.parse(decoded);if(parsed&&typeof parsed==='object')candidates.push(parsed,parsed.metadata);}catch{}
   }
  }
- console.log(JSON.stringify({requestHeaders:requests.map(r=>Object.keys(r.headers)),metadataFound:candidates.some(m=>m?.ajseeOperationId===args.operationId)}));
+ console.log(JSON.stringify({metadataWire:requests.map(r=>({signed:r.headers['netlify-blobs-metadata'],put:r.headers['x-amz-meta-user']})),requestHeaders:requests.map(r=>Object.keys(r.headers)),metadataFound:candidates.some(m=>m?.ajseeOperationId===args.operationId)}));
  const found=candidates.find(m=>m?.ajseeOperationId===args.operationId);
  assert.ok(found,'SDK metadata encoding not identified');
  for(const [k,v] of Object.entries(metadata))assert.equal(found[k],v);

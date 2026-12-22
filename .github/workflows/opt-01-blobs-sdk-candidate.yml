@@ -673,3 +673,6 @@ jobs:
 
       - name: Verify read-only moderation reconciliation
         run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/moderation-reconciliation.test.mjs
+
+      - name: Verify authorized moderation recovery candidate
+        run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/moderation-reconciliation.test.mjs tests/moderation-recovery.test.mjs

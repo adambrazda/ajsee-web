@@ -650,3 +650,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/indexnow.test.mjs
+
+      - name: Verify read-only IndexNow reconciliation diagnostics
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs

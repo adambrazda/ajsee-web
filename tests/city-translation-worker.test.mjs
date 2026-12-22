@@ -38,7 +38,7 @@ test('committed rights recorded for all providers but disabled and preview never
 test('Netlify adapter requests strong consistency and uses conditional creation and replacement',async()=>{
   const calls=[];const s=createCityTranslationStore({getStoreFn:options=>{
     assert.equal(options.consistency,'strong');
-    return {getWithMetadata:async()=>({data:{version:1},etag:'v1'}),setJSON:async(key,data,condition)=>{calls.push(condition);return {modified:true};}};
+    return {getWithMetadata:async()=>({data:{version:1},etag:'v1'}),set:async(key,data,condition)=>{const {metadata,...cas}=condition;assert.ok(metadata.ajseeOperationId);calls.push(cas);return {modified:true,etag:'v2'};}};
   }});
   const old=await s.read();await s.compareAndSet(null,{});await s.compareAndSet(old,{});
   assert.deepEqual(calls,[{onlyIfNew:true},{onlyIfMatch:'v1'}]);
@@ -103,7 +103,7 @@ function bridgeFixture(){
  const maps=new Map(),access=[],network=[];let version=0;
  function map(name){if(!maps.has(name))maps.set(name,new Map());return maps.get(name);}
  map(FREE_QUOTA_STORE).set(FREE_QUOTA_KEY,{etag:'seed',data:newFreeQuotaLedger({subscriptionId,initialCharacters:1049,now})});
- const getStoreFn=({name,consistency})=>{assert.equal(consistency,'strong');access.push(name);const rows=map(name);return {async getWithMetadata(key){return structuredClone(rows.get(key)||null);},async setJSON(key,data,options){const old=rows.get(key);if(options.onlyIfNew&&old||options.onlyIfMatch&&old?.etag!==options.onlyIfMatch)return {modified:false};rows.set(key,{etag:String(++version),data:structuredClone(data)});return {modified:true};}};};
+ const getStoreFn=({name,consistency})=>{assert.equal(consistency,'strong');access.push(name);const rows=map(name);return {async getWithMetadata(key,opts){const row=structuredClone(rows.get(key)||null);if(row&&opts?.type==='text')row.data=JSON.stringify(row.data);return row;},async set(key,body,options){const old=rows.get(key);if(options.onlyIfNew&&old||options.onlyIfMatch&&old?.etag!==options.onlyIfMatch)return {modified:false};const etag=String(++version);rows.set(key,{etag,data:JSON.parse(body),metadata:options.metadata});return {modified:true,etag};},async setJSON(key,data,options){const old=rows.get(key);if(options.onlyIfNew&&old||options.onlyIfMatch&&old?.etag!==options.onlyIfMatch)return {modified:false};rows.set(key,{etag:String(++version),data:structuredClone(data)});return {modified:true};}};};
  const service=createCityF0Service({clock:()=>now,readEnv:name=>{access.push(name);return env[name];},getStoreFn,fetchImpl:async(url,init)=>{
   const u=new URL(url);network.push(u.hostname);
   if(u.hostname==='login.microsoftonline.com')return Response.json({token_type:'Bearer',access_token:'synthetic.token.0000000000'});
@@ -170,4 +170,16 @@ test('full-source worker uses complete fingerprint, preserves native variants, a
  const changed=sourceText+' revised';
  assert.equal((await run(store,translate,{demands,fullSourcesById:new Map([[id,{sourceLanguage:'cs',sourceText:changed,partner:{cs:changed}}]])})).completed,1);
  assert.deepEqual(calls,[sourceText,changed]);
+});
+
+ test('protected cache adapter stops uncertain reservations before translation and recovers committed reservations',async()=>{
+ for(const scenario of ['normal','lost','missing','conflict','offline','settle-offline']){
+  let row=null,writes=0,translations=0;
+  const adapter=createCityTranslationStore({getStoreFn:()=>({async getWithMetadata(_key,opts){return row?{...row,data:opts.type==='text'?row.data:JSON.parse(row.data)}:null;},async set(_key,body,opts){writes++;if(scenario==='conflict')return {modified:false};if(scenario==='offline'||(scenario==='settle-offline'&&writes===2))throw Error('offline');row={data:body,metadata:opts.metadata,etag:String(writes)};return scenario==='lost'?{modified:false}:scenario==='missing'?{modified:true,etag:''}:{modified:true,etag:row.etag};}})});
+  const execute=()=>run(adapter,async()=>{translations++;return translated;},{demands:[{id:'smsticket-worker-1',targetLanguage:'en'}]});
+  if(['conflict','offline','settle-offline'].includes(scenario))await assert.rejects(execute(),/Uncertain translation storage write/);else {assert.equal((await execute()).completed,1);assert.equal((await execute()).completed,0);}
+  assert.equal(translations,['conflict','offline'].includes(scenario)?0:1,scenario);
+  assert.equal(writes,['conflict','offline'].includes(scenario)?1:2,scenario);
+  if(scenario==='settle-offline'){assert.equal((await adapter.read()).data.claims[0].status,'reserved');assert.equal((await execute()).completed,0);assert.equal(translations,1);}
+ }
 });

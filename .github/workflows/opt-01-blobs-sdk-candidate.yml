@@ -474,3 +474,8 @@ jobs:
           await assert.rejects(conditionalWrite({store:{},key:'fixture',data:{},operationId:'',create:true}),TypeError);
           console.log(JSON.stringify({passed:passed+3,scope:'candidate unit tests; no live storage'}));
           JS
+
+      - name: Verify sitemap history integration
+        env:
+          AJSEE_TM_QUOTA_MODE: off
+        run: node --test tests/sitemap-history.test.mjs

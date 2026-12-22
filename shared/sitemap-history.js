@@ -9,10 +9,12 @@ export const HISTORY_BASELINE = 'generated/sitemap-history/baseline.json';
 export const MAX_RETIRED = 1000;
 export const RETIRED_TTL_DAYS = 90;
 
+const publicationDayFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' });
+
 export function pragueDay(value) {
   const date = new Date(value);
   if (!Number.isFinite(+date)) throw Error('Invalid publication timestamp');
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' }).format(date);
+  return publicationDayFormatter.format(date);
 }
 
 function validateEntries(pages, day, allowEmpty = false) {

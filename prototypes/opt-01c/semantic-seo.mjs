@@ -4,14 +4,11 @@ import {fingerprintDocument} from '../../scripts/build-indexnow.mjs';
 import {validatePages} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
 import {createDetachedSeoParser} from './detached-seo-document.mjs';
-// Expected clusters must originate from the verified localized release, not the XML.
-export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false,expectedAffiliate}){
+// Verify the XML in its own synchronous scope. No sitemap DOM or node
+// collection survives into the potentially hundreds of HTML parses.
+function verifySitemapXml(xml,expected){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
- let parser;
  try{
- const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
- const expected=new Map(entries);
- if(expected.size!==entries.length)throw Error('Duplicate expected sitemap URL');
  const ns='http://www.sitemaps.org/schemas/sitemap/0.9';
  const root=doc.window.document.documentElement;
  if(root.localName!=='urlset'||root.namespaceURI!==ns)throw Error('Missing sitemap namespace');
@@ -28,6 +25,17 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
  actual.set(loc,true);
  }
  if(actual.size!==expected.size)throw Error('Missing sitemap URL');
+ }finally{doc.window.close();}
+}
+// Expected clusters must originate from the verified localized release, not the XML.
+export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false,expectedAffiliate}){
+ const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
+ const expected=new Map(entries);
+ if(expected.size!==entries.length)throw Error('Duplicate expected sitemap URL');
+ verifySitemapXml(xml,expected);
+ yield "catalog-sitemap-verified";
+ let parser;
+ try{
  const pages={},historyPages={};
  if(expectedAffiliate!==undefined&&!isDeepStrictEqual(Object.keys(html).sort(),Object.keys(expectedAffiliate).sort()))throw Error('Affiliate coverage mismatch');
  parser=createDetachedSeoParser();
@@ -69,7 +77,7 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
  const verified=allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
  return includeHistory?{pages:verified,historyPages}:verified;
- }finally{parser?.close();doc.window.close();}
+ }finally{parser?.close();}
 }
 
 export const verifySEO=args=>runStepsSync(verifySEOSteps(args));

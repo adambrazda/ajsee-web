@@ -391,9 +391,16 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
   assert.match(files['sitemap.xml'],new RegExp('<loc>'+url+'<\\/loc><lastmod>2026-12-16<\\/lastmod>'));
  }
  assert.deepEqual(nextHistoryState.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
- const gate=createEvidenceGate({dailyCatalog:true,rebuild:async()=>({files,clusters:[],affiliate:{},dependentHtml})});
+ const gatePhases=[];
+ const gate=createEvidenceGate({dailyCatalog:true,rebuild:async()=>({files,clusters:[],affiliate:{},dependentHtml}),onProgress:p=>gatePhases.push(p.phase)});
  const e={html:{},dependentHtml,renderedPages:pages,renderedHistoryPages:Object.fromEntries(Object.entries(nextHistoryState.pages).map(([url,v])=>[url,v.hash])),observedAt:options.observedAt,publicationId:options.publicationId};
  assert.equal(await gate(files,previous,e),true);
+ assert.equal(gatePhases[0],'trusted-evidence-verified');
+ assert.ok(gatePhases.indexOf('baseline-sitemap-verified')<gatePhases.indexOf('catalog-sitemap-verified'));
+ assert.ok(gatePhases.indexOf('site-sitemap-composed')<gatePhases.indexOf('dependent-seo'));
+ assert.ok(gatePhases.includes('dependent-seo-complete'));
+ const abortGate=createEvidenceGate({dailyCatalog:true,rebuild:async()=>({files,clusters:[],affiliate:{},dependentHtml}),onProgress:p=>{if(p.phase==='trusted-evidence-verified')throw Error('E28 gate abort');}});
+ await assert.rejects(abortGate(files,previous,e),/E28 gate abort/);
  // Exercise the real semantic CAS boundary over the new storage version,
  // with the exact legacy logical asset and independently rebuilt SEO proof.
  assert.deepEqual([...PAGE_URLS].sort(),dependentRoutes.map(r=>r.url).sort());

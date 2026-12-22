@@ -1,7 +1,7 @@
-"""Offline E27 supervisor; standard library only, sequential workers, no network.
+"""Offline E28 supervisor; standard library only, sequential workers, no network.
 
 Use the previous E23 worker protocol and exact E22 fixtures. A small Python
-supervisor replaces the Node process that used 53 MiB in E23. E27 keeps the same budget and worker configuration. Worker stdout is
+supervisor replaces the Node process that used 53 MiB in E23. E28 keeps the same budget and worker configuration. Worker stdout is
 spooled to a temporary file, not kept in memory. Both OS RSS high-water marks
 are included; the sum is a conservative upper bound, not a simultaneous sample.
 """
@@ -57,7 +57,7 @@ def summarize_rss(parent, workers):
 
 
 def run():
-    require(platform.system() == 'Linux' and platform.libc_ver()[0] == 'glibc', 'E27 native allocator benchmark requires glibc Linux')
+    require(platform.system() == 'Linux' and platform.libc_ver()[0] == 'glibc', 'E28 native allocator benchmark requires glibc Linux')
     node = shutil.which('node')
     require(node is not None, 'Node executable required')
     script = Path(__file__).with_name('daily-capacity.integration.mjs').resolve()
@@ -65,8 +65,8 @@ def run():
     env.update(ALLOCATOR)
     started = time.monotonic()
     reports = []
-    print('OPT-01F4E27_CONFIG ' + json.dumps(dict(workerFlags=FLAGS, allocator=ALLOCATOR, budgetBytes=BUDGET, targetBytes=TARGET)), flush=True)
-    with tempfile.TemporaryDirectory(prefix='opt-e27-daily-') as tmp:
+    print('OPT-01F4E28_CONFIG ' + json.dumps(dict(workerFlags=FLAGS, allocator=ALLOCATOR, budgetBytes=BUDGET, targetBytes=TARGET)), flush=True)
+    with tempfile.TemporaryDirectory(prefix='opt-e28-daily-') as tmp:
         checkpoint = str(Path(tmp) / 'checkpoint.json')
         for day in range(4):
             with tempfile.TemporaryFile(dir=tmp) as log:
@@ -82,10 +82,10 @@ def run():
                         results.append(json.loads(line[len(PREFIX):]))
                 require(len(results) == 1, 'Missing or duplicate worker report')
                 reports.append(validate_report(results[0], day))
-                print('OPT-01F4E27_DAY ' + json.dumps(reports[-1], separators=(',', ':')), flush=True)
+                print('OPT-01F4E28_DAY ' + json.dumps(reports[-1], separators=(',', ':')), flush=True)
     parent = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
     rss = summarize_rss(parent, [r['workerPeakRssBytes'] for r in reports])
-    print('OPT-01F4E27_ISOLATED ' + json.dumps(dict(integrity='pass', days=4, cas=5, evidenceBuilds=12, externalCalls=0, translationCalls=0, e22ExactParity=True, elapsedMs=round((time.monotonic()-started)*1000), reports=reports, **rss), separators=(',', ':')), flush=True)
+    print('OPT-01F4E28_ISOLATED ' + json.dumps(dict(integrity='pass', days=4, cas=5, evidenceBuilds=12, externalCalls=0, translationCalls=0, e22ExactParity=True, elapsedMs=round((time.monotonic()-started)*1000), reports=reports, **rss), separators=(',', ':')), flush=True)
     require(rss['withinBudget'], 'Aggregate RSS must be below 1 GiB')
     require(rss['reserveGoalAchieved'], 'Aggregate RSS must retain at least 10% headroom')
 

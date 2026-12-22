@@ -5,7 +5,7 @@ import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 import {fingerprint} from '../../scripts/build-indexnow.mjs';
 import {validatePages,changedUrls} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
-import {verifySEO as verify} from './semantic-seo.mjs';
+import {verifySEO as verify,verifySEOAsync} from './semantic-seo.mjs';
 import {createEvidenceGate} from './semantic-evidence.mjs';
 const slug='akce-'+'a'.repeat(24);
 function fixture(langs){
@@ -187,4 +187,15 @@ test('fingerprint matches the independent reference for nested ignored nodes',()
    assert.equal(d.serialize(),before,'Fingerprint must not mutate supplied document');
   }finally{d.window.close();}
  }
+});
+
+test('E28 XML and HTML checks remain ordered, and aborts do not yield a verified result',async()=>{
+ const f=fixture(['cs','en']),phases=[];
+ assert.deepEqual(await verifySEOAsync(f,p=>phases.push(p.phase)),verify(f));
+ assert.equal(phases[0],'catalog-sitemap-verified');
+ assert.ok(phases.includes('detail-seo'));
+ const rejected=[];
+ await assert.rejects(verifySEOAsync({...f,xml:f.xml.replace('rel="alternate"','rel="invalid"')},p=>rejected.push(p.phase)),/Invalid sitemap alternate/);
+ assert.deepEqual(rejected,[]);
+ await assert.rejects(verifySEOAsync(f,p=>{if(p.phase==='catalog-sitemap-verified')throw Error('E28 abort');}),/E28 abort/);
 });

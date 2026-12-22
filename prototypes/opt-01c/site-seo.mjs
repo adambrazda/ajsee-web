@@ -40,6 +40,9 @@ function* composeSiteSteps({previous,ownedUrls,delta}){
   Object.keys(baseline).some(url=>!new URL(url).pathname.includes('/udalosti/')&&baseline[url]!==baselineHistory[url]))throw Error('Baseline history mismatch');
  validatePages(baselineHistory);
  const {pages:changed,historyPages:newHistory}=yield* verifySEOSteps({...delta,allowEmpty:true,includeHistory:true});
+ // The HTML verifier has closed its parser. Allow the caller to reclaim it
+ // before opening both sitemap composition documents.
+ yield "detail-seo-complete";
  const a=parse(previous['sitemap.xml']);
  let b;
  try{
@@ -87,11 +90,8 @@ export function dailyCatalogOwnership(previous){
  }
  return baselineUrls.filter(url=>routes.has(url));
 }
-function* composeDailySteps({previous,registry,observedAt,html,clusters,dependentHtml,expectedAffiliate}){
- const verified=validateCityRegistry(registry,new Date(observedAt));
- const routes=exactRoutes(verified.entries.map(r=>cityDetailSlug(r.id)));
- if([...Object.keys(html),...clusters.flatMap(c=>c.sitemapCandidates.map(x=>x.loc))].some(url=>!routes.has(url)))throw Error('Daily catalog scope mismatch');
- const ownedUrls=dailyCatalogOwnership(previous);
+// Keep closed XML documents and their entry maps out of generator frames.
+function validateBaselineSitemapDates(previous){
  const baseline=parse(previous['sitemap.xml']);
  try{
   const history=JSON.parse(previous['history.json']).pages;
@@ -100,9 +100,19 @@ function* composeDailySteps({previous,registry,observedAt,html,clusters,dependen
    if(!Object.hasOwn(history,url)||dates.length>1||(dates[0]&&dates[0].parentNode!==node)||(dates[0]?.textContent??null)!==history[url].date)throw Error('Baseline sitemap date mismatch');
   }
  }finally{baseline.dom.window.close();}
+}
+function* composeDailySteps({previous,registry,observedAt,html,clusters,dependentHtml,expectedAffiliate}){
+ const verified=validateCityRegistry(registry,new Date(observedAt));
+ const routes=exactRoutes(verified.entries.map(r=>cityDetailSlug(r.id)));
+ if([...Object.keys(html),...clusters.flatMap(c=>c.sitemapCandidates.map(x=>x.loc))].some(url=>!routes.has(url)))throw Error('Daily catalog scope mismatch');
+ const ownedUrls=dailyCatalogOwnership(previous);
+ validateBaselineSitemapDates(previous);
+ yield "baseline-sitemap-verified";
  const xml=catalogSitemapXml(clusters);
  const composed=yield* composeSiteSteps({previous,ownedUrls,delta:{xml,html,clusters,expectedAffiliate}});
+ yield "site-sitemap-composed";
  const dependents=yield* verifyDependentSteps({previous,html:dependentHtml,eligible:new Set(Object.keys(composed.pages))});
+ yield "dependent-seo-complete";
  Object.assign(composed.pages,dependents);
  Object.assign(composed.historyPages,dependents); // these are not event detail routes
  const projected=projectHistory(validateHistory(JSON.parse(previous['history.json'])),Object.fromEntries(Object.entries(composed.historyPages).map(([url,hash])=>[url,{hash,date:null}])),observedAt);

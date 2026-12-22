@@ -29,6 +29,12 @@
 [[plugins]]
   package = "./plugins/opt-01f4e18"
 
+[[plugins]]
+  package = "./plugins/opt-e32"
+
+[functions."opt-e32-background"]
+  included_files = ["generated/e32/**"]
+
 [functions]
   directory    = "netlify/functions"
   node_bundler = "esbuild"

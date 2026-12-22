@@ -24,6 +24,8 @@ function createMemoryStore() {
 
   return {
     values,
+    async getWithMetadata(key,options={}) {return values.has(key)?{data:await this.get(key,options),metadata:metadata.get(key),etag:'etag-'+key}:null;},
+    async set(key,body,options={}) {const r=await this.setJSON(key,JSON.parse(body),options);return r?{...r,etag:r.modified?'etag-'+key:undefined}:r;},
 
     async get(
       key,
@@ -740,4 +742,21 @@ test('missing secret does not block public reads or honeypot, and ambiguous rate
   const guarded = createRawHandler({ env: TEST_ENV, nowFn: () => now, getStoreFn: () => store });
   assert.equal((await guarded(createPostRequest(validCommentBody(now)), TEST_CONTEXT)).status, 503);
   assert.equal(store.values.size, 0);
+});
+
+test('protected comment writes recover lost acknowledgements and deny uncertain admissions',async()=>{
+ const now=Date.UTC(2026,11,13,12);
+ for(const mode of ['rate-before','rate-lost','comment-before','comment-lost']){
+  const store=createMemoryStore(),original=store.set.bind(store);
+  store.set=async(key,body,opts)=>{
+   const target=key.startsWith('rate/')?'rate':'comment';
+   if(mode===target+'-before')throw Error('offline');
+   const result=await original(key,body,opts);
+   return mode===target+'-lost'?{modified:false}:result;
+  };
+  const handler=createArticleCommentsHandler({getStoreFn:()=>store,nowFn:()=>now});
+  const response=await handler(createPostRequest(validCommentBody(now)));
+  assert.equal(response.status,mode.endsWith('lost')?202:503,mode);
+  assert.equal([...store.values.keys()].filter(k=>k.startsWith('comments/')).length,mode.endsWith('lost')?1:0);
+ }
 });

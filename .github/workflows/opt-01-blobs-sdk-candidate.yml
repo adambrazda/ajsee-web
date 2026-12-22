@@ -559,3 +559,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs
+
+      - name: Verify protected V2 translation demand
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/catalog-v2-protected-demand.test.mjs tests/city-translation-demand.test.mjs tests/city-translation-quota.test.mjs

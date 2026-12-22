@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../storage/conditional-write-candidate.js';
 // Site-wide fixed key across deploy contexts and engine versions. Do not
 // rotate this name or create a missing ledger from a request.
 export const FREE_QUOTA_STORE='azure-f0-quota-v1';
@@ -13,10 +15,11 @@ export function createFreeQuotaStore({getStoreFn=getStore}={}){
    return {data:entry.data,etag:entry.etag};
   },
   async compareAndSet(previous,data){
-   if(!previous||typeof previous.etag!=='string'||!previous.etag)throw Error('Missing existing quota ledger');
-   const result=await store.setJSON(FREE_QUOTA_KEY,data,{onlyIfMatch:previous.etag});
-   if(typeof result?.modified!=='boolean')throw Error('Uncertain free quota write');
-   return result.modified;
+   if(!previous||typeof previous.etag!=='string'||!previous.etag.trim())throw Error('Missing existing quota ledger');
+   const result=await conditionalWrite({store,key:FREE_QUOTA_KEY,data,operationId:randomUUID(),previousEtag:previous.etag});
+   // Unknown is not a proven conflict. Never let the reservation loop retry it.
+   if(result.status!=='COMMITTED'&&result.status!=='RECOVERED')throw Error('Uncertain free quota write');
+   return true;
   }
  };
 }

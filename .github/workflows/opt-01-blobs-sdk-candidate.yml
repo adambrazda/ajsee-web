@@ -665,3 +665,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs
+
+      - name: Verify moderation operation identity and source protection
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs

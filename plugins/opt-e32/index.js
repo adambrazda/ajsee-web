@@ -1,3 +1,4 @@
+import {writeConditional} from '../../prototypes/opt-01c/e34-conditional.mjs';
 import {workerFlags,workerEnv,verifyDay} from '../../prototypes/opt-01c/e33-measure.mjs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -8,7 +9,7 @@ export async function onBuild(){
   const env = process.env;
   if (!isE16Preview(env)) return;
   const subject = execFileSync('git',['show','-s','--format=%s',env.COMMIT_REF],{encoding:'utf8'}).trim();
-  if (subject !== 'OPT-01F4E34: verify full day-four publication in isolated deploy Blobs and test Redis recovery in CI') return;
+  if (subject !== 'OPT-01F4E34: enforce conditional Blobs writes and verify both preconditions in preview') return;
   const {pack} = await import('./build.js');
   await pack();
   // Prepare an offline fixture outside the timed function. No build secrets in workers.
@@ -27,5 +28,5 @@ export async function onBuild(){
   const {getDeployStore} = await import('@netlify/blobs');
   const store = getDeployStore({name:'opt-e34-v1',consistency:'strong'});
   const marker = {deploy:env.DEPLOY_ID,commit:env.COMMIT_REF,expires:Date.now()+12*3600000};
-  if (!(await store.setJSON('marker',marker,{onlyIfNew:true})).modified) throw Error('Duplicate E34 marker');
+  if (!(await writeConditional(store,'marker',marker,{onlyIfNew:true})).modified) throw Error('Duplicate E34 marker');
 }

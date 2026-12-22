@@ -1,3 +1,4 @@
+import {writeConditional} from '../../prototypes/opt-01c/e34-conditional.mjs';
 import {createDeployProbe} from '../../prototypes/opt-01c/e34-storage.mjs';
 import {getDeployStore} from '@netlify/blobs';
 import {mkdtempSync,rmSync,copyFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ export default async function run(req,ctx){
   if(!access) return;
   const {store,day}=access;
   const began=Date.now();
-  if(!(await store.setJSON('claim-'+day,{status:'claimed',began},{onlyIfNew:true})).modified) return;
+  if(!(await writeConditional(store,'claim-'+day,{status:'claimed',began},{onlyIfNew:true})).modified) return;
   const result={status:'running',day,began,node:process.version,memoryMB:Number(process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE)||null};
   const key='result-'+day;
   const stats=result.storage={};
@@ -32,7 +33,7 @@ export default async function run(req,ctx){
     Object.assign(result,metrics,{status:'complete'});
   }catch(error){
     result.status='failed';
-    result.stage=['worker','protocol','parity','SIGKILL','recovery','conditional-write','operation-budget','object-budget','stale-swap','unexpected-swap','missing-seed'].includes(error.message)?error.message:'runtime';
+    result.stage=['worker','protocol','parity','SIGKILL','recovery','conditional-write','operation-budget','object-budget','stale-swap','unexpected-swap','missing-seed','duplicate-seed','wrong-revision','uncertain-write'].includes(error.message)?error.message:'runtime';
   }finally{
     try{
       await probe.cleanup();

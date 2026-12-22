@@ -1,3 +1,4 @@
+import {writeConditional} from './e34-conditional.mjs';
 // Fixed PR-only storage bridge. The worker receives no credentials, URLs or SDK clients.
 import {randomUUID,createHash} from 'node:crypto';
 import {readDailyCheckpoint} from './daily-isolation.mjs';
@@ -26,7 +27,7 @@ export function createDeployProbe(store,stats){
     if(owned.size>=150&&!owned.has(key))throw Error('object-budget');
     owned.add(key);
     count('sets');
-    const r=await store.setJSON(prefix+key,value,opts);
+    const r=await writeConditional(store,prefix+key,value,opts);
     if(r?.modified!==true)throw Error('conditional-write');
     count('writeBytes',size(value));
   }
@@ -49,6 +50,12 @@ export function createDeployProbe(store,stats){
     });
     await put(key,values.get(key));
     await put('active',pointer);
+    count('sets');
+    const duplicate=await writeConditional(store,prefix+'active',{id:pointer.id,revision:6},{onlyIfNew:true});
+    const initial=await get('active');
+    if(duplicate.modified!==false||initial?.data?.revision!==4||initial?.data?.id!==pointer.id)
+      throw Error('duplicate-seed');
+    stats.duplicateRejected=true;
     active=pointer;
     phase='work';
   }
@@ -63,9 +70,10 @@ export function createDeployProbe(store,stats){
       await put('active',value,{onlyIfMatch:old.etag});
       committed=true;
       count('sets');
-      const stale=await store.setJSON(prefix+'active',{id:active.id,revision:6},{onlyIfMatch:old.etag});
+      const stale=await writeConditional(store,prefix+'active',{id:active.id,revision:6},{onlyIfMatch:old.etag});
       const current=(await get('active'))?.data;
-      if(stale?.modified!==false||current?.revision!==5||current.id!==value.id)throw Error('stale-swap');
+      if(stale.modified!==false)throw Error('stale-swap');
+    if(current?.revision!==5||current.id!==value.id)throw Error('wrong-revision');
       stats.staleRejected=true;
       return 1;
     }

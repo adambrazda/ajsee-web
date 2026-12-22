@@ -14,12 +14,13 @@ function fixture() {
     if (!stores.has(name)) stores.set(name,new Map());
     const map = stores.get(name);
     return {
-      async getWithMetadata(key) { return map.get(key) || null; },
+      async getWithMetadata(key,opts={}) {const row=map.get(key);return row?{...row,data:opts.type==='text'?JSON.stringify(row.data):row.data}:null;},
+      async set(key,body,options) {return this.setJSON(key,JSON.parse(body),options);},
       async setJSON(key,data,options) {
         const previous = map.get(key);
         if (options.onlyIfNew ? previous : previous?.etag !== options.onlyIfMatch) return {modified:false};
-        map.set(key,{data,etag:String(++revision)});
-        return {modified:true};
+        map.set(key,{data,metadata:options.metadata,etag:String(++revision)});
+        return {modified:true,etag:String(revision)};
       },
       async list({prefix}) { return {blobs:[...map.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key}))}; },
       async delete(key) { map.delete(key); }
@@ -46,7 +47,8 @@ test('concurrent increments do not exceed the limit',async()=>{
   const f=fixture(),a=f.make(),b=f.make();
   for(let i=0;i<55;i++) await a({scope,ip});
   const result=await Promise.all(Array.from({length:20},(_,i)=>(i%2?a:b)({scope,ip})));
-  assert.equal(result.filter(x=>x.allowed).length,5);
+  assert.equal(result.filter(x=>x.allowed).length,1); // uncertain contenders are denied, not retried
+  for(let i=0;i<4;i++)assert.equal((await a({scope,ip})).allowed,true);
   assert.equal((await a({scope,ip})).allowed,false);
 });
 test('modern API uses trusted context IP on both paths, blocks writes before handler',async()=>{
@@ -86,4 +88,13 @@ test('retention only deletes expired rate buckets and never touches engagement s
   assert.equal(f.stores.get(RATE_STORE).size,1);
   assert.equal(f.stores.get(RATE_STORE+'-preview-329').size,0);
   assert.equal(f.stores.get(scope).size,1);
+});
+
+test('uncertain review increments never admit or retry; own lost acknowledgement recovers',async()=>{
+ for(const mode of ['before','lost']){
+  const f=fixture();let writes=0;
+  const getStoreFn=opts=>{const store=f.getStoreFn(opts),original=store.set.bind(store);store.set=async(...args)=>{writes++;if(mode==='before')throw Error('offline');await original(...args);return {modified:false};};return store;};
+  const limiter=createReviewRateLimiter({getStoreFn,env:{REVIEW_ENGAGEMENT_SALT:secret},now:f.now});
+  assert.equal((await limiter({scope,ip})).allowed,mode==='lost');assert.equal(writes,1);
+ }
 });

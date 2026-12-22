@@ -509,3 +509,48 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/city-translation-quota.test.mjs tests/city-translation-worker.test.mjs
+
+      - name: Verify clean committed SDK and dependency audit
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json
+          npm ls @netlify/blobs --depth=0
+          node --input-type=module -e "import assert from 'node:assert/strict'; import fs from 'node:fs'; assert.equal(JSON.parse(fs.readFileSync('node_modules/@netlify/blobs/package.json')).version,'11.1.7')"
+          npm audit --omit=dev --audit-level=low
+
+      - name: Inventory remaining storage mutations
+        run: |
+          git grep -nE '\.(setJSON|set|delete)\(|conditionalWrite\(' -- netlify/functions shared scripts | grep -E 'setJSON|conditionalWrite|onlyIfMatch|onlyIfNew' || true
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const targets={
+            'netlify/functions/register-sitemap-history.js':1,
+            'netlify/functions/home-featured-refresh.js':1,
+            'shared/event-details/featured.js':1,
+            'shared/event-details/city-translation-store.js':1,
+            'netlify/functions/indexnow-sync.js':3,
+            'shared/translations/free-quota-store.js':1
+          };
+          for(const [file,count] of Object.entries(targets)){
+            const source=fs.readFileSync(file,'utf8');
+            assert.equal((source.match(/\bconditionalWrite\(/g)||[]).length,count,file);
+            assert.ok(!/\.setJSON\(/.test(source),file);
+            console.log(file,count);
+          }
+          JS
+
+      - name: Verify combined offline application regressions
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: |
+          test ! -e public/data/home-featured-events.json
+          mkdir -p public/data
+          trap 'rm -f public/data/home-featured-events.json /tmp/opt-01-offline-guard.mjs' EXIT
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          writeFileSync('public/data/home-featured-events.json',JSON.stringify({version:1,generatedAt:'2000-01-01T00:00:00Z',policy:{},events:[],sources:{}}),{flag:'wx'});
+          writeFileSync('/tmp/opt-01-offline-guard.mjs',"globalThis.fetch=async()=>{throw Error('Unexpected real fetch in isolated regression')};");
+          JS
+          node --import /tmp/opt-01-offline-guard.mjs --test tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-quota.test.mjs tests/indexnow.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs
+          git diff --exit-code

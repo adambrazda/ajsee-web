@@ -793,3 +793,30 @@ test('uncertain or corrupted destination never deletes pending comment',async()=
   }
  }
 });
+
+test('moderation claim binds source and destination with distinct mutation IDs and no comment text',async()=>{
+ const store=createMemoryStore();const {key,comment}=await seedPendingComment(store);
+ const response=await createSuccessfulHandler(store)(createAdminPostRequest({key,action:'approve'}));
+ assert.equal(response.status,200);
+ const claimKey=[...store.values.keys()].find(k=>k.startsWith('moderation-claims/'));
+ const claim=store.values.get(claimKey),dest=key.replace('pending','approved');
+ assert.equal(claim.version,1);assert.equal(claim.sourceEtag,'etag-'+key);
+ assert.match(claim.sourceHash,/^[a-f0-9]{64}$/);assert.match(claim.destinationHash,/^[a-f0-9]{64}$/);
+ assert.notEqual(claim.operationId,claim.destinationOperationId);
+ assert.equal(store.metadata.get(claimKey).ajseeOperationId,claim.operationId);
+ assert.equal(store.metadata.get(dest).ajseeOperationId,claim.destinationOperationId);
+ assert.equal(store.metadata.get(dest).ajseePayloadHash,claim.destinationHash);
+ assert.ok(!JSON.stringify(claim).includes(comment.email));assert.ok(!JSON.stringify(claim).includes(comment.comment));
+});
+test('source ETag change before deletion retains pending comment',async()=>{
+ const store=createMemoryStore();const {key}=await seedPendingComment(store);
+ const original=store.getWithMetadata.bind(store);let reads=0;
+ store.getWithMetadata=async(k,o)=>{const entry=await original(k,o);if(k===key&&++reads===2)return {...entry,etag:'changed'};return entry;};
+ const response=await createSuccessfulHandler(store)(createAdminPostRequest({key,action:'approve'}));
+ assert.equal(response.status,409);assert.ok(store.values.has(key));
+});
+test('unconfirmed deletion never reports successful moderation',async()=>{
+ const store=createMemoryStore();const {key}=await seedPendingComment(store);store.delete=async()=>{};
+ const response=await createSuccessfulHandler(store)(createAdminPostRequest({key,action:'approve'}));
+ assert.equal(response.status,409);assert.ok(store.values.has(key));assert.ok(store.values.has(key.replace('pending','approved')));
+});

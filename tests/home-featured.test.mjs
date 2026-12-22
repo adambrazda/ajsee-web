@@ -164,7 +164,8 @@ test('scheduled refresh cannot replace a good cached snapshot with a failed or i
   const writes = [];
   const deps = { now: () => now, getStoreFn: ({ name }) => ({
     getWithMetadata: async () => null,
-    setJSON: async (key, body, options) => { writes.push({ name, key, body, options }); return { modified: true }; }
+    setJSON: async (key, body, options) => { writes.push({ name, key, body, options }); return { modified: true }; },
+    set: async (key, body, options) => { writes.push({ name, key, body:JSON.parse(body), options }); return { modified:true,etag:'new' }; }
   }) };
   await createHomeFeaturedRefresh({ ...deps, collectSources: async () => ({ events, sources: { smsticket: { state: 'unavailable' } } }) })();
   assert.equal(writes.length, 0);
@@ -251,4 +252,18 @@ test('preview featured transport can wait through repeated explicit pace denials
   assert.equal(response.page.totalPages,0);
   assert.equal(grants,3);
   assert.equal(upstream,1);
+});
+
+ test('homepage snapshot handles uncertain acknowledgements without repeating writes', async()=>{
+  const events=Array.from({length:8},(_,i)=>make('safe'+i));
+  for(const scenario of ['normal','missing','lost','conflict','read-failure','newer','invalid-etag','detail-failure']){
+    let entry={data:{generatedAt:'2098-01-01T00:00:00Z'},etag:'old'}, writes=0, details=0;
+    if(scenario==='newer') entry.data.generatedAt='2099-01-02T00:00:00Z';
+    if(scenario==='invalid-etag') entry.etag='';
+    const home={async getWithMetadata(_key,opts){if(opts.type==='text'&&scenario==='read-failure')throw Error('offline');return entry;},async set(_key,body,opts){writes++;assert.equal(opts.onlyIfMatch,'old');assert.ok(details>0);if(scenario==='conflict'||scenario==='read-failure')return {modified:false};entry={data:body,metadata:opts.metadata,etag:'new'};return scenario==='normal'?{modified:true,etag:'new'}:scenario==='missing'?{modified:true,etag:''}:{modified:false};}};
+    const run=createHomeFeaturedRefresh({now:()=>now,collectSources:async()=>({events,sources:{smsticket:{state:'ok'}}}),getStoreFn:({name})=>name==='home-featured-v1'?home:{async getWithMetadata(){return null;},async setJSON(){details++;if(scenario==='detail-failure')throw Error('detail failed');return {modified:true};}}});
+    if(['conflict','read-failure','invalid-etag','detail-failure'].includes(scenario))await assert.rejects(run(),/uncertain write|Invalid homepage snapshot ETag|detail failed/);else await run();
+    assert.equal(writes,['newer','invalid-etag','detail-failure'].includes(scenario)?0:1,scenario);
+    if(['newer','invalid-etag'].includes(scenario))assert.equal(details,0);
+  }
 });

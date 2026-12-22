@@ -117,8 +117,21 @@ test('daily coordinator publishes legitimate rotation only through semantic CAS 
  const files=(r,planned)=>({...Object.fromEntries(['approvals','full-sources','title-sources','localized-release'].map(n=>[n+'.json','{}'])),'catalog.json':JSON.stringify(planned.snapshot),'refresh-status.json':'{"version":1}','sitemap.xml':'<urlset/>',...r.files});
  const base=await p.stage(files(a,first));assert.equal(await p.activate(base,{id:null,revision:0}),true);
  const run='a'.repeat(32),opts={storage,clock:()=>+clock,prepare:async()=>files(b,second),validate:async()=>true};
- const c=createSemanticRefresh(opts),before=await c.pointer();
+ const phases=[];
+ const c=createSemanticRefresh({...opts,onProgress:({phase})=>phases.push(phase)}),before=await c.pointer();
  await assert.rejects(c.refresh(run),/SEO rejected/);assert.deepEqual(await c.pointer(),before);assert.equal(calls,1);
+ assert.deepEqual(phases,['staged-assets-released','activation-inputs-verified','activation-history-verified']);
+ // Abort at every new phase must leave the active pointer and ledger untouched.
+ for(const phase of phases){
+  const aborted=createSemanticRefresh({...opts,onProgress:p=>{if(p.phase===phase)throw Error('E30 observer abort');}});
+  await assert.rejects(aborted.refresh(run),/E30 observer abort/);
+  assert.deepEqual(await aborted.pointer(),before);assert.equal(calls,1);
+  assert.equal((await aborted.inspect(run)).completed,false);
+ }
+ let advancingClock=+clock;
+ const expired=createSemanticRefresh({...opts,clock:()=>advancingClock,onProgress:p=>{if(p.phase==='staged-assets-released')advancingClock+=86400000;}});
+ await assert.rejects(expired.refresh(run),/Refresh window changed/);
+ assert.deepEqual(await expired.pointer(),before);assert.equal(calls,1);
  allow=true;
  const bad=createSemanticRefresh({...opts,prepare:async()=>({...files(b,second),'history.json':a.files['history.json']})});
  await assert.rejects(bad.refresh(run));assert.equal(calls,1);

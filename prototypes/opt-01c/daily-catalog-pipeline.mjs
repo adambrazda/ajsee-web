@@ -13,7 +13,7 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
  if(localized&&(!localized.translationPolicy||typeof localized.deployId!=='string'))throw Error('Missing localization configuration');
  return createSemanticRefresh({
   storage:{...storage,renderEvidence,validateBaseline,validateLocalized:createEvidenceGate({rebuild,dailyCatalog:true,onProgress})},
-  clock,validate,
+  clock,validate,onProgress,
   prepare:async(previous,identity)=>{
    const now=new Date(clock());
    const input=await loadSources({ ...identity,observedAt:now.toISOString() });

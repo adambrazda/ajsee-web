@@ -118,7 +118,13 @@ if(!restored){budget.checkpoint({phase:'seed',processed:1});
  const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);}
 const start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
 let evidenceBuilds=restored?.evidenceBuilds??0,context='prepare',lastPhase=null;
-const memoryProfile={};
+const memoryProfile={},tailPeaks=[];
+// Pure measurement at transaction boundaries: unlike existing phase
+// checkpoints, these samples do not invoke the collector or modify the test.
+function tailSample(phase){
+ const m=process.memoryUsage();
+ tailPeaks.push({day:day+1,phase,rssBytes:m.rss,heapUsedBytes:m.heapUsed,externalBytes:m.external,processPeakRssBytes:process.resourceUsage().maxRSS*1024});
+}
 function progress({phase,processed}){
  const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
  budget.checkpoint({phase:key,processed});
@@ -192,13 +198,16 @@ async function runDay(){
  }
  context='day-'+day+'/prepare';
  const result=await pipeline.refresh(run);assert.equal(result.status,'activated');
+ tailSample('activation-returned');
  const refreshMs=Math.round(performance.now()-startDay),refreshIO=Object.fromEntries(Object.keys(counters).map(k=>[k,counters[k]-before[k]]));
  const currentPointer=await pipeline.pointer();assert.equal(currentPointer.revision,day+2);assert.equal(currentPointer.id,result.id);assert.equal(cas,day+2);
  assert.equal(evidenceBuilds-beforeEvidence,3);
  const sets=counters.sets;assert.equal((await pipeline.refresh(run)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);
  if(day>0){assert.equal((await pipeline.refresh(initialRun)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);}
  assert.equal((await pipeline.inspect(run)).completed,true);
+ tailSample('idempotency-and-ledger-verified');
  const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
+ tailSample('active-release-read');
  const nextRegistry=JSON.parse(active.files['registry.json']),snapshot=JSON.parse(active.files['catalog.json']),ledger=JSON.parse(active.files['daily-ledger.json']);
  assert.equal(JSON.parse(active.manifest).parent,previousPointer.id);
  assert.equal(ledger.runs.length,day+1);assert.equal(ledger.runs.at(-1).runId,run);
@@ -222,7 +231,9 @@ async function runDay(){
  if(day===1){for(const id of replacementIds){assert.ok(removed.includes(detailUrl(id)));assert.ok(added.includes(detailUrl(id+'-replacement')));}}
  if(day===2){for(const id of replacementIds){assert.ok(added.includes(detailUrl(id)));assert.ok(removed.includes(detailUrl(id+'-replacement')));}for(const id of driftIds)assert.ok(removed.includes(detailUrl(id)));}
  if(day===3)for(const id of driftIds)assert.ok(added.includes(detailUrl(id)));
+ tailSample('before-release-digest');
  const artifactDigest=digestFiles(active.files);
+ tailSample('after-release-digest');
  if(day===0)assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
  if(isolation)assert.equal(artifactDigest,E22_RELEASE_DIGESTS[day],'E22 exact full-release parity for every isolated day');
  priorRegistry=nextRegistry;priorIndex=pages;
@@ -232,18 +243,23 @@ for(day=isolation?.day??0;day<(isolation?isolation.day+1:days);day++){
  now=new Date(initialTime+day*DAY);stamp=now.toISOString();
  if(day>0)input=sourcesForDay(day);
  const report=await runDay();
+ tailSample('day-report-complete');
  // The previous run's rendered output is no longer retained by the test driver.
  // RSS is a high-water mark over this entire process; retained heap is sampled
  // after the collector and includes the simulated immutable object store.
  await yieldTurn();budget.checkpoint({phase:'day-'+day+'/post-verification',processed:1});
+ tailSample('post-verification-checkpoint');
  const m=process.memoryUsage();Object.assign(report,{postCheckpointHeapBytes:m.heapUsed,postCheckpointRssBytes:m.rss,processPeakRssBytes:process.resourceUsage().maxRSS*1024});
  reports.push(report);console.log('OPT-01F4E22_DAY '+JSON.stringify(report));
 }
 if(isolation){
+ tailSample('before-checkpoint-write');
  await writeDailyCheckpoint(isolation.path,{nextDay:isolation.day+1,pointer:await pipeline.pointer(),cas,evidenceBuilds,replacementIds,driftIds,values});
+ tailSample('after-checkpoint-write');
  await yieldTurn();budget.checkpoint({phase:'checkpoint-written',processed:1});
+ tailSample('checkpoint-written');
  const memoryBudget=budget.result();
- console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,phasePeaks:Object.entries(memoryProfile).map(([phase,m])=>({phase,...m})).sort((a,b)=>b.peakRssBytes-a.peakRssBytes).slice(0,8),report:reports[0]}));
+ console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,tailPeaks,phasePeaks:Object.entries(memoryProfile).map(([phase,m])=>({phase,...m})).sort((a,b)=>b.peakRssBytes-a.peakRssBytes).slice(0,8),report:reports[0]}));
  assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');
 }else{
 const first=reports[0],used=process.cpuUsage(cpu);

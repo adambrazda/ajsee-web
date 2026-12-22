@@ -98,10 +98,16 @@ export function createChunkedPublication({blobs,redis,key,validateSEO,compressDe
   }
   return {id,manifest,files};
  }
+ // Scope the shared, bounded strong-read cache to verification only,
+ // not the independent semantic renderer or CAS. I/O and checks are identical.
+ async function verifiedPair(id,previousId){
+  const read=operationRead();
+  const next=await verify(id,read),prev=previousId===null?null:await verify(previousId,read);
+  return {next,prev};
+ }
  async function change(id,expected,rollback){
   const p=await pointer();if(p.id!==expected?.id||p.revision!==expected?.revision)return false;
-  const read=operationRead();
-  const next=await verify(id,read),prev=p.id===null?null:await verify(p.id,read);
+  const {next,prev}=await verifiedPair(id,p.id);
   if(rollback?(!prev||JSON.parse(prev.manifest).parent!==id):JSON.parse(next.manifest).parent!==p.id)throw Error('Wrong baseline');
   // Verified release fields and asset contents are immutable strings. Copies
   // isolate maps from callbacks without duplicating multi-megabyte strings.

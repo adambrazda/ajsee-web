@@ -1,6 +1,16 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { createReviewRateLimiter } from '../../shared/review-rate-limit.js';
+
+import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
+
+async function protectedEngagementCreate(store,key,createdAt,metadata) {
+  const result=await conditionalWrite({store,key,data:{createdAt},operationId:randomUUID(),create:true,metadata});
+  if (['COMMITTED','RECOVERED'].includes(result.status)) return true;
+  const existing=await store.getWithMetadata(key,{type:'json',consistency:'strong'});
+  if (existing?.etag && typeof existing.data?.createdAt==='string' && existing.metadata?.type===metadata.type && existing.metadata?.slug===metadata.slug) return false;
+  throw createHttpError(503,'review-engagement-unavailable');
+}
 
 const STORE_NAME = 'review-engagement-v1';
 const MAX_BODY_BYTES = 4096;
@@ -247,24 +257,19 @@ async function readEngagementState(store, slug, hashes = []) {
 async function writeEngagementAction({ store, slug, hashes, action, readToken }) {
   const createdAt = new Date().toISOString();
   if (action === 'qualified_read') {
-    const result = await store.setJSON('reads/' + slug + '/' + readTokenHash(slug, readToken), { createdAt }, {
-      onlyIfNew: true, metadata: { type: 'qualified_read', slug, createdAt }
-    });
-    return Boolean(result?.modified);
+    return protectedEngagementCreate(store,'reads/' + slug + '/' + readTokenHash(slug, readToken),createdAt,{type:'qualified_read',slug,createdAt});
   }
   const keys = hashes.candidates.map(hash => 'likes/' + slug + '/' + hash);
   const existing = (await Promise.all(keys.map(key => store.getMetadata(key))))
     .map((metadata, index) => metadata ? keys[index] : null).filter(Boolean);
   if (action === 'unlike') {
     await Promise.all(existing.map(key => store.delete(key)));
+    if ((await Promise.all(keys.map(key=>store.getMetadata(key)))).some(Boolean)) throw createHttpError(503,'review-engagement-unavailable');
     return existing.length > 0;
   }
   if (existing.length) return false;
   if (!hashes.primary) throw createHttpError(503, 'reaction-configuration-unavailable');
-  const result = await store.setJSON('likes/' + slug + '/' + hashes.primary, { createdAt }, {
-    onlyIfNew: true, metadata: { type: 'like', slug, createdAt }
-  });
-  return Boolean(result?.modified);
+  return protectedEngagementCreate(store,'likes/' + slug + '/' + hashes.primary,createdAt,{type:'like',slug,createdAt});
 }
 
 export function createReviewEngagementHandler({

@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {recoverIndexNow} from '../shared/indexnow-recovery.js';
+import {batchDigest,manifestDigest} from '../shared/indexnow-reconciliation.js';
+import {ORIGIN} from '../shared/indexnow.js';
+const a=ORIGIN+'/events',h='a'.repeat(64),k='b'.repeat(64),now=300000;
+function fixture(mode='normal'){
+ const pages={[a]:h},manifest={version:1,pages:{[a]:k}};
+ let entry={etag:'old',data:{pages,http:200,acceptedAt:new Date(1000).toISOString(),leaseUntil:200000,pendingSubmission:{version:1,operationId:'op',deployId:'deploy',at:new Date(80000).toISOString(),batchHash:batchDigest([a]),manifestHash:manifestDigest(manifest.pages),baselineHash:manifestDigest(pages),count:1}}};
+ let writes=0;
+ const store={async getWithMetadata(key,opts){assert.equal(key,'accepted');return {...structuredClone(entry),data:opts.type==='text'?JSON.stringify(entry.data):structuredClone(entry.data)};},async set(key,body,opts){writes++;assert.equal(key,'accepted');if(mode==='before')throw Error('offline');if(mode==='conflict'||opts.onlyIfMatch!==entry.etag)return {modified:false};entry={etag:'new',data:JSON.parse(body),metadata:opts.metadata};return mode==='lost'?{modified:false}:{modified:true,etag:'new'};}};
+ const proof={authorized:true,actor:'admin',evidenceId:'evidence',authorizationId:'auth',expiresAt:now+1000,outcome:'not-submitted'};
+ const args={store,manifest,expectedEtag:'old',authorization:'signed-test',now:()=>now,verifyAuthorization:async(auth,c)=>{assert.equal(auth,'signed-test');assert.equal(c.operationId,'op');assert.equal(c.etag,'old');assert.equal(c.batchHash,batchDigest([a]));return proof;}};
+ return {args,proof,entry:()=>entry,writes:()=>writes};
+}
+test('verified non-submission preserves baseline and records authorization',async()=>{
+ const f=fixture();assert.deepEqual(await recoverIndexNow(f.args),{status:'resolved',outcome:'not-submitted'});
+ assert.equal(f.entry().data.pages[a],h);assert.equal(f.entry().data.pendingSubmission,undefined);assert.equal(f.entry().data.lastRecovery.authorizationId,'auth');
+ assert.equal((await recoverIndexNow(f.args)).status,'stale');assert.equal(f.writes(),1);
+});
+test('verified acceptance records only matching manifest and actual HTTP evidence',async()=>{
+ for(const http of [200,202]){
+  const f=fixture();Object.assign(f.proof,{outcome:'accepted',http,acceptedAt:150000});
+  assert.equal((await recoverIndexNow(f.args)).status,'resolved');assert.equal(f.entry().data.pages[a],k);assert.equal(f.entry().data.http,http);assert.equal(f.entry().data.verification,http===200?'confirmed':'pending');
+ }
+});
+test('unknown outcome, expired or missing authorization and invalid acceptance are denied',async()=>{
+ for(const patch of [{outcome:'unknown'},{expiresAt:now},{authorized:false},{outcome:'accepted',http:500,acceptedAt:150000},{outcome:'accepted',http:200,acceptedAt:1}]){
+  const f=fixture();Object.assign(f.proof,patch);assert.equal((await recoverIndexNow(f.args)).status,'denied');assert.equal(f.writes(),0);
+ }
+ const f=fixture();delete f.args.verifyAuthorization;assert.equal((await recoverIndexNow(f.args)).status,'denied');assert.equal(f.writes(),0);
+});
+test('active lease, grace period, legacy hold and mismatched manifest block recovery',async()=>{
+ for(const change of [f=>f.entry().data.leaseUntil=now+1,f=>f.entry().data.leaseUntil=now-1,f=>f.entry().data.pendingSubmission={operationId:'op',at:new Date(80000).toISOString()},f=>f.args.manifest.pages[a]=h]){
+  const f=fixture();change(f);assert.equal((await recoverIndexNow(f.args)).status,'blocked');assert.equal(f.writes(),0);
+ }
+});
+test('CAS conflict and outage retain hold; lost acknowledgement recovers own mutation',async()=>{
+ for(const mode of ['conflict','before','lost']){
+  const f=fixture(mode);assert.equal((await recoverIndexNow(f.args)).status,mode==='lost'?'resolved':'uncertain');assert.equal(f.writes(),1);assert.equal(Boolean(f.entry().data.pendingSubmission),mode!=='lost');
+ }
+});
+test('concurrent authorized recoveries cannot both commit',async()=>{
+ const f=fixture();const results=await Promise.all([recoverIndexNow(f.args),recoverIndexNow(f.args)]);
+ assert.equal(results.filter(r=>r.status==='resolved').length,1);
+});

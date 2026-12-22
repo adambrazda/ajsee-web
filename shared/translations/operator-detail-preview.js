@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+import {conditionalWrite} from '../storage/conditional-write-candidate.js';
 // Isolated PR 377 pilot. No production cache, no public translation trigger.
 import { translationKey,validateTranslationPolicy } from '../event-details/city-translation-plan.js';
 import { renderEventPage } from '../event-details/page.js';
@@ -58,14 +60,15 @@ export async function translateOperatorSample({store,sample,translate,clock}){
  const cached=await readOperatorTranslation(store,sample);
  if(cached!==null)return {status:'cached',translationCalls:0};
  // One lifetime live attempt per provider and pilot target. No automatic retry.
- const claim=await store.setJSON(slot,{status:'reserved',key:sample.key,targetLanguage:sample.targetLanguage,at:clock().toISOString()},{onlyIfNew:true});
- if(claim?.modified!==true)return {status:'already-claimed',translationCalls:0};
+ const operationId=randomUUID();
+ const claim=await conditionalWrite({store,key:slot,data:{status:'reserved',key:sample.key,targetLanguage:sample.targetLanguage,at:clock().toISOString()},operationId,create:true});
+ if(!['COMMITTED','RECOVERED'].includes(claim.status))return {status:'already-claimed',translationCalls:0};
  const prior=await store.getWithMetadata(slot,{type:'json'});
- if(!prior?.etag||prior.data?.key!==sample.key||prior.data?.status!=='reserved')throw Error('Missing operator claim');
+ if(prior?.etag!==claim.etag||prior.metadata?.ajseeOperationId!==operationId||prior.data?.key!==sample.key||prior.data?.targetLanguage!==sample.targetLanguage||prior.data?.status!=='reserved')throw Error('Missing operator claim');
  const description=await translate({sourceLanguage:sample.source.sourceLanguage,sourceText:sample.source.sourceText,targetLanguage:sample.targetLanguage});
  if(typeof description!=='string'||description.length<30||description.length>MAX_TRANSLATION_OUTPUT||description.trim()!==description||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid pilot output');
- const settled=await store.setJSON(slot,{status:'complete',key:sample.key,targetLanguage:sample.targetLanguage,description},{onlyIfMatch:prior.etag});
- if(settled?.modified!==true)throw Error('Operator settlement uncertain');
+ const settled=await conditionalWrite({store,key:slot,data:{status:'complete',key:sample.key,targetLanguage:sample.targetLanguage,description},operationId:randomUUID(),previousEtag:prior.etag});
+ if(!['COMMITTED','RECOVERED'].includes(settled.status))throw Error('Operator settlement uncertain');
  return {status:'translated',translationCalls:1};
 }
 // Same desktop/mobile markup and native navigation contract as the localized city guides.

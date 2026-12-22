@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../storage/conditional-write-candidate.js';
 import { homeFeaturedBucket, isHomeFeaturedTicketUrl, selectHomeFeaturedEvents, featuredEventTitle } from '../../src/home-featured-selection.js';
 import { eventLocalStart } from '../../src/event-date-time.js';
 import { eventDateBounds } from '../../src/event-calendar.js';
@@ -93,21 +94,19 @@ export function refreshPublishedFeaturedPages(snapshot, previous, sourceEvents) 
 }
 
 export async function publishFeaturedPages(store, pages) {
-  await Promise.all(pages.map(async page => {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  // Sequential writes stop on the first uncertain result; earlier commits remain valid.
+  for (const page of pages) {
       const entry = await store.getWithMetadata(page.slug, { type: 'json' });
       const saved = entry?.data;
-      if (saved && Date.parse(saved.lastVerifiedAt) >= Date.parse(page.lastVerifiedAt)) return;
+      if (saved && Date.parse(saved.lastVerifiedAt) >= Date.parse(page.lastVerifiedAt)) continue;
+      if (entry && (typeof entry.etag !== 'string' || !entry.etag.trim())) throw Error('Invalid featured detail ETag');
       const initialDate = saved?.previousStartDate || saved?.startDate || page.startDate;
       const moved = initialDate !== page.startDate;
       const value = {
         ...page, ...(moved ? { previousStartDate: initialDate } : {}),
         status: moved && page.status === 'scheduled' ? 'rescheduled' : page.status
       };
-      const result = await store.setJSON(page.slug, value, entry?.etag
-        ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
-      if (result.modified) return;
-    }
-    throw new Error('Could not publish the recommended event detail');
-  }));
+      const result = await conditionalWrite({store,key:page.slug,data:value,operationId:randomUUID(),...(entry ? {previousEtag:entry.etag} : {create:true})});
+      if (result.status !== 'COMMITTED' && result.status !== 'RECOVERED') throw Error('Featured detail uncertain write');
+  }
 }

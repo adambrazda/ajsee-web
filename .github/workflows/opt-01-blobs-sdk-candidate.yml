@@ -252,3 +252,58 @@ jobs:
 
           console.log('SDK source inspection completed');
           JS
+
+      - name: Verify two-phase conditional writes
+        env:
+          NODE_ENV: test
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import * as legacy from 'blobs-legacy';
+          import * as candidate from '@netlify/blobs';
+          globalThis.fetch = async () => { throw new Error('External network blocked'); };
+          let failures = 0;
+          let total = 0;
+          for (const [version, sdk] of [['10.7.9', legacy], ['11.1.7', candidate]]) {
+            for (const method of ['set', 'setJSON']) {
+              for (const [condition, options] of [['CAS', {onlyIfMatch: '"revision-1"'}], ['CREATE', {onlyIfNew: true}]]) {
+                for (const status of [200, 201, 204, 401, 403, 404, 409, 412, 429, 500]) {
+                  total++;
+                  let signed = 0, writes = 0;
+                  const observed = [];
+                  const store = sdk.getStore({
+                    name: 'opt-01-offline-test',
+                    siteID: '00000000-0000-4000-8000-000000000001',
+                    token: 'offline-test-token',
+                    consistency: 'strong',
+                    fetch: async (input, init) => {
+                      const req = new Request(input, init);
+                      if (req.headers.get('accept') === 'application/json;type=signed-url') {
+                        signed++;
+                        return Response.json({url:'https://offline.invalid/write'});
+                      }
+                      assert.equal(req.url, 'https://offline.invalid/write');
+                      assert.equal(req.method, 'PUT');
+                      writes++;
+                      observed.push(req.headers.get(condition === 'CAS' ? 'if-match' : 'if-none-match'));
+                      return new Response(null, {status, headers: status < 300 ? {etag:'"revision-2"'} : {'retry-after':'0'}});
+                    }
+                  });
+                  let result, error;
+                  try { result = await store[method]('test-key', method === 'setJSON' ? {revision:2} : '{"revision":2}', options); }
+                  catch (e) { error = e; }
+                  const expectedHeader = condition === 'CAS' ? '"revision-1"' : '*';
+                  const headersOK = writes > 0 && observed.every(h => h === expectedHeader);
+                  let pass = signed > 0 && writes > 0;
+                  if (version === '11.1.7') {
+                    pass = pass && headersOK && (status < 300 ? result?.modified === true && result.etag === '"revision-2"' : [409,412].includes(status) ? result?.modified === false : !!error);
+                  }
+                  if (!pass) failures++;
+                  console.log(JSON.stringify({version,method,condition,status,signed,writes,observed,headersOK,result,error:error?.message,pass}));
+                }
+              }
+            }
+          }
+          console.log(JSON.stringify({total,failures,legacy:'characterization only',candidate:'asserted'}));
+          assert.equal(failures,0);
+          JS

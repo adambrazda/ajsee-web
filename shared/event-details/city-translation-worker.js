@@ -11,7 +11,7 @@ const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const validTime=(s,now)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&Date.parse(s)<=+now;
 const bytes=value=>Buffer.byteLength(JSON.stringify(value),'utf8');
 const empty=(engine,now)=>({version:1,engine,day:utcDay(now),jobs:0,characters:0,entries:[],claims:[]});
-function checkState(state,engine,now){
+export function checkState(state,engine,now){
   if(!state||state.version!==1||state.engine!==engine||
     !/^\d{4}-\d{2}-\d{2}$/.test(state.day||'')||state.day>utcDay(now)||
     !Number.isInteger(state.jobs)||state.jobs<0||state.jobs>500||

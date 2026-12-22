@@ -44,3 +44,17 @@ test('concurrent authorized recoveries cannot both commit',async()=>{
  const f=fixture();const results=await Promise.all([recoverIndexNow(f.args),recoverIndexNow(f.args)]);
  assert.equal(results.filter(r=>r.status==='resolved').length,1);
 });
+
+test('authorization replay across operations is blocked by retained history',async()=>{
+ const f=fixture();f.entry().data.recoveryHistory=[{authorizationId:'auth'}];
+ assert.equal((await recoverIndexNow(f.args)).status,'denied');assert.equal(f.writes(),0);
+});
+test('recovery history is appended, not replaced',async()=>{
+ const f=fixture();f.entry().data.recoveryHistory=[{authorizationId:'previous'}];
+ assert.equal((await recoverIndexNow(f.args)).status,'resolved');
+ assert.deepEqual(f.entry().data.recoveryHistory.map(x=>x.authorizationId),['previous','auth']);
+});
+test('invalid lease duration cannot authorize recovery',async()=>{
+ const f=fixture();f.entry().data.leaseUntil=0;
+ assert.equal((await recoverIndexNow(f.args)).status,'blocked');assert.equal(f.writes(),0);
+});

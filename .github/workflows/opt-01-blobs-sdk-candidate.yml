@@ -590,3 +590,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/city-translation-preview-verify.test.mjs tests/city-translation-quota.test.mjs
+
+      - name: Verify protected translation migration
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/catalog-protected-migration.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs

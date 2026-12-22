@@ -1,4 +1,5 @@
-import { createHmac } from 'node:crypto';
+import {conditionalWrite} from './storage/conditional-write-candidate.js';
+import { createHmac, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { getStore } from '@netlify/blobs';
 
@@ -29,18 +30,17 @@ export function createReviewRateLimiter({
     const key = 'minute/' + bucket + '/' + hash;
     const store = getStoreFn({ name: rateStoreName(scope), consistency: 'strong' });
     // Conditional writes avoid lost increments when functions run concurrently.
-    for (let attempt = 0; attempt < 8; attempt++) {
+    {
       const current = await store.getWithMetadata(key, { type: 'json' });
       const count = current?.data?.count ?? 0;
       if (!Number.isSafeInteger(count) || count < 0 || (current && !current.etag)) {
         throw Error('invalid-rate-counter');
       }
       if (count >= WINDOW_LIMIT) return { allowed: false, retryAfter };
-      const result = await store.setJSON(key, { count: count + 1 },
-        current ? { onlyIfMatch: current.etag } : { onlyIfNew: true });
-      if (result?.modified) return { allowed: true, retryAfter };
+      const result = await conditionalWrite({store,key,data:{count:count+1},operationId:randomUUID(),...(current?{previousEtag:current.etag}:{create:true})});
+      if (['COMMITTED','RECOVERED'].includes(result.status)) return { allowed: true, retryAfter };
     }
-    // A highly contended key must never bypass the limit.
+    // An uncertain increment is never retried or admitted.
     return { allowed: false, retryAfter };
   };
 }

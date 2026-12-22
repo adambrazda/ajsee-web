@@ -3,6 +3,7 @@ import {createSemanticRefresh} from './monotonic-refresh.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
 import {createEvidenceGate} from './semantic-evidence.mjs';
 import {prepareDailyDependentHtmlAsync} from './daily-dependent-pages.mjs';
+import {matchesDependentAsset} from './asset-equality.mjs';
 // Offline composition only. Source and artifact adapters must be explicitly supplied.
 export function createDailyCatalogPipeline({storage,clock,policy,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate,localization,onProgress}){
  for(const fn of [clock,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate])if(typeof fn!=='function')throw Error('Missing daily pipeline dependency');
@@ -24,7 +25,7 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
    onProgress?.({phase:"planner-localization",processed:1});
    const dependentHtml=await prepareDailyDependentHtmlAsync({previous,planned,input,localization:prepared,now},onProgress);
    const files=await buildArtifacts({...structuredClone({planned,input,now,identity,localization:prepared}),previous:{...previous},dependentHtml:dependentHtml===undefined?undefined:{...dependentHtml}});
-   if(files['dependent-pages.json']!==(dependentHtml===undefined?undefined:JSON.stringify({version:1,html:dependentHtml})))throw Error('Dependent artifact mismatch');
+   if(!matchesDependentAsset(files['dependent-pages.json'],dependentHtml))throw Error('Dependent artifact mismatch');
    if(prepared){
     if(prepared.summary.translationCalls!==0)throw Error('Unexpected translation calls');
     for(const [name,value] of Object.entries(prepared.protectedFiles))if(files[name]!==value)throw Error('Localization artifact mismatch: '+name);

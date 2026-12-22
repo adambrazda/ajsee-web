@@ -18,6 +18,11 @@ export function createSemanticRefresh({storage,clock,prepare,validate}){
  const publication=createSemanticPublication(storage);
  return Object.freeze({...coordinator({publication,clock,prepare,validate},true),pointer:publication.pointer});
 }
+// Semantic publication reads verified immutable string assets. Copy the map,
+// not the large strings; other coordinator adapters keep the original clone.
+function copyBaseline(files,semantic){
+ return semantic&&Object.values(files).every(v=>typeof v==='string')?{...files}:structuredClone(files);
+}
 function coordinator({publication,clock,prepare,validate},semantic){
  if(typeof clock!=='function'||typeof prepare!=='function'||typeof validate!=='function')throw Error('Explicit dependencies required');
  async function baseline(){
@@ -28,7 +33,7 @@ function coordinator({publication,clock,prepare,validate},semantic){
  async function publish(p,b,files,runs,kind,runId,slot){
   const candidate=Object.freeze({...files,'daily-ledger.json':JSON.stringify({version:1,runs}),'refresh-status.json':JSON.stringify({version:3,kind,runId,slot,parent:p.id,revision:p.revision+1})});
   ledger(candidate);
-  if(await validate({previous:structuredClone(b.files),candidate,kind})!==true)throw Error('Validation rejected');
+  if(await validate({previous:copyBaseline(b.files,semantic),candidate,kind})!==true)throw Error('Validation rejected');
   const id=await publication.stage(candidate,p.id);
   if(kind==='refresh'&&dailySlot(clock())!==slot)throw Error('Refresh window changed');
   if(!await publication.activate(id,p))return {status:'conflict'};
@@ -39,7 +44,7 @@ function coordinator({publication,clock,prepare,validate},semantic){
    if(!validRunId(runId))throw Error('Invalid run');
    const slot=dailySlot(clock()),{p,b,runs}=await baseline();
    if(runs.some(r=>r.runId===runId||r.slot>=slot))return {status:'already-covered'};
-   const files=await prepare(structuredClone(b.files),{slot,runId});
+   const files=await prepare(copyBaseline(b.files,semantic),{slot,runId});
    // Conservative initial policy: changed protected data needs a later semantic validator.
    for(const name of protectedNames)if(!semantic&&files[name]!==b.files[name])throw Error('Protected asset changed: '+name);
    return publish(p,b,files,[...runs,{slot,runId}],'refresh',runId,slot);

@@ -2,6 +2,7 @@ import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
 import {createDetachedSeoParser} from './detached-seo-document.mjs';
 import {isDeepStrictEqual} from 'node:util';
+import {matchesDependentBaseline} from './asset-equality.mjs';
 import {fingerprintDocument} from '../../scripts/build-indexnow.mjs';
 import {CITIES} from '../../scripts/build-city-catalog-preview.mjs';
 import {prepareCityPublication} from '../../scripts/build-city-publication.mjs';
@@ -123,7 +124,7 @@ export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,hom
  if(homeSnapshot?.version!==1||!Array.isArray(homeSnapshot.events)||homeSnapshot.events.length<6||
   !freshTimestamp(homeSnapshot.generatedAt,now,2*3600000)||!['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].every(p=>homeSnapshot.sources?.[p]?.state==='ok')||
   !CITY_LANGS.every(l=>translations?.[l]&&typeof translations[l]==='object'))throw Error('Incomplete homepage snapshot');
- if(previous['dependent-pages.json']!==undefined){const stored=JSON.parse(previous['dependent-pages.json']);if(stored.version!==1||!isDeepStrictEqual(stored.html,baseHtml))throw Error('Dependent baseline asset mismatch');}
+ if(previous['dependent-pages.json']!==undefined&&!matchesDependentBaseline(previous['dependent-pages.json'],baseHtml))throw Error('Dependent baseline asset mismatch');
  const prior=JSON.parse(previous['indexnow-manifest.json']).pages;
  const eligible=new Set([...Object.keys(prior).filter(u=>!detailRoute.test(new URL(u).pathname)),...([...clusters.values()].flatMap(c=>c.sitemapCandidates.map(v=>v.loc)))]);
  // Preserve the published asset order. The synchronous path remains the

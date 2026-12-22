@@ -1,4 +1,4 @@
-name: OPT-01F4E28 offline daily capacity
+name: OPT-01F4E29 offline daily capacity
 on:
   pull_request:
     paths:
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test prototypes/opt-01c/isolated-memory-runtime.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/daily-memory-budget.test.mjs prototypes/opt-01c/daily-isolation.test.mjs
+      - run: node --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/isolated-memory-runtime.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/daily-memory-budget.test.mjs prototypes/opt-01c/daily-isolation.test.mjs
       - if: matrix.mode != 'isolated-processes'
         run: node ${{ matrix.flags }} prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }} ${{ matrix.mode }} ${{ matrix.days }}
       # E22 warm-loop remains runnable directly, but its known failure is not

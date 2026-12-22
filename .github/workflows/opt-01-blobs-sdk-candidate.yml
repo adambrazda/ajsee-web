@@ -676,3 +676,8 @@ jobs:
 
       - name: Verify authorized moderation recovery candidate
         run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/moderation-reconciliation.test.mjs tests/moderation-recovery.test.mjs
+
+      - name: Verify translation reservation identity and quota integrity
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs

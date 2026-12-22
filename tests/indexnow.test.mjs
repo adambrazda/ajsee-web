@@ -192,3 +192,38 @@ test('accepted log distinguishes submitted additions, changed hashes and removal
  }
  for(const transport of [true,false]){const f=fixture();if(transport)f.transportFault();else f.setStatus(500);assert.equal((await f.run(null,ctx)).status,'error');assert.equal(f.writes(),1);f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');assert.equal(f.calls.length,1);}
 });
+
+test('pending batch identifies exact delta, manifest, baseline and deployment',async()=>{
+ const {createHash}=await import('node:crypto');
+ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+ const f=fixture({pages:{[a]:h},http:200});
+ f.setPages({[b]:k,[a]:k});f.transportFault();
+ assert.equal((await f.run(null,ctx)).status,'error');
+ const pending=f.state().pendingSubmission;
+ assert.equal(pending.version,1);assert.equal(pending.deployId,'prod');
+ assert.match(pending.operationId,/^[0-9a-f-]{36}$/);
+ assert.equal(pending.count,2);
+ assert.equal(pending.batchHash,hash([a,b].sort()));
+ assert.equal(pending.manifestHash,hash([[a,k],[b,k]].sort(([x],[y])=>x<y?-1:1)));
+ assert.equal(pending.baselineHash,hash([[a,h]]));
+ assert.deepEqual(f.state().pages,{[a]:h});
+ f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');
+ assert.equal(f.calls.length,1);
+});
+test('only explicit IndexNow rejections permit retry; unexpected HTTP retains hold',async()=>{
+ for(const status of [400,403,422,429,201,203,301,401,404,408,409,418,500,503]){
+  const f=fixture();f.setStatus(status);
+  const known=[400,403,422,429].includes(status);
+  assert.equal((await f.run(null,ctx)).status,known?'retry':'error',String(status));
+  assert.equal(Boolean(f.state().pendingSubmission),!known);
+  assert.equal(f.state().pages,undefined);
+  f.advance(120001);
+  assert.equal((await f.run(null,ctx)).status,known?'deferred':'reconciliation-required');
+  assert.equal(f.calls.length,1);
+ }
+});
+test('uncertain reservation is not reported as proven concurrency',async()=>{
+ const f=fixture();f.fault(1,'before');
+ assert.equal((await f.run(null,ctx)).status,'reservation-uncertain');
+ assert.equal(f.calls.length,0);assert.equal(f.checks.length,0);
+});

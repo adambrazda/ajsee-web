@@ -1,12 +1,13 @@
 import { getStore } from '@netlify/blobs';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { readFile } from 'node:fs/promises';
 import { ORIGIN, KEY, KEY_URL, ENDPOINT, MANIFEST, STORE, validatePages, changedUrls } from '../../shared/indexnow.js';
 
+import { batchDigest as digest, manifestDigest as manifestHash, diagnoseIndexNow } from '../../shared/indexnow-reconciliation.js';
+
 const STATE = 'accepted';
-const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const manifestHash = pages => digest(Object.entries(pages).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+
 const knownRejection = http => [400,403,422,429].includes(http);
 const LEASE_MS = 120000;
 const HOUR_MS = 3600000;
@@ -46,7 +47,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         return result('deferred');
       }
       if (state.pendingSubmission) {
-        log.error('[indexnow] unresolved submission; manual reconciliation required', {deploy:context.deploy.id,operationId:state.pendingSubmission.operationId,batchHash:state.pendingSubmission.batchHash});
+        log.error('[indexnow] unresolved submission; manual reconciliation required', diagnoseIndexNow(entry,{now:timestamp,manifest}));
         return result('reconciliation-required');
       }
       const urls = changedUrls(state.pages,current);

@@ -38,6 +38,11 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
       const state = entry?.data || {};
       if (state.pages) validatePages(state.pages);
       const timestamp = now();
+      const diagnostic = diagnoseIndexNow(entry,{now:timestamp,manifest});
+      if (['invalid-state','baseline-mismatch'].includes(diagnostic.status)) {
+        log.error('[indexnow] invalid stored state; no submission',diagnostic);
+        return result('reconciliation-required');
+      }
       const reason = state.leaseUntil > timestamp ? 'lease' : state.retryAfter > timestamp ? 'retry' : null;
       if (reason) {
         log.info('[indexnow] deferred', {
@@ -46,7 +51,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         });
         return result('deferred');
       }
-      if (state.pendingSubmission) {
+      if (Object.hasOwn(state,'pendingSubmission')) {
         log.error('[indexnow] unresolved submission; manual reconciliation required', diagnoseIndexNow(entry,{now:timestamp,manifest}));
         return result('reconciliation-required');
       }
@@ -81,6 +86,11 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         }
         if ((await verification.text()).trim() !== KEY) throw Error('Public key file content mismatch');
         log.info('[indexnow] key verified', { http, deploy:context.deploy.id });
+        const ownership=await store.getWithMetadata(STATE,{type:'json',consistency:'strong'});
+        if(ownership?.etag!==lock.etag||ownership.data?.pendingSubmission?.operationId!==operationId||ownership.data.leaseUntil<=now()) {
+          stage='submission';http=null;
+          throw Error('IndexNow reservation no longer valid');
+        }
         stage = 'submission';
         http = null;
         const response = await fetchFn(ENDPOINT,{
@@ -95,6 +105,8 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
           throw Error('IndexNow HTTP ' + http);
         }
         acknowledged = {
+          ...(state.lastRecovery?{lastRecovery:state.lastRecovery}:{}),
+          ...(state.recoveryHistory?{recoveryHistory:state.recoveryHistory}:{}),
           pages:current, acceptedAt:new Date(now()).toISOString(), http,
           verification:verificationStatus(http), failureCount:0, retryAfter:0, leaseUntil:0
         };

@@ -303,21 +303,20 @@ test(
 
         getStoreFn:
           () => ({
-            setJSON:
-              async (
-                key,
-                value
-              ) => {
-                writes.push({
-                  key,
-                  value
-                });
-
-                return {
-                  modified:
-                    true
-                };
-              }
+            async set(key, body, options) {
+              assert.equal(options.onlyIfNew, true);
+              assert.equal(options.metadata.event, 'search_feedback');
+              assert.equal(options.metadata.schemaVersion, '1');
+              assert.equal(options.metadata.locale, 'en');
+              assert.equal(options.metadata.page, 'events');
+              assert.match(options.metadata.ajseePayloadHash, /^[a-f0-9]{64}$/);
+              assert.match(options.metadata.ajseeMetadataHash, /^[a-f0-9]{64}$/);
+              writes.push({key, value: JSON.parse(body)});
+              return {modified: true, etag: 'feedback-fixture-etag'};
+            },
+            async getWithMetadata() {
+              assert.fail('confirmed feedback write must not require recovery');
+            }
           })
       });
 

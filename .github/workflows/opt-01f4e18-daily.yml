@@ -36,4 +36,4 @@ jobs:
       # E22 warm-loop remains runnable directly, but its known failure is not
       # the acceptance mode for isolated processes.
       - if: matrix.mode == 'isolated-processes'
-        run: node prototypes/opt-01c/daily-isolated.integration.mjs
+        run: node prototypes/opt-01c/daily-isolated.integration.mjs bounded

@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+import {conditionalWrite} from '../storage/conditional-write-candidate.js';
 // Operator-only one-time preview smoke. No recovery, automatic seed or retry.
 import { getStore } from '@netlify/blobs';
 import { createAzureF0Translator } from './azure-f0.js';
@@ -19,10 +21,10 @@ export async function runPreviewSmoke({verifyFreeResource,subscriptionId,fetchIm
     const store=createFreeQuotaStore({getStoreFn:()=>raw});
     if(await store.read()!==null)return false;
     // Independent durable claim: never repeat even on ambiguous write or lost response.
-    const claim=await raw.setJSON(SMOKE_CLAIM,{version:1,kind:'operator-smoke'},{onlyIfNew:true});
-    if(claim?.modified!==true)return false;
-    const seed=await raw.setJSON(FREE_QUOTA_KEY,newFreeQuotaLedger({subscriptionId,initialCharacters:SEED,now:clock()}),{onlyIfNew:true});
-    if(seed?.modified!==true)return false;
+    const claim=await conditionalWrite({store:raw,key:SMOKE_CLAIM,data:{version:1,kind:'operator-smoke'},operationId:randomUUID(),create:true});
+    if(!['COMMITTED','RECOVERED'].includes(claim.status))return false;
+    const seed=await conditionalWrite({store:raw,key:FREE_QUOTA_KEY,data:newFreeQuotaLedger({subscriptionId,initialCharacters:SEED,now:clock()}),operationId:randomUUID(),create:true});
+    if(!['COMMITTED','RECOVERED'].includes(seed.status))return false;
     reserved=await createFreeQuotaReservation({subscriptionId,store,clock})({characters});
     return reserved;
    },

@@ -396,3 +396,52 @@ jobs:
           assert.equal(passed,52);
           console.log(JSON.stringify({passed,concurrencyRounds:40,concurrentCalls:640,faultScenarios:12,scope:'stateful mock; not real service or production wrapper'}));
           JS
+
+      - name: Verify fail-closed conditional write candidate
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { conditionalWrite } from './shared/storage/conditional-write-candidate.js';
+          let passed=0;
+          for (const create of [false,true]) {
+            for (const scenario of ['normal','missing','lost','throw-after','before','conflict','overwritten','read-failure','wrong-payload','wrong-id','wrong-hash']) {
+              let entry=null, writes=0, reads=0;
+              const store={
+                async set(key,body,options) {
+                  writes++;
+                  assert.equal(key,'fixture');
+                  assert.deepEqual(create ? options.onlyIfNew : options.onlyIfMatch,create ? true : '"old"');
+                  if (scenario==='before') throw Error('before');
+                  if (scenario==='conflict') return {modified:false};
+                  entry={data:body,metadata:options.metadata,etag:'"new"'};
+                  if (scenario==='normal') return {modified:true,etag:'"new"'};
+                  if (scenario==='throw-after') throw Error('lost');
+                  if (scenario==='overwritten') entry={data:'other',metadata:{},etag:'"later"'};
+                  if (scenario==='wrong-payload') entry.data='other';
+                  if (scenario==='wrong-id') entry.metadata={...entry.metadata,ajseeOperationId:'other'};
+                  if (scenario==='wrong-hash') entry.metadata={...entry.metadata,ajseePayloadHash:'other'};
+                  return scenario==='missing' ? {modified:true,etag:''} : {modified:false};
+                },
+                async getWithMetadata(key,options) {
+                  reads++;
+                  assert.equal(options.consistency,'strong');
+                  assert.equal(options.type,'text');
+                  if (scenario==='read-failure') throw Error('read');
+                  return entry;
+                }
+              };
+              const result=await conditionalWrite({store,key:'fixture',data:{revision:2},operationId:'fixture-op',create,...(create?{}:{previousEtag:'"old"'})});
+              const expected=scenario==='normal'?'COMMITTED':['missing','lost','throw-after'].includes(scenario)?'RECOVERED':'UNKNOWN';
+              assert.equal(result.status,expected);
+              assert.equal(writes,1);
+              assert.equal(reads,expected==='COMMITTED'?0:1);
+              if(expected!=='UNKNOWN') assert.equal(result.etag,'"new"');
+              passed++;
+              console.log(JSON.stringify({create,scenario,result,pass:true}));
+            }
+          }
+          await assert.rejects(conditionalWrite({store:{},key:'fixture',data:{},operationId:'x'}),TypeError);
+          await assert.rejects(conditionalWrite({store:{},key:'fixture',data:{},operationId:'x',create:true,previousEtag:'"old"'}),TypeError);
+          await assert.rejects(conditionalWrite({store:{},key:'fixture',data:{},operationId:'',create:true}),TypeError);
+          console.log(JSON.stringify({passed:passed+3,scope:'candidate unit tests; no live storage'}));
+          JS

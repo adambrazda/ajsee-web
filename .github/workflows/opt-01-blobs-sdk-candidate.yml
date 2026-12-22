@@ -581,7 +581,7 @@ jobs:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/article-comments.test.mjs tests/article-comments-rate-retention.test.mjs tests/review-rate-limit.test.mjs tests/article-comments-admin.test.mjs
 
-      - name: Verify protected engagement and AI learning
+      - name: Verify protected engagement and AI learning (feedback fixture corrected)
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/review-reactions-privacy.test.mjs tests/review-engagement-content-type.test.mjs tests/review-rate-limit.test.mjs tests/ai-search-learning-function.test.mjs tests/ai-search-learning-retention.test.mjs tests/ai-search-learning-feedback.test.mjs

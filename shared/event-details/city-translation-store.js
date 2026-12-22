@@ -1,5 +1,7 @@
 // Private site-wide state, not in dist, not in the sitemap history registry.
 import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../storage/conditional-write-candidate.js';
 export const CITY_TRANSLATION_STORE='city-detail-translations-v1';
 export const CITY_TRANSLATION_KEY='state';
 export function createCityTranslationStore({getStoreFn=getStore}={}){
@@ -12,9 +14,10 @@ export function createCityTranslationStore({getStoreFn=getStore}={}){
       return {data:entry.data,etag:entry.etag};
     },
     async compareAndSet(previous,data){
-      const result=await store.setJSON(CITY_TRANSLATION_KEY,data,previous?{onlyIfMatch:previous.etag}:{onlyIfNew:true});
-      if(typeof result?.modified!=='boolean')throw Error('Uncertain translation storage write');
-      return result.modified;
+      const result=await conditionalWrite({store,key:CITY_TRANSLATION_KEY,data,operationId:randomUUID(),...(previous===null?{create:true}:{previousEtag:previous?.etag})});
+      // UNKNOWN must throw: false would trigger the worker's contention retry.
+      if(result.status!=='COMMITTED'&&result.status!=='RECOVERED')throw Error('Uncertain translation storage write');
+      return true;
     }
   };
 }

@@ -504,3 +504,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/indexnow.test.mjs
+
+      - name: Verify Azure F0 quota protected writes
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/city-translation-quota.test.mjs tests/city-translation-worker.test.mjs

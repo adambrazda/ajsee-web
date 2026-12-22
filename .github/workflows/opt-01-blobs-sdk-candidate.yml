@@ -499,3 +499,8 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs
+
+      - name: Verify IndexNow protected writes
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/indexnow.test.mjs

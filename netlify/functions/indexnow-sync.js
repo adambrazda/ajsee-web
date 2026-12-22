@@ -1,10 +1,13 @@
 import { getStore } from '@netlify/blobs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { readFile } from 'node:fs/promises';
 import { ORIGIN, KEY, KEY_URL, ENDPOINT, MANIFEST, STORE, validatePages, changedUrls } from '../../shared/indexnow.js';
 
 const STATE = 'accepted';
+const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const manifestHash = pages => digest(Object.entries(pages).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+const knownRejection = http => [400,403,422,429].includes(http);
 const LEASE_MS = 120000;
 const HOUR_MS = 3600000;
 const MAX_RETRY_HOURS = 24;
@@ -43,7 +46,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         return result('deferred');
       }
       if (state.pendingSubmission) {
-        log.error('[indexnow] unresolved submission; manual reconciliation required', {deploy:context.deploy.id});
+        log.error('[indexnow] unresolved submission; manual reconciliation required', {deploy:context.deploy.id,operationId:state.pendingSubmission.operationId,batchHash:state.pendingSubmission.batchHash});
         return result('reconciliation-required');
       }
       const urls = changedUrls(state.pages,current);
@@ -58,10 +61,10 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
       const changedCount=urls.length-addedCount-removedCount;
       // Atomically reserve the submission; a manual run cannot race the scheduled run.
       const operationId = randomUUID();
-      const lock = await conditionalWrite({store,key:STATE,data:{...state,leaseUntil:now()+LEASE_MS,pendingSubmission:{operationId,at:new Date(now()).toISOString()}},operationId,...(entry?{previousEtag:entry.etag}:{create:true})});
+      const lock = await conditionalWrite({store,key:STATE,data:{...state,leaseUntil:now()+LEASE_MS,pendingSubmission:{version:1,operationId,at:new Date(now()).toISOString(),deployId:context.deploy.id,batchHash:digest(urls),manifestHash:manifestHash(current),baselineHash:manifestHash(prior),count:urls.length}},operationId,...(entry?{previousEtag:entry.etag}:{create:true})});
       if (lock.status !== 'COMMITTED' && lock.status !== 'RECOVERED') {
-        log.info('[indexnow] concurrent', { deploy:context.deploy.id });
-        return result('concurrent');
+        log.warn('[indexnow] reservation uncertain; no submission', { deploy:context.deploy.id });
+        return result('reservation-uncertain');
       }
       let http = null, stage = 'key-verification', detail = '', acknowledged;
       try {
@@ -96,7 +99,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         };
       } catch (error) {
         // A lost transport response or server error may follow acceptance. Keep the durable hold.
-        if (stage === 'submission' && (http === null || http >= 500)) throw Error('IndexNow submission uncertain; reconciliation required');
+        if (stage === 'submission' && !knownRejection(http)) throw Error('IndexNow submission uncertain; reconciliation required');
         // Never advance the accepted snapshot after a known failure; retry later.
         const failureCount = Math.min(Number.MAX_SAFE_INTEGER, previousFailures(state) + 1);
         const retryHours = Math.min(MAX_RETRY_HOURS, 2 ** Math.min(failureCount - 1, 5));

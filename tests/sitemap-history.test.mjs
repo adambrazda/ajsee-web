@@ -53,17 +53,20 @@ test('recorder ignores previews and unpublished deploys, is idempotent and uses 
   const infos=[];
   const store = {
     async getWithMetadata(){return state?{data:structuredClone(state),etag:String(etag)}:null;},
-    async setJSON(_key,data,opts){
+    async set(_key,body,opts){
+      const data=JSON.parse(body);
       writes++;
       if(conflict){conflict=false;return {modified:false};}
       if(state) assert.equal(opts.onlyIfMatch,String(etag)); else assert.equal(opts.onlyIfNew,true);
-      state=structuredClone(data);etag++;return {modified:true};
+      state=structuredClone(data);etag++;return {modified:true,etag:String(etag)};
     }
   };
   let artifact=forDeploy(manifest,first);
   const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(artifact);},log:{info(...args){infos.push(args);}}});
   for(const deploy of [{...first,context:'deploy-preview'},{...first,context:'branch-deploy'},{...first,publishedAt:null},{...first,state:'error'}]) assert.equal((await run({deploy})).status,'skipped-unpublished');
   assert.equal(loads,0);assert.equal(writes,0);
+  await assert.rejects(run({deploy:first}),/uncertain write/);
+  assert.equal(writes,1);
   assert.equal((await run({deploy:first})).status,'recorded');
   assert.equal(writes,2);
   assert.equal((await run({deploy:first})).status,'unchanged-deploy');
@@ -377,4 +380,14 @@ test('diagnostic sitemap denies before files or history when application admissi
   for(const method of ['GET','HEAD']){const res=await handler(new Request(url,{method}),context);assert.equal(res.status,status);assert.equal(res.headers.get('cache-control'),'no-store');assert.equal(await res.text(),'');if(status===429)assert.equal(res.headers.get('retry-after'),'17');}
   assert.equal((await handler(new Request(url,{method:'POST'}),context)).status,405);assert.equal(calls,2);
  }
+});
+
+ test('recorder recovers lost acknowledgement without a second write', async()=>{
+  let entry=null,writes=0;
+  const store={async getWithMetadata(_key,opts){return entry?{...entry,data:opts.type==='text'?entry.data:JSON.parse(entry.data)}:null;},async set(_key,body,opts){writes++;assert.equal(opts.onlyIfNew,true);entry={data:body,metadata:opts.metadata,etag:'revision-1'};return {modified:false};}};
+  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify(forDeploy(manifest,first)),log:{info(){}}});
+  assert.equal((await run({deploy:first})).status,'recorded');
+  assert.equal(writes,1);
+  assert.equal((await run({deploy:first})).status,'unchanged-deploy');
+  assert.equal(writes,1);
 });

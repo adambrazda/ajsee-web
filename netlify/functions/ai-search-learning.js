@@ -1,3 +1,6 @@
+import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
 import {
   getStore
 } from '@netlify/blobs';
@@ -1341,33 +1344,15 @@ export function createAiSearchLearningHandler({
         createdAt
       };
 
-      const result =
-        await store.setJSON(
-          key,
-          record,
-          {
-            onlyIfNew:
-              true,
-
-            metadata: {
-              schemaVersion:
-                String(
-                  SCHEMA_VERSION
-                ),
-
-              event:
-                payload.event,
-
-              locale:
-                payload.locale,
-
-              page:
-                payload.page,
-
-              createdAt
-            }
-          }
-        );
+      const metadata={schemaVersion:String(SCHEMA_VERSION),event:payload.event,locale:payload.locale,page:payload.page,createdAt};
+      const result=await conditionalWrite({store,key,data:record,operationId:randomUUID(),create:true,metadata});
+      const modified=['COMMITTED','RECOVERED'].includes(result.status);
+      if (!modified) {
+        const existing=await store.getWithMetadata(key,{type:'json',consistency:'strong'});
+        if (!existing?.etag || !existing.data) throw Error('uncertain learning write');
+        const {createdAt:previousTime,...previousPayload}=existing.data;
+        if (!isDeepStrictEqual(previousPayload,payload) || typeof previousTime!=='string') throw Error('learning record conflict');
+      }
 
       return jsonResponse(
         {
@@ -1375,9 +1360,7 @@ export function createAiSearchLearningHandler({
             true,
 
           modified:
-            Boolean(
-              result?.modified
-            )
+            modified
         },
         {
           status:

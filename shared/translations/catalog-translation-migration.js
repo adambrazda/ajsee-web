@@ -1,6 +1,7 @@
 // Production-shaped, content-addressed translation records. No activation or
 // network translation in this module. Old stores remain intact during migration.
-import {createHash} from 'node:crypto';
+import {conditionalWrite} from '../storage/conditional-write-candidate.js';
+import {createHash,randomUUID} from 'node:crypto';
 import {MAX_TRANSLATION_OUTPUT} from './translation-limits.js';
 import {TRANSLATION_LANGUAGES} from './demand.js';
 export const LEGACY_TRANSLATION_STORE='city-translation-operator-preview-v1';
@@ -32,7 +33,7 @@ export function assertMigrationRecord(record){
  Object.keys(record).sort().join(',')!==(record.status==='complete'?'description,key,provider,recipe,sourceHash,status,targetLanguage,version':'key,provider,recipe,sourceHash,status,targetLanguage,version'))throw Error('Invalid v2 migration record');
  return record;
 }
-// Injected destination only. Not called by any live handler or build.
+// Injected destination only; callers enforce operator and deployment context.
 // Conditional creation; no overwrite, no quota changes, no retry after
 // an uncertain write. Destination conflict is an operator review blocker.
 export async function copyMigrationRecords(records,destination){
@@ -42,12 +43,15 @@ export async function copyMigrationRecords(records,destination){
  const stats={copied:0,unchanged:0,conflicts:0};
  for(const r of unique.values()){
   const key='detail-'+r.key;
-  let previous=await destination.getWithMetadata(key,{type:'json'});
+  let previous=await destination.getWithMetadata(key,{type:'json',consistency:'strong'});
   if(!previous){
-   const result=await destination.setJSON(key,r,{onlyIfNew:true});
-   if(result?.modified===true){stats.copied++;continue;}
-   if(result?.modified!==false)throw Error('Uncertain migration write');
-   previous=await destination.getWithMetadata(key,{type:'json'});
+   const result=await conditionalWrite({store:destination,key,data:r,operationId:randomUUID(),create:true});
+   previous=await destination.getWithMetadata(key,{type:'json',consistency:'strong'});
+   if(!previous?.etag)throw Error('Uncertain migration write');
+   if(['COMMITTED','RECOVERED'].includes(result.status)){
+    if(previous.etag!==result.etag||hash(previous.data)!==hash(r))throw Error('Destination verification mismatch');
+    stats.copied++;continue;
+   }
   }
   if(previous?.data&&hash(previous.data)===hash(r))stats.unchanged++;
   else stats.conflicts++;

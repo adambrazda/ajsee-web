@@ -1,4 +1,6 @@
 // Public explicit-demand path shares the exact migration schema and source key.
+import {randomUUID} from 'node:crypto';
+import {conditionalWrite} from '../storage/conditional-write-candidate.js';
 import {productionLocalizedContext} from './catalog-runtime-release.js';
 import {assertMigrationRecord,migrationRecord} from './catalog-translation-migration.js';
 import {TRANSLATION_LANGUAGES} from './demand.js';
@@ -33,19 +35,19 @@ export async function translateV2Demand({sample,store,translate}){
  if(existing)return cachedResult(existing,matches);
  // Claim before any transport. An ambiguous attempt is never automatically
  // retried. The same key across concurrent occurrences has one owner.
- const claimed=await store.setJSON(key,blocked,{onlyIfNew:true});
- if(claimed?.modified!==true){
-  if(claimed?.modified!==false)throw Error('Uncertain V2 claim');
+ const operationId=randomUUID();
+ const claimed=await conditionalWrite({store,key,data:blocked,operationId,create:true});
+ if(claimed.status!=='COMMITTED'&&claimed.status!=='RECOVERED'){
   const current=await read();
-  if(!current||!matches(current.data))throw Error('V2 concurrent claim unavailable');
-  return current.data.status==='complete'?{status:'cached',description:current.data.description,translationCalls:0}:{status:'blocked',translationCalls:0};
+  if(!current)throw Error('Uncertain V2 claim');
+  return cachedResult(current,matches);
  }
  const prior=await read();
- if(!prior?.etag||!matches(prior.data)||prior.data.status!=='blocked')throw Error('V2 claim missing');
+ if(prior?.etag!==claimed.etag||prior.metadata?.ajseeOperationId!==operationId||!matches(prior.data)||prior.data.status!=='blocked')throw Error('V2 claim missing or ownership changed');
  const description=await translate(sample);
  const complete=assertMigrationRecord({...blocked,status:'complete',description});
- const result=await store.setJSON(key,complete,{onlyIfMatch:prior.etag});
- if(result?.modified!==true)throw Error('V2 settlement uncertain');
+ const result=await conditionalWrite({store,key,data:complete,operationId:randomUUID(),previousEtag:claimed.etag});
+ if(result.status!=='COMMITTED'&&result.status!=='RECOVERED')throw Error('V2 settlement uncertain');
  const saved=await read();
  if(!saved||!matches(saved.data)||saved.data.status!=='complete'||saved.data.description!==description)throw Error('V2 settlement readback failed');
  return {status:'translated',description,translationCalls:1};

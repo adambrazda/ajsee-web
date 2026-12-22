@@ -75,19 +75,22 @@ function validAppliedPayload() {
 }
 
 function createStoreHarness({
-  modified = true
+  modified = true, mode = 'normal'
 } = {}) {
   const calls =
     [];
 
+  let saved;
   const getStoreFn =
     options => ({
-      setJSON:
+      async getWithMetadata(key,opts={}) {return saved?{...saved,data:opts.type==='text'?JSON.stringify(saved.data):saved.data}:null;},
+      set:
         async (
           key,
           value,
           writeOptions
         ) => {
+          value=JSON.parse(value);
           calls.push({
             options,
             key,
@@ -95,9 +98,10 @@ function createStoreHarness({
             writeOptions
           });
 
-          return {
-            modified
-          };
+          if(mode==='before')throw Error('offline');
+          saved={data:value,metadata:modified?writeOptions.metadata:{},etag:'fixture-etag'};
+          if(mode==='lost')return {modified:false};
+          return {modified,etag:modified?'fixture-etag':undefined};
         }
     });
 
@@ -947,3 +951,13 @@ test(
     );
   }
 );
+
+test('learning write fails closed before storage and recovers lost acknowledgement',async()=>{
+ for(const mode of ['before','lost']){
+  const {getStoreFn}=createStoreHarness({mode});
+  const handler=createAiSearchLearningHandler({getStoreFn});
+  const response=await handler(createRequest(validAppliedPayload()));
+  assert.equal(response.status,mode==='lost'?202:503);
+  if(mode==='lost')assert.deepEqual(await response.json(),{accepted:true,modified:true});
+ }
+});

@@ -1,3 +1,6 @@
+import {randomUUID,createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
 import {
   getStore
 } from '@netlify/blobs';
@@ -587,42 +590,27 @@ async function moderateComment({
     moderatedBy
   };
 
-  const result =
-    await store.setJSON(
-      destinationKey,
-      updatedComment,
-      {
-        onlyIfNew:
-          true,
-
-        metadata: {
-          type:
-            'article-comment',
-
-          status:
-            destinationStatus,
-
-          postType:
-            updatedComment.postType,
-
-          postId:
-            updatedComment.postId,
-
-          language:
-            updatedComment.language
-        }
-      }
-    );
-
-  if (
-    result &&
-    result.modified === false
-  ) {
-    throw createHttpError(
-      409,
-      'moderation-conflict'
-    );
+  // One durable claim for both possible decisions. Never release automatically.
+  const claimKey = 'moderation-claims/' + createHash('sha256').update(parsedKey.key).digest('hex');
+  const operationId = randomUUID();
+  const conflict = () => createHttpError(409, 'moderation-conflict');
+  const claim = await conditionalWrite({store,key:claimKey,data:{destinationStatus},operationId,create:true});
+  if (!['COMMITTED','RECOVERED'].includes(claim.status)) throw conflict();
+  const owner = await store.getWithMetadata(claimKey,{type:'json',consistency:'strong'});
+  if (owner?.etag !== claim.etag || owner.metadata?.ajseeOperationId !== operationId || owner.data?.destinationStatus !== destinationStatus) throw conflict();
+  // Existing legacy destinations must never be overwritten or contradicted.
+  for (const status of ['approved','rejected']) {
+    if (await store.get(buildDestinationKey(parsedKey.key,status),{type:'json',consistency:'strong'})) throw conflict();
   }
+  const metadata = {type:'article-comment',status:destinationStatus,postType:updatedComment.postType,postId:updatedComment.postId,language:updatedComment.language};
+  const result = await conditionalWrite({store,key:destinationKey,data:updatedComment,operationId,create:true,metadata});
+  if (!['COMMITTED','RECOVERED'].includes(result.status)) throw conflict();
+  const saved = await store.getWithMetadata(destinationKey,{type:'json',consistency:'strong'});
+  if (saved?.etag !== result.etag || saved.metadata?.ajseeOperationId !== operationId ||
+      !isDeepStrictEqual(saved.data,updatedComment) ||
+      !Object.entries(metadata).every(([k,v])=>saved.metadata[k]===v)) throw conflict();
+  const source = await store.get(parsedKey.key,{type:'json',consistency:'strong'});
+  if (!isDeepStrictEqual(source,existing)) throw conflict();
 
   await store.delete(
     parsedKey.key

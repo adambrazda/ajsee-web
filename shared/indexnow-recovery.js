@@ -14,7 +14,7 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
     if(!entry||entry.etag!==expectedEtag) return deny('stale');
     const timestamp=now();
     const d=diagnoseIndexNow(entry,{now:timestamp,manifest});
-    if(d.status!=='unresolved-hold'||d.manifestMatch!=='match'||!d.baselineMatches||timestamp-d.leaseUntil<60000) return deny('blocked');
+    if(d.status!=='unresolved-hold'||d.manifestMatch!=='match'||!d.baselineMatches||d.leaseUntil<Date.parse(entry.data.pendingSubmission.at)+120000||timestamp-d.leaseUntil<60000) return deny('blocked');
     const challenge=Object.freeze({etag:entry.etag,operationId:d.operationId,deployId:d.deployId,batchHash:d.batchHash,manifestHash:d.manifestHash,baselineHash:d.baselineHash,count:d.count});
     const pages=structuredClone(manifest.pages);
     const state=structuredClone(entry.data);
@@ -24,7 +24,9 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
       !Number.isSafeInteger(proof.expiresAt)||proof.expiresAt<=decisionTime||decisionTime<timestamp||
       !['not-submitted','accepted'].includes(proof.outcome)||
       (proof.outcome==='accepted'&&(![200,202].includes(proof.http)||!Number.isSafeInteger(proof.acceptedAt)||proof.acceptedAt<Date.parse(state.pendingSubmission.at)||proof.acceptedAt>decisionTime))) return deny('denied');
-    if(state.lastRecovery?.authorizationId===proof.authorizationId) return deny('denied');
+    const history=state.recoveryHistory??(state.lastRecovery?[state.lastRecovery]:[]);
+    if(!Array.isArray(history)||history.length>=1000||history.some(item=>!item||!token(item.authorizationId))) return deny('blocked');
+    if(history.some(item=>item.authorizationId===proof.authorizationId)) return deny('denied');
     const {pendingSubmission,...next}=state;
     next.leaseUntil=0;
     next.retryAfter=0;
@@ -33,6 +35,7 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
       delete next.lastFailure;
     }
     next.lastRecovery={...challenge,actor:proof.actor,evidenceId:proof.evidenceId,authorizationId:proof.authorizationId,outcome:proof.outcome,at:new Date(decisionTime).toISOString()};
+    next.recoveryHistory=[...history,next.lastRecovery];
     const result=await conditionalWrite({store,key:'accepted',data:next,previousEtag:entry.etag,operationId:randomUUID()});
     return ['COMMITTED','RECOVERED'].includes(result.status)?{status:'resolved',outcome:proof.outcome}:deny('uncertain');
   }catch{return deny('unavailable');}

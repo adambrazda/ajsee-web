@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { readFile } from 'node:fs/promises';
 import { HISTORY_STORE, HISTORY_KEY, HISTORY_MANIFEST, nextHistory } from '../../shared/sitemap-history.js';
 
@@ -29,7 +31,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
     const manifest = JSON.parse(await loadManifest());
     if(manifest.cityRegistry&&manifest.activation?.mode!=='history')throw Error('Automatic registry recording requires verified publication activation');
     const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });
-    for (let attempt = 0; attempt < 4; attempt++) {
+    {
       const entry = await store.getWithMetadata(HISTORY_KEY, { type: 'json' });
       let next;
       try {
@@ -43,15 +45,15 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
       if (manifest.baselineDeployId !== (entry?.data?.deployId || null)) {
         log.warn?.('[sitemap-history] shadow baseline mismatch', {deploy:deploy.id, baseline:manifest.baselineDeployId||null, stored:entry?.data?.deployId||null});
       }
-      const result = await store.setJSON(HISTORY_KEY, next.state, entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true });
-      if (result.modified) {
+      const result = await conditionalWrite({store,key:HISTORY_KEY,data:next.state,operationId:randomUUID(),...(entry ? {previousEtag:entry.etag} : {create:true})});
+      if (result.status === 'COMMITTED' || result.status === 'RECOVERED') {
         log.info('[sitemap-history] recorded', { deploy: deploy.id, ...next.counts, total: Object.keys(next.state.pages).length, retired: Object.keys(next.state.retired).length, baselineMatched: manifest.baselineDeployId === (entry?.data?.deployId || null) });
         log.info('[sitemap-history] published delta', {deploy:deploy.id, ...summarizePublishedDelta(entry?.data ?? null,next.state)});
         return { status: 'recorded', ...next.counts };
       }
     }
-    log.error?.('[sitemap-history] concurrent write retry exhausted',{deploy:deploy.id});
-    throw Error('Sitemap history concurrent write retry exhausted');
+    log.error?.('[sitemap-history] uncertain write; automatic retry stopped',{deploy:deploy.id});
+    throw Error('Sitemap history uncertain write');
   };
 }
 

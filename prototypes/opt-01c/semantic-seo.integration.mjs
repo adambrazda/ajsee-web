@@ -61,14 +61,15 @@ test('sitemap rejects duplicate expected URLs, duplicate loc and invalid alterna
  assert.throws(()=>verify({...f,xml:f.xml.replace('http://www.sitemaps.org/schemas/sitemap/0.9','urn:invalid')}),/Missing sitemap namespace/);
 });
 
-import {composeSiteSEO} from './site-seo.mjs';
-test('site composition retains unrelated pages and lastmod while changing catalog eligibility',()=>{
+import {composeSiteSEO,composeSiteSEOAsync} from './site-seo.mjs';
+test('site composition retains unrelated pages and lastmod while changing catalog eligibility',async()=>{
  const a=fixture(['cs','en']),b=fixture(['cs','de']);
  const url='https://ajsee.cz/events';
  const pages={...verify(a),[url]:'a'.repeat(64)};
  const previous={'sitemap.xml':a.xml.replace('</urlset>','<url><loc>'+url+'</loc><lastmod>2026-12-15</lastmod></url></urlset>'),'indexnow-manifest.json':JSON.stringify({version:1,pages}),'history.json':JSON.stringify({pages:Object.fromEntries(Object.entries(pages).map(([u,hash])=>[u,{hash}]))})};
  const ownedUrls=Object.keys(a.html);
  const result=composeSiteSEO({previous,ownedUrls,delta:b});
+ assert.deepEqual(await composeSiteSEOAsync({previous,ownedUrls,delta:b}),result);
  assert.equal(result.pages[url],pages[url]);
  assert.ok(result.xml.includes('<lastmod>2026-12-15</lastmod>'));
  assert.deepEqual(result.pages,{[url]:pages[url],...verify(b)});

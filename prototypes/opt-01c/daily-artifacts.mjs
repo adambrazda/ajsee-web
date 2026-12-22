@@ -1,8 +1,7 @@
 import {nextHistory} from '../../shared/sitemap-history.js';
-import {composeDailySiteSEO} from './site-seo.mjs';
-export function buildDailyArtifacts({planned,previous,observedAt,publicationId,html,clusters,protectedFiles,dependentHtml}){
+import {composeDailySiteSEO,composeDailySiteSEOAsync} from './site-seo.mjs';
+function assemble({planned,previous,observedAt,publicationId,protectedFiles,dependentHtml},{xml,pages,historyPages}){
  const registry=planned.snapshot.cityRegistry;
- const {xml,pages,historyPages}=composeDailySiteSEO({previous,registry,observedAt,html,clusters,dependentHtml});
  const transition=nextHistory(JSON.parse(previous['history.json']),{version:2,deployId:publicationId,observedAt,pages:Object.fromEntries(Object.entries(historyPages).map(([url,hash])=>[url,{hash,date:null}])),cityRegistry:registry},{id:publicationId,publishedAt:observedAt});
  if(!transition)throw Error('Stale daily publication');
  const history=transition.state;
@@ -14,4 +13,10 @@ export function buildDailyArtifacts({planned,previous,observedAt,publicationId,h
  }
  if(protectedFiles['runtime-release.json']!==undefined){JSON.parse(protectedFiles['runtime-release.json']);files['runtime-release.json']=protectedFiles['runtime-release.json'];}
  return {...files,'catalog.json':JSON.stringify(planned.snapshot),'approvals.json':JSON.stringify(planned.manifest),'registry.json':JSON.stringify(registry),'history.json':JSON.stringify(history),'sitemap.xml':xml,'indexnow-manifest.json':JSON.stringify({version:1,pages}),'refresh-status.json':'{"version":1}'};
+}
+
+const seoInput=({planned,previous,observedAt,html,clusters,dependentHtml})=>({previous,registry:planned.snapshot.cityRegistry,observedAt,html,clusters,dependentHtml});
+export const buildDailyArtifacts=args=>assemble(args,composeDailySiteSEO(seoInput(args)));
+export async function buildDailyArtifactsAsync(args,onProgress){
+ return assemble(args,await composeDailySiteSEOAsync(seoInput(args),onProgress));
 }

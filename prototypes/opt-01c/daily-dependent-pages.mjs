@@ -1,3 +1,4 @@
+import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
 import {isDeepStrictEqual} from 'node:util';
 import {fingerprint} from '../../scripts/build-indexnow.mjs';
@@ -45,7 +46,7 @@ export function dependentScope(previous){
  if(routeUrls.some(url=>!Object.hasOwn(pages,url)))throw Error('Incomplete dependent baseline coverage');
  return dependentRoutes;
 }
-export function verifyDependentPages({previous,html,eligible}){
+export function* verifyDependentSteps({previous,html,eligible}){
  const scope=dependentScope(previous);
  if(!scope.length){if(html!==undefined)throw Error('Dependent pages require complete baseline');return {};}
  if(!exact(html,routeUrls))throw Error('Incomplete dependent HTML coverage');
@@ -70,6 +71,7 @@ export function verifyDependentPages({previous,html,eligible}){
    }
    result[r.url]=fingerprint(html[r.url],r.url);
   }finally{dom.window.close();}
+  yield "dependent-seo";
  }
  return result;
 }
@@ -113,7 +115,7 @@ function overviewDictionary(doc){
 // reconstructed from the same verified release and sources at the evidence gate.
 // Copy only the dynamic main of a real city renderer; preserve the verified
 // final document head, footer and other editorial sections.
-export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells,homeSnapshot,translations,clusters,snapshot,now,titleSources=new Map()}){
+export function* renderDependentSteps({previous,baseHtml,cityPlan,cityShells,homeSnapshot,translations,clusters,snapshot,now,titleSources=new Map()}){
  if(dependentScope(previous).length!==routeUrls.length||!exact(baseHtml,routeUrls)||
  !cityPlan?.enabled||!Array.isArray(cityPlan.cities)||!isDeepStrictEqual(cityPlan.cities.map(c=>c.slug),CITIES.map(c=>c.slug))||
  !(clusters instanceof Map)||!(cityShells instanceof Map)||!(titleSources instanceof Map)||!Number.isFinite(+now))throw Error('Missing trusted dependent rendering inputs');
@@ -136,10 +138,12 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
    const temp=new JSDOM('<html lang="'+l+'"><body><main><section class="home-partners--tickets"></section></main></body></html>');
    try{insertHomeCityNavigation(temp.window.document,cityPlan.cities,l);counts[l]=[...temp.window.document.querySelectorAll('[data-city-catalogue] .city-card '+countSelector)].map(n=>n.textContent);}
    finally{temp.window.close();}
+   yield "overview-counts";
   }
   for(const r of dependentRoutes.filter(r=>r.kind==='home')){
    const dom=openVerified(r);homes.set(r.url,dom);
    const d=dom.window.document;updateOverview(d,r,counts,cityPlan);updateTips(d,r,homeSnapshot,translations,now);
+   yield "home-render";
   }
   const dictionary=Object.fromEntries(CITY_LANGS.map(l=>[l,overviewDictionary(homes.get(home(l)).window.document)]));
   const script='('+installCityOverviewLanguage.toString()+')(document,'+JSON.stringify(dictionary).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+');';
@@ -147,6 +151,7 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
    const dom=homes.get(r.url),doc=dom.window.document;
    one(doc,'script[data-city-overview-i18n]').textContent=script;
    rendered[r.url]=dom.serialize();dom.window.close();homes.delete(r.url);
+   yield "home-finalize";
   }
   for(const r of dependentRoutes.filter(r=>r.kind!=='home')){
    const dom=openVerified(r),d=dom.window.document;
@@ -167,15 +172,16 @@ export function renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells
     }
     rendered[r.url]=dom.serialize();
    }finally{dom.window.close();}
+   yield "dependent-render";
   }
-  verifyDependentPages({previous,html:rendered,eligible});
+  yield* verifyDependentSteps({previous,html:rendered,eligible});
   return rendered;
  }finally{for(const dom of homes.values())dom.window.close();}
 }
 
 // Full-site pipeline binding. Derive canonical coverage from actual approved
 // records and verified locale variants, never from candidate HTML or caller URL lists.
-export function prepareDailyDependentHtml({previous,planned,input,localization,now}){
+function* prepareDependentSteps({previous,planned,input,localization,now}){
  if(!dependentScope(previous).length)return undefined;
  const data=input.dependents;
  if(!data)throw Error('Missing full-site rendering sources');
@@ -196,5 +202,12 @@ export function prepareDailyDependentHtml({previous,planned,input,localization,n
   titleSources=readCityTitleBundle(bundle,{snapshot:planned.snapshot,deployId:bundle.deployId});
  }
  const baseHtml=previous['dependent-pages.json']===undefined?data.baseHtml:JSON.parse(previous['dependent-pages.json']).html;
- return renderDailyDependentPages({previous,baseHtml,cityPlan,cityShells:data.cityShells,homeSnapshot:data.homeSnapshot,translations:data.translations,clusters,snapshot:planned.snapshot,now,titleSources});
+ return yield* renderDependentSteps({previous,baseHtml,cityPlan,cityShells:data.cityShells,homeSnapshot:data.homeSnapshot,translations:data.translations,clusters,snapshot:planned.snapshot,now,titleSources});
 }
+
+export const verifyDependentPages=args=>runStepsSync(verifyDependentSteps(args));
+export const verifyDependentPagesAsync=(args,onProgress)=>runSteps(verifyDependentSteps(args),onProgress);
+export const renderDailyDependentPages=args=>runStepsSync(renderDependentSteps(args));
+export const renderDailyDependentPagesAsync=(args,onProgress)=>runSteps(renderDependentSteps(args),onProgress);
+export const prepareDailyDependentHtml=args=>runStepsSync(prepareDependentSteps(args));
+export const prepareDailyDependentHtmlAsync=(args,onProgress)=>runSteps(prepareDependentSteps(args),onProgress);

@@ -2,15 +2,16 @@ import {planAutomaticCityPublication} from '../../scripts/plan-automatic-city-pu
 import {createSemanticRefresh} from './monotonic-refresh.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
 import {createEvidenceGate} from './semantic-evidence.mjs';
-import {prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
+import {prepareDailyDependentHtmlAsync} from './daily-dependent-pages.mjs';
 // Offline composition only. Source and artifact adapters must be explicitly supplied.
-export function createDailyCatalogPipeline({storage,clock,policy,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate,localization}){
+export function createDailyCatalogPipeline({storage,clock,policy,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate,localization,onProgress}){
  for(const fn of [clock,loadSources,buildArtifacts,renderEvidence,rebuild,validateBaseline,validate])if(typeof fn!=='function')throw Error('Missing daily pipeline dependency');
  const rights=structuredClone(policy);
  const localized=localization===undefined?null:structuredClone(localization);
+ if(onProgress!==undefined&&typeof onProgress!=="function")throw Error("Invalid progress observer");
  if(localized&&(!localized.translationPolicy||typeof localized.deployId!=='string'))throw Error('Missing localization configuration');
  return createSemanticRefresh({
-  storage:{...storage,renderEvidence,validateBaseline,validateLocalized:createEvidenceGate({rebuild,dailyCatalog:true})},
+  storage:{...storage,renderEvidence,validateBaseline,validateLocalized:createEvidenceGate({rebuild,dailyCatalog:true,onProgress})},
   clock,validate,
   prepare:async(previous,identity)=>{
    const now=new Date(clock());
@@ -20,7 +21,8 @@ export function createDailyCatalogPipeline({storage,clock,policy,loadSources,bui
    }
    const planned=planAutomaticCityPublication(input.cities,input.feeds,structuredClone(rights),JSON.parse(previous['history.json']),now);
    const prepared=localized?await prepareDailyLocalization({planned,previous,input,now,...localized}):null;
-   const dependentHtml=prepareDailyDependentHtml({previous,planned,input,localization:prepared,now});
+   onProgress?.({phase:"planner-localization",processed:1});
+   const dependentHtml=await prepareDailyDependentHtmlAsync({previous,planned,input,localization:prepared,now},onProgress);
    const files=await buildArtifacts({...structuredClone({planned,input,now,identity,localization:prepared}),previous:{...previous},dependentHtml:dependentHtml===undefined?undefined:{...dependentHtml}});
    if(files['dependent-pages.json']!==(dependentHtml===undefined?undefined:JSON.stringify({version:1,html:dependentHtml})))throw Error('Dependent artifact mismatch');
    if(prepared){

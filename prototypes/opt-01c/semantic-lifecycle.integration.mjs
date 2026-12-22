@@ -154,7 +154,7 @@ test('daily pipeline rejects missing partner before artifact preparation',async(
  assert.deepEqual(await pipeline.pointer(),before);assert.equal(calls,1);
 });
 
-import {buildDailyArtifacts} from './daily-artifacts.mjs';
+import {buildDailyArtifacts,buildDailyArtifactsAsync} from './daily-artifacts.mjs';
 import {dailyCatalogOwnership,composeDailySiteSEO,catalogSitemapXml} from './site-seo.mjs';
 function baselineSitemap(history){
  return '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+Object.entries(history.pages).map(([url,entry])=>'<url><loc>'+url+'</loc>'+(entry.date?'<lastmod>'+entry.date+'</lastmod>':'')+'</url>').join('')+'</urlset>';
@@ -326,7 +326,7 @@ test('daily full-site composition handles all six locale routes and exact eligib
  assert.equal(Object.keys(two.pages).length,Object.keys(basePages).length+2);
 });
 
-import {dependentRoutes,renderDailyDependentPages,verifyDependentPages,prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
+import {dependentRoutes,renderDailyDependentPages,renderDailyDependentPagesAsync,verifyDependentPages,verifyDependentPagesAsync,prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
 import {CITIES} from '../../scripts/build-city-catalog-preview.mjs';
 import {CITY_LANGS,cityLocalePath,cityEventsPath} from '../../scripts/city-locale-copy.mjs';
 import {localizeCityPage} from '../../scripts/build-localized-city-pages.mjs';
@@ -366,6 +366,7 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
  const snapshot={records:[],cityRegistry:registry};
  const args={previous,baseHtml,cityPlan:nextPlan,cityShells,homeSnapshot,translations,clusters:new Map(),snapshot,now:clock};
  const dependentHtml=renderDailyDependentPages(args);
+ assert.deepEqual(await renderDailyDependentPagesAsync(args),dependentHtml);
  assert.equal(Object.keys(dependentHtml).length,48);
  assert.ok(dependentHtml['https://ajsee.cz/'].includes('Tip 0'));
  assert.ok(dependentHtml['https://ajsee.cz/en/akce/praha/'].includes('Událost v katalogu'));
@@ -376,6 +377,7 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
  const options={planned,previous,observedAt:clock.toISOString(),publicationId:'dependent-next',html:{},clusters:[],protectedFiles};
  assert.throws(()=>buildDailyArtifacts(options),/Incomplete dependent HTML coverage/);
  const files=buildDailyArtifacts({...options,dependentHtml});
+ assert.deepEqual(await buildDailyArtifactsAsync({...options,dependentHtml}),files);
  const pages=JSON.parse(files['indexnow-manifest.json']).pages,nextHistoryState=JSON.parse(files['history.json']);
  assert.equal(Object.keys(pages).length,49);
  for(const url of ['https://ajsee.cz/','https://ajsee.cz/en/events/','https://ajsee.cz/en/akce/praha/']){
@@ -417,6 +419,7 @@ test('daily data refresh renders all dependent routes, updates real hashes and d
  assert.throws(()=>verifyDependentPages({previous,html:bad,eligible:new Set(Object.keys(pages))}),/Incomplete dependent HTML coverage/);
  const wrong={...dependentHtml,'https://ajsee.cz/en/akce/praha/':dependentHtml['https://ajsee.cz/en/akce/praha/'].replace('href="https://ajsee.cz/en/akce/praha/"','href="https://ajsee.cz/en/akce/brno/"')};
  assert.throws(()=>verifyDependentPages({previous,html:wrong,eligible:new Set(Object.keys(pages))}),/Dependent page identity/);
+ await assert.rejects(verifyDependentPagesAsync({previous,html:wrong,eligible:new Set(Object.keys(pages))}),/Dependent page identity/);
  // An unchanging visible page retains its date even though the next observation is newer.
  const repeat=buildDailyArtifacts({...options,previous:files,observedAt:new Date(+clock+86400000).toISOString(),publicationId:'dependent-repeat',dependentHtml});
  assert.deepEqual(JSON.parse(repeat['history.json']).pages,nextHistoryState.pages);

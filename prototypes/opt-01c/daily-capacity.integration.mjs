@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {performance} from 'node:perf_hooks';
+import {createHash} from 'node:crypto';
+import {setImmediate as yieldTurn} from 'node:timers/promises';
 import {CITIES,selectCityCatalog} from '../../scripts/build-city-catalog-preview.mjs';
 import {CITY_LANGS,cityLocalePath,cityEventsPath} from '../../scripts/city-locale-copy.mjs';
 import {localizeCityPage} from '../../scripts/build-localized-city-pages.mjs';
@@ -12,9 +14,9 @@ import {catalogCurrent,renderCatalogRecord} from '../../shared/event-details/cat
 import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
 import {createDailyCatalogPipeline} from './daily-catalog-pipeline.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
-import {dependentRoutes,prepareDailyDependentHtml} from './daily-dependent-pages.mjs';
+import {dependentRoutes,prepareDailyDependentHtmlAsync} from './daily-dependent-pages.mjs';
 import {createSemanticPublication} from './semantic-publication.mjs';
-import {buildDailyArtifacts} from './daily-artifacts.mjs';
+import {buildDailyArtifactsAsync} from './daily-artifacts.mjs';
 import translationPolicy from '../../content/city-translation-policy.json' with {type:'json'};
 
 const size=Number(process.argv[2]);
@@ -75,16 +77,27 @@ const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
 const seed=createSemanticPublication({...storage,validateBaseline:async files=>Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
 const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);
 const before={...counters},start=performance.now(),cpu=process.cpuUsage();
-let evidenceBuilds=0;
+let evidenceBuilds=0,context='prepare',lastPhase=null;
+const memoryProfile={};
+function progress({phase,processed}){
+ const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
+ const row=memoryProfile[key]??={samples:0,peakRssBytes:0,peakHeapUsedBytes:0,processPeakRssBytes:0};
+ row.samples++;row.peakRssBytes=Math.max(row.peakRssBytes,m.rss);row.peakHeapUsedBytes=Math.max(row.peakHeapUsedBytes,m.heapUsed);row.processPeakRssBytes=Math.max(row.processPeakRssBytes,maxRSS);
+ if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E19_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
+ lastPhase=key;
+}
 async function evidence(previous,planned=null,localization=null,dependentHtml=undefined){
- evidenceBuilds++;
+ evidenceBuilds++;context="evidence-"+evidenceBuilds;
+ progress({phase:"start",processed:1});
  planned??=planAutomaticCityPublication(cities,feeds,policy,JSON.parse(previous['history.json']),now);
  assert.equal(planned.stats.current,6*Math.min(size,50));
  const local=localization??await prepareDailyLocalization({planned,previous,input,now,...config});
  assert.equal(local.summary.translationCalls,0);
- dependentHtml??=prepareDailyDependentHtml({previous,planned,input,localization:local,now});
+ progress({phase:"planner-localization",processed:1});
+ dependentHtml??=await prepareDailyDependentHtmlAsync({previous,planned,input,localization:local,now},progress);
  assert.equal(Object.keys(dependentHtml).length,48);
  const html={},affiliate={},clusters=[];
+ let rendered=0;
  for(const record of planned.snapshot.records){
   const approval=planned.manifest.entries.find(a=>a.id===record.id);
   if(!catalogCurrent(record,approval,now))continue;
@@ -95,11 +108,14 @@ async function evidence(previous,planned=null,localization=null,dependentHtml=un
   const url=cluster.sitemapCandidates[0].loc;
   html[url]=renderCatalogRecord(shell('cs'),record,approval,now).html;
   affiliate[url]=[record.event.tickets];
+  if(++rendered%16===0){await yieldTurn();progress({phase:"detail-render",processed:rendered});}
  }
- const files=buildDailyArtifacts({planned,previous,observedAt:stamp,publicationId:'daily-e18-'+size,html,clusters,protectedFiles:local.protectedFiles,dependentHtml});
+ progress({phase:"detail-render",processed:rendered});
+ const files=await buildDailyArtifactsAsync({planned,previous,observedAt:stamp,publicationId:'daily-e18-'+size,html,clusters,protectedFiles:local.protectedFiles,dependentHtml},progress);
+ progress({phase:"artifacts-complete",processed:1});
  return {files,html,clusters,affiliate,dependentHtml,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash])),observedAt:stamp,publicationId:'daily-e18-'+size};
 }
-const pipeline=createDailyCatalogPipeline({storage,clock:()=>+now,policy,loadSources:async()=>input,localization:config,buildArtifacts:async({previous,planned,localization,dependentHtml})=>(await evidence(previous,planned,localization,dependentHtml)).files,renderEvidence:async(_next,previous)=>evidence(previous),rebuild:async previous=>evidence(previous),validateBaseline:async()=>false,validate:async()=>true});
+const pipeline=createDailyCatalogPipeline({storage,onProgress:progress,clock:()=>+now,policy,loadSources:async()=>input,localization:config,buildArtifacts:async({previous,planned,localization,dependentHtml})=>(await evidence(previous,planned,localization,dependentHtml)).files,renderEvidence:async(_next,previous)=>evidence(previous),rebuild:async previous=>{const e=await evidence(previous);context="final-semantic-gate";return e;},validateBaseline:async()=>false,validate:async()=>true});
 const run='e'.repeat(32);
 assert.equal((await pipeline.refresh(run)).status,'activated');
 const refreshMs=Math.round(performance.now()-start),used=process.cpuUsage(cpu);
@@ -112,4 +128,5 @@ const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json
 assert.equal(nextHistory.cityDetailRoutes.length,6*Math.min(size,50));assert.equal(Object.keys(pages).length,49+6*Math.min(size,50));
 assert.deepEqual(nextHistory.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
 assert.equal(externalCalls,0);
-console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart)}));
+console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest:createHash('sha256').update(JSON.stringify(Object.entries(active.files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex')}));
+console.log('OPT-01F4E19_PROFILE '+JSON.stringify(memoryProfile));

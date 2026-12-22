@@ -1,4 +1,4 @@
-name: OPT-01F4E18 offline daily capacity
+name: OPT-01F4E19 offline daily capacity
 on:
   pull_request:
     paths:
@@ -21,5 +21,5 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts
-      - run: node --test prototypes/opt-01c/isolated-memory-runtime.test.mjs
+      - run: node --test prototypes/opt-01c/isolated-memory-runtime.test.mjs prototypes/opt-01c/ordered-work.test.mjs
       - run: node --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }}

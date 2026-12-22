@@ -1,9 +1,10 @@
+import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
 import {fingerprint} from '../../scripts/build-indexnow.mjs';
 import {validatePages} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
 // Expected clusters must originate from the verified localized release, not the XML.
-export function verifySEO({xml,html,clusters,allowEmpty=false}){
+export function* verifySEOSteps({xml,html,clusters,allowEmpty=false}){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
  try{
  const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
@@ -36,8 +37,12 @@ export function verifySEO({xml,html,clusters,allowEmpty=false}){
  if(!isDeepStrictEqual(links,expected.get(url)?.alternates??[]))throw Error('HTML alternates mismatch');
  if(!noindex)pages[url]=fingerprint(body,url);
  }finally{d.window.close();}
+ yield "detail-seo";
  }
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
  return allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
  }finally{doc.window.close();}
 }
+
+export const verifySEO=args=>runStepsSync(verifySEOSteps(args));
+export const verifySEOAsync=(args,onProgress)=>runSteps(verifySEOSteps(args),onProgress);

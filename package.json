@@ -79,7 +79,7 @@
   },
   "dependencies": {
     "@netlify/aws-lambda-compat": "^1.0.2",
-    "@netlify/blobs": "^10.7.9",
+    "@netlify/blobs": "11.1.7",
     "@netlify/identity": "1.2.0",
     "node-fetch": "^2.6.9"
   },

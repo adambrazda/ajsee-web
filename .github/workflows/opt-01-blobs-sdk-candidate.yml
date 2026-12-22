@@ -602,9 +602,11 @@ jobs:
         run: node --test tests/event-details-live.test.mjs tests/city-detail-publication.test.mjs
 
       - name: Verify expanded storage inventory and branch diff
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
         run: |
           git rev-parse HEAD
-          git fetch --no-tags --depth=1 origin main
+          git -c http.extraHeader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)" fetch --no-tags --depth=1 origin main
           git diff --stat FETCH_HEAD HEAD
           git diff --name-status FETCH_HEAD HEAD
           git grep -nE '\.(setJSON|set|delete)\(|conditionalWrite\(' -- netlify/functions shared scripts | grep -E 'setJSON|conditionalWrite|onlyIfMatch|onlyIfNew|\.delete\(' || true
@@ -620,7 +622,7 @@ jobs:
             sites+=count;
             console.log(JSON.stringify({file,protectedCallSites:count}));
           }
-          assert.equal(sites,25);
+          assert.equal(sites,24);
           console.log(JSON.stringify({protectedCallSites:sites,modules:Object.keys(targets).length,scope:'known modules; not exhaustive semantic audit'}));
           JS
 

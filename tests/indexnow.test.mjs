@@ -227,3 +227,18 @@ test('uncertain reservation is not reported as proven concurrency',async()=>{
  assert.equal((await f.run(null,ctx)).status,'reservation-uncertain');
  assert.equal(f.calls.length,0);assert.equal(f.checks.length,0);
 });
+
+test('successful scheduled submission preserves recovery audit history',async()=>{
+ const lastRecovery={authorizationId:'auth'};
+ const f=fixture({pages:{[a]:h},lastRecovery,recoveryHistory:[lastRecovery]});
+ assert.equal((await f.run(null,ctx)).status,'accepted');
+ assert.deepEqual(f.state().lastRecovery,lastRecovery);
+ assert.deepEqual(f.state().recoveryHistory,[lastRecovery]);
+});
+test('malformed pending marker cannot bypass hold',async()=>{
+ for(const pendingSubmission of [null,false,{},'bad']){
+  const f=fixture({pendingSubmission});
+  assert.equal((await f.run(null,ctx)).status,'reconciliation-required');
+  assert.equal(f.calls.length,0);assert.equal(f.writes(),0);
+ }
+});

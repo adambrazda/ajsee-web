@@ -1,10 +1,10 @@
 import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
-import {fingerprint} from '../../scripts/build-indexnow.mjs';
+import {fingerprint,fingerprintDocument} from '../../scripts/build-indexnow.mjs';
 import {validatePages} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
 // Expected clusters must originate from the verified localized release, not the XML.
-export function* verifySEOSteps({xml,html,clusters,allowEmpty=false}){
+export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false}){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
  try{
  const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
@@ -26,21 +26,32 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false}){
  actual.set(loc,true);
  }
  if(actual.size!==expected.size)throw Error('Missing sitemap URL');
- const pages={};
+ const pages={},historyPages={};
  for(const [url,body] of Object.entries(html)){
- const d=new JSDOM(body);try{
+ const d=new JSDOM(body,{url});try{
  const h=d.window.document,canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
  if(canonical.length!==1||canonical[0].getAttribute('href')!==url)throw Error('Canonical mismatch');
  const noindex=robots.some(v=>/\bnoindex\b/i.test(v));
  if(noindex===expected.has(url))throw Error('Index eligibility mismatch');
  const links=[...h.querySelectorAll('link[rel=alternate][hreflang]')].map(n=>({language:n.hreflang,url:n.getAttribute('href')}));
  if(!isDeepStrictEqual(links,expected.get(url)?.alternates??[]))throw Error('HTML alternates mismatch');
- if(!noindex)pages[url]=fingerprint(body,url);
+ if(!noindex){
+  pages[url]=fingerprintDocument(h,url);
+  if(includeHistory){
+   // The original history helper removes price notes and reparses serialized HTML.
+   // Preserve exactly that operation with the already parsed document as its input.
+   if(/\/(?:udalosti)\//.test(new URL(url).pathname)){
+    h.querySelectorAll('main .detail-price-note').forEach(node=>node.remove());
+    historyPages[url]=fingerprint(d.serialize(),url);
+   }else historyPages[url]=pages[url];
+  }
+ }
  }finally{d.window.close();}
  yield "detail-seo";
  }
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
- return allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
+ const verified=allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
+ return includeHistory?{pages:verified,historyPages}:verified;
  }finally{doc.window.close();}
 }
 

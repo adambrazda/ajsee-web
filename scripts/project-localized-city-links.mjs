@@ -14,12 +14,10 @@ function target(anchor){
  if(u.search||u.hash||anchor.rel.split(/\s+/).includes('nofollow')||anchor.hasAttribute('data-partner'))throw Error('Invalid city detail anchor');
  return {slug:m[2],language:m[1]||'cs'};
 }
-export function projectLocalizedCityLinks({html,city,lang,expected,clusters,urls}){
+export function projectLocalizedCityDocument({doc,city,lang,expected,clusters,urls}){
  if(!CITIES.some(c=>c.slug===city)||!CITY_LANGS.includes(lang)||!(expected instanceof Set)||!(clusters instanceof Map)||!(urls instanceof Set))throw Error('Invalid city link inputs');
  const canonical=ORIGIN+cityLocalePath(city,lang);
- const dom=new JSDOM(html,{url:canonical});
- try{
-  const doc=dom.window.document;
+
   if(doc.documentElement.lang!==lang||doc.querySelector('link[rel=canonical]')?.href!==canonical||
      !urls.has(canonical)||!doc.querySelector('[data-city-events]'))throw Error('City link projection identity mismatch');
   const actual=new Set(),localized=new Set();let fallback=0;
@@ -49,6 +47,13 @@ export function projectLocalizedCityLinks({html,city,lang,expected,clusters,urls
     a.textContent=action;a.setAttribute('aria-label',action+' · '+heading);
    }
   }
-  return {html:lang==='cs'?html:dom.serialize(),localized:[...localized].sort(),fallback,occurrences:actual.size};
+  return {localized:[...localized].sort(),fallback,occurrences:actual.size};
+}
+export function projectLocalizedCityLinks({html,city,lang,expected,clusters,urls}){
+ if(!CITIES.some(c=>c.slug===city)||!CITY_LANGS.includes(lang)||!(expected instanceof Set)||!(clusters instanceof Map)||!(urls instanceof Set))throw Error('Invalid city link inputs');
+ const dom=new JSDOM(html,{url:ORIGIN+cityLocalePath(city,lang)});
+ try{
+  const result=projectLocalizedCityDocument({doc:dom.window.document,city,lang,expected,clusters,urls});
+  return {html:lang==='cs'?html:dom.serialize(),...result};
  }finally{dom.window.close();}
 }

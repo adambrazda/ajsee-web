@@ -37,7 +37,9 @@ function baselineSitemap(history){
  const cityShells=new Map(CITY_LANGS.map(l=>[l,shell(l)])),registry={version:1,entries:[]};
  const cityPlan={enabled:true,cities:CITIES.map(c=>({...c,items:[],counts:{concert:0,stage:0,sport:0}})),approvedDetails:new Map(),additionalDetails:new Map()};
  const baseHtml={};
+ let setupPages=0;
  for(const r of dependentRoutes){
+  if(++setupPages%4===0)await yieldTurn();
   if(r.kind==='guide'){baseHtml[r.url]=localizeCityPage(shell(r.lang),cityPlan.cities.find(c=>c.slug===r.city),{lang:r.lang});continue;}
   const href=l=>'https://ajsee.cz'+(r.kind==='home'?(l==='cs'?'/':'/'+l+'/'):cityEventsPath(l));
   const links=[...CITY_LANGS,'x-default'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+href(l==='x-default'?'cs':l)+'"/>').join('');
@@ -49,7 +51,12 @@ function baselineSitemap(history){
    baseHtml[r.url]=dom.serialize();
   }finally{dom.window.close();}
  }
- const priorPages={...Object.fromEntries(Object.entries(baseHtml).map(([url,html])=>[url,{hash:fingerprint(html,url),date:'2026-12-14'}])),'https://ajsee.cz/blog/editorial-fixture/':{hash,date:'2026-12-13'}};
+ const priorPages={};let setupHashed=0;
+ for(const [url,html] of Object.entries(baseHtml)){
+  priorPages[url]={hash:fingerprint(html,url),date:'2026-12-14'};
+  if(++setupHashed%4===0)await yieldTurn();
+ }
+ priorPages['https://ajsee.cz/blog/editorial-fixture/']={hash,date:'2026-12-13'};
  const history={version:2,deployId:'dep-base',publishedAt:'2026-12-15T11:00:00Z',pages:priorPages,retired:{},cityRegistry:registry};
  const previous={'history.json':JSON.stringify(history),'registry.json':JSON.stringify(registry),'sitemap.xml':baselineSitemap(history),'indexnow-manifest.json':JSON.stringify({version:1,pages:Object.fromEntries(Object.entries(priorPages).map(([url,e])=>[url,e.hash]))})};
 
@@ -76,14 +83,14 @@ const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
  redis:{get:async()=>pointer,eval:async(_s,_k,[old,value])=>{cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}}};
 const seed=createSemanticPublication({...storage,validateBaseline:async files=>Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
 const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);
-const before={...counters},start=performance.now(),cpu=process.cpuUsage();
+const before={...counters},start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
 let evidenceBuilds=0,context='prepare',lastPhase=null;
 const memoryProfile={};
 function progress({phase,processed}){
  const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
  const row=memoryProfile[key]??={samples:0,peakRssBytes:0,peakHeapUsedBytes:0,processPeakRssBytes:0};
  row.samples++;row.peakRssBytes=Math.max(row.peakRssBytes,m.rss);row.peakHeapUsedBytes=Math.max(row.peakHeapUsedBytes,m.heapUsed);row.processPeakRssBytes=Math.max(row.processPeakRssBytes,maxRSS);
- if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E19_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
+ if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E20_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
  lastPhase=key;
 }
 async function evidence(previous,planned=null,localization=null,dependentHtml=undefined){
@@ -128,5 +135,10 @@ const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json
 assert.equal(nextHistory.cityDetailRoutes.length,6*Math.min(size,50));assert.equal(Object.keys(pages).length,49+6*Math.min(size,50));
 assert.deepEqual(nextHistory.pages['https://ajsee.cz/blog/editorial-fixture/'],priorPages['https://ajsee.cz/blog/editorial-fixture/']);
 assert.equal(externalCalls,0);
-console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest:createHash('sha256').update(JSON.stringify(Object.entries(active.files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex')}));
-console.log('OPT-01F4E19_PROFILE '+JSON.stringify(memoryProfile));
+const artifactDigest=createHash('sha256').update(JSON.stringify(Object.entries(active.files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
+// E19 CI emitted these exact release digests with the same input and publication IDs.
+// This detects even a one-byte difference across all logical publication artifacts.
+const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7282a4',60:'70e7b26d7bde244174c514496145c269c44f19796c3d2652b28fd8431c1d6cb7'}[size];
+assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
+console.log('OPT-01F4E18_DAILY '+JSON.stringify({status:'pass',scope:'offline synthetic fixture, real planner/localization/renderer/SEO/semantic CAS; local storage simulation',inventoryPerCity:size,inventory:rows.length,selected:cities.reduce((n,c)=>n+c.items.length,0),details:nextHistory.cityDetailRoutes.length,dependentPages:48,indexedUrls:Object.keys(pages).length,providerRows:Object.fromEntries(providers.map(p=>[p,feeds[p].events.length])),externalCalls,translationCalls:0,cas,evidenceBuilds,refreshMs,cpuMs:Math.round((used.user+used.system)/1000),processPeakRssBytes:process.resourceUsage().maxRSS*1024,refreshIO,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),elapsedMs:Math.round(performance.now()-elapsedStart),artifactDigest,e19ExactParity:true,rssAtRefreshStart}));
+console.log('OPT-01F4E20_PROFILE '+JSON.stringify(memoryProfile));

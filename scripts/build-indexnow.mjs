@@ -9,10 +9,8 @@ const clean = text => String(text || '').replace(/\s+/g,' ').trim();
 const sortJson = value => Array.isArray(value) ? value.map(sortJson) :
   value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sortJson(value[key])])) : value;
 
-export function fingerprint(html, url) {
-  const dom = new JSDOM(html, { url });
-  try {
-    const doc = dom.window.document;
+// Shared document-level algorithm. Caller owns the parsed document lifetime.
+export function fingerprintDocument(doc, url) {
     if (doc.querySelector('link[rel="canonical"]')?.href !== url ||
       /\bnoindex\b/i.test(doc.querySelector('meta[name="robots"]')?.content || '')) throw Error('Non-canonical or noindex: ' + url);
     const main = doc.querySelector('main');
@@ -30,7 +28,11 @@ export function fingerprint(html, url) {
       text: clean(copy.textContent), links, images, headings, schema,
       alternates: [...doc.querySelectorAll('link[hreflang]')].map(node => [node.hreflang,node.href]).sort()
     })).digest('hex');
-  } finally { dom.window.close(); }
+}
+export function fingerprint(html, url) {
+  const dom = new JSDOM(html, { url });
+  try { return fingerprintDocument(dom.window.document, url); }
+  finally { dom.window.close(); }
 }
 
 export async function buildIndexNow() {

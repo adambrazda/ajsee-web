@@ -4,7 +4,7 @@ import {validatePages} from '../../shared/indexnow.js';
 import {verifySEOSteps} from './semantic-seo.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {validateHistory,projectHistory} from '../../shared/sitemap-history.js';
-import {historyFingerprint,renderCandidateXml} from '../../scripts/sitemap-artifacts.mjs';
+import {renderCandidateXml} from '../../scripts/sitemap-artifacts.mjs';
 import {verifyDependentSteps} from './daily-dependent-pages.mjs';
 import {validateCityRegistry} from '../../shared/city-identity-registry.js';
 import {cityDetailSlug} from '../../shared/event-details/city-detail-publication.js';
@@ -39,7 +39,7 @@ function* composeSiteSteps({previous,ownedUrls,delta}){
  if(!isDeepStrictEqual(Object.keys(baseline).sort(),Object.keys(baselineHistory).sort())||
   Object.keys(baseline).some(url=>!new URL(url).pathname.includes('/udalosti/')&&baseline[url]!==baselineHistory[url]))throw Error('Baseline history mismatch');
  validatePages(baselineHistory);
- const changed=yield* verifySEOSteps({...delta,allowEmpty:true});
+ const {pages:changed,historyPages:newHistory}=yield* verifySEOSteps({...delta,allowEmpty:true,includeHistory:true});
  const a=parse(previous['sitemap.xml']);
  let b;
  try{
@@ -60,8 +60,6 @@ function* composeSiteSteps({previous,ownedUrls,delta}){
   a.root.appendChild(a.dom.window.document.importNode(node,true));
  }
  const pages=validatePages({...Object.fromEntries(Object.entries(baseline).filter(([u])=>!owned.has(u))),...changed});
- const newHistory={};
- for(const url of Object.keys(changed)){newHistory[url]=historyFingerprint(delta.html[url],url);yield "history-fingerprint";}
  const historyPages=validatePages({...Object.fromEntries(Object.entries(baselineHistory).filter(([u])=>!owned.has(u))),...newHistory});
  return {xml:a.dom.serialize(),pages,historyPages};
  }finally{a.dom.window.close();b?.dom.window.close();}

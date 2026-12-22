@@ -82,7 +82,8 @@ function applyTitle(doc,heading,source,original,lang){
  note.textContent=title.label+': '+title.original;heading.after(note);
  return title.title;
 }
-export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[],detailTranslations=false,titleSources=new Map()}){
+// Caller owns the DOM on success; close it on every failed transform.
+export function localizeCityPageDom(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[],detailTranslations=false,titleSources=new Map()}){
   const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes:true,approvedDetails,additionalDetails}));
   try{
     const doc=dom.window.document;
@@ -148,8 +149,12 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
       }
     }
     addLanguageLinks(doc,city.slug,lang);
-    return dom.serialize();
-  }finally{dom.window.close();}
+    return dom;
+  }catch(e){dom.window.close();throw e;}
+}
+export function localizeCityPage(shell,city,options){
+  const dom=localizeCityPageDom(shell,city,options);
+  try{return dom.serialize();}finally{dom.window.close();}
 }
 export async function writeLocalizedCityPages(dist,plan,{detailTranslations=false,titleSources=new Map()}={}){
   if(!plan.enabled)return;

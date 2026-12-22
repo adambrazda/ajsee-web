@@ -1,8 +1,12 @@
-name: OPT-01F4E19 offline daily capacity
+name: OPT-01F4E20 offline daily capacity
 on:
   pull_request:
     paths:
       - 'prototypes/opt-01c/**'
+      - 'scripts/build-indexnow.mjs'
+      - 'scripts/build-localized-city-pages.mjs'
+      - 'scripts/finalize-seo.mjs'
+      - 'scripts/project-localized-city-links.mjs'
       - '.github/workflows/opt-01f4e18-daily.yml'
 permissions:
   contents: read

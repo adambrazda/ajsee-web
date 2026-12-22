@@ -307,3 +307,92 @@ jobs:
           console.log(JSON.stringify({total,failures,legacy:'characterization only',candidate:'asserted'}));
           assert.equal(failures,0);
           JS
+
+      - name: Verify stateful concurrency and ambiguous acknowledgements
+        env:
+          NODE_ENV: test
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { getStore } from '@netlify/blobs';
+          globalThis.fetch = async () => { throw new Error('External network blocked'); };
+          let passed = 0;
+          function fixture(initial, fault = '') {
+            let state = initial, revision = initial === null ? 0 : 1;
+            let attempts = 0, commits = 0;
+            const etag = () => '"revision-' + revision + '"';
+            const store = getStore({
+              name: 'opt-01-offline-stateful',
+              siteID: '00000000-0000-4000-8000-000000000001',
+              token: 'offline-test-token',
+              consistency: 'strong',
+              fetch: async (input, init) => {
+                const req = new Request(input, init);
+                if (req.headers.get('accept') === 'application/json;type=signed-url') {
+                  return Response.json({url:'https://offline.invalid/write'});
+                }
+                assert.equal(req.url, 'https://offline.invalid/write');
+                assert.equal(req.method, 'PUT');
+                const value = JSON.parse(await req.text());
+                attempts++;
+                if (fault === 'before') return new Response(null, {status:500, headers:{'retry-after':'0'}});
+                const match = req.headers.get('if-match');
+                const create = req.headers.get('if-none-match');
+                assert.ok(match || create === '*', 'Missing conditional header');
+                if ((match && (state === null || match !== etag())) || (create === '*' && state !== null)) {
+                  return new Response(null, {status:412});
+                }
+                state = value;
+                revision++;
+                commits++;
+                if (fault === 'lost') return new Response(null, {status:500, headers:{'retry-after':'0'}});
+                return new Response(null, {status:200, headers:fault === 'missing' ? {} : {etag:etag()}});
+              }
+            });
+            return {store, snapshot: () => ({state,revision,attempts,commits})};
+          }
+          function confirmed(result) {
+            return result?.modified === true && typeof result.etag === 'string' && result.etag.trim().length > 0;
+          }
+          for (const method of ['set','setJSON']) {
+            const write = (f, value, options) => f.store[method]('test-key', method === 'setJSON' ? value : JSON.stringify(value), options);
+            for (const create of [false,true]) {
+              for (let round=0; round<10; round++) {
+                const f = fixture(create ? null : {id:'initial'});
+                const options = create ? {onlyIfNew:true} : {onlyIfMatch:'"revision-1"'};
+                const results = await Promise.all(Array.from({length:16}, (_,id) => write(f,{id},options)));
+                const winners = results.map((r,id) => confirmed(r) ? id : -1).filter(id => id >= 0);
+                assert.equal(winners.length,1);
+                assert.equal(results.filter(r => r.modified === false).length,15);
+                assert.equal(f.snapshot().commits,1);
+                assert.equal(f.snapshot().state.id,winners[0]);
+                const stale = await write(f,{id:'stale'},options);
+                assert.equal(stale.modified,false);
+                assert.equal(f.snapshot().state.id,winners[0]);
+                passed++;
+              }
+              console.log(JSON.stringify({method,condition:create?'CREATE':'CAS',rounds:10,contenders:16,winnersPerRound:1,staleRejected:true}));
+              const options = create ? {onlyIfNew:true} : {onlyIfMatch:'"revision-1"'};
+              for (const fault of ['missing','lost','before']) {
+                const f = fixture(create ? null : {id:'initial'},fault);
+                let result,error;
+                try { result = await write(f,{id:'operation-unique'},options); }
+                catch(e) { error=e.message; }
+                const snapshot=f.snapshot();
+                assert.equal(confirmed(result),false);
+                assert.ok(snapshot.attempts > 0);
+                assert.equal(snapshot.commits,fault === 'before' ? 0 : 1);
+                assert.deepEqual(snapshot.state,fault === 'before' ? (create ? null : {id:'initial'}) : {id:'operation-unique'});
+                if (fault === 'missing') {
+                  assert.equal(result?.modified,true);
+                  assert.ok(!result.etag);
+                }
+                if (fault === 'before') assert.ok(error);
+                console.log(JSON.stringify({method,condition:create?'CREATE':'CAS',fault,result,error,snapshot,confirmed:confirmed(result)}));
+                passed++;
+              }
+            }
+          }
+          assert.equal(passed,52);
+          console.log(JSON.stringify({passed,concurrencyRounds:40,concurrentCalls:640,faultScenarios:12,scope:'stateful mock; not real service or production wrapper'}));
+          JS

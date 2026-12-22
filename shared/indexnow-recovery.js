@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { diagnoseIndexNow } from './indexnow-reconciliation.js';
 import { conditionalWrite } from './storage/conditional-write-candidate.js';
 
+const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const token = v => typeof v==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
 const deny = status => ({status});
 // Internal candidate only. No live verifier or endpoint is provided.
@@ -20,7 +21,7 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
     const state=structuredClone(entry.data);
     const proof=await verifyAuthorization(authorization,challenge);
     const decisionTime=now();
-    if(!proof||proof.authorized!==true||!token(proof.actor)||!token(proof.evidenceId)||!token(proof.authorizationId)||
+    if(!proof||proof.authorized!==true||proof.challengeHash!==digest(challenge)||!token(proof.actor)||!token(proof.evidenceId)||!token(proof.authorizationId)||
       !Number.isSafeInteger(proof.expiresAt)||proof.expiresAt<=decisionTime||decisionTime<timestamp||
       !['not-submitted','accepted'].includes(proof.outcome)||
       (proof.outcome==='accepted'&&(![200,202].includes(proof.http)||!Number.isSafeInteger(proof.acceptedAt)||proof.acceptedAt<Date.parse(state.pendingSubmission.at)||proof.acceptedAt>decisionTime))) return deny('denied');

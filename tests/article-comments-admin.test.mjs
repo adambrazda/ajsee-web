@@ -40,6 +40,15 @@ function createMemoryStore() {
 
   return {
     values,
+    metadata,
+    async getWithMetadata(key,options={}) {
+      if(!values.has(key))return null;
+      return {data:await this.get(key,options),metadata:structuredClone(metadata.get(key)||{}),etag:'etag-'+key};
+    },
+    async set(key,body,options={}) {
+      const result=await this.setJSON(key,JSON.parse(body),options);
+      return {...result,etag:result.modified?'etag-'+key:undefined};
+    },
 
     async get(
       key,
@@ -756,3 +765,31 @@ test(
     );
   }
 );
+test('opposite concurrent moderation decisions have exactly one winner',async()=>{
+ const store=createMemoryStore();const {key}=await seedPendingComment(store);const handler=createSuccessfulHandler(store);
+ const results=await Promise.all(['approve','reject'].map(action=>handler(createAdminPostRequest({key,action}))));
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+ assert.equal(['approved','rejected'].filter(status=>store.values.has(key.replace('pending',status))).length,1);
+ assert.equal(store.values.has(key),false);
+});
+test('uncertain or corrupted destination never deletes pending comment',async()=>{
+ for(const mode of ['before','lost','corrupt','delete-failure']){
+  const store=createMemoryStore();const {key}=await seedPendingComment(store);const original=store.set.bind(store);
+  store.set=async(k,body,opts)=>{
+   if(!k.startsWith('comments/approved/'))return original(k,body,opts);
+   if(mode==='before')throw Error('offline');
+   const result=await original(k,body,opts);
+   if(mode==='corrupt')store.values.get(k).comment='corrupt';
+   return mode==='lost'?{modified:false}:result;
+  };
+  if(mode==='delete-failure')store.delete=async()=>{throw Error('offline');};
+  const handler=createSuccessfulHandler(store);const response=await handler(createAdminPostRequest({key,action:'approve'}));
+  assert.equal(response.status===200,mode==='lost',mode);
+  assert.equal(store.values.has(key),mode!=='lost',mode);
+  if(mode!=='lost'){
+   const retry=await handler(createAdminPostRequest({key,action:'reject'}));
+   assert.equal(retry.status,409);
+   assert.equal(store.values.has(key.replace('pending','rejected')),false);
+  }
+ }
+});

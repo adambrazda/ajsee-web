@@ -12,17 +12,19 @@ function publication(built='2026-12-07T03:40:00.000Z',correlation=null){
     sources:Object.fromEntries(SOURCE_KEYS.map(key=>[key,{count:key.startsWith('ticketmaster')?0:1,observedAt:built,fresh:true}]))}};
 }
 function fixture(p=publication('2026-12-06T14:00:00.000Z')){
-  let entry=null,posts=0,writes=0,reads=0,fail=false;
+  let entry=null,posts=0,writes=0,reads=0,fail=false,fault='',ids=0;
   const logs=[];
-  const store={getWithMetadata:async()=>entry,setJSON:async(_key,data,opts)=>{
+  const store={getWithMetadata:async(_key,opts)=>entry?{...entry,data:opts?.type==='text'?JSON.stringify(entry.data):entry.data}:null,set:async(_key,body,opts)=>{
+    const data=JSON.parse(body);
+    if(fault==='before')throw Error('offline');
     if(entry?opts.onlyIfMatch!==entry.etag:opts.onlyIfNew!==true)return {modified:false};
-    entry={data,etag:String(++writes)};return {modified:true};
+    entry={data,metadata:opts.metadata,etag:String(++writes)};if(fault==='lost')return {modified:false};if(fault==='missing')return {modified:true};return {modified:true,etag:entry.etag};
   }};
-  const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,getStoreFn:()=>store,clock:()=>now,newRunId:()=>runId,
+  const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,getStoreFn:()=>store,clock:()=>now,newRunId:()=>ids++===0?runId:ids.toString(16).padStart(32,'0'),
     readPublication:async()=>{reads++;return p;},log:{info(...args){logs.push(args);}},
     fetchFn:async(url,opts)=>{posts++;assert.equal(url,hook+'?trigger_branch=main');assert.equal(opts.redirect,'error');
-      assert.deepEqual(JSON.parse(opts.body),{ajseeRunId:runId});if(fail)throw Error(hook);return new Response(null,{status:200});}});
-  return {run,logs,fail:()=>{fail=true;},counts:()=>({posts,writes,reads})};
+      assert.equal(JSON.parse(opts.body).ajseeRunId,entry.data.runId);if(fail)throw Error(hook);return new Response(null,{status:200});}});
+  return {run,logs,fault:mode=>{fault=mode;},fail:()=>{fail=true;},counts:()=>({posts,writes,reads})};
 }
 test('UTC daily slot rolls at 03:37 including year and DST boundaries',()=>{
   assert.equal(config.schedule,DAILY_SCHEDULE);
@@ -73,8 +75,8 @@ test('invalid or superseded production and failed Blob claim prevent hook',async
   const broken=publication();delete broken.status.complete;
   const g=fixture(broken);await assert.rejects(g.run(null,ctx),/invalid/);assert.equal(g.counts().posts,0);
   const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,clock:()=>now,
-    readPublication:async()=>publication('2026-12-06T14:00:00.000Z'),getStoreFn:()=>({getWithMetadata:async()=>null,setJSON:async()=>{throw Error('storage failed');}}),fetchFn:()=>{throw Error('unexpected POST');}});
-  await assert.rejects(run(null,ctx),/storage failed/);
+    readPublication:async()=>publication('2026-12-06T14:00:00.000Z'),getStoreFn:()=>({getWithMetadata:async()=>null,set:async()=>{throw Error('storage failed');}}),fetchFn:()=>{throw Error('unexpected POST');}});
+  await run(null,ctx);
 });
 test('canonical production evidence must be stable before and after reading marker',async()=>{
   const p=publication();let reads=0;
@@ -152,4 +154,12 @@ test('automatic catalog cannot skip the daily slot after an evening release',asy
   assert.equal(classifyPublication(same.status,same.deployId,now).state,'complete');
   same.status.cityCatalog.current=201;
   assert.equal(classifyPublication(same.status,same.deployId,now).state,'invalid');
+});
+
+test('protected daily claim recovers only its own write and never submits after an uncertain failure',async()=>{
+ for(const mode of ['before','lost','missing']){
+  const f=fixture();f.fault(mode);await Promise.all([f.run(null,ctx),f.run(null,ctx)]);await f.run(null,ctx);
+  assert.equal(f.counts().posts,mode==='before'?0:1,mode);
+  assert.equal(f.counts().writes,mode==='before'?0:1,mode);
+ }
 });

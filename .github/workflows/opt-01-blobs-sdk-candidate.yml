@@ -685,3 +685,7 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/translation-reconciliation.test.mjs
+      - name: Verify authorized translation recovery candidate
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs

@@ -1,3 +1,4 @@
+import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
 import {
   createHmac,
   randomUUID
@@ -580,31 +581,10 @@ async function applyRateLimit({
     );
   }
 
-  const result =
-    await store.setJSON(
-      key,
-
-      {
-        createdAt:
-          new Date(now)
-            .toISOString()
-      },
-
-      {
-        onlyIfNew: true,
-
-        metadata: {
-          type:
-            'comment-rate-limit'
-        }
-      }
-    );
-
-  if (result?.modified === false) {
-    throw createHttpError(429, 'rate-limit-exceeded');
-  }
-  if (result?.modified !== true) {
-    throw createHttpError(503, 'comments-rate-limiter-unavailable');
+  const result = await conditionalWrite({store,key,data:{createdAt:new Date(now).toISOString()},operationId:randomUUID(),create:true,metadata:{type:'comment-rate-limit'}});
+  if (!['COMMITTED','RECOVERED'].includes(result.status)) {
+    if (await store.getMetadata(key)) throw createHttpError(429,'rate-limit-exceeded');
+    throw createHttpError(503,'comments-rate-limiter-unavailable');
   }
 }
 
@@ -903,36 +883,10 @@ export function createArticleCommentsHandler({
           comment
         );
 
-      const result =
-        await store.setJSON(
-          key,
-          comment,
-          {
-            onlyIfNew:
-              true,
-
-            metadata: {
-              type:
-                'article-comment',
-
-              status:
-                'pending',
-
-              postType,
-              postId,
-              language
-            }
-          }
-        );
-
-      if (
-        result &&
-        result.modified === false
-      ) {
-        throw createHttpError(
-          409,
-          'comment-already-exists'
-        );
+      const result = await conditionalWrite({store,key,data:comment,operationId:randomUUID(),create:true,metadata:{type:'article-comment',status:'pending',postType,postId,language}});
+      if (!['COMMITTED','RECOVERED'].includes(result.status)) {
+        if (await store.getMetadata(key)) throw createHttpError(409,'comment-already-exists');
+        throw createHttpError(503,'comments-api-error');
       }
 
       return jsonResponse(

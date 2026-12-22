@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { readFile } from 'node:fs/promises';
 import { ORIGIN, KEY, KEY_URL, ENDPOINT, MANIFEST, STORE, validatePages, changedUrls } from '../../shared/indexnow.js';
 
@@ -40,6 +42,10 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         });
         return result('deferred');
       }
+      if (state.pendingSubmission) {
+        log.error('[indexnow] unresolved submission; manual reconciliation required', {deploy:context.deploy.id});
+        return result('reconciliation-required');
+      }
       const urls = changedUrls(state.pages,current);
       if (!urls.length) {
         log.info('[indexnow] unchanged', { count:0, deploy:context.deploy.id, ...acceptance(state) });
@@ -51,13 +57,13 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
       const removedCount=urls.filter(url=>!Object.hasOwn(current,url)).length;
       const changedCount=urls.length-addedCount-removedCount;
       // Atomically reserve the submission; a manual run cannot race the scheduled run.
-      const options = entry ? { onlyIfMatch: entry.etag } : { onlyIfNew: true };
-      const lock = await store.setJSON(STATE,{...state,leaseUntil:now()+LEASE_MS},options);
-      if (!lock.modified || !lock.etag) {
+      const operationId = randomUUID();
+      const lock = await conditionalWrite({store,key:STATE,data:{...state,leaseUntil:now()+LEASE_MS,pendingSubmission:{operationId,at:new Date(now()).toISOString()}},operationId,...(entry?{previousEtag:entry.etag}:{create:true})});
+      if (lock.status !== 'COMMITTED' && lock.status !== 'RECOVERED') {
         log.info('[indexnow] concurrent', { deploy:context.deploy.id });
         return result('concurrent');
       }
-      let http = null, stage = 'key-verification', detail = '';
+      let http = null, stage = 'key-verification', detail = '', acknowledged;
       try {
         // Check the actual public verification file, not just its build artifact.
         const verification = await fetchFn(KEY_URL, {
@@ -84,27 +90,22 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
           try { detail = (await response.text()).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,600); } catch {}
           throw Error('IndexNow HTTP ' + http);
         }
-        const acknowledged = {
+        acknowledged = {
           pages:current, acceptedAt:new Date(now()).toISOString(), http,
           verification:verificationStatus(http), failureCount:0, retryAfter:0, leaseUntil:0
         };
-        const saved = await store.setJSON(STATE,acknowledged,{onlyIfMatch:lock.etag});
-        if (!saved.modified) throw Error('IndexNow state write conflict');
-        log.info('[indexnow] accepted', { count:urls.length, addedCount, changedCount, removedCount, deploy:context.deploy.id, ...acceptance(acknowledged) });
-        if (http === 202) log.warn('[indexnow] key validation pending', {
-          http, acceptedAt:acknowledged.acceptedAt, action:'Check Bing Webmaster Tools; do not resend unchanged URLs'
-        });
-        return result('accepted',urls.length,http);
       } catch (error) {
-        // Never advance the accepted snapshot after failure; retry later.
+        // A lost transport response or server error may follow acceptance. Keep the durable hold.
+        if (stage === 'submission' && (http === null || http >= 500)) throw Error('IndexNow submission uncertain; reconciliation required');
+        // Never advance the accepted snapshot after a known failure; retry later.
         const failureCount = Math.min(Number.MAX_SAFE_INTEGER, previousFailures(state) + 1);
         const retryHours = Math.min(MAX_RETRY_HOURS, 2 ** Math.min(failureCount - 1, 5));
         const retryAfter = now() + retryHours * HOUR_MS;
-        const saved = await store.setJSON(STATE,{
+        const saved = await conditionalWrite({store,key:STATE,data:{
           ...state, leaseUntil:0, retryAfter, failureCount,
           lastFailure:{http,stage,at:new Date(now()).toISOString()}
-        },{onlyIfMatch:lock.etag});
-        if (!saved.modified) throw Error('IndexNow retry state write conflict');
+        },operationId:randomUUID(),previousEtag:lock.etag});
+        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow retry state uncertain; reconciliation required');
         const diagnostic = {
           count:urls.length,http,stage,detail,message:error.message,failureCount,retryHours,
           retryAfter:new Date(retryAfter).toISOString(),deploy:context.deploy.id
@@ -113,6 +114,13 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         else log.warn('[indexnow] retry deferred', diagnostic);
         return result('retry',urls.length,http);
       }
+        const saved = await conditionalWrite({store,key:STATE,data:acknowledged,operationId:randomUUID(),previousEtag:lock.etag});
+        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow acknowledgement uncertain; reconciliation required');
+        log.info('[indexnow] accepted', { count:urls.length, addedCount, changedCount, removedCount, deploy:context.deploy.id, ...acceptance(acknowledged) });
+        if (http === 202) log.warn('[indexnow] key validation pending', {
+          http, acceptedAt:acknowledged.acceptedAt, action:'Check Bing Webmaster Tools; do not resend unchanged URLs'
+        });
+        return result('accepted',urls.length,http);
     } catch (error) {
       log.error('[indexnow] failed',error.message);
       return result('error');

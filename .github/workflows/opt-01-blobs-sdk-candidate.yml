@@ -670,3 +670,6 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs
+
+      - name: Verify read-only moderation reconciliation
+        run: node --test tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/moderation-reconciliation.test.mjs

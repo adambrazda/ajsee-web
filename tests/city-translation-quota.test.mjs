@@ -87,3 +87,10 @@ test('long complete reservation shares the existing daily ceiling without resett
   if(['normal','lost','missing-tag','overwritten','readback-failure','concurrent'].includes(scenario))assert.equal(JSON.parse(row.data).days[0].characters,40000);
  }
 });
+
+test('partial or corrupted protected quota metadata blocks admission',async()=>{
+ for(const metadata of [{ajseeOperationId:'x'},{ajseeOperationId:'x',ajseePayloadHash:'bad',ajseeMetadataHash:'bad'}]){
+  const store=createFreeQuotaStore({getStoreFn:()=>({getWithMetadata:async()=>({data:seed(),etag:'old',metadata}),set:async()=>assert.fail('write')})});
+  assert.equal(await reserve(store)({characters:1}),false);
+ }
+});

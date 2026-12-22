@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { MAX_TRANSLATION_OUTPUT } from '../translations/translation-limits.js';
 // Explicitly invoked, server-side worker. Not a public handler, scheduled
 // function or build hook. No automatic retries of uncertain translation requests.
@@ -5,6 +6,7 @@ import { planCityTranslations,validateTranslationPolicy,validateTranslationCache
 import { validateTranslationDemands } from '../translations/demand.js';
 const MAX_RECORDS=5000,MAX_BYTES=8*1024*1024;
 const utcDay=now=>now.toISOString().slice(0,10);
+const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const validTime=(s,now)=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&Date.parse(s)<=+now;
 const bytes=value=>Buffer.byteLength(JSON.stringify(value),'utf8');
@@ -19,7 +21,7 @@ function checkState(state,engine,now){
   const cache=validateTranslationCache({version:1,entries:state.entries},now),keys=new Set(cache.keys());
   if(state.entries.some(x=>x.engine!==engine))throw Error('Translation engine mismatch');
   for(const c of state.claims){
-    if(!c||Object.keys(c).length!==3||!hex(c.key)||keys.has(c.key)||!validTime(c.claimedAt,now)||!['reserved','failed'].includes(c.status))throw Error('Invalid translation claim');
+    if(!c||!(Object.keys(c).length===3&&!Object.hasOwn(c,'operationId')||Object.keys(c).length===4&&uuid(c.operationId))||!hex(c.key)||keys.has(c.key)||!validTime(c.claimedAt,now)||!['reserved','failed'].includes(c.status))throw Error('Invalid translation claim');
     keys.add(c.key);
   }
   return state;
@@ -41,17 +43,23 @@ async function reserve({store,translator,manifest,snapshot,policy,demands,truste
     const limits={...policy,maxJobs:policy.maxJobs-jobs,maxSourceCharacters:policy.maxSourceCharacters-characters};
     const plan=planCityTranslations({manifest,snapshot,policy:limits,demands,trustedVariantsById,fullSourcesById,cache:{version:1,entries:state.entries},blockedKeys:new Set(state.claims.map(x=>x.key)),now});
     const job=plan.jobs[0];if(!job)return null;
-    const next={...state,day,jobs:jobs+1,characters:characters+job.sourceText.length,claims:[...state.claims,{key:job.key,claimedAt:now.toISOString(),status:'reserved'}]};
+    const operationId=randomUUID();
+    const next={...state,day,jobs:jobs+1,characters:characters+job.sourceText.length,claims:[...state.claims,{key:job.key,claimedAt:now.toISOString(),status:'reserved',operationId}]};
     if(bytes(next)>MAX_BYTES)return null;
-    if(await store.compareAndSet(previous,next))return job;
+    if(await store.compareAndSet(previous,next)){
+      const verified=await readState(store,translator.engine,clock());
+      const claim=verified.state.claims.find(x=>x.key===job.key);
+      if(claim?.operationId!==operationId||claim.status!=='reserved')throw Error('Translation reservation ownership changed');
+      return {job,operationId};
+    }
   }
   throw Error('Translation reservation contention');
 }
-async function settle({store,translator,job,description,clock}){
+async function settle({store,translator,job,operationId,description,clock}){
   for(let attempt=0;attempt<5;attempt++){
     const now=clock(),{previous,state}=await readState(store,translator.engine,now);
     const claim=state.claims.find(x=>x.key===job.key);
-    if(!claim||claim.status!=='reserved')throw Error('Missing translation reservation');
+    if(!claim||claim.status!=='reserved'||claim.operationId!==operationId)throw Error('Missing translation reservation');
     let next;
     if(description===null)next={...state,claims:state.claims.map(x=>x.key===job.key?{...x,status:'failed'}:x)};
     else{
@@ -76,19 +84,20 @@ export async function runCityTranslationWorker({manifest,snapshot,policy,demands
   if(!translator||typeof translator.engine!=='string'||!translator.engine||translator.engine.length>100||typeof translator.translate!=='function')throw Error('Invalid translation worker adapter');
   stats.status='complete';
   for(let i=0;i<maxPerRun;i++){
-    const job=await reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,clock});
-    if(!job)break;
+    const reservation=await reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,clock});
+    if(!reservation)break;
+    const {job,operationId}=reservation;
     let description;
     try{
       description=await translator.translate(job);
       if(typeof description!=='string'||description===job.sourceText||description.trim()!==description||description.length<30||description.length>MAX_TRANSLATION_OUTPUT||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid translation');
     }catch{
       // A failure might have consumed quota. Keep the claim and reserved budget.
-      await settle({store,translator,job,description:null,clock});
+      await settle({store,translator,job,operationId,description:null,clock});
       stats.failed++;stats.status='service-failed';break;
     }
     // If persistence fails, the reserved key still prevents another translation call.
-    await settle({store,translator,job,description,clock});
+    await settle({store,translator,job,operationId,description,clock});
     stats.completed++;
   }
   return stats;

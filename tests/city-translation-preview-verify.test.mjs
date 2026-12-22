@@ -43,10 +43,10 @@ import { FREE_QUOTA_KEY } from '../shared/translations/free-quota-store.js';
 const smokeRequest=()=>request(url,{headers:{origin,[SMOKE_HEADER]:SMOKE_CONFIRMATION}});
 function mockStore(){
  const map=new Map();let seq=0;
- return {map,async getWithMetadata(key){return map.get(key)||null;},async setJSON(key,data,options){
+ return {map,async getWithMetadata(key,opts={}){const row=map.get(key);return row?{...row,data:opts.type==='text'?JSON.stringify(row.data):row.data}:null;},async set(key,body,options){return this.setJSON(key,JSON.parse(body),options);},async setJSON(key,data,options){
   const prior=map.get(key);
   if(options.onlyIfNew&&prior||options.onlyIfMatch&&prior?.etag!==options.onlyIfMatch)return {modified:false};
-  map.set(key,{data,etag:String(++seq)});return {modified:true};
+  map.set(key,{data,metadata:options.metadata,etag:String(++seq)});return {modified:true,etag:String(seq)};
  }};
 }
 function smokeHarness({raw=mockStore(),badSku=false,failTransport=false}={}){
@@ -383,4 +383,21 @@ test('integration preview rejects write requests before authentication, assets o
  const h=createCatalogTranslationPreview({loadFullSources:never,getUserFn:never,getStoreFn:never,fetchImpl:never});
  const res=await h({request:new Request(INTEGRATION_PREVIEW_ORIGIN+'/en/udalosti/akce-123456789012345678901234/',{method:'POST'}),context:pilotCtx});
  assert.equal(res.status,404);assert.equal(calls,0);
+});
+
+test('operator claim and settlement fail closed or recover own lost acknowledgement',async()=>{
+ for(const mode of ['claim-before','claim-lost','settle-before','settle-lost']){
+  const store=mockStore(),original=store.set.bind(store);let calls=0;
+  store.set=async(key,body,opts)=>{
+   const stage=opts.onlyIfNew?'claim':'settle';
+   if(mode===stage+'-before')throw Error('offline');
+   const result=await original(key,body,opts);
+   return mode===stage+'-lost'?{modified:false}:result;
+  };
+  const args={store,sample:pilotSample,clock:()=>new Date('2026-12-15T12:00:00Z'),translate:async()=>{calls++;return 'A complete description in the requested language.';}};
+  if(mode==='settle-before')await assert.rejects(translateOperatorSample(args),/settlement uncertain/);
+  else assert.equal((await translateOperatorSample(args)).status,mode==='claim-before'?'already-claimed':'translated');
+  assert.equal(calls,mode==='claim-before'?0:1);
+  if(mode!=='claim-before'){await translateOperatorSample(args);assert.equal(calls,1);}
+ }
 });

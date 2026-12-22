@@ -27,7 +27,7 @@ export async function migratePreviewRelease({url,context,args,loadFullSources,ge
   const destination=getStoreFn({name:TEST_TRANSLATION_V2_STORE,consistency:'strong'});
   const stats=await migrateAndVerifyRelease(release,{
    getWithMetadata:(...a)=>{if(stage!=='test-readback')stage='test-read';return destination.getWithMetadata(...a);},
-   setJSON:(...a)=>{stage='test-write';return destination.setJSON(...a);}
+   set:(...a)=>{stage='test-write';return destination.set(...a);}
   },{beforeVerify:()=>{stage='test-readback';}});
   const result={status:'verified',...stats,complete:rebuilt.summary.migrationComplete,blocked:rebuilt.summary.migrationBlocked,unmatchedLegacySlots:rebuilt.summary.unmatchedLegacySlots,translationCalls:0,productionWrites:0,published:false};
   log.info('[ATE test migration]',result);

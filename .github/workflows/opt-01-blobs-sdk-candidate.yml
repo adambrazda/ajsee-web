@@ -494,3 +494,8 @@ jobs:
           }),{flag:'wx'});
           JS
           node --test tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs
+
+      - name: Verify translation cache integration
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs

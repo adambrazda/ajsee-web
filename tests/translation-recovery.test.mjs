@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {recoverTranslation} from '../shared/translations/translation-recovery.js';
+import {diagnoseTranslation} from '../shared/translations/translation-reconciliation.js';
+import {translationKey} from '../shared/event-details/city-translation-plan.js';
+import {newFreeQuotaLedger} from '../shared/translations/free-quota.js';
+const now=new Date('2026-12-15T12:00:00Z'),engine='test:one',subscriptionId='12345678-1234-1234-1234-123456789abc',operationId='11111111-1111-4111-8111-111111111111';
+const job={provider:'smsticket',sourceLanguage:'cs',targetLanguage:'en',recipeVersion:'v1',sourceText:'Koncert nabídne pestrý hudební program.'};
+const key=translationKey(job.provider,job.sourceLanguage,job.sourceText,job.targetLanguage,job.recipeVersion);
+const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+function fixture(){
+ let version=0;
+ const record=data=>({data,etag:String(++version),metadata:{ajseeOperationId:operationId,ajseePayloadHash:digest(data),ajseeMetadataHash:digest({})}});
+ const rows=new Map([['state',record({version:1,engine,day:'2026-12-15',jobs:1,characters:100,entries:[],claims:[{key,operationId,claimedAt:now.toISOString(),status:'reserved'}]})]]);
+ const quota=record(newFreeQuotaLedger({subscriptionId,initialCharacters:100,now}));
+ const workerStore={async getWithMetadata(k,o){const r=structuredClone(rows.get(k)||null);if(r&&o.type==='text')r.data=JSON.stringify(r.data);return r;},async set(k,body,o){const prior=rows.get(k);if(o.onlyIfNew&&prior||o.onlyIfMatch&&prior?.etag!==o.onlyIfMatch)return {modified:false};const r={data:JSON.parse(body),etag:String(++version),metadata:o.metadata};rows.set(k,r);return {modified:true,etag:r.etag};}};
+ const quotaStore={getWithMetadata:async()=>structuredClone(quota),set:()=>assert.fail('quota write')};
+ const proof=c=>({authorized:true,quiescent:true,resultVerified:true,rightsVerified:true,challengeHash:digest(c),authorizationId:'auth1',actor:'operator',evidenceId:'evidence1',expiresAt:+now+1000});
+ const args={workerStore,quotaStore,key,engine,subscriptionId,expectedOperationId:operationId,job,description:'The concert offers a varied programme of live music.',authorization:'synthetic',verifyAuthorization:async(_,c)=>proof(c),clock:()=>now};
+ return {args,rows,quota,proof};
+}
+test('verified result restored without changing quota or counters',async()=>{const f=fixture(),before=structuredClone(f.quota);assert.equal((await recoverTranslation(f.args)).status,'restored');assert.deepEqual(f.quota,before);const s=f.rows.get('state').data;assert.equal(s.jobs,1);assert.equal(s.characters,100);assert.equal(s.claims.length,0);assert.equal(s.entries[0].description,f.args.description);assert.equal((await diagnoseTranslation({...f.args,now})).status,'identity-unverified');assert.equal((await diagnoseTranslation({...f.args,expectedOperationId:undefined,now})).status,'completed');});
+test('invalid proof never writes',async()=>{for(const patch of [{quiescent:false},{resultVerified:false},{rightsVerified:false},{challengeHash:'bad'},{expiresAt:+now}]){const f=fixture();f.args.verifyAuthorization=async(_,c)=>({...f.proof(c),...patch});assert.equal((await recoverTranslation(f.args)).status,'denied');assert.equal(f.rows.size,1);}});
+test('missing verifier denies',async()=>{const f=fixture();assert.equal((await recoverTranslation({...f.args,verifyAuthorization:null})).status,'denied');});
+test('source identity mismatch denies',async()=>{const f=fixture();f.args.job={...job,sourceText:'different'};assert.equal((await recoverTranslation(f.args)).status,'denied');assert.equal(f.rows.size,1);});
+test('changed state during authorization blocks recovery',async()=>{const f=fixture();f.args.verifyAuthorization=async(_,c)=>{f.rows.get('state').etag='changed';return f.proof(c);};assert.equal((await recoverTranslation(f.args)).status,'stale');assert.equal(f.rows.size,1);});
+test('failed settlement consumes authorization and prevents replay',async()=>{const f=fixture(),set=f.args.workerStore.set;f.args.workerStore.set=async(k,...rest)=>{if(k==='state')throw Error('offline');return set(k,...rest);};assert.equal((await recoverTranslation(f.args)).status,'uncertain');assert.equal((await recoverTranslation(f.args)).status,'denied');assert.equal(f.rows.get('state').data.claims.length,1);});
+test('concurrent recovery restores at most once',async()=>{const f=fixture();const results=await Promise.all([recoverTranslation(f.args),recoverTranslation(f.args)]);assert.equal(results.filter(r=>r.status==='restored').length,1);assert.equal(f.rows.get('state').data.entries.length,1);});
+test('legacy quota cannot authorize recovery',async()=>{const f=fixture();delete f.quota.metadata;assert.equal((await recoverTranslation(f.args)).status,'blocked');assert.equal(f.rows.size,1);});

@@ -1,0 +1,39 @@
+import { randomUUID } from 'node:crypto';
+import { diagnoseIndexNow } from './indexnow-reconciliation.js';
+import { conditionalWrite } from './storage/conditional-write-candidate.js';
+
+const token = v => typeof v==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
+const deny = status => ({status});
+// Internal candidate only. No live verifier or endpoint is provided.
+// verifyAuthorization must independently authenticate the operator AND verify
+// external evidence bound to every field of the supplied challenge.
+export async function recoverIndexNow({store,manifest,expectedEtag,authorization,verifyAuthorization,now=Date.now}={}) {
+  if(typeof verifyAuthorization!=='function'||typeof expectedEtag!=='string'||!expectedEtag.trim()||!authorization) return deny('denied');
+  try {
+    const entry=await store.getWithMetadata('accepted',{type:'json',consistency:'strong'});
+    if(!entry||entry.etag!==expectedEtag) return deny('stale');
+    const timestamp=now();
+    const d=diagnoseIndexNow(entry,{now:timestamp,manifest});
+    if(d.status!=='unresolved-hold'||d.manifestMatch!=='match'||!d.baselineMatches||timestamp-d.leaseUntil<60000) return deny('blocked');
+    const challenge=Object.freeze({etag:entry.etag,operationId:d.operationId,deployId:d.deployId,batchHash:d.batchHash,manifestHash:d.manifestHash,baselineHash:d.baselineHash,count:d.count});
+    const pages=structuredClone(manifest.pages);
+    const state=structuredClone(entry.data);
+    const proof=await verifyAuthorization(authorization,challenge);
+    const decisionTime=now();
+    if(!proof||proof.authorized!==true||!token(proof.actor)||!token(proof.evidenceId)||!token(proof.authorizationId)||
+      !Number.isSafeInteger(proof.expiresAt)||proof.expiresAt<=decisionTime||decisionTime<timestamp||
+      !['not-submitted','accepted'].includes(proof.outcome)||
+      (proof.outcome==='accepted'&&(![200,202].includes(proof.http)||!Number.isSafeInteger(proof.acceptedAt)||proof.acceptedAt<Date.parse(state.pendingSubmission.at)||proof.acceptedAt>decisionTime))) return deny('denied');
+    if(state.lastRecovery?.authorizationId===proof.authorizationId) return deny('denied');
+    const {pendingSubmission,...next}=state;
+    next.leaseUntil=0;
+    next.retryAfter=0;
+    if(proof.outcome==='accepted'){
+      Object.assign(next,{pages,http:proof.http,acceptedAt:new Date(proof.acceptedAt).toISOString(),verification:proof.http===200?'confirmed':'pending',failureCount:0});
+      delete next.lastFailure;
+    }
+    next.lastRecovery={...challenge,actor:proof.actor,evidenceId:proof.evidenceId,authorizationId:proof.authorizationId,outcome:proof.outcome,at:new Date(decisionTime).toISOString()};
+    const result=await conditionalWrite({store,key:'accepted',data:next,previousEtag:entry.etag,operationId:randomUUID()});
+    return ['COMMITTED','RECOVERED'].includes(result.status)?{status:'resolved',outcome:proof.outcome}:deny('uncertain');
+  }catch{return deny('unavailable');}
+}

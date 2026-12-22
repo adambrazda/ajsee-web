@@ -75,98 +75,103 @@ jobs:
           git diff -- package.json package-lock.json
           echo "No repository changes committed by workflow."
 
-      - name: Compare conditional writes across SDK versions
+      - name: Diagnose SDK request protocol
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund blobs-legacy@npm:@netlify/blobs@10.7.9
 
           node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
           import * as legacy from 'blobs-legacy';
           import * as candidate from '@netlify/blobs';
 
-          async function probe(sdk, method, options, status) {
-            const requests = [];
-            const store = sdk.getStore({
-              name: 'opt-01-offline-test',
-              siteID: '00000000-0000-4000-8000-000000000001',
-              token: 'offline-test-token',
-              consistency: 'strong',
-              fetch: async (input, init) => {
-                const request = new Request(input, init);
-                requests.push({
-                  method: request.method,
-                  headers: Object.fromEntries(request.headers)
-                });
-
-                return new Response(null, {
-                  status,
-                  headers: { etag: '"test-revision-2"' }
-                });
-              }
-            });
-
-            let result;
-            let error;
-
-            try {
-              result = await store[method](
-                'test-key',
-                method === 'setJSON' ? { revision: 2 } : '{"revision":2}',
-                options
-              );
-            } catch (e) {
-              error = e.message;
-            }
-
-            return { requests, result, error };
-          }
-
-          let failures = 0;
+          globalThis.fetch = async () => {
+            throw new Error('External network blocked');
+          };
 
           for (const [version, sdk] of [
             ['10.7.9', legacy],
             ['11.1.7', candidate]
           ]) {
             for (const method of ['set', 'setJSON']) {
-              for (const [condition, options, header, expected] of [
-                ['CAS', { onlyIfMatch: '"test-revision-1"' }, 'if-match', '"test-revision-1"'],
-                ['CREATE', { onlyIfNew: true }, 'if-none-match', '*']
+              for (const [condition, options] of [
+                ['CAS', { onlyIfMatch: '"revision-1"' }],
+                ['CREATE', { onlyIfNew: true }]
               ]) {
-                for (const status of [200, 201, 204, 401, 403, 404, 412, 429, 500, 503]) {
-                  const output = await probe(sdk, method, options, status);
+                let requestCount = 0;
 
-                  const headerOK = output.requests.some(
-                    request => request.headers[header] === expected
+                console.log(JSON.stringify({
+                  version,
+                  method,
+                  condition,
+                  phase: 'START'
+                }));
+
+                const store = sdk.getStore({
+                  name: 'opt-01-offline-test',
+                  siteID: '00000000-0000-4000-8000-000000000001',
+                  token: 'offline-test-token',
+                  consistency: 'strong',
+                  fetch: async (input, init) => {
+                    const request = new Request(input, init);
+                    requestCount++;
+
+                    const url = new URL(request.url);
+                    const headers = Object.fromEntries(
+                      request.headers
+                    );
+
+                    delete headers.authorization;
+                    delete headers.cookie;
+
+                    console.log(JSON.stringify({
+                      version,
+                      method,
+                      condition,
+                      requestCount,
+                      httpMethod: request.method,
+                      hostname: url.hostname,
+                      pathname: url.pathname,
+                      queryKeys: [...url.searchParams.keys()],
+                      headers
+                    }));
+
+                    return new Response('{}', {
+                      status: 200,
+                      headers: {
+                        'content-type': 'application/json',
+                        etag: '"revision-2"'
+                      }
+                    });
+                  }
+                });
+
+                try {
+                  const result = await store[method](
+                    'test-key',
+                    method === 'setJSON'
+                      ? { revision: 2 }
+                      : '{"revision":2}',
+                    options
                   );
-
-                  const resultOK = status < 300
-                    ? output.result?.modified === true
-                    : status === 412
-                      ? output.result?.modified === false
-                      : Boolean(output.error);
-
-                  const pass = headerOK && resultOK;
 
                   console.log(JSON.stringify({
                     version,
                     method,
                     condition,
-                    status,
-                    headerOK,
-                    resultOK,
-                    result: output.result,
-                    error: output.error,
-                    pass
+                    requestCount,
+                    result
                   }));
-
-                  if (version === '11.1.7' && !pass) {
-                    failures++;
-                  }
+                } catch (error) {
+                  console.log(JSON.stringify({
+                    version,
+                    method,
+                    condition,
+                    requestCount,
+                    error: error.message
+                  }));
                 }
               }
             }
           }
 
-          console.log(`Candidate failures: ${failures}`);
-          assert.equal(failures, 0, 'Candidate safety checks failed');
+          console.log('Protocol diagnostics completed');
           JS

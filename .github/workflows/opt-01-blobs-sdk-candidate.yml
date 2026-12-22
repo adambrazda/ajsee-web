@@ -75,6 +75,32 @@ jobs:
           git diff -- package.json package-lock.json
           echo "No repository changes committed by workflow."
 
+      - name: Stage verified dependency manifests
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const l=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          assert.equal(p.dependencies['@netlify/blobs'],'11.1.7');
+          assert.equal(l.packages[''].dependencies['@netlify/blobs'],'11.1.7');
+          assert.equal(l.packages['node_modules/@netlify/blobs'].version,'11.1.7');
+          assert.equal(l.packages['node_modules/@netlify/blobs'].integrity,'sha512-iOOQSC990P5JtvBGfPMngRxId9H7FWJWAZrzGyYWanCreYElkU5VjoTBt0DgJE859ukNGHAwULZlOdiYHESHfA==');
+          assert.ok(!l.packages['node_modules/blobs-legacy']);
+          JS
+          mkdir -p /tmp/opt-01-manifests
+          cp package.json package-lock.json /tmp/opt-01-manifests/
+          (cd /tmp/opt-01-manifests && sha256sum package.json package-lock.json > SHA256SUMS)
+          git diff --stat -- package.json package-lock.json
+
+      - name: Export verified dependency manifests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: opt-01-blobs-11-1-7-manifests
+          path: /tmp/opt-01-manifests/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Diagnose SDK request protocol
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund blobs-legacy@npm:@netlify/blobs@10.7.9

@@ -1,4 +1,6 @@
 import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import policy from '../../content/home/featured.json' with { type: 'json' };
 import bundledTips from '../../public/data/home-featured-events.json' with { type: 'json' };
 import { collectHomeFeaturedSources, createHomeFeaturedSnapshot } from '../../shared/home-featured-source.js';
@@ -22,11 +24,13 @@ export function createHomeFeaturedRefresh({ getStoreFn = getStore, collectSource
     const home = getStoreFn({ name: 'home-featured-v1', consistency: 'strong' });
     const previous = await home.getWithMetadata('current', { type: 'json' });
     if (Date.parse(previous?.data?.generatedAt) >= +current) return;
+    if (previous && (typeof previous.etag !== 'string' || !previous.etag.trim())) throw Error('Invalid homepage snapshot ETag');
     const retired = refreshPublishedFeaturedPages(snapshot, previous?.data, sources.events);
     const builtPages = prepareHomeFeaturedPublication(bundledTips).pages;
     const published = new Map([...builtPages, ...retired, ...pages].map(page => [page.slug, page]));
     await publishFeaturedPages(getStoreFn({ name: FEATURED_EVENT_STORE, consistency: 'strong' }), [...published.values()]);
-    await home.setJSON('current', snapshot, previous?.etag ? { onlyIfMatch: previous.etag } : { onlyIfNew: true });
+    const outcome = await conditionalWrite({store:home,key:'current',data:snapshot,operationId:randomUUID(),...(previous ? {previousEtag:previous.etag} : {create:true})});
+    if (outcome.status !== 'COMMITTED' && outcome.status !== 'RECOVERED') throw Error('Homepage snapshot uncertain write');
     console.log(`[home tips] refreshed ${snapshot.events.length} candidates`);
   };
 }

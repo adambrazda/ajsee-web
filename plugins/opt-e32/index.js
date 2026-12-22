@@ -1,7 +1,8 @@
 import {execFileSync} from 'node:child_process';
 import {isE16Preview} from '../../prototypes/opt-01c/verification-cloud.mjs';
 
-export async function onPreBuild(){
+// Package third-party code after application checks and before function bundling.
+export async function onBuild(){
   const env = process.env;
   if (!isE16Preview(env)) return;
   const subject = execFileSync('git',['show','-s','--format=%s',env.COMMIT_REF],{encoding:'utf8'}).trim();

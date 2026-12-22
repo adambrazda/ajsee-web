@@ -689,3 +689,14 @@ jobs:
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
         run: node --test tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs
+
+      - name: Verify final offline translation safety and publication regressions (H3D)
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp /tmp/opt-01-h3d-XXXXXX.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H3D')};" > "$guard"
+          node --import "$guard" --test tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-demand.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs tests/city-translation-preview-verify.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/sitemap-history.test.mjs tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs tests/partner-outbound.test.mjs
+          git diff --exit-code

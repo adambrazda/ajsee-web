@@ -7,6 +7,8 @@ on:
       - fix/opt-01-blobs-sdk-safety
     paths:
       - .github/workflows/opt-01-blobs-sdk-candidate.yml
+      - package.json
+      - package-lock.json
 
 permissions:
   contents: read
@@ -42,9 +44,10 @@ jobs:
         run: |
           npm view @netlify/blobs@11.1.7 version engines dependencies dist.integrity --json
 
-      - name: Install exact SDK candidate
+      - name: Install committed SDK from lockfile
         run: |
-          npm install --save-exact @netlify/blobs@11.1.7 --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json
 
       - name: Verify dependency tree
         run: |

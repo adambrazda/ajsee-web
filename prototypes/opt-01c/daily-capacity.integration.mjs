@@ -243,7 +243,7 @@ if(isolation){
  await writeDailyCheckpoint(isolation.path,{nextDay:isolation.day+1,pointer:await pipeline.pointer(),cas,evidenceBuilds,replacementIds,driftIds,values});
  await yieldTurn();budget.checkpoint({phase:'checkpoint-written',processed:1});
  const memoryBudget=budget.result();
- console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,report:reports[0]}));
+ console.log('OPT-01F4E23_WORKER '+JSON.stringify({integrity:'pass',pid:process.pid,day:isolation.day+1,cas,evidenceBuilds,externalCalls,translationCalls:0,elapsedMs:Math.round(performance.now()-elapsedStart),...memoryBudget,phasePeaks:Object.entries(memoryProfile).map(([phase,m])=>({phase,...m})).sort((a,b)=>b.peakRssBytes-a.peakRssBytes).slice(0,8),report:reports[0]}));
  assert.equal(memoryBudget.withinBudget,true,'Process peak RSS must be below 1 GiB');
 }else{
 const first=reports[0],used=process.cpuUsage(cpu);

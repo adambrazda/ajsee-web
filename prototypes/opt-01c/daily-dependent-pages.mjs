@@ -1,5 +1,6 @@
 import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
+import {createDetachedSeoParser} from './detached-seo-document.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {fingerprintDocument} from '../../scripts/build-indexnow.mjs';
 import {CITIES} from '../../scripts/build-city-catalog-preview.mjs';
@@ -50,12 +51,11 @@ export function* verifyDependentSteps({previous,html,eligible}){
  const scope=dependentScope(previous);
  if(!scope.length){if(html!==undefined)throw Error('Dependent pages require complete baseline');return {};}
  if(!exact(html,routeUrls))throw Error('Incomplete dependent HTML coverage');
- const result={};
- for(const r of scope){
+ const result={},parser=createDetachedSeoParser();
+ try{for(const r of scope){
   if(typeof html[r.url]!=='string'||!eligible.has(r.url))throw Error('Missing dependent canonical: '+r.url);
-  const dom=new JSDOM(html[r.url],{url:r.url});
-  try{
-   const d=dom.window.document;checkDocument(d,r);
+  parser.withDocument(html[r.url],r.url,d=>{
+   checkDocument(d,r);
    if(r.kind==='guide'){
     if(d.querySelectorAll('[data-city-events]').length!==1)throw Error('Missing guide events '+r.url);
     for(const a of d.querySelectorAll('main a[href]')){
@@ -70,10 +70,11 @@ export function* verifyDependentSteps({previous,html,eligible}){
     }
    }
    result[r.url]=fingerprintDocument(d,r.url);
-  }finally{dom.window.close();}
+  });
   yield "dependent-seo";
  }
  return result;
+ }finally{parser.close();}
 }
 const one=(doc,selector)=>{const nodes=doc.querySelectorAll(selector);if(nodes.length!==1)throw Error('Invalid dependent anchor: '+selector);return nodes[0];};
 const countSelector='.city-card-copy > p:not(.city-teaser)';

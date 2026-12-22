@@ -140,3 +140,33 @@ test('history reuses exact serialized input and otherwise preserves legacy repar
   assert.equal(result.pages[url],legacyFingerprint(body,url));assert.equal(result.historyPages[url],historyFingerprint(body,url));
  }
 });
+
+import {createDetachedSeoParser} from './detached-seo-document.mjs';
+test('detached documents match independent windows, document serialization and URL resolution',()=>{
+ const parser=createDetachedSeoParser();
+ try{
+  for(const url of ['https://ajsee.cz/udalosti/a/','https://ajsee.cz/en/udalosti/b/']){
+   for(const base of ['', '<base href="https://ajsee.cz/en/">']){
+    for(const prefix of ['', '<!DOCTYPE html>', '<!--before--><!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">']){
+     const html=prefix+'<html><head><title>Fixture &amp; text</title>'+base+'<link rel="canonical" href="'+url+'"><link hreflang="en" href="../next"><meta name="description" content="Test"><script type="application/ld+json">{"b":2,"a":1}</script></head><body><main><h1>Title</h1><p>invalid <b>markup</p> trailing</b><noscript><a href="/fallback">Fallback</a></noscript><template><a href="/x">Hidden</a></template><img src="/x.webp" alt="Photo"><a class="detail-cta" href="?a=1&amp;b=2">Tickets</a><script>window.__unexpectedRun=true</script><div hidden>Hidden</div></main></body></html><!--after-->';
+     const reference=new JSDOM(html,{url});
+     try{
+      parser.withDocument(html,url,(doc,serialize)=>{
+       assert.equal(doc.defaultView,null,'Expected detached document, not fallback window');
+       assert.equal(doc.URL,reference.window.document.URL);
+       assert.equal(doc.baseURI,reference.window.document.baseURI);
+       assert.equal(doc.compatMode,reference.window.document.compatMode);
+       assert.equal(doc.querySelector('link[hreflang]').href,reference.window.document.querySelector('link[hreflang]').href);
+       assert.equal(fingerprintDocument(doc,url),legacyFingerprint(html,url));
+       assert.equal(serialize(),reference.serialize());
+       doc.querySelector('main').appendChild(doc.createElement('span'));
+      });
+      // Same input is independently reparsed, not a document cache.
+      parser.withDocument(html,url,doc=>assert.equal(doc.querySelector('main > span'),null));
+     }finally{reference.window.close();}
+    }
+   }
+  }
+ }finally{parser.close();}
+ assert.throws(()=>parser.withDocument('<main></main>','https://ajsee.cz/',()=>{}),/unavailable/);
+});

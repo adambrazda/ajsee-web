@@ -1,11 +1,13 @@
 import {runSteps,runStepsSync} from './ordered-work.mjs';
 import {JSDOM} from 'jsdom';
-import {fingerprint,fingerprintDocument} from '../../scripts/build-indexnow.mjs';
+import {fingerprintDocument} from '../../scripts/build-indexnow.mjs';
 import {validatePages} from '../../shared/indexnow.js';
 import {isDeepStrictEqual} from 'node:util';
+import {createDetachedSeoParser} from './detached-seo-document.mjs';
 // Expected clusters must originate from the verified localized release, not the XML.
 export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHistory=false,expectedAffiliate}){
  const doc=new JSDOM(xml,{contentType:'text/xml'});
+ let parser;
  try{
  const entries=clusters.flatMap(c=>c.sitemapCandidates.map(x=>[x.loc,x]));
  const expected=new Map(entries);
@@ -28,10 +30,11 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
  if(actual.size!==expected.size)throw Error('Missing sitemap URL');
  const pages={},historyPages={};
  if(expectedAffiliate!==undefined&&!isDeepStrictEqual(Object.keys(html).sort(),Object.keys(expectedAffiliate).sort()))throw Error('Affiliate coverage mismatch');
+ parser=createDetachedSeoParser();
  for(const [url,body] of Object.entries(html)){
  let historySource;
- const d=new JSDOM(body,{url});try{
- const h=d.window.document,canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
+ parser.withDocument(body,url,(h,serialize)=>{
+ const canonical=[...h.querySelectorAll('link[rel=canonical]')],robots=[...h.querySelectorAll('meta[name=robots]')].map(n=>n.content);
  if(canonical.length!==1||canonical[0].getAttribute('href')!==url)throw Error('Canonical mismatch');
  const noindex=robots.some(v=>/\bnoindex\b/i.test(v));
  if(noindex===expected.has(url))throw Error('Index eligibility mismatch');
@@ -50,23 +53,23 @@ export function* verifySEOSteps({xml,html,clusters,allowEmpty=false,includeHisto
    // Preserve exactly that operation with the already parsed document as its input.
    if(/\/(?:udalosti)\//.test(new URL(url).pathname)){
     h.querySelectorAll('main .detail-price-note').forEach(node=>node.remove());
-    const serialized=d.serialize();
+    const serialized=serialize();
     // If the serialized document is literally the original input, reparsing
     // with the identical URL/options produces the same fingerprint. Otherwise
-    // keep the legacy exact round-trip, after closing the first window.
+    // keep the legacy exact round-trip, after releasing the first document.
     if(serialized===body)historyPages[url]=pages[url];
     else historySource=serialized;
    }else historyPages[url]=pages[url];
   }
  }
- }finally{d.window.close();}
- if(historySource!==undefined)historyPages[url]=fingerprint(historySource,url);
+ });
+ if(historySource!==undefined)historyPages[url]=parser.withDocument(historySource,url,h=>fingerprintDocument(h,url));
  yield "detail-seo";
  }
  if(Object.keys(pages).length!==expected.size)throw Error('Missing rendered page');
  const verified=allowEmpty&&Object.keys(pages).length===0?pages:validatePages(pages);
  return includeHistory?{pages:verified,historyPages}:verified;
- }finally{doc.window.close();}
+ }finally{parser?.close();doc.window.close();}
 }
 
 export const verifySEO=args=>runStepsSync(verifySEOSteps(args));

@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 import assert from 'node:assert/strict';
 import {recoverIndexNow} from '../shared/indexnow-recovery.js';
 import {batchDigest,manifestDigest} from '../shared/indexnow-reconciliation.js';
@@ -10,7 +12,7 @@ function fixture(mode='normal'){
  let writes=0;
  const store={async getWithMetadata(key,opts){assert.equal(key,'accepted');return {...structuredClone(entry),data:opts.type==='text'?JSON.stringify(entry.data):structuredClone(entry.data)};},async set(key,body,opts){writes++;assert.equal(key,'accepted');if(mode==='before')throw Error('offline');if(mode==='conflict'||opts.onlyIfMatch!==entry.etag)return {modified:false};entry={etag:'new',data:JSON.parse(body),metadata:opts.metadata};return mode==='lost'?{modified:false}:{modified:true,etag:'new'};}};
  const proof={authorized:true,actor:'admin',evidenceId:'evidence',authorizationId:'auth',expiresAt:now+1000,outcome:'not-submitted'};
- const args={store,manifest,expectedEtag:'old',authorization:'signed-test',now:()=>now,verifyAuthorization:async(auth,c)=>{assert.equal(auth,'signed-test');assert.equal(c.operationId,'op');assert.equal(c.etag,'old');assert.equal(c.batchHash,batchDigest([a]));return proof;}};
+ const args={store,manifest,expectedEtag:'old',authorization:'signed-test',now:()=>now,verifyAuthorization:async(auth,c)=>{assert.equal(auth,'signed-test');assert.equal(c.operationId,'op');assert.equal(c.etag,'old');assert.equal(c.batchHash,batchDigest([a]));return {challengeHash:digest(c),...proof};}};
  return {args,proof,entry:()=>entry,writes:()=>writes};
 }
 test('verified non-submission preserves baseline and records authorization',async()=>{
@@ -57,4 +59,20 @@ test('recovery history is appended, not replaced',async()=>{
 test('invalid lease duration cannot authorize recovery',async()=>{
  const f=fixture();f.entry().data.leaseUntil=0;
  assert.equal((await recoverIndexNow(f.args)).status,'blocked');assert.equal(f.writes(),0);
+});
+
+test('missing or foreign challenge hash denies recovery before any write',async()=>{
+ for(const field of ['etag','operationId','deployId','batchHash','manifestHash','baselineHash','count',null]){
+  const f=fixture();
+  const original=f.args.verifyAuthorization;
+  f.args.verifyAuthorization=async(auth,c)=>{
+   const proof=await original(auth,c);
+   if(field===null) delete proof.challengeHash;
+   else proof.challengeHash=digest({...c,[field]:field==='count'?c.count+1:'foreign'});
+   return proof;
+  };
+  assert.equal((await recoverIndexNow(f.args)).status,'denied');
+  assert.equal(f.writes(),0);
+  assert.ok(f.entry().data.pendingSubmission);
+ }
 });

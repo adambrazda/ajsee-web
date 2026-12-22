@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
+import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { validDeployId } from '../../shared/published-deploy.js';
 import { validateHook, validRunId } from '../../shared/daily-refresh.js';
 import { dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
@@ -36,9 +37,10 @@ export function createDailyScheduler({
     const prior=await store.getWithMetadata('latest',{type:'json'});
     if(prior && (!prior.etag||!Number.isSafeInteger(prior.data?.slot)||dailySlot(prior.data.slot)!==prior.data.slot))throw Error('Invalid daily scheduler claim');
     if(prior && prior.data.slot>=slot){log.info('[daily-scheduler] slot already claimed',{slot:new Date(slot).toISOString()});return;}
-    const claim=await store.setJSON('latest',{slot,runId,claimedAt:new Date(now).toISOString()},
-      prior?{onlyIfMatch:prior.etag}:{onlyIfNew:true});
-    if(!claim.modified){log.info('[daily-scheduler] concurrent slot claim; no hook submitted');return;}
+    const claim=await conditionalWrite({store,key:'latest',data:{slot,runId,claimedAt:new Date(now).toISOString()},operationId:runId,...(prior?{previousEtag:prior.etag}:{create:true})});
+    if(claim.status!=='COMMITTED'&&claim.status!=='RECOVERED'){
+      log.info('[daily-scheduler] uncertain or concurrent slot claim; no hook submitted');return;
+    }
     log.info('[daily-scheduler] slot claimed',{slot:new Date(slot).toISOString(),runId});
     let response;
     try{

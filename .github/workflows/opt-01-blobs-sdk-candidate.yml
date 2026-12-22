@@ -554,3 +554,8 @@ jobs:
           JS
           node --import /tmp/opt-01-offline-guard.mjs --test tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-quota.test.mjs tests/indexnow.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs
           git diff --exit-code
+
+      - name: Verify protected daily scheduler
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+        run: node --test tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs

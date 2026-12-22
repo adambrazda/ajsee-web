@@ -24,19 +24,23 @@ test('delta includes additions changes removals, not unchanged',()=>{
 function fixture(initialState=null) {
   let state=initialState,etag=0,clock=1000000,pages={[a]:h,[b]:h},status=200;
   const calls=[], checks=[], warnings=[], infos=[], errors=[];
-  let keyStatus=200,keyBody=KEY,keyType='text/plain; charset=utf-8';
+  let keyStatus=200,keyBody=KEY,keyType='text/plain; charset=utf-8',metadata,writeCount=0,faultAt=0,faultMode='',transportFault=false;
   const store={
-    async getWithMetadata(){return state?{data:structuredClone(state),etag:String(etag)}:null;},
-    async setJSON(_key,data,opts){
+    async getWithMetadata(_key,opts){return state?{data:opts?.type==='text'?JSON.stringify(state):structuredClone(state),etag:String(etag),metadata}:null;},
+    async set(_key,body,opts){
+      const data=JSON.parse(body);writeCount++;
+      if(writeCount===faultAt&&faultMode==='before')throw Error('offline');
       if ((opts.onlyIfNew&&state)||(opts.onlyIfMatch&&opts.onlyIfMatch!==String(etag))) return {modified:false};
-      state=structuredClone(data);return {modified:true,etag:String(++etag)};
+      state=structuredClone(data);metadata=opts.metadata;etag++;
+      if(writeCount===faultAt&&faultMode==='lost')return {modified:false};
+      return {modified:true,etag:String(etag)};
     }
   };
   const run=createIndexNow({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify({version:1,pages}),now:()=>clock,log:{info(...args){infos.push(args)},warn(...args){warnings.push(args)},error(...args){errors.push(args)}},
     fetchFn:async(url,options)=>{
       if(url===KEY_URL){checks.push(url);assert.equal(options.redirect,'manual');return new Response(keyBody,{status:keyStatus,headers:{'Content-Type':keyType}});}
-      assert.equal(url,ENDPOINT);const body=JSON.parse(options.body);assert.equal(body.key,KEY);assert.equal(body.keyLocation,KEY_URL);assert.equal(body.host,'ajsee.cz');calls.push(body.urlList);return new Response(status===403?'SiteVerificationNotCompleted':'',{status});}});
-  return {run,calls,checks,warnings,infos,errors,now:()=>clock,setKey:(s,b,t='text/plain')=>{keyStatus=s;keyBody=b;keyType=t;},setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
+      assert.equal(url,ENDPOINT);const body=JSON.parse(options.body);assert.equal(body.key,KEY);assert.equal(body.keyLocation,KEY_URL);assert.equal(body.host,'ajsee.cz');calls.push(body.urlList);if(transportFault)throw Error('lost response');return new Response(status===403?'SiteVerificationNotCompleted':'',{status});}});
+  return {run,calls,checks,warnings,infos,errors,writes:()=>writeCount,fault:(n,mode)=>{faultAt=n;faultMode=mode;},transportFault:()=>{transportFault=true;},now:()=>clock,setKey:(s,b,t='text/plain')=>{keyStatus=s;keyBody=b;keyType=t;},setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
 }
 test('only published production; initial submission, unchanged, delta, 202',async()=>{
   const f=fixture();
@@ -173,4 +177,18 @@ test('accepted log distinguishes submitted additions, changed hashes and removal
   assert.deepEqual(f.calls.at(-1),[a,b,c].sort());
   assert.equal((await f.run(null,ctx)).status,'unchanged');
   assert.equal(f.calls.length,2);
+});
+
+ test('uncertain IndexNow writes never trigger an immediate second mutation or automatic resend after lease expiry',async()=>{
+ for(const [phase,mode] of [[1,'before'],[1,'lost'],[2,'before'],[2,'lost']]){
+  const f=fixture();f.fault(phase,mode);const outcome=await f.run(null,ctx);
+  assert.equal(f.writes(),phase===1&&mode==='before'?1:2);
+  assert.equal(f.calls.length,phase===1&&mode==='before'?0:1);
+  if(mode==='lost'){assert.equal(outcome.status,'accepted');assert.equal((await f.run(null,ctx)).status,'unchanged');}
+  if(phase===2&&mode==='before'){assert.equal(outcome.status,'error');f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');assert.equal(f.calls.length,1);assert.equal(f.writes(),2);}
+ }
+ for(const mode of ['before','lost']){
+  const f=fixture();f.setStatus(403);f.fault(2,mode);const outcome=await f.run(null,ctx);assert.equal(f.writes(),2);assert.equal(outcome.status,mode==='lost'?'retry':'error');f.advance(120001);assert.equal((await f.run(null,ctx)).status,mode==='lost'?'deferred':'reconciliation-required');assert.equal(f.calls.length,1);
+ }
+ for(const transport of [true,false]){const f=fixture();if(transport)f.transportFault();else f.setStatus(500);assert.equal((await f.run(null,ctx)).status,'error');assert.equal(f.writes(),1);f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');assert.equal(f.calls.length,1);}
 });

@@ -10,11 +10,12 @@ const secret='test-secret-not-a-real-secret-123456789';
 const token='rd_'+'a'.repeat(32);
 const legacyHash=(salt,id)=>createHash('sha256').update(salt+':'+id).digest('hex');
 function fixture(env={REVIEW_ENGAGEMENT_SALT:secret,NETLIFY_SITE_ID:'legacy-site'}){
-  const map=new Map();
+  const map=new Map(), metadata=new Map();
   const store={
     async list({prefix}){return {blobs:[...map.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key}))}},
     async getMetadata(key){return map.has(key)?{metadata:{}}:null},
-    async setJSON(key,value,{onlyIfNew}={}){if(onlyIfNew&&map.has(key))return {modified:false};map.set(key,value);return {modified:true}},
+    async getWithMetadata(key,opts={}){return map.has(key)?{data:opts.type==='text'?JSON.stringify(map.get(key)):map.get(key),metadata:metadata.get(key)||{},etag:'etag-'+key}:null},
+    async set(key,body,opts){if(opts.onlyIfNew&&map.has(key))return {modified:false};map.set(key,JSON.parse(body));metadata.set(key,opts.metadata);return {modified:true,etag:'etag-'+key}},
     async delete(key){map.delete(key)}
   };
   const handler=createReviewEngagementHandler({getStoreFn:()=>store,env});
@@ -22,7 +23,7 @@ function fixture(env={REVIEW_ENGAGEMENT_SALT:secret,NETLIFY_SITE_ID:'legacy-site
     const response=await handler({httpMethod:method,headers:id?{'x-ajsee-visitor-id':id}:{},queryStringParameters:{slug},body:JSON.stringify({slug,...body})});
     return {status:response.statusCode,...JSON.parse(response.body)};
   };
-  return {map,call};
+  return {map,call,store};
 }
 test('anonymous reads retain historical counts and deduplicate a retried token',async()=>{
   const {map,call}=fixture();
@@ -124,4 +125,23 @@ test('a replaced legacy secret can still locate and remove historical reactions'
   assert.equal((await call('POST',{action:'like',visitorId:oldId})).modified,false);
   assert.equal((await call('POST',{action:'unlike',visitorId:oldId})).modified,true);
   assert.equal(map.has(key),false);
+});
+
+test('engagement writes recover own lost acknowledgement and reject unconfirmed writes',async()=>{
+ for(const action of ['qualified_read','like']){
+  for(const mode of ['before','lost']){
+   const {map,call,store}=fixture(),original=store.set.bind(store);
+   store.set=async(...args)=>{if(mode==='before')throw Error('offline');await original(...args);return {modified:false};};
+   const body=action==='like'?{action,visitorId:'rr_'+'b'.repeat(32)}:{action,readToken:token};
+   const response=await call('POST',body);
+   assert.equal(response.status,mode==='lost'?200:503);
+   assert.equal(map.size,mode==='lost'?1:0);
+  }
+ }
+});
+test('unlike with unconfirmed deletion does not report success',async()=>{
+ const {call,store}=fixture(),visitorId='rr_'+'b'.repeat(32);
+ await call('POST',{action:'like',visitorId});
+ store.delete=async()=>{};
+ assert.equal((await call('POST',{action:'unlike',visitorId})).status,503);
 });

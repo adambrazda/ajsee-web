@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 // Public explicit-demand path shares the exact migration schema and source key.
 import {randomUUID} from 'node:crypto';
 import {conditionalWrite} from '../storage/conditional-write-candidate.js';
@@ -33,6 +34,7 @@ export async function translateV2Demand({sample,store,translate}){
  const read=async()=>await store.getWithMetadata(key,{type:'json'});
  const existing=await read();
  if(existing)return cachedResult(existing,matches);
+ if(!protectedWritesAllowed())throw Error('Protected writes held');
  // Claim before any transport. An ambiguous attempt is never automatically
  // retried. The same key across concurrent occurrences has one owner.
  const operationId=randomUUID();

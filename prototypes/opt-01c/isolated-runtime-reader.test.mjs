@@ -61,3 +61,24 @@ test('chunked writer and scoped reader share active release and immutable blocks
  assert.equal(await latest.read('catalog.json'),'{"version":2}');
  assert.ok([...objects.keys()].every(key=>key.startsWith(namespace+'/')));
 });
+
+test('semantic runtime publishes only validated baseline into scoped storage',async()=>{
+ const {createIsolatedRuntimePublication}=await import('./isolated-runtime-publication.mjs');
+ const objects=new Map();let pointer=null,cas=0,allow=false;
+ const blobs={
+  async getWithMetadata(key){assert.ok(key.startsWith(namespace+'/'));return objects.has(key)?{data:objects.get(key)}:null;},
+  async set(key,value,condition){assert.ok(key.startsWith(namespace+'/'));assert.deepEqual(condition,{onlyIfNew:true});if(objects.has(key))return {modified:false};objects.set(key,JSON.parse(value));return {modified:true};}
+ };
+ const redis={async get(key){assert.equal(key,namespace+':active');return pointer;},async eval(_script,[key],[expected,next]){assert.equal(key,namespace+':active');assert.deepEqual(JSON.parse(expected),pointer??{id:null,revision:0});cas++;pointer=JSON.parse(next);return 1;}};
+ const runtime=createIsolatedRuntimePublication({blobs,redis,namespace,renderEvidence:async()=>assert.fail('unexpected transition'),validateLocalized:async()=>false,validateBaseline:async()=>allow});
+ const files=Object.fromEntries(['catalog.json','approvals.json','registry.json','full-sources.json','title-sources.json','localized-release.json','sitemap.xml','indexnow-manifest.json','history.json','refresh-status.json'].map(name=>[name,name.endsWith('.xml')?'<urlset/>':'{}']));
+ const id=await runtime.publication.stage(files);
+ await assert.rejects(runtime.publication.activate(id,{id:null,revision:0}),/SEO rejected/);
+ assert.equal(cas,0);
+ await assert.rejects(runtime.open(),/Invalid pointer/);
+ allow=true;
+ assert.equal(await runtime.publication.activate(id,{id:null,revision:0}),true);
+ assert.equal(cas,1);
+ assert.equal(await (await runtime.open()).read('catalog.json'),'{}');
+ assert.equal(runtime.publication.rollback,undefined);
+});

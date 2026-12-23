@@ -134,8 +134,8 @@ test('actual history recorder accepts registry only on verified production deplo
   const manifest={version:2,deployId:'first',observedAt:stamp,pages,proposed:pages,baselineDeployId:'base',
     activation:{mode:'history',floorDeployId:'base',storedFloorDeployId:'base'},cityRegistry:result.snapshot.cityRegistry};
   let written=null,loads=0,writes=0;
-  const store={getWithMetadata:async()=>({data:initial,etag:'prior'}),setJSON:async(key,value,options)=>{
-    assert.deepEqual(options,{onlyIfMatch:'prior'});written=value;writes++;return {modified:true};
+  const store={getWithMetadata:async()=>({data:initial,etag:'prior'}),set:async(key,body,options)=>{
+    const {metadata,...condition}=options;assert.deepEqual(condition,{onlyIfMatch:'prior'});assert.ok(metadata.ajseeOperationId);written=JSON.parse(body);writes++;return {modified:true,etag:'next'};
   }};
   const deploy={context:'production',state:'ready',id:'first',publishedAt:stamp};
   const recorder=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>{loads++;return JSON.stringify(manifest);},log:{info(){},warn(){},error(){}}});

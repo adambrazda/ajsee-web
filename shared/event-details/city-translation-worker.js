@@ -88,6 +88,7 @@ export async function runCityTranslationWorker({manifest,snapshot,policy,demands
     const reservation=await reserve({store,translator,manifest,snapshot,policy,demands,trustedVariantsById,fullSourcesById,clock});
     if(!reservation)break;
     const {job,operationId}=reservation;
+    if(!protectedWritesAllowed())return {...stats,status:'held'};
     let description;
     try{
       description=await translator.translate(job);

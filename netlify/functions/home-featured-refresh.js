@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
@@ -8,6 +9,7 @@ import { FEATURED_EVENT_STORE, prepareHomeFeaturedPublication, publishFeaturedPa
 
 export function createHomeFeaturedRefresh({ getStoreFn = getStore, collectSources = collectHomeFeaturedSources, now = () => new Date() } = {}) {
   return async () => {
+    if (!protectedWritesAllowed()) return;
     const current = now();
     const sources = await collectSources({ apiKey: process.env.TM_API_KEY || process.env.TICKETMASTER_API_KEY || '', now: current });
     // Keep the last complete snapshot during a source outage. Expired cards are

@@ -117,3 +117,33 @@ test('lost acknowledgement requires a second independent readback',async()=>{
  assert.equal(reads,2);
  assert.equal(f.writes(),1);
 });
+
+test('retention ceiling preserves every consumed authorization and blocks further recovery',async()=>{
+ const f=fixture();
+ f.entry().data.recoveryHistory=Array.from({length:999},(_,i)=>({authorizationId:'old-'+i}));
+ assert.equal((await recoverIndexNow(f.args)).status,'resolved');
+ assert.equal(f.entry().data.recoveryHistory.length,1000);
+ assert.equal(f.entry().data.recoveryHistory[0].authorizationId,'old-0');
+ const g=fixture();
+ g.entry().data.recoveryHistory=structuredClone(f.entry().data.recoveryHistory);
+ g.entry().data.lastRecovery=structuredClone(f.entry().data.lastRecovery);
+ g.proof.authorizationId='fresh';
+ assert.equal((await recoverIndexNow(g.args)).status,'blocked');
+ assert.equal(g.writes(),0);
+ assert.equal(g.entry().data.recoveryHistory.length,1000);
+});
+test('malformed or inconsistent history cannot discard consumed authorizations',async()=>{
+ for(const patch of [{recoveryHistory:null},{recoveryHistory:[] ,lastRecovery:{authorizationId:'auth'}},{recoveryHistory:[{authorizationId:'old'},{authorizationId:'old'}]},{recoveryHistory:[{authorizationId:'old'}],lastRecovery:{authorizationId:'auth'}},{lastRecovery:null}]){
+  const f=fixture();Object.assign(f.entry().data,patch);
+  assert.equal((await recoverIndexNow(f.args)).status,'blocked');
+  assert.equal(f.writes(),0);
+ }
+});
+test('legacy lastRecovery remains replay protected and migrates without loss',async()=>{
+ const f=fixture();f.entry().data.lastRecovery={authorizationId:'auth'};
+ assert.equal((await recoverIndexNow(f.args)).status,'denied');
+ assert.equal(f.writes(),0);
+ f.proof.authorizationId='fresh';
+ assert.equal((await recoverIndexNow(f.args)).status,'resolved');
+ assert.deepEqual(f.entry().data.recoveryHistory.map(x=>x.authorizationId),['auth','fresh']);
+});

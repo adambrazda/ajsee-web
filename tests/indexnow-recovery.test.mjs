@@ -76,3 +76,44 @@ test('missing or foreign challenge hash denies recovery before any write',async(
   assert.ok(f.entry().data.pendingSubmission);
  }
 });
+
+test('final recovery readback rejects corruption, foreign state and outage without retry',async()=>{
+ for(const fault of ['etag','operation','payload','metadataHash','extraMetadata','missingMetadata','body','history','missing','outage']){
+  const f=fixture(),read=f.args.store.getWithMetadata;
+  f.args.store.getWithMetadata=async(key,opts)=>{
+   const v=await read(key,opts);
+   if(!f.writes())return v;
+   assert.equal(opts.consistency,'strong');
+   assert.equal(opts.type,'text');
+   if(fault==='outage')throw Error('offline');
+   if(fault==='missing')return null;
+   if(fault==='etag')v.etag='foreign';
+   if(fault==='operation')v.metadata.ajseeOperationId='foreign';
+   if(fault==='payload')v.metadata.ajseePayloadHash='foreign';
+   if(fault==='metadataHash')v.metadata.ajseeMetadataHash='foreign';
+   if(fault==='extraMetadata')v.metadata.extra=true;
+   if(fault==='missingMetadata')delete v.metadata;
+   if(fault==='body')v.data=JSON.stringify({...JSON.parse(v.data),leaseUntil:1});
+   if(fault==='history')v.data=JSON.stringify({...JSON.parse(v.data),recoveryHistory:[]});
+   return v;
+  };
+  assert.equal((await recoverIndexNow(f.args)).status,'uncertain',fault);
+  assert.equal(f.writes(),1,fault);
+  f.args.store.getWithMetadata=read;
+  assert.equal((await recoverIndexNow(f.args)).status,'stale',fault);
+  assert.equal(f.writes(),1);
+  assert.equal(f.entry().data.lastRecovery.authorizationId,'auth');
+ }
+});
+test('lost acknowledgement requires a second independent readback',async()=>{
+ const f=fixture('lost'),read=f.args.store.getWithMetadata;
+ let reads=0;
+ f.args.store.getWithMetadata=async(key,opts)=>{
+  const v=await read(key,opts);
+  if(f.writes()&&++reads===2)throw Error('offline');
+  return v;
+ };
+ assert.equal((await recoverIndexNow(f.args)).status,'uncertain');
+ assert.equal(reads,2);
+ assert.equal(f.writes(),1);
+});

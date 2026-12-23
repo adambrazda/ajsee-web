@@ -768,10 +768,11 @@ test('HOLD preserves approved public comments and rejects new submissions before
  const now=Date.UTC(2026,11,23,12),store=createMemoryStore();
  let opens=0;
  const handler=createArticleCommentsHandler({getStoreFn:()=>{opens++;return store;},nowFn:()=>now,randomUUIDFn:()=> '22222222-2222-4222-8222-222222222222'});
- assert.equal((await handler(createPostRequest(validCommentBody(now)))).status,202);
- const key=[...store.values.keys()].find(k=>k.startsWith('comments/pending/'));
- const approved={...store.values.get(key),status:'approved',moderatedAt:new Date(now).toISOString(),moderatedBy:'admin@example.com'};
- await store.setJSON(key.replace('comments/pending/','comments/approved/'),approved);
+ // Seed a previously approved record in the isolated memory store, without requiring ACTIVE admission.
+ const input=validCommentBody(now);
+ const approved={id:'22222222-2222-4222-8222-222222222222',postType:input.postType,postId:input.postId,language:input.lang,name:input.name,email:input.email,comment:input.comment,status:'approved',createdAt:new Date(now).toISOString(),moderatedAt:new Date(now).toISOString(),moderatedBy:'admin@example.com'};
+ const key=['comments','approved',approved.postType,approved.postId,approved.language,approved.createdAt.replace(/\D/g,'')+'-'+approved.id].join('/');
+ await store.setJSON(key,approved);
  const before=structuredClone(store.values);
  process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
  const response=await handler(createGetRequest({postType:'review',postId:'jesus-christ-superstar-london-2026',lang:'cs'}));

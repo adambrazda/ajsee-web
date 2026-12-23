@@ -56,6 +56,8 @@ jobs:
           node --import "$guard" --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 10 control 1
           git diff --exit-code
       - name: Verify four full-capacity daily cycles through scoped runtime
+        env:
+          MALLOC_ARENA_MAX: '2'
         run: |
           guard=$(mktemp --suffix=.mjs)
           checkpoint_dir=$(mktemp -d)
@@ -63,6 +65,6 @@ jobs:
           trap 'rm -f "$guard"; rm -rf "$checkpoint_dir"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           for day in 0 1 2 3; do
-            node --import "$guard" --expose-gc --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 60 phase-checkpoints 4 "$day" "$checkpoint"
+            node --import "$guard" --expose-gc --max-old-space-size=512 prototypes/opt-01c/daily-capacity.integration.mjs 60 phase-checkpoints 4 "$day" "$checkpoint"
           done
           git diff --exit-code

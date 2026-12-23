@@ -115,3 +115,17 @@ export async function writeLegacyHomeSnapshot({deploy,getStoreFn,data,operationI
   const store=getStoreFn({name:'home-featured-v1',consistency:'strong'});
   return writeWithIntegrity({store,key:'current',data,operationId,previousEtag,create});
 }
+
+export async function writeLegacyFeaturedPage({deploy,getStoreFn,data,operationId,previousEtag,create=false}) {
+  if (!legacySchedulerAllowed(deploy) && !legacyHistoryAllowed(deploy)) return {status:'UNKNOWN'};
+  if (typeof data?.id!=='string' || !data.id || data.featured!==true ||
+      data.slug!=='tip-'+digest(data.id).slice(0,20) ||
+      !Number.isFinite(Date.parse(data.lastVerifiedAt)) ||
+      typeof data.title!=='string' || !data.title.trim() ||
+      !Number.isFinite(Date.parse(data.startDate)) ||
+      !['ticketmaster','smsticket','colosseumticket'].includes(data.partner) ||
+      (create ? previousEtag!==undefined : !validTag(previousEtag)))
+    throw Error('Invalid legacy featured page');
+  const store=getStoreFn({name:'home-featured-details-v1',consistency:'strong'});
+  return writeWithIntegrity({store,key:data.slug,data,operationId,previousEtag,create});
+}

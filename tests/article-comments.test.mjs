@@ -760,3 +760,31 @@ test('protected comment writes recover lost acknowledgements and deny uncertain 
   assert.equal([...store.values.keys()].filter(k=>k.startsWith('comments/')).length,mode.endsWith('lost')?1:0);
  }
 });
+
+test('HOLD preserves approved public comments and rejects new submissions before storage',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ const now=Date.UTC(2026,11,23,12),store=createMemoryStore();
+ let opens=0;
+ const handler=createArticleCommentsHandler({getStoreFn:()=>{opens++;return store;},nowFn:()=>now,randomUUIDFn:()=> '22222222-2222-4222-8222-222222222222'});
+ assert.equal((await handler(createPostRequest(validCommentBody(now)))).status,202);
+ const key=[...store.values.keys()].find(k=>k.startsWith('comments/pending/'));
+ const approved={...store.values.get(key),status:'approved',moderatedAt:new Date(now).toISOString(),moderatedBy:'admin@example.com'};
+ await store.setJSON(key.replace('comments/pending/','comments/approved/'),approved);
+ const before=structuredClone(store.values);
+ process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
+ const response=await handler(createGetRequest({postType:'review',postId:'jesus-christ-superstar-london-2026',lang:'cs'}));
+ assert.equal(response.status,200);
+ const body=await response.json();
+ assert.equal(body.count,1);
+ assert.equal(body.items[0].comment,approved.comment);
+ assert.equal(Object.hasOwn(body.items[0],'email'),false);
+ assert.equal(Object.hasOwn(body.items[0],'moderatedBy'),false);
+ const reads=opens;
+ const blocked=await handler(createPostRequest(validCommentBody(now)));
+ assert.equal(blocked.status,503);
+ assert.deepEqual(await blocked.json(),{error:'protected-writes-held'});
+ assert.equal(opens,reads);
+ assert.deepEqual(store.values,before);
+});

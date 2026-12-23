@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import {randomUUID} from 'node:crypto';
 import {conditionalWrite} from '../storage/conditional-write-candidate.js';
 // Operator-only one-time preview smoke. No recovery, automatic seed or retry.
@@ -12,6 +13,7 @@ export const SMOKE_CLAIM='operator-smoke-v1';
 const SEED=1000;
 export async function runPreviewSmoke({verifyFreeResource,subscriptionId,fetchImpl,getStoreFn=getStore,clock=()=>new Date()}){
  let translationCalls=0, reserved=false;
+ if(!protectedWritesAllowed())return {status:'blocked',translationCalls,reserved};
  try{
   const translator=createAzureF0Translator({
    verifyFreeResource,

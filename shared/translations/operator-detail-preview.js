@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import {randomUUID} from 'node:crypto';
 import {conditionalWrite} from '../storage/conditional-write-candidate.js';
 // Isolated PR 377 pilot. No production cache, no public translation trigger.
@@ -59,6 +60,7 @@ export async function translateOperatorSample({store,sample,translate,clock}){
  const slot=operatorSlot(sample);
  const cached=await readOperatorTranslation(store,sample);
  if(cached!==null)return {status:'cached',translationCalls:0};
+ if(!protectedWritesAllowed())return {status:'blocked',translationCalls:0};
  // One lifetime live attempt per provider and pilot target. No automatic retry.
  const operationId=randomUUID();
  const claim=await conditionalWrite({store,key:slot,data:{status:'reserved',key:sample.key,targetLanguage:sample.targetLanguage,at:clock().toISOString()},operationId,create:true});

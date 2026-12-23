@@ -2,7 +2,8 @@
 // Operation IDs must be unique per logical mutation and persisted by callers.
 import { createHash } from 'node:crypto';
 import { protectedWritesAllowed } from './protected-write-mode.js';
-import { legacySchedulerAllowed } from './legacy-catalog-capability.js';
+import { HISTORY_STORE, HISTORY_KEY, nextHistory, validateHistory } from '../sitemap-history.js';
+import { legacySchedulerAllowed, legacyHistoryAllowed } from './legacy-catalog-capability.js';
 import { dailySlot } from '../daily-refresh-schedule.js';
 import { validRunId } from '../daily-refresh.js';
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -74,4 +75,15 @@ export async function writeLegacySchedulerClaim({deploy,getStoreFn,data,previous
       (create ? previousEtag!==undefined : !validTag(previousEtag))) throw Error('Invalid legacy scheduler claim');
   const store=getStoreFn({name:'daily-production-refresh-v1',consistency:'strong'});
   return writeWithIntegrity({store,key:'latest',data:{slot:data.slot,runId:data.runId,claimedAt:data.claimedAt},operationId:data.runId,previousEtag,create});
+}
+
+export async function writeLegacySitemapHistory({deploy,getStoreFn,manifest,previous,operationId,previousEtag,create=false}) {
+  if (!legacyHistoryAllowed(deploy)) return {status:'UNKNOWN'};
+  if (create ? previousEtag!==undefined || previous!=null : !validTag(previousEtag) || !previous) throw Error('Invalid history write condition');
+  if (manifest.cityRegistry && manifest.activation?.mode!=='history') throw Error('Registry requires verified activation');
+  const next=nextHistory(previous,manifest,deploy);
+  if (!next) return {status:'UNCHANGED'};
+  validateHistory(next.state);
+  const store=getStoreFn({name:HISTORY_STORE,consistency:'strong'});
+  return writeWithIntegrity({store,key:HISTORY_KEY,data:next.state,operationId,previousEtag,create});
 }

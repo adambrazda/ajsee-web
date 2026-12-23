@@ -15,7 +15,7 @@ async function fixture(t){
  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
  return path.join(dir,'private','cache.json');
 }
-const store={list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async k=>{assert.equal(k,slot);return {data};},setJSON:()=>assert.fail('write'),delete:()=>assert.fail('delete')};
+const store={list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async k=>{assert.equal(k,slot);return {data};},setJSON:()=>assert.fail('write'),set:()=>assert.fail('write'),delete:()=>assert.fail('delete')};
 test('plugin reads exact cache once; npm build consumes deploy-bound private file and never accesses storage',async t=>{
  const file=await fixture(t);let opens=0;
  await captureTranslationCache({env,file,log,getStoreFn:options=>{opens++;assert.deepEqual(options,{name:LEGACY_TRANSLATION_STORE,consistency:'strong'});return store;}});
@@ -74,7 +74,7 @@ test('V2 preparation reads only the explicitly selected store; cross-context han
  const file=await fixture(t),prod={CONTEXT:'production',BRANCH:'main',DEPLOY_ID:env.DEPLOY_ID,AJSEE_ATE_PREPARE_PRODUCTION:'true'};
  assert.equal(publicationV2Store(env),TEST_TRANSLATION_V2_STORE);assert.equal(publicationV2Store(prod),TRANSLATION_V2_STORE);
  assert.equal(publicationV2Store({...prod,AJSEE_ATE_PREPARE_PRODUCTION:'false'}),null);
- let opened=[];const getStoreFn=o=>{opened.push(o.name);return {list:async()=>({blobs:[]}),setJSON:()=>assert.fail('write')};};
+ let opened=[];const getStoreFn=o=>{opened.push(o.name);return {list:async()=>({blobs:[]}),setJSON:()=>assert.fail('write'),set:()=>assert.fail('write')};};
  await captureV2PublicationCache({env:prod,file,log,getStoreFn});
  assert.equal(await consumeV2PublicationCache({env,file}),null);
  await captureV2PublicationCache({env:prod,file,log,getStoreFn});

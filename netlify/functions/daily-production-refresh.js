@@ -44,6 +44,7 @@ export function createDailyScheduler({
       log.info('[daily-scheduler] uncertain or concurrent slot claim; no hook submitted');return;
     }
     log.info('[daily-scheduler] slot claimed',{slot:new Date(slot).toISOString(),runId});
+    if(!protectedWritesAllowed())return;
     let response;
     try{
       response=await fetchFn(hook+'?trigger_branch=main',{method:'POST',redirect:'error',

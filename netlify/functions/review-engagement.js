@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { createReviewRateLimiter } from '../../shared/review-rate-limit.js';
@@ -263,6 +264,7 @@ async function writeEngagementAction({ store, slug, hashes, action, readToken })
   const existing = (await Promise.all(keys.map(key => store.getMetadata(key))))
     .map((metadata, index) => metadata ? keys[index] : null).filter(Boolean);
   if (action === 'unlike') {
+    if (!protectedWritesAllowed()) throw createHttpError(503,'protected-writes-held');
     await Promise.all(existing.map(key => store.delete(key)));
     if ((await Promise.all(keys.map(key=>store.getMetadata(key)))).some(Boolean)) throw createHttpError(503,'review-engagement-unavailable');
     return existing.length > 0;
@@ -309,6 +311,7 @@ export function createReviewEngagementHandler({
       );
     }
 
+    if (method === 'POST' && !protectedWritesAllowed()) return jsonResponse(503,{error:'protected-writes-held'});
     try {
       if (
         typeof connectLambdaFn === 'function'
@@ -455,6 +458,7 @@ export function createModernReviewEngagementHandler({
     _context
   ) {
     const event = requestToLegacyEvent(request);
+    if (event.httpMethod === 'POST' && !protectedWritesAllowed()) return new Response(JSON.stringify({error:'protected-writes-held'}),{status:503,headers:RESPONSE_HEADERS});
 
     if (event.httpMethod === 'GET' || event.httpMethod === 'POST') {
       try {

@@ -118,7 +118,19 @@ export function createChunkedPublication({blobs,redis,key,validateSEO,compressDe
   if(result!==0&&result!==1)throw Error('Uncertain CAS; inspect before retry');
   return result===1;
  }
- return {pointer,readVerified:id=>verify(id),async stage(files,parent=null){
+ async function readLedger(id){
+  if(!valid(id))throw Error('Invalid release');
+  const read=operationRead(),manifest=await read('manifest/'+id);
+  if(typeof manifest!=='string'||manifest.length>256*1024||hash(manifest)!==id)throw Error('Manifest integrity');
+  const m=parseManifest(manifest),files=Object.create(null);
+  for(const name of ['refresh-status.json','daily-ledger.json']){
+   const entry=m.entries.get(name);
+   if(!entry){if(name==='refresh-status.json')throw Error('Missing refresh status');continue;}
+   files[name]=await readAsset(entry,async id=>decodeBlock(await read('block/'+id)));
+  }
+  return {id,files};
+ }
+ return {pointer,readLedger,readVerified:id=>verify(id),async stage(files,parent=null){
   const read=operationRead();
   const id=await stageSequential(files,parent,(k,v)=>put(k,v,read),{compressDependentPages,streamStageVerification});await verify(id,read,streamStageVerification);return id;
  },activate:(id,p)=>change(id,p,false),rollback:(id,p)=>change(id,p,true),async read(){const p=await pointer();return p.id===null?null:verify(p.id);}};

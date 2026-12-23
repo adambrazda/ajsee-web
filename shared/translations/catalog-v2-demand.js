@@ -46,6 +46,7 @@ export async function translateV2Demand({sample,store,translate}){
  }
  const prior=await read();
  if(prior?.etag!==claimed.etag||prior.metadata?.ajseeOperationId!==operationId||!matches(prior.data)||prior.data.status!=='blocked')throw Error('V2 claim missing or ownership changed');
+ if(!protectedWritesAllowed())throw Error('Protected writes held');
  const description=await translate(sample);
  const complete=assertMigrationRecord({...blocked,status:'complete',description});
  const result=await conditionalWrite({store,key,data:complete,operationId:randomUUID(),previousEtag:claimed.etag});

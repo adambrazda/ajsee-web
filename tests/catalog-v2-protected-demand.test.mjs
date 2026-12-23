@@ -51,3 +51,20 @@ test('HOLD preserves complete and unresolved V2 records and denies cache misses'
  assert.deepEqual(pending.counts(),{writes:2,calls:1});
  assert.deepEqual(missing.counts(),{writes:0,calls:0});
 });
+
+test('mode transition after claim or during transport preserves V2 claim without replay',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ for(const stage of ['claim','transport']){
+  process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+  const f=fixture('normal'),original=f.store.set.bind(f.store);
+  let calls=0;
+  f.store.set=async(...args)=>{const result=await original(...args);if(stage==='claim')process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return result;};
+  await assert.rejects(translateV2Demand({sample,store:f.store,translate:async()=>{calls++;process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return description;}}),stage==='claim'?/Protected writes held/:/settlement uncertain/);
+  assert.equal(calls,stage==='claim'?0:1);
+  assert.equal(f.counts().writes,1);
+  process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+  assert.equal((await f.run()).status,'blocked');
+  assert.deepEqual(f.counts(),{writes:1,calls:0});
+ }
+});

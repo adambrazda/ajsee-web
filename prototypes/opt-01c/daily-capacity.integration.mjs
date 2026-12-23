@@ -109,7 +109,14 @@ if(days>1&&!restored){
 }
 const values=restored?.values??new Map();let pointer=restored?.pointer??null,cas=restored?.cas??0;
 const counters={gets:0,sets:0,readBytes:0,writeBytes:0};
-const bytes=v=>Buffer.byteLength(JSON.stringify(v));
+// Immutable stored strings: count JSON UTF-8 bytes once per distinct value.
+const byteSizes=new Map();
+const bytes=v=>{
+ if(typeof v!=='string')return Buffer.byteLength(JSON.stringify(v));
+ if(byteSizes.has(v))return byteSizes.get(v);
+ const n=Buffer.byteLength(JSON.stringify(v));byteSizes.set(v,n);return n;
+};
+function sumStoredBytes(){let total=0;for(const value of values.values())total+=bytes(value);return total;}
 const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
  getWithMetadata:async(k,o)=>{assert.equal(o.consistency,'strong');counters.gets++;if(!values.has(k))return null;const data=values.get(k);counters.readBytes+=bytes(data);return {data};},
  setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(v);return {modified:true};}},
@@ -278,7 +285,7 @@ async function runDay(){
   console.log('E34_VERIFIED lost-ack-recovered duplicate-skipped incompatible-restore-rejected');
  }
  priorRegistry=nextRegistry;priorIndex=pages;
- return {day:day+1,stamp,refreshMs,refreshIO,artifactDigest,selected:selected.size,details:current.size,held:registered.size-current.size,registered:registered.size,knownRoutes:nextHistory.cityDetailRoutes.length,indexedUrls:Object.keys(pages).length,added:added.length,removed:removed.length,changed:changed.length,storedObjects:values.size,storedBytes:[...values.values()].reduce((n,v)=>n+bytes(v),0),revision:currentPointer.revision,ledger:ledger.runs.length,evidenceBuilds:evidenceBuilds-beforeEvidence,missingProviderRejected:day===2};
+ return {day:day+1,stamp,refreshMs,refreshIO,artifactDigest,selected:selected.size,details:current.size,held:registered.size-current.size,registered:registered.size,knownRoutes:nextHistory.cityDetailRoutes.length,indexedUrls:Object.keys(pages).length,added:added.length,removed:removed.length,changed:changed.length,storedObjects:values.size,storedBytes:sumStoredBytes(),revision:currentPointer.revision,ledger:ledger.runs.length,evidenceBuilds:evidenceBuilds-beforeEvidence,missingProviderRejected:day===2};
 }
 for(day=isolation?.day??0;day<(isolation?isolation.day+1:days);day++){
  now=new Date(initialTime+day*DAY);stamp=now.toISOString();

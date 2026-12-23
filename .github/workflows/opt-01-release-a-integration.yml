@@ -20,4 +20,4 @@ jobs:
           guard=$(mktemp --suffix=.mjs)
           trap 'rm -f "$guard"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
-          node --import "$guard" --test tests/legacy-catalog-capability.test.mjs
+          node --import "$guard" --test tests/legacy-catalog-capability.test.mjs tests/legacy-catalog-writes.test.mjs

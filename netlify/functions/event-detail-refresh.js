@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
 import { getStore } from '@netlify/blobs';
@@ -7,6 +8,7 @@ import { collectEventDetails } from '../../shared/event-details/sources.js';
 export function createEventDetailRefresh({ getStoreFn = getStore, collect = collectEventDetails, now = () => new Date() } = {}) {
   return async (_request, context) => {
     if (context?.deploy?.context !== 'production' || context.deploy.published !== true) return;
+    if (!protectedWritesAllowed()) return;
     const started = now();
     if (!Number.isFinite(+started)) throw Error('Invalid detail refresh time');
     const store = getStoreFn({ name: 'event-details-v1', consistency: 'strong' });

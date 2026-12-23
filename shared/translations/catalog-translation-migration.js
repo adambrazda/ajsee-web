@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 // Production-shaped, content-addressed translation records. No activation or
 // network translation in this module. Old stores remain intact during migration.
 import {conditionalWrite} from '../storage/conditional-write-candidate.js';
@@ -37,6 +38,7 @@ export function assertMigrationRecord(record){
 // Conditional creation; no overwrite, no quota changes, no retry after
 // an uncertain write. Destination conflict is an operator review blocker.
 export async function copyMigrationRecords(records,destination){
+ if(!protectedWritesAllowed())throw Error('Protected writes held');
  if(!Array.isArray(records)||records.length>MAX_MIGRATION_ROWS)throw Error('Migration bound exceeded');
  const unique=new Map();
  for(const r of records){assertMigrationRecord(r);if(unique.has(r.key)&&hash(unique.get(r.key))!==hash(r))throw Error('Conflicting migration input');unique.set(r.key,r);}

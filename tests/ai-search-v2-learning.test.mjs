@@ -12,7 +12,7 @@ function payload(consent = true) {
 }
 async function send(body) {
   const stored = [];
-  const handler = createAiSearchLearningHandler({ getStoreFn: () => ({ setJSON: async (_, value) => { stored.push(value); return { modified: true }; } }) });
+  const handler = createAiSearchLearningHandler({ getStoreFn: () => ({ set: async (_, body) => { stored.push(JSON.parse(body)); return { modified: true, etag: 'fixture' }; } }) });
   const response = await handler(new Request('https://ajsee.cz/api/ai-search-learning', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://ajsee.cz' }, body: JSON.stringify(body) }));
   return { response, stored };
 }

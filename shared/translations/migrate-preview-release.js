@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 // Runtime-only migration for exact PR 377. Caller must authenticate admin,
 // verify same-origin POST and keep the committed translation policy disabled.
 // Never access Azure, production destination or delete/overwrite existing data.
@@ -6,6 +7,7 @@ import {LEGACY_TRANSLATION_STORE,readLegacyMigrationRows} from './catalog-transl
 import {TEST_TRANSLATION_V2_STORE,migrateAndVerifyRelease} from './catalog-verified-publication.js';
 import {buildLocalizedRelease,readLocalizedRelease} from './catalog-localized-release.js';
 export async function migratePreviewRelease({url,context,args,loadFullSources,getStoreFn,log=console}={}){
+ if(!protectedWritesAllowed())throw Error('Protected writes held');
  if(!url||!catalogPreviewContext(url,context)||args?.deployId!==context.deploy.id||args?.translationPolicy?.enabled!==false)throw Error('Migration context forbidden');
  const {release,now,manifest,snapshot,deployId}=args;
  let stage='validate';

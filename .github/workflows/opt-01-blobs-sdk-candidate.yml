@@ -853,7 +853,7 @@ jobs:
           node --import "$guard" --test --test-name-pattern='HOLD blocks POST' tests/review-rate-limit.test.mjs
           git diff --exit-code
 
-      - name: Verify mode transition safety (H5C4D)
+      - name: Verify mode transition safety (H5C4D2, all six components)
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
           AJSEE_PROTECTED_WRITE_MODE: 'active'

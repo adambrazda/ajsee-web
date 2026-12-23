@@ -83,6 +83,21 @@ test('recorder ignores previews and unpublished deploys, is idempotent and uses 
   assert.equal(deltas[1][1].changedContent.count,0);
 });
 
+test('recorder retries after a concurrent deployment moved the history',async()=>{
+  const initial=nextHistory(null,forDeploy(manifest,first),first).state;
+  let entry=null,etag=0,writes=0;
+  const store={
+    async getWithMetadata(_key,opts){return entry?{...entry,data:opts?.type==='text'?JSON.stringify(entry.data):structuredClone(entry.data)}:null;},
+    async set(_key,body,opts){
+      if(++writes===1){entry={data:initial,etag:String(++etag)};return {modified:false};}
+      assert.equal(opts.onlyIfMatch,entry.etag);entry={data:JSON.parse(body),metadata:opts.metadata,etag:String(++etag)};return {modified:true,etag:entry.etag};
+    }
+  };
+  const run=createHistoryRecorder({getStoreFn:()=>store,loadManifest:async()=>JSON.stringify(forDeploy(manifest,second)),log:{info(){}}});
+  assert.equal((await run({deploy:second})).status,'recorded');
+  assert.equal(writes,2);assert.equal(entry.data.deployId,second.id);
+});
+
 test('v1 migration, build day across midnight and undated runtime routes',()=>{
   const legacy={version:1,deployId:first.id,publishedAt:first.publishedAt,pages:manifest.pages};
   const tip='https://ajsee.cz/udalosti/tip-test/', map='https://ajsee.cz/sitemap';

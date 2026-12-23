@@ -21,3 +21,43 @@ test('invalid pointer prevents blob access',async()=>{
  const reader=createIsolatedRuntimeReader({namespace,redis:{async get(){return null;}},blobs:{getWithMetadata(){assert.fail('unexpected blob read');}}});
  await assert.rejects(reader.open(),/Invalid pointer/);
 });
+
+test('chunked writer and scoped reader share active release and immutable blocks',async()=>{
+ const {createChunkedPublication}=await import('./chunked.mjs');
+ const objects=new Map(), pointers=new Map();
+ const blobs={
+  async getWithMetadata(key){return objects.has(key)?{data:objects.get(key)}:null;},
+  async setJSON(key,value,condition){
+   assert.deepEqual(condition,{onlyIfNew:true});
+   if(objects.has(key))return {modified:false};
+   objects.set(key,value);return {modified:true};
+  }
+ };
+ const redis={
+  async get(key){return pointers.get(key)??null;},
+  async eval(_script,[key],[expected,next]){
+   assert.equal(key,namespace+':active');
+   if(JSON.stringify(pointers.get(key)??{id:null,revision:0})!==expected)return 0;
+   pointers.set(key,JSON.parse(next));return 1;
+  }
+ };
+ const publication=createChunkedPublication({
+  blobs:{getWithMetadata:(key,opts)=>blobs.getWithMetadata(namespace+'/'+key,opts),
+   setJSON:(key,value,opts)=>blobs.setJSON(namespace+'/'+key,value,opts)},
+  redis,key:namespace+':active',validateSEO:async()=>true
+ });
+ const files=Object.fromEntries(['catalog.json','approvals.json','registry.json','full-sources.json','title-sources.json','localized-release.json','sitemap.xml','indexnow-manifest.json','history.json','refresh-status.json'].map(name=>[name,name.endsWith('.xml')?'<urlset/>':'{}']));
+ const first=await publication.stage(files);
+ assert.equal(await publication.activate(first,{id:null,revision:0}),true);
+ const reader=createIsolatedRuntimeReader({blobs,redis,namespace});
+ const pinned=await reader.open();
+ assert.equal(pinned.id,first);
+ assert.equal(await pinned.read('catalog.json'),'{}');
+ const second=await publication.stage({...files,'catalog.json':'{"version":2}'},first);
+ assert.equal(await publication.activate(second,{id:first,revision:1}),true);
+ assert.equal(await pinned.read('catalog.json'),'{}');
+ const latest=await reader.open();
+ assert.equal(latest.revision,2);
+ assert.equal(await latest.read('catalog.json'),'{"version":2}');
+ assert.ok([...objects.keys()].every(key=>key.startsWith(namespace+'/')));
+});

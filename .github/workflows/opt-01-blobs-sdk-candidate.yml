@@ -834,7 +834,7 @@ jobs:
           node --import "$guard" --test tests/translation-hold-integration.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-preview-verify.test.mjs tests/city-translation-cache-handoff.test.mjs
           git diff --exit-code
 
-      - name: Verify public read and conversion paths (H5C4C)
+      - name: Verify public read and conversion paths (H5C4C, masked API errors)
         env:
           AJSEE_TM_QUOTA_MODE: 'off'
           AJSEE_PROTECTED_WRITE_MODE: 'hold'

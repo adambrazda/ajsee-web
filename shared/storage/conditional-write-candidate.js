@@ -2,6 +2,9 @@
 // Operation IDs must be unique per logical mutation and persisted by callers.
 import { createHash } from 'node:crypto';
 import { protectedWritesAllowed } from './protected-write-mode.js';
+import { legacySchedulerAllowed } from './legacy-catalog-capability.js';
+import { dailySlot } from '../daily-refresh-schedule.js';
+import { validRunId } from '../daily-refresh.js';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const validTag = tag => typeof tag === 'string' && tag.trim().length > 0;
 // Metadata is a flat JSON object of scalar values; reserved fields are internal.
@@ -59,4 +62,16 @@ export async function writeReviewRateCounter({getStoreFn,name,key,count,operatio
       !/^minute\/\d{1,12}\/[a-f0-9]{64}$/.test(key) || !Number.isSafeInteger(count) || count<1 || count>60) throw Error('Invalid rate counter');
   const store=getStoreFn({name,consistency:'strong'});
   return writeWithIntegrity({store,key,data:{count},operationId,previousEtag,create});
+}
+
+// Fixed scheduler destination; never grants access to other protected keys.
+export async function writeLegacySchedulerClaim({deploy,getStoreFn,data,previousEtag,create=false}) {
+  if (!legacySchedulerAllowed(deploy)) return {status:'UNKNOWN'};
+  if (!Number.isSafeInteger(data?.slot) || dailySlot(data.slot)!==data.slot ||
+      !validRunId(data.runId) || typeof data.claimedAt!=='string' ||
+      !Number.isFinite(Date.parse(data.claimedAt)) ||
+      dailySlot(Date.parse(data.claimedAt))!==data.slot ||
+      (create ? previousEtag!==undefined : !validTag(previousEtag))) throw Error('Invalid legacy scheduler claim');
+  const store=getStoreFn({name:'daily-production-refresh-v1',consistency:'strong'});
+  return writeWithIntegrity({store,key:'latest',data:{slot:data.slot,runId:data.runId,claimedAt:data.claimedAt},operationId:data.runId,previousEtag,create});
 }

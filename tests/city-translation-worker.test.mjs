@@ -216,3 +216,18 @@ test('HOLD prevents enabled production worker from opening storage or translator
  assert.equal((await run(null,fail,{createStore:fail,createTranslator:fail})).status,'disabled');
  assert.equal(calls,0);
 });
+
+test('HOLD after worker reservation preserves claim and prevents same key replay',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ const store=memory();let calls=0;
+ const wrapped={...store,compareAndSet:async(...args)=>{const result=await store.compareAndSet(...args);if(result)process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return result;}};
+ const demands=[{id:'smsticket-worker-1',targetLanguage:'en'}];
+ const result=await run(wrapped,async()=>{calls++;return translated;},{demands});
+ assert.equal(result.status,'held');assert.equal(calls,0);
+ const before=await store.read();assert.equal(before.data.claims.length,1);assert.equal(before.data.claims[0].status,'reserved');assert.equal(before.data.entries.length,0);
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ await run(store,async()=>{calls++;return translated;},{demands});
+ assert.equal(calls,0);assert.deepEqual(await store.read(),before);
+});

@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import { randomUUID } from 'node:crypto';
 import { MAX_TRANSLATION_OUTPUT } from '../translations/translation-limits.js';
 // Explicitly invoked, server-side worker. Not a public handler, scheduled
@@ -74,7 +75,7 @@ async function settle({store,translator,job,operationId,description,clock}){
 export async function runCityTranslationWorker({manifest,snapshot,policy,demands=[],trustedVariantsById=new Map(),fullSourcesById=null,activation=false,context='',createStore,createTranslator,clock=()=>new Date(),maxPerRun=5}){
   validateTranslationPolicy(policy,clock());
   const stats={status:'disabled',completed:0,failed:0};
-  if(!policy.enabled||activation!==true||context!=='production')return stats;
+  if(!protectedWritesAllowed()||!policy.enabled||activation!==true||context!=='production')return stats;
   if(!Number.isInteger(maxPerRun)||maxPerRun<1||maxPerRun>10)throw Error('Invalid translation run limit');
   const requested=validateTranslationDemands(demands);
   if(!requested.size)return {...stats,status:'no-demand'};

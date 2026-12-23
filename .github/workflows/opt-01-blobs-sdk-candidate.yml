@@ -864,3 +864,43 @@ jobs:
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H5C4D')};" > "$guard"
           node --import "$guard" --test tests/translation-hold-integration.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/city-translation-preview-verify.test.mjs tests/indexnow.test.mjs tests/indexnow-recovery.test.mjs tests/daily-refresh-schedule.test.mjs
           git diff --exit-code
+
+      - name: Verify source-pinned Release A candidate (H5C5B)
+        env:
+          NODE_ENV: test
+          AJSEE_PROTECTED_WRITE_MODE: 'active'
+        run: |
+          policy=shared/storage/protected-write-mode.js
+          backup=$(mktemp)
+          cp "$policy" "$backup"
+          trap 'cp "$backup" "$policy"; rm -f "$backup"' EXIT
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const path='shared/storage/protected-write-mode.js';
+          const source=fs.readFileSync(path,'utf8');
+          const marker='const RELEASE_ALLOWS_PROTECTED_WRITES = true;';
+          assert.equal(source.split(marker).length,2);
+          fs.writeFileSync(path,source.replace(marker,'const RELEASE_ALLOWS_PROTECTED_WRITES = false;'));
+          JS
+          git diff --exit-code -- . ':!shared/storage/protected-write-mode.js'
+          git diff -- "$policy"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {protectedWriteMode,protectedWritesAllowed} from './shared/storage/protected-write-mode.js';
+          import {conditionalWrite} from './shared/storage/conditional-write-candidate.js';
+          globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H5C5B')};
+          let calls=0;
+          const store={set:async()=>{calls++;throw Error('unexpected write')},getWithMetadata:async()=>{calls++;throw Error('unexpected read')}};
+          for(const mode of [undefined,'active','hold','ACTIVE','','invalid','true']){
+            if(mode===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=mode;
+            assert.equal(protectedWriteMode(),'hold');
+            assert.equal(protectedWritesAllowed(),false);
+            assert.equal(protectedWriteMode({AJSEE_PROTECTED_WRITE_MODE:'active'}),'hold');
+            assert.deepEqual(await conditionalWrite({store,key:'fixture',data:{x:1},operationId:'fixture',create:true}),{status:'UNKNOWN'});
+          }
+          assert.equal(calls,0);
+          console.log('H5C5B: 7 Release A mode scenarios passed; zero storage calls');
+          JS
+          cp "$backup" "$policy"
+          git diff --exit-code

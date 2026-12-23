@@ -82,10 +82,12 @@ function applyTitle(doc,heading,source,original,lang){
  note.textContent=title.label+': '+title.original;heading.after(note);
  return title.title;
 }
-export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),additionalDetails=[],detailTranslations=false,titleSources=new Map()}){
-  const dom=new JSDOM(renderCityPage(shell,city,{publicRoutes:true,approvedDetails,additionalDetails}));
-  try{
-    const doc=dom.window.document;
+// The original renderer remains the source of the city HTML. Callers may
+// localize a single inert document without creating another browser window.
+export function localizableCityHtml(shell,city,{approvedDetails=new Map(),additionalDetails=[]}){
+  return renderCityPage(shell,city,{publicRoutes:true,approvedDetails,additionalDetails});
+}
+export function localizeCityDocument(doc,city,{lang,additionalDetails=[],detailTranslations=false,titleSources=new Map()}){
     if(doc.documentElement.lang!==lang)throw Error('Wrong localized city shell '+lang);
     if(lang!=='cs'){
       const t=cityLocaleCopy(lang,city.slug),place=t.place;
@@ -148,8 +150,19 @@ export function localizeCityPage(shell,city,{lang,approvedDetails=new Map(),addi
       }
     }
     addLanguageLinks(doc,city.slug,lang);
-    return dom.serialize();
-  }finally{dom.window.close();}
+}
+// Caller owns the DOM on success; close it on every failed transform.
+// The public build keeps the original live-window path.
+export function localizeCityPageDom(shell,city,options){
+  const dom=new JSDOM(localizableCityHtml(shell,city,options));
+  try{
+    localizeCityDocument(dom.window.document,city,options);
+    return dom;
+  }catch(e){dom.window.close();throw e;}
+}
+export function localizeCityPage(shell,city,options){
+  const dom=localizeCityPageDom(shell,city,options);
+  try{return dom.serialize();}finally{dom.window.close();}
 }
 export async function writeLocalizedCityPages(dist,plan,{detailTranslations=false,titleSources=new Map()}={}){
   if(!plan.enabled)return;

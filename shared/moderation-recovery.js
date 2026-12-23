@@ -34,7 +34,14 @@ export async function recoverModeration({store,key,authorization,verifyAuthoriza
   const auditKey='moderation-recovery-authorizations/'+digest(proof.authorizationId);
   if(await read(auditKey)!==null)return out('denied');
   const audit={version:1,challengeHash:digest(challenge),actor:proof.actor,evidenceId:proof.evidenceId,authorizationId:proof.authorizationId,at:new Date(now()).toISOString(),kind:'destination-recovery-intent'};
-  if(!confirmed(await conditionalWrite({store,key:auditKey,data:audit,operationId:randomUUID(),create:true})))return out('uncertain');
+  const auditId=randomUUID();
+  const reserved=await conditionalWrite({store,key:auditKey,data:audit,operationId:auditId,create:true});
+  if(!confirmed(reserved))return out('uncertain');
+  const savedAudit=await read(auditKey);
+  const meta=savedAudit?.metadata;
+  if(savedAudit?.etag!==reserved.etag||!meta||Object.keys(meta).length!==3||
+     meta.ajseeOperationId!==auditId||meta.ajseePayloadHash!==digest(audit)||
+     meta.ajseeMetadataHash!==digest({})||digest(savedAudit.data)!==digest(audit))return out('uncertain');
   if(!await stable()||proof.expiresAt<=now())return out('stale');
   const destinationKey=key.replace('comments/pending/','comments/'+c.destinationStatus+'/');
   const metadata={type:'article-comment',status:c.destinationStatus,postType:destination.postType,postId:destination.postId,language:destination.language};

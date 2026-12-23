@@ -67,6 +67,7 @@ export async function translateOperatorSample({store,sample,translate,clock}){
  if(!['COMMITTED','RECOVERED'].includes(claim.status))return {status:'already-claimed',translationCalls:0};
  const prior=await store.getWithMetadata(slot,{type:'json'});
  if(prior?.etag!==claim.etag||prior.metadata?.ajseeOperationId!==operationId||prior.data?.key!==sample.key||prior.data?.targetLanguage!==sample.targetLanguage||prior.data?.status!=='reserved')throw Error('Missing operator claim');
+ if(!protectedWritesAllowed())return {status:'blocked',translationCalls:0};
  const description=await translate({sourceLanguage:sample.source.sourceLanguage,sourceText:sample.source.sourceText,targetLanguage:sample.targetLanguage});
  if(typeof description!=='string'||description.length<30||description.length>MAX_TRANSLATION_OUTPUT||description.trim()!==description||/[<>\u0000-\u001f\u007f]/.test(description))throw Error('Invalid pilot output');
  const settled=await conditionalWrite({store,key:slot,data:{status:'complete',key:sample.key,targetLanguage:sample.targetLanguage,description},operationId:randomUUID(),previousEtag:prior.etag});

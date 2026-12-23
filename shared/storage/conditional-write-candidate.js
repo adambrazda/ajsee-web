@@ -14,7 +14,7 @@ function normalizeMetadata(metadata) {
   }
   return Object.fromEntries(entries.sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
 }
-export async function conditionalWrite({store,key,data,operationId,previousEtag,create=false,metadata={}}) {
+async function writeWithIntegrity({store,key,data,operationId,previousEtag,create=false,metadata={}}) {
   if (!store || typeof key !== 'string' || !key || typeof operationId !== 'string' || !operationId.trim() ||
       (create ? previousEtag !== undefined : !validTag(previousEtag))) throw new TypeError('Invalid conditional write');
   const body = JSON.stringify(data);
@@ -23,7 +23,6 @@ export async function conditionalWrite({store,key,data,operationId,previousEtag,
   const application = normalizeMetadata(metadata);
   const metadataHash = digest(JSON.stringify(application));
   const expectedMetadata = {...application,ajseeOperationId:operationId,ajseePayloadHash:hash,ajseeMetadataHash:metadataHash};
-  if (!protectedWritesAllowed()) return {status:'UNKNOWN'};
   let result;
   try {
     result = await store.set(key,body,{
@@ -48,4 +47,16 @@ export async function conditionalWrite({store,key,data,operationId,previousEtag,
   // Even modified:false may follow a committed write subsequently overwritten.
   // Without a durable operation ledger, a conflict cannot be proven here.
   return {status:'UNKNOWN'};
+}
+
+export async function conditionalWrite(args) {
+  if (!protectedWritesAllowed()) return {status:'UNKNOWN'};
+  return writeWithIntegrity(args);
+}
+// Narrow exception: only ephemeral review rate counters, never arbitrary keys or payloads.
+export async function writeReviewRateCounter({getStoreFn,name,key,count,operationId,previousEtag,create=false}) {
+  if (!/^review-engagement-rate-v1(?:-preview-\\d+|-agent-[a-z0-9-]{1,48})?$/.test(name) ||
+      !/^minute\\/\\d{1,12}\\/[a-f0-9]{64}$/.test(key) || !Number.isSafeInteger(count) || count<1 || count>60) throw Error('Invalid rate counter');
+  const store=getStoreFn({name,consistency:'strong'});
+  return writeWithIntegrity({store,key,data:{count},operationId,previousEtag,create});
 }

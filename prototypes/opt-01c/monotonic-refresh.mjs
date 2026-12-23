@@ -27,6 +27,14 @@ function copyBaseline(files,semantic){
 function coordinator({publication,clock,prepare,validate,onProgress},semantic){
  if(typeof clock!=='function'||typeof prepare!=='function'||typeof validate!=='function')throw Error('Explicit dependencies required');
  if(onProgress!==undefined&&typeof onProgress!=='function')throw Error('Invalid progress observer');
+ async function ledgerBaseline(){
+  if(!semantic||typeof publication.readLedger!=='function')return baseline();
+  const p=await publication.pointer();
+  if(!validId(p.id))throw Error('Unstable baseline');
+  const b=await publication.readLedger(p.id),q=await publication.pointer();
+  if(b.id!==p.id||p.id!==q.id||p.revision!==q.revision)throw Error('Unstable baseline');
+  return {p,runs:ledger(b.files)};
+ }
  async function baseline(){
   const p=await publication.pointer(),b=await publication.read(),q=await publication.pointer();
   if(!b||!validId(p.id)||b.id!==p.id||p.id!==q.id||p.revision!==q.revision)throw Error('Unstable baseline');
@@ -53,7 +61,9 @@ function coordinator({publication,clock,prepare,validate,onProgress},semantic){
  }
  async function prepareRefresh(runId){
    if(!validRunId(runId))throw Error('Invalid run');
-   const slot=dailySlot(clock()),{p,b,runs}=await baseline();
+   const slot=dailySlot(clock()),quick=await ledgerBaseline();
+   if(quick.runs.some(r=>r.runId===runId||r.slot>=slot))return {status:'already-covered'};
+   const {p,b,runs}=await baseline();
    if(runs.some(r=>r.runId===runId||r.slot>=slot))return {status:'already-covered'};
    const files=await prepare(copyBaseline(b.files,semantic),{slot,runId});
    // Conservative initial policy: changed protected data needs a later semantic validator.
@@ -72,6 +82,6 @@ function coordinator({publication,clock,prepare,validate,onProgress},semantic){
  return {
   async refresh(runId){return activateStaged(await prepareRefresh(runId));},
   async restore(targetId){return activateStaged(await prepareRestore(targetId));},
-  async inspect(runId){if(!validRunId(runId))throw Error('Invalid run');const {runs}=await baseline();return {completed:runs.some(r=>r.runId===runId)};}
+  async inspect(runId){if(!validRunId(runId))throw Error('Invalid run');const {runs}=await ledgerBaseline();return {completed:runs.some(r=>r.runId===runId)};}
  };
 }

@@ -6,6 +6,7 @@ import {getHeapStatistics} from 'node:v8';
 import {createDailyMemoryBudget} from './daily-memory-budget.mjs';
 import {readDailyCheckpoint,writeDailyCheckpoint,E22_RELEASE_DIGESTS} from './daily-isolation.mjs';
 import {createHash} from 'node:crypto';
+import {parseManifest,readAsset,decodeBlock,hash as assetHash,valid} from './page-storage.mjs';
 import {setImmediate as yieldTurn} from 'node:timers/promises';
 import {CITIES,selectCityCatalog} from '../../scripts/build-city-catalog-preview.mjs';
 import {CITY_LANGS,cityLocalePath,cityEventsPath} from '../../scripts/city-locale-copy.mjs';
@@ -196,14 +197,32 @@ const digestFiles=files=>{
  }
  return hash.update(']').digest('hex');
 };
+// Independently verify every logical asset, retaining only assertion inputs.
+async function readCapacityRelease(){
+ if(deployProbe){const active=await seed.read();return {...active,artifactDigest:digestFiles(active.files)};}
+ const p=await seed.pointer();assert.ok(valid(p.id));
+ const manifest=(await storage.blobs.getWithMetadata('manifest/'+p.id,{consistency:'strong',type:'json'}))?.data;
+ assert.equal(typeof manifest,'string');assert.equal(assetHash(manifest),p.id);
+ const parsed=parseManifest(manifest),files=Object.create(null);
+ const keep=new Set(['history.json','registry.json','indexnow-manifest.json','catalog.json','daily-ledger.json','sitemap.xml']);
+ const digest=createHash('sha256');digest.update('[');let first=true;
+ for(const [name,entry] of [...parsed.entries].sort(([a],[b])=>a.localeCompare(b))){
+  const value=await readAsset(entry,async id=>decodeBlock((await storage.blobs.getWithMetadata('block/'+id,{consistency:'strong',type:'json'}))?.data));
+  if(!first)digest.update(',');first=false;
+  digest.update(JSON.stringify([name,value]));
+  if(keep.has(name))files[name]=value;
+ }
+ assert.deepEqual(await seed.pointer(),p);
+ return {id:p.id,manifest,files,artifactDigest:digest.update(']').digest('hex')};
+}
 const detailUrl=id=>'https://ajsee.cz/udalosti/'+cityDetailSlug(id)+'/';
 const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7282a4',60:'70e7b26d7bde244174c514496145c269c44f19796c3d2652b28fd8431c1d6cb7'}[size];
 let priorRegistry=registry,priorIndex=baseFiles?JSON.parse(baseFiles['indexnow-manifest.json']).pages:null;
 if(restored){
  // The persisted pointer must be readable through the original strong-read
  // adapter; compare the complete logical prior release with E22 before reuse.
- const active=await seed.read();assert.equal(active.id,restored.pointer.id);
- assert.equal(digestFiles(active.files),E22_RELEASE_DIGESTS[isolation.day-1],'Checkpoint previous release parity');
+ const active=await readCapacityRelease();assert.equal(active.id,restored.pointer.id);
+ assert.equal(active.artifactDigest,E22_RELEASE_DIGESTS[isolation.day-1],'Checkpoint previous release parity');
  priorRegistry=JSON.parse(active.files['registry.json']);priorIndex=JSON.parse(active.files['indexnow-manifest.json']).pages;
  budget.checkpoint({phase:'restored-baseline',processed:1});
 }
@@ -246,7 +265,7 @@ async function runDay(){
  if(day>0){assert.equal((await pipeline.refresh(initialRun)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);}
  assert.equal((await pipeline.inspect(run)).completed,true);
  tailSample('idempotency-and-ledger-verified');
- const active=await seed.read();
+ const active=await readCapacityRelease();
  if(runtime){const latest=await runtime.open();assert.equal(latest.id,active.id);assert.equal(await latest.read('catalog.json'),active.files['catalog.json']);assert.equal(await latest.read('sitemap.xml'),active.files['sitemap.xml']);assert.equal(await pinned.read('catalog.json'),pinnedCatalog);}
  const nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
  tailSample('active-release-read');
@@ -274,7 +293,7 @@ async function runDay(){
  if(day===2){for(const id of replacementIds){assert.ok(added.includes(detailUrl(id)));assert.ok(removed.includes(detailUrl(id+'-replacement')));}for(const id of driftIds)assert.ok(removed.includes(detailUrl(id)));}
  if(day===3)for(const id of driftIds)assert.ok(added.includes(detailUrl(id)));
  tailSample('before-release-digest');
- const artifactDigest=digestFiles(active.files);
+ const artifactDigest=active.artifactDigest;
  tailSample('after-release-digest');
  if(day===0)assert.equal(artifactDigest,e19Digest,'E19 exact full-release parity');
  if(isolation)assert.equal(artifactDigest,E22_RELEASE_DIGESTS[day],'E22 exact full-release parity for every isolated day');

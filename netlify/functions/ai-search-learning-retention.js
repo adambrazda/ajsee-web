@@ -113,16 +113,7 @@ function learningStoreName(
     return true;
   }
 
-  return (
-    name.startsWith(
-      STORE_PREFIX +
-      '-preview-'
-    ) ||
-    name.startsWith(
-      STORE_PREFIX +
-      '-agent-'
-    )
-  );
+  return /^ai-search-learning-v1(?:-preview-\d+|-agent-[a-z0-9-]+)$/.test(name);
 }
 
 function extractSessionDate(
@@ -132,10 +123,7 @@ function extractSessionDate(
     String(directory || '')
       .trim();
 
-  const match =
-    normalized.match(
-      /(?:^|\/)(\d{4}-\d{2}-\d{2})\/?$/
-    );
+  const match = normalized.match(/^(?:sessions\/)?(\d{4}-\d{2}-\d{2})\/?$/);
 
   if (!match) {
     return '';
@@ -297,9 +285,7 @@ async function cleanStore(
         )
         .filter(
           key =>
-            key.startsWith(
-              prefix
-            )
+            key.startsWith(prefix) && /^[a-zA-Z0-9_-]+\/\d{4,}-[a-zA-Z0-9_-]+\.json$/.test(key.slice(prefix.length))
         );
 
     deletedBlobs +=

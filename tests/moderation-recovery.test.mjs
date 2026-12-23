@@ -24,3 +24,50 @@ test('concurrent recovery consumes authorization once',async()=>{const f=fixture
 
 test('source changes after authorization reservation: no destination write',async()=>{const f=fixture();const set=f.store.set;f.store.set=async(k,b,o)=>{const r=await set(k,b,o);if(k.startsWith('moderation-recovery-authorizations/'))f.map.get(key).etag='changed';return r};assert.equal((await f.run()).status,'stale');assert.ok(f.map.has(key));assert.ok(!f.map.has(ak))});
 test('expiry after authorization reservation blocks destination write',async()=>{const f=fixture();let time=1000;const set=f.store.set;f.store.set=async(k,b,o)=>{const r=await set(k,b,o);time=2000;return r};assert.equal((await f.run({now:()=>time})).status,'stale');assert.ok(!f.map.has(ak))});
+
+test('audit readback mismatch or outage blocks destination without replay',async()=>{
+ for(const fault of ['etag','operation','payload','metadataHash','extraMetadata','missingMetadata','body','missing','outage']){
+  const f=fixture();
+  const read=f.store.getWithMetadata;
+  let reserved=false,destinationWrites=0;
+  const set=f.store.set;
+  f.store.set=async(k,b,o)=>{
+   if(k===ak)destinationWrites++;
+   const result=await set(k,b,o);
+   if(k.startsWith('moderation-recovery-authorizations/'))reserved=true;
+   return result;
+  };
+  f.store.getWithMetadata=async(k,o)=>{
+   const v=await read(k,o);
+   if(!reserved||!k.startsWith('moderation-recovery-authorizations/'))return v;
+   assert.equal(o.consistency,'strong');
+   if(fault==='outage')throw Error('offline');
+   if(fault==='missing')return null;
+   if(fault==='etag')v.etag='foreign';
+   if(fault==='operation')v.metadata.ajseeOperationId='foreign';
+   if(fault==='payload')v.metadata.ajseePayloadHash='foreign';
+   if(fault==='metadataHash')v.metadata.ajseeMetadataHash='foreign';
+   if(fault==='extraMetadata')v.metadata.extra=true;
+   if(fault==='missingMetadata')delete v.metadata;
+   if(fault==='body')v.data.actor='foreign';
+   return v;
+  };
+  assert.equal((await f.run()).status,fault==='outage'?'unavailable':'uncertain',fault);
+  assert.equal(destinationWrites,0,fault);
+  assert.ok(f.map.has(key));
+  assert.ok(!f.map.has(ak));
+  f.store.getWithMetadata=read;
+  assert.equal((await f.run()).status,'denied',fault);
+  assert.equal(destinationWrites,0);
+ }
+});
+test('lost audit acknowledgement recovers only verified own reservation',async()=>{
+ const f=fixture(),set=f.store.set;
+ f.store.set=async(k,b,o)=>{
+  const result=await set(k,b,o);
+  return k.startsWith('moderation-recovery-authorizations/')?{modified:false}:result;
+ };
+ assert.equal((await f.run()).status,'destination-restored');
+ assert.ok(f.map.has(key));
+ assert.ok(f.map.has(ak));
+});

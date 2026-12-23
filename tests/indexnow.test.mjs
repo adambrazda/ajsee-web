@@ -40,7 +40,7 @@ function fixture(initialState=null) {
     fetchFn:async(url,options)=>{
       if(url===KEY_URL){checks.push(url);assert.equal(options.redirect,'manual');return new Response(keyBody,{status:keyStatus,headers:{'Content-Type':keyType}});}
       assert.equal(url,ENDPOINT);const body=JSON.parse(options.body);assert.equal(body.key,KEY);assert.equal(body.keyLocation,KEY_URL);assert.equal(body.host,'ajsee.cz');calls.push(body.urlList);if(transportFault)throw Error('lost response');return new Response(status===403?'SiteVerificationNotCompleted':'',{status});}});
-  return {run,calls,checks,warnings,infos,errors,writes:()=>writeCount,fault:(n,mode)=>{faultAt=n;faultMode=mode;},transportFault:()=>{transportFault=true;},now:()=>clock,setKey:(s,b,t='text/plain')=>{keyStatus=s;keyBody=b;keyType=t;},setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
+  return {run,calls,checks,warnings,infos,errors,writes:()=>writeCount,fault:(n,mode)=>{faultAt=n;faultMode=mode;},transportFault:(on=true)=>{transportFault=on;},now:()=>clock,setKey:(s,b,t='text/plain')=>{keyStatus=s;keyBody=b;keyType=t;},setPages:v=>pages=v,setStatus:v=>status=v,advance:ms=>clock+=ms,state:()=>state};
 }
 test('only published production; initial submission, unchanged, delta, 202',async()=>{
   const f=fixture();
@@ -179,25 +179,25 @@ test('accepted log distinguishes submitted additions, changed hashes and removal
   assert.equal(f.calls.length,2);
 });
 
- test('uncertain IndexNow writes never trigger an immediate second mutation or automatic resend after lease expiry',async()=>{
+ test('uncertain IndexNow writes wait for the lease, then resume without an operator',async()=>{
  for(const [phase,mode] of [[1,'before'],[1,'lost'],[2,'before'],[2,'lost']]){
   const f=fixture();f.fault(phase,mode);const outcome=await f.run(null,ctx);
   assert.equal(f.writes(),phase===1&&mode==='before'?1:2);
   assert.equal(f.calls.length,phase===1&&mode==='before'?0:1);
   if(mode==='lost'){assert.equal(outcome.status,'accepted');assert.equal((await f.run(null,ctx)).status,'unchanged');}
-  if(phase===2&&mode==='before'){assert.equal(outcome.status,'error');f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');assert.equal(f.calls.length,1);assert.equal(f.writes(),2);}
+  if(phase===2&&mode==='before'){assert.equal(outcome.status,'error');assert.equal((await f.run(null,ctx)).status,'deferred');assert.equal(f.calls.length,1);f.advance(120001);assert.equal((await f.run(null,ctx)).status,'accepted');assert.equal(f.calls.length,2);assert.equal(f.state().pendingSubmission,undefined);assert.equal((await f.run(null,ctx)).status,'unchanged');}
  }
  for(const mode of ['before','lost']){
-  const f=fixture();f.setStatus(403);f.fault(2,mode);const outcome=await f.run(null,ctx);assert.equal(f.writes(),2);assert.equal(outcome.status,mode==='lost'?'retry':'error');f.advance(120001);assert.equal((await f.run(null,ctx)).status,mode==='lost'?'deferred':'reconciliation-required');assert.equal(f.calls.length,1);
+  const f=fixture();f.setStatus(403);f.fault(2,mode);const outcome=await f.run(null,ctx);assert.equal(f.writes(),2);assert.equal(outcome.status,mode==='lost'?'retry':'error');f.advance(120001);assert.equal((await f.run(null,ctx)).status,mode==='lost'?'deferred':'retry');assert.equal(f.calls.length,mode==='lost'?1:2);
  }
- for(const transport of [true,false]){const f=fixture();if(transport)f.transportFault();else f.setStatus(500);assert.equal((await f.run(null,ctx)).status,'error');assert.equal(f.writes(),1);f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');assert.equal(f.calls.length,1);}
+ for(const transport of [true,false]){const f=fixture();if(transport)f.transportFault();else f.setStatus(500);assert.equal((await f.run(null,ctx)).status,'retry');assert.equal(f.state().pendingSubmission,undefined);f.advance(3599999);assert.equal((await f.run(null,ctx)).status,'deferred');assert.equal(f.calls.length,1);f.advance(1);f.transportFault(false);f.setStatus(200);assert.equal((await f.run(null,ctx)).status,'accepted');assert.equal(f.calls.length,2);assert.equal(f.state().failureCount,0);}
 });
 
 test('pending batch identifies exact delta, manifest, baseline and deployment',async()=>{
  const {createHash}=await import('node:crypto');
  const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
  const f=fixture({pages:{[a]:h},http:200});
- f.setPages({[b]:k,[a]:k});f.transportFault();
+ f.setPages({[b]:k,[a]:k});f.fault(2,'before');
  assert.equal((await f.run(null,ctx)).status,'error');
  const pending=f.state().pendingSubmission;
  assert.equal(pending.version,1);assert.equal(pending.deployId,'prod');
@@ -207,18 +207,19 @@ test('pending batch identifies exact delta, manifest, baseline and deployment',a
  assert.equal(pending.manifestHash,hash([[a,k],[b,k]].sort(([x],[y])=>x<y?-1:1)));
  assert.equal(pending.baselineHash,hash([[a,h]]));
  assert.deepEqual(f.state().pages,{[a]:h});
- f.advance(120001);assert.equal((await f.run(null,ctx)).status,'reconciliation-required');
- assert.equal(f.calls.length,1);
+ f.advance(120001);assert.equal((await f.run(null,ctx)).status,'accepted');
+ assert.deepEqual(f.calls,[[a,b].sort(),[a,b].sort()]);
+ assert.ok(f.warnings.some(([label])=>label==='[indexnow] resuming after interrupted submission'));
 });
-test('only explicit IndexNow rejections permit retry; unexpected HTTP retains hold',async()=>{
+test('every unexpected IndexNow response backs off and never advances the snapshot',async()=>{
  for(const status of [400,403,422,429,201,203,301,401,404,408,409,418,500,503]){
   const f=fixture();f.setStatus(status);
-  const known=[400,403,422,429].includes(status);
-  assert.equal((await f.run(null,ctx)).status,known?'retry':'error',String(status));
-  assert.equal(Boolean(f.state().pendingSubmission),!known);
+  assert.equal((await f.run(null,ctx)).status,'retry',String(status));
+  assert.equal(f.state().pendingSubmission,undefined);
+  assert.equal(f.state().lastFailure.http,status);
   assert.equal(f.state().pages,undefined);
   f.advance(120001);
-  assert.equal((await f.run(null,ctx)).status,known?'deferred':'reconciliation-required');
+  assert.equal((await f.run(null,ctx)).status,'deferred');
   assert.equal(f.calls.length,1);
  }
 });
@@ -243,7 +244,7 @@ test('malformed pending marker cannot bypass hold',async()=>{
  }
 });
 
-test('HOLD after key verification retains pending IndexNow batch without replay',async(t)=>{
+test('HOLD after key verification sends nothing; the batch resumes once writes are active',async(t)=>{
  const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
  t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
  process.env.AJSEE_PROTECTED_WRITE_MODE='active';
@@ -253,8 +254,8 @@ test('HOLD after key verification retains pending IndexNow batch without replay'
  Response.prototype.text=async function(){const value=await original.call(this);process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return value;};
  try{assert.equal((await f.run(null,ctx)).status,'skipped-hold');}finally{Response.prototype.text=original;}
  assert.equal(f.calls.length,0);assert.equal(f.checks.length,1);assert.equal(f.writes(),1);
- const before=structuredClone(f.state());assert.ok(before.pendingSubmission);
+ assert.ok(f.state().pendingSubmission);
  process.env.AJSEE_PROTECTED_WRITE_MODE='active';f.advance(120001);
- assert.equal((await f.run(null,ctx)).status,'reconciliation-required');
- assert.deepEqual(f.state(),before);assert.equal(f.calls.length,0);assert.equal(f.writes(),1);
+ assert.equal((await f.run(null,ctx)).status,'accepted');
+ assert.equal(f.calls.length,1);assert.equal(f.state().pendingSubmission,undefined);
 });

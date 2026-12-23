@@ -52,6 +52,6 @@ jobs:
           guard=$(mktemp --suffix=.mjs)
           trap 'rm -f "$guard"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
-          node --import "$guard" --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/shadow-reader.test.mjs
+          node --import "$guard" --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/shadow-reader.test.mjs prototypes/opt-01c/e34-conditional.test.mjs
           node --import "$guard" --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 10 control 1
           git diff --exit-code

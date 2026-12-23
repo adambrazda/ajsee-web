@@ -58,3 +58,34 @@ test('homepage source outage retains existing snapshot without opening storage',
  await refresh(null,{deploy:{context:'production',published:true,id:'a'.repeat(24)}});
  assert.equal(calls,1);
 });
+
+test('homepage publishes six real selection candidates through restricted writers under HOLD',async t=>{
+ const {createHomeFeaturedRefresh}=await import('../netlify/functions/home-featured-refresh.js');
+ const keys=['AJSEE_LEGACY_CATALOG_MODE','AJSEE_PROTECTED_WRITE_MODE'];
+ const old=keys.map(k=>process.env[k]);
+ t.after(()=>keys.forEach((k,i)=>old[i]===undefined?delete process.env[k]:process.env[k]=old[i]));
+ process.env[keys[0]]='active';process.env[keys[1]]='hold';
+ const entries=new Map();let seq=0;
+ const getStoreFn=({name,consistency})=>{
+  assert.equal(consistency,'strong');
+  assert.ok(['home-featured-v1','home-featured-details-v1'].includes(name));
+  return {async getWithMetadata(key,{type}){const e=entries.get(name+'/'+key);return e?{...e,data:type==='json'?JSON.parse(e.data):e.data}:null;},
+   async set(key,data,opts){assert.ok(name==='home-featured-v1'?key==='current':/^tip-[0-9a-f]{20}$/.test(key));const k=name+'/'+key,e=entries.get(k);if(e?opts.onlyIfMatch!==e.etag:!opts.onlyIfNew)return {modified:false};const etag=String(++seq);entries.set(k,{data,etag,metadata:opts.metadata});return {modified:true,etag};}};
+ };
+ let now=new Date('2026-12-23T04:00:00Z');
+ const events=Array.from({length:6},(_,i)=>({id:'smsticket-fixture-'+i,partner:'smsticket',title:'Fixture concert '+i,date:'2027-01-15',datetime:'2027-01-15T19:00:00+01:00',time:'19:00',location:{city:'Brno',country:'CZ'},venue:{name:'Fixture hall'},image:'https://ajsee.cz/images/test.jpg',tickets:'https://www.smsticket.cz/vstupenky/123?a_box=test',taxonomy:{version:1,domains:['music'],eventTypes:['concert'],genres:['rock'],audiences:[]}}));
+ const refresh=createHomeFeaturedRefresh({getStoreFn,now:()=>now,collectSources:async()=>({events,sources:Object.fromEntries(['smsticket','colosseumticket','ticketmaster-CZ','ticketmaster-SK','ticketmaster-AT'].map(k=>[k,{state:'ok',observedAt:now.toISOString()}]))})});
+ const context={deploy:{context:'production',published:true,id:'a'.repeat(24)}};
+ await refresh(null,context);
+ const first=JSON.parse(entries.get('home-featured-v1/current').data);
+ assert.equal(first.recommendedIds.length,6);
+ assert.equal(Object.keys(first.detailSlugs).length,6);
+ assert.equal(entries.size,7);
+ assert.equal(seq,7);
+ await refresh(null,context);
+ assert.equal(seq,7);
+ now=new Date(+now+21600000);
+ await refresh(null,context);
+ assert.equal(seq,14);
+ assert.equal(JSON.parse(entries.get('home-featured-v1/current').data).generatedAt,now.toISOString());
+});

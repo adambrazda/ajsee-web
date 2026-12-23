@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
@@ -28,6 +29,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
     if (deploy?.context !== 'production' || !deploy.publishedAt || !deploy.id || deploy.state !== 'ready') {
       return { status: 'skipped-unpublished' };
     }
+    if (!protectedWritesAllowed()) return {status:'skipped-hold'};
     const manifest = JSON.parse(await loadManifest());
     if(manifest.cityRegistry&&manifest.activation?.mode!=='history')throw Error('Automatic registry recording requires verified publication activation');
     const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });

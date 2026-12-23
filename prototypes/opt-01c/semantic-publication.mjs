@@ -17,5 +17,5 @@ export function createSemanticPublication({blobs,redis,key,renderEvidence,valida
   return await validateLocalized({...next.files},{...previous.files},evidence)===true;
  }});
  // No raw backward rollback: restoration must be a new, validated forward release.
- return Object.freeze({pointer:publication.pointer,read:publication.read,readVerified:publication.readVerified,stage:publication.stage,activate:publication.activate});
+ return Object.freeze({pointer:publication.pointer,readLedger:publication.readLedger,read:publication.read,readVerified:publication.readVerified,stage:publication.stage,activate:publication.activate});
 }

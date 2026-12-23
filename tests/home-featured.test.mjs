@@ -282,3 +282,18 @@ test('preview featured transport can wait through repeated explicit pace denials
     if(scenario==='newer')assert.equal(JSON.parse(entries.get(page.slug).data).lastVerifiedAt,'2099-01-02T00:00:00Z');
   }
 });
+
+test('featured details retry after a concurrent writer and keep the original date',async()=>{
+  const page={slug:'tip-race',id:'race',startDate:'2099-01-10',status:'scheduled',lastVerifiedAt:now.toISOString()};
+  let entry=null,writes=0;
+  const store={
+    async getWithMetadata(_key,opts){return entry?{...entry,data:opts.type==='text'?entry.data:JSON.parse(entry.data)}:null;},
+    async set(_key,body,opts){
+      if(++writes===1){entry={data:JSON.stringify({...page,startDate:'2099-01-09',lastVerifiedAt:'2098-01-01T00:00:00Z'}),etag:'other'};return {modified:false};}
+      assert.equal(opts.onlyIfMatch,'other');entry={data:body,metadata:opts.metadata,etag:'mine'};return {modified:true,etag:'mine'};
+    }
+  };
+  await publishFeaturedPages(store,[page]);
+  assert.equal(writes,2);
+  const saved=JSON.parse(entry.data);assert.equal(saved.previousStartDate,'2099-01-09');assert.equal(saved.status,'rescheduled');
+});

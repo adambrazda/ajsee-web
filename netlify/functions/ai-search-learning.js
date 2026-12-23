@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import {randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
@@ -1307,6 +1308,7 @@ export function createAiSearchLearningHandler({
       );
     }
 
+    if (!protectedWritesAllowed()) return jsonResponse({error:'protected-writes-held'},{status:503});
     try {
       const rawPayload =
         await readJsonBody(

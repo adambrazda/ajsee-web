@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../storage/conditional-write-candidate.js';
 import { homeFeaturedBucket, isHomeFeaturedTicketUrl, selectHomeFeaturedEvents, featuredEventTitle } from '../../src/home-featured-selection.js';
@@ -94,6 +95,7 @@ export function refreshPublishedFeaturedPages(snapshot, previous, sourceEvents) 
 }
 
 export async function publishFeaturedPages(store, pages) {
+  if (!protectedWritesAllowed()) throw Error('Protected writes held');
   // Sequential writes stop on the first uncertain result; earlier commits remain valid.
   for (const page of pages) {
       const entry = await store.getWithMetadata(page.slug, { type: 'json' });

@@ -740,3 +740,18 @@ jobs:
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4D')};" > "$guard"
           node --import "$guard" --test tests/indexnow.test.mjs tests/indexnow-recovery.test.mjs tests/moderation-recovery.test.mjs tests/translation-recovery.test.mjs tests/article-comments-rate-retention.test.mjs
           git diff --exit-code
+      - name: Verify combined recovery safety and inspect mutation paths (H4E)
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp /tmp/opt-01-h4e-XXXXXX.mjs)
+          test ! -e public/data/home-featured-events.json
+          mkdir -p public/data
+          trap 'rm -f "$guard" public/data/home-featured-events.json' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4E')};" > "$guard"
+          printf '%s\n' '{"version":1,"generatedAt":"2000-01-01T00:00:00Z","policy":{},"events":[],"sources":{}}' > public/data/home-featured-events.json
+          git grep -nE 'recoveryHistory|lastRecovery|moderation-recovery-authorizations|translation-recovery-authorizations|indexnow-v1' -- shared netlify scripts || true
+          git grep -nE '\.delete\(|deleteStore\(|rollback' -- shared netlify/functions scripts || true
+          node --import "$guard" --test tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-quota.test.mjs tests/indexnow.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs tests/conditional-write-metadata.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/article-comments.test.mjs tests/article-comments-rate-retention.test.mjs tests/review-rate-limit.test.mjs tests/review-reactions-privacy.test.mjs tests/review-engagement-content-type.test.mjs tests/ai-search-learning-function.test.mjs tests/ai-search-learning-retention.test.mjs tests/ai-search-learning-feedback.test.mjs tests/city-translation-preview-verify.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs tests/event-details-live.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs tests/moderation-reconciliation.test.mjs tests/moderation-recovery.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs
+          git diff --exit-code

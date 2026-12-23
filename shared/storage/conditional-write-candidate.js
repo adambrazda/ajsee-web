@@ -100,3 +100,18 @@ export async function writeLegacyPilotSnapshot({deploy,getStoreFn,data,operation
   const store=getStoreFn({name:'event-details-v1',consistency:'strong'});
   return writeWithIntegrity({store,key:'current',data,operationId,previousEtag,create});
 }
+
+ // Legacy homepage snapshot: fixed destination and validated recommendations.
+export async function writeLegacyHomeSnapshot({deploy,getStoreFn,data,operationId,previousEtag,create=false}) {
+  if (!legacySchedulerAllowed(deploy)) return {status:'UNKNOWN'};
+  if (data?.version!==1 || !Number.isFinite(Date.parse(data.generatedAt)) ||
+      !Array.isArray(data.events) || !Array.isArray(data.recommendedIds) ||
+      data.recommendedIds.length<6 || new Set(data.recommendedIds).size!==data.recommendedIds.length ||
+      data.recommendedIds.some(id=>typeof id!=='string'||!data.events.some(event=>event.id===id)) ||
+      !data.sources || Object.keys(data.sources).length===0 ||
+      Object.values(data.sources).some(source=>source?.state!=='ok') ||
+      (create ? previousEtag!==undefined : !validTag(previousEtag)))
+    throw Error('Invalid legacy homepage snapshot');
+  const store=getStoreFn({name:'home-featured-v1',consistency:'strong'});
+  return writeWithIntegrity({store,key:'current',data,operationId,previousEtag,create});
+}

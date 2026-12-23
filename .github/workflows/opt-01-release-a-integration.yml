@@ -55,3 +55,13 @@ jobs:
           node --import "$guard" --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/shadow-reader.test.mjs prototypes/opt-01c/e34-conditional.test.mjs prototypes/opt-01c/isolated-runtime-reader.test.mjs
           node --import "$guard" --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 10 control 1
           git diff --exit-code
+      - name: Verify four full-capacity daily cycles through scoped runtime
+        run: |
+          guard=$(mktemp --suffix=.mjs)
+          checkpoint=$(mktemp -d)
+          trap 'rm -f "$guard"; rm -rf "$checkpoint"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
+          for day in 0 1 2 3; do
+            node --import "$guard" --expose-gc --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 60 phase-checkpoints 4 "$day" "$checkpoint"
+          done
+          git diff --exit-code

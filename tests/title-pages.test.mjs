@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+import config from '../content/title-pages.json' with { type: 'json' };
+import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
+import { GONE_ROUTE, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
+
+const now = new Date('2026-12-23T12:00:00Z');
+const shell = `<!doctype html><html lang="cs"><head>${HEAD_TOKEN}</head><body data-page="event-detail">${BODY_TOKEN}</body></html>`;
+const event = (id, title, date, extra = {}) => ({
+  id: 'colosseumticket-' + id, partner: 'colosseumticket', title: { cs: title }, date, time: '19:00:00', datetime: date + 'T19:00:00',
+  timezone: 'Europe/Prague', image: 'https://example.com/a.jpg', description: { cs: 'Popis představení od prodejce. '.repeat(5) },
+  location: { city: 'Ostrava', country: 'CZ' }, venue: { name: 'Divadlo Jiřího Myrona' }, price: { min: 300, max: 900, currency: 'CZK' },
+  tickets: 'https://colosseumticket.cz/cs/akce/' + id + '?a_box=test', taxonomy: { domains: ['stage'], eventTypes: ['theatre'], genres: [] }, ...extra
+});
+const select = (events, at = now) => selectTitlePages(events, config, { now: at })[0];
+const parse = html => new JSDOM(html).window.document;
+
+test('repeated dates share one permanent page and one-off events get their own', () => {
+  const city = select([event('b', 'Zítra', '2027-02-02'), event('a1', 'Elisabeth', '2027-01-13'), event('a2', 'Elisabeth', '2027-01-12')]);
+  assert.deepEqual(city.titles.map(t => [t.slug, t.rows.map(r => r.date)]), [['elisabeth', ['2027-01-12', '2027-01-13']], ['zitra', ['2027-02-02']]]);
+});
+
+test('the address stays the same when dates change, disappear and return', () => {
+  assert.equal(select([event('x', 'Zítra', '2027-02-02')]).titles[0].slug, select([event('y', 'ZÍTRA', '2027-09-09')]).titles[0].slug);
+  assert.equal(titleSlug('Příběh & láska: 2. díl!'), 'pribeh-a-laska-2-dil');
+});
+
+test('past, foreign-city, undescribed and unlinked events get no page', () => {
+  const city = select([event('p', 'Minulé', '2026-12-01'), event('b', 'Brno', '2027-01-10', { location: { city: 'Brno', country: 'CZ' } }),
+    event('d', 'Bez popisu', '2027-01-10', { description: { cs: 'Krátké' } }), event('l', 'Bez odkazu', '2027-01-10', { tickets: '' })]);
+  assert.equal(city.titles.length, 0);
+});
+
+test('page is indexable, sells through sponsored links and avoids misleading counts', () => {
+  const city = select(['12', '13', '14', '15', '16'].map(d => event('e' + d, 'Elisabeth', '2027-01-' + d)));
+  const doc = parse(renderTitlePage(shell, city, city.titles[0], { now }));
+  assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://ajsee.cz/akce/ostrava/elisabeth/');
+  assert.equal(doc.querySelector('meta[name=robots]'), null);
+  assert.equal(doc.querySelectorAll('h1').length, 1);
+  assert.equal(doc.querySelectorAll('.title-buy').length, 5);
+  assert.ok([...doc.querySelectorAll('.title-buy')].every(a => a.rel.includes('sponsored') && a.dataset.eventId));
+  assert.doesNotMatch(doc.querySelector('header').textContent, /\d+\s*termín|2027/);
+  const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  assert.equal(graph.filter(x => x['@type'] === 'Event').length, 5);
+});
+
+test('expired dates are not rendered and supplied text cannot inject markup', () => {
+  const city = select([event('a', 'Hra <img src=x>', '2027-01-12', { description: { cs: '</script><b>x</b> '.repeat(10) } }), event('b', 'Hra <img src=x>', '2027-01-20')]);
+  const doc = parse(renderTitlePage(shell, city, city.titles[0], { now: new Date('2027-01-15T12:00:00Z') }));
+  assert.equal(doc.querySelectorAll('.title-buy').length, 1);
+  assert.equal(doc.querySelector('h1 img, .detail-editorial b'), null);
+});
+
+test('the A-Z list links every title; ended titles answer 404', async () => {
+  const city = select([event('a', 'Čert', '2027-01-12'), event('b', 'Chaplin', '2027-01-12'), event('c', 'Hamlet', '2027-01-12'), event('d', '1984', '2027-01-12')]);
+  const doc = parse(renderTitleList(shell, city));
+  assert.deepEqual([...doc.querySelectorAll('.title-az h2')].map(h => h.textContent), ['0–9', 'C', 'H', 'CH']);
+  assert.equal(doc.querySelectorAll('.title-az a').length, city.titles.length);
+  assert.match(parse(renderGonePage(shell, [city])).querySelector('meta[name=robots]').content, /noindex/);
+  const redirects = await readFile(new URL('../public/_redirects', import.meta.url), 'utf8');
+  for (const { slug } of config.cities.filter(c => c.enabled)) assert.match(redirects, new RegExp(`^/akce/${slug}/\\*\\s+${GONE_ROUTE}\\s+404$`, 'm'));
+});
+
+test('a Colosseum venue without a country still belongs to its market; sold-out dates do not', () => {
+  assert.equal(select([event('n', 'Anna', '2027-01-12', { sourceMarket: 'CZ', location: { city: 'Ostrava' } })]).titles.length, 1);
+  assert.equal(select([event('s', 'Anna', '2027-01-12', { saleStatus: 'soldout' })]).titles.length, 0);
+});
+
+test('a generic name used for different events gives separate pages', () => {
+  const city = select([event('g1', 'Vánoční koncert', '2027-01-12', { providerEventId: '1' }),
+    event('g2', 'Vánoční koncert', '2027-01-13', { providerEventId: '2', venue: { name: 'Gong' }, description: { cs: 'Úplně jiný program. '.repeat(6) } })]);
+  assert.deepEqual(city.titles.map(t => t.slug).sort(), ['vanocni-koncert-divadlo-jiriho-myrona', 'vanocni-koncert-gong']);
+});
+
+test('partner text loses broken fragments and yields an opening sentence', () => {
+  const full = 'Romantický i tragický život rakouské císařovny Elisabeth zvané Sisi na pozadí dramatických událostí mocnářství.';
+  assert.equal(partnerText(full + ' v muzikálu'), full);
+  assert.equal(partnerText('? Sobota 26. 12.\nVečer plný hudby.'), 'Sobota 26. 12.\nVečer plný hudby.');
+  assert.deepEqual(splitLead(full + ' Druhá věta.'), { lead: full, paragraphs: ['Druhá věta.'] });
+});

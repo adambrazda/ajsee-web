@@ -904,3 +904,45 @@ jobs:
           JS
           cp "$backup" "$policy"
           git diff --exit-code
+
+      - name: Verify forced HOLD integration (H5C5C)
+        env:
+          NODE_ENV: test
+          AJSEE_TM_QUOTA_MODE: 'off'
+          AJSEE_PROTECTED_WRITE_MODE: 'active'
+        run: |
+          policy=shared/storage/protected-write-mode.js
+          admission=tests/protected-write-mode-integration.test.mjs
+          backup=$(mktemp -d)
+          guard=$(mktemp --suffix=.mjs)
+          test ! -e public/data/home-featured-events.json
+          cp "$policy" "$backup/policy"
+          cp "$admission" "$backup/admission"
+          trap 'cp "$backup/policy" "$policy"; cp "$backup/admission" "$admission"; rm -rf "$backup"; rm -f "$guard" public/data/home-featured-events.json' EXIT
+          mkdir -p public/data
+          printf '%s\n' '{"version":1,"generatedAt":"2000-01-01T00:00:00Z","policy":{},"events":[],"sources":{}}' > public/data/home-featured-events.json
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H5C5C')};" > "$guard"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const path='shared/storage/protected-write-mode.js';
+          const source=fs.readFileSync(path,'utf8');
+          const marker='const RELEASE_ALLOWS_PROTECTED_WRITES = true;';
+          assert.equal(source.split(marker).length,2);
+          fs.writeFileSync(path,source.replace(marker,'const RELEASE_ALLOWS_PROTECTED_WRITES = false;'));
+          const test='tests/protected-write-mode-integration.test.mjs';
+          const body=fs.readFileSync(test,'utf8');
+          const modes="[undefined,'hold','ACTIVE','invalid','']";
+          assert.equal(body.split(modes).length,2);
+          fs.writeFileSync(test,body.replace(modes,"['active',undefined,'hold','ACTIVE','invalid','']"));
+          JS
+          node --import "$guard" --test "$admission"
+          node --import "$guard" --test --test-name-pattern='HOLD preserves operator cache' tests/translation-hold-integration.test.mjs
+          node --import "$guard" --test tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/home-tip-pilot.test.mjs tests/review-engagement-content-type.test.mjs
+          node --import "$guard" --test --test-name-pattern='public snapshot endpoint|fresh inline recommendations|homepage recommendations return|all six locales|Ticketmaster cards retain' tests/home-featured.test.mjs
+          node --import "$guard" --test --test-name-pattern='server page survives|server GET and HEAD|all six languages expose|festival SEO title|HTML and schema|indexation retains' tests/event-details-live.test.mjs
+          node --import "$guard" --test --test-name-pattern='HOLD preserves approved public comments|cross-origin submission' tests/article-comments.test.mjs
+          node --import "$guard" --test --test-name-pattern='HOLD blocks POST' tests/review-rate-limit.test.mjs
+          cp "$backup/policy" "$policy"
+          cp "$backup/admission" "$admission"
+          git diff --exit-code

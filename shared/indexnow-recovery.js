@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from './storage/protected-write-mode.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { diagnoseIndexNow } from './indexnow-reconciliation.js';
 import { conditionalWrite } from './storage/conditional-write-candidate.js';
@@ -9,6 +10,7 @@ const deny = status => ({status});
 // verifyAuthorization must independently authenticate the operator AND verify
 // external evidence bound to every field of the supplied challenge.
 export async function recoverIndexNow({store,manifest,expectedEtag,authorization,verifyAuthorization,now=Date.now}={}) {
+  if(!protectedWritesAllowed())return deny('blocked');
   if(typeof verifyAuthorization!=='function'||typeof expectedEtag!=='string'||!expectedEtag.trim()||!authorization) return deny('denied');
   try {
     const entry=await store.getWithMetadata('accepted',{type:'json',consistency:'strong'});

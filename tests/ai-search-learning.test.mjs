@@ -413,12 +413,15 @@ test(
 
     const getStoreFn =
       options => ({
-        setJSON:
+        set:
           async (
             key,
-            value,
+            body,
             writeOptions
           ) => {
+            const value =
+              JSON.parse(body);
+
             writes.push({
               options,
               key,
@@ -428,7 +431,10 @@ test(
 
             return {
               modified:
-                true
+                true,
+
+              etag:
+                String(writes.length)
             };
           }
       });

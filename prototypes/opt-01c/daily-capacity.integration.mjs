@@ -17,6 +17,7 @@ import {catalogCurrent,renderCatalogRecord} from '../../shared/event-details/cat
 import {cityDetailSlug} from '../../shared/event-details/city-detail-publication.js';
 import {changedUrls} from '../../shared/indexnow.js';
 import {catalogSeoCluster} from '../../shared/translations/catalog-seo.js';
+import {createIsolatedDailyRuntime,createIsolatedRuntimePublication} from './isolated-runtime-publication.mjs';
 import {createDailyCatalogPipeline} from './daily-catalog-pipeline.mjs';
 import {prepareDailyLocalization} from './daily-source-adapter.mjs';
 import {dependentRoutes,prepareDailyDependentHtmlAsync} from './daily-dependent-pages.mjs';
@@ -119,7 +120,13 @@ if(deployProbe){
  const {connectProbe}=await import('./e34-client.mjs');
  connectProbe(storage,values,counters,()=>{cas++;});
 }
-const seed=createSemanticPublication({...storage,validateBaseline:async files=>baseFiles!==null&&Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')});
+const scopedNamespace='opt-01e3g-test:f4e18-daily-fixture';
+const scopedBlobs={getWithMetadata:(key,opts)=>{assert.ok(key.startsWith(scopedNamespace+'/'));return storage.blobs.getWithMetadata(key.slice(scopedNamespace.length+1),opts);},set:(key,value,opts)=>{assert.ok(key.startsWith(scopedNamespace+'/'));return storage.blobs.setJSON(key.slice(scopedNamespace.length+1),JSON.parse(value),opts);}};
+const scopedRedis={get:key=>{assert.equal(key,storage.key);return storage.redis.get(key);},eval:(script,keys,args)=>{assert.deepEqual(keys,[storage.key]);return storage.redis.eval(script,keys,args);}};
+const seedOptions={validateBaseline:async files=>baseFiles!==null&&Object.entries(baseFiles).every(([k,v])=>files[k]===v),validateLocalized:async()=>false,renderEvidence:async()=>assert.fail('unexpected seed rendering')};
+const scoped=!deployProbe;
+const runtimeSeed=scoped?createIsolatedRuntimePublication({blobs:scopedBlobs,redis:scopedRedis,namespace:scopedNamespace,...seedOptions}):null;
+const seed=runtimeSeed?.publication??createSemanticPublication({...storage,...seedOptions});
 if(!restored){budget.checkpoint({phase:'seed',processed:1});
  const base=await seed.stage(baseFiles);assert.equal(await seed.activate(base,{id:null,revision:0}),true);}
 const start=performance.now(),cpu=process.cpuUsage(),rssAtRefreshStart=process.memoryUsage().rss;
@@ -169,7 +176,9 @@ async function evidence(previous,planned=null,localization=null,dependentHtml=un
  progress({phase:"artifacts-complete",processed:1});
  return {files,html,clusters,affiliate,dependentHtml,renderedPages:JSON.parse(files['indexnow-manifest.json']).pages,renderedHistoryPages:Object.fromEntries(Object.entries(JSON.parse(files['history.json']).pages).map(([url,value])=>[url,value.hash])),observedAt:stamp,publicationId};
 }
-const pipeline=createDailyCatalogPipeline({storage,onProgress:progress,clock:()=>+now,policy,loadSources:async()=>input,localization:config,buildArtifacts:async({previous,planned,localization,dependentHtml})=>(await evidence(previous,planned,localization,dependentHtml)).files,renderEvidence:async(_next,previous)=>evidence(previous),rebuild:async previous=>{const e=await evidence(previous);context="final-semantic-gate";return e;},validateBaseline:async()=>false,validate:async()=>true});
+const pipelineOptions={onProgress:progress,clock:()=>+now,policy,loadSources:async()=>input,localization:config,buildArtifacts:async({previous,planned,localization,dependentHtml})=>(await evidence(previous,planned,localization,dependentHtml)).files,renderEvidence:async(_next,previous)=>evidence(previous),rebuild:async previous=>{const e=await evidence(previous);context="final-semantic-gate";return e;},validateBaseline:async()=>false,validate:async()=>true};
+const runtime=scoped?createIsolatedDailyRuntime({blobs:scopedBlobs,redis:scopedRedis,namespace:scopedNamespace,...pipelineOptions}):null;
+const pipeline=runtime?{...runtime,pointer:seed.pointer}:createDailyCatalogPipeline({storage,...pipelineOptions});
 const initialRun='e'.repeat(32);
 const digestFiles=files=>createHash('sha256').update(JSON.stringify(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
 const detailUrl=id=>'https://ajsee.cz/udalosti/'+cityDetailSlug(id)+'/';
@@ -193,6 +202,8 @@ async function runDay(){
  const current=new Set([...registered].filter(id=>inventory.has(id)&&!(day===2&&driftIds.has(id))));
  expectedCurrent=current.size;
  assert.equal(selected.size,6*Math.min(size,50));assert.ok(expectedCurrent>=selected.size-6);
+ const pinned=runtime?await runtime.open():null;
+ const pinnedCatalog=pinned?await pinned.read('catalog.json'):null;
  const previousPointer=await pipeline.pointer(),before={...counters},startDay=performance.now(),beforeEvidence=evidenceBuilds;
  if(day===2){
   const correct=input,sets=counters.sets,attempts=cas;
@@ -220,7 +231,9 @@ async function runDay(){
  if(day>0){assert.equal((await pipeline.refresh(initialRun)).status,'already-covered');assert.equal(counters.sets,sets);assert.equal(cas,day+2);}
  assert.equal((await pipeline.inspect(run)).completed,true);
  tailSample('idempotency-and-ledger-verified');
- const active=await seed.read(),nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
+ const active=await seed.read();
+ if(runtime){const latest=await runtime.open();assert.equal(latest.id,active.id);assert.equal(await latest.read('catalog.json'),active.files['catalog.json']);assert.equal(await latest.read('sitemap.xml'),active.files['sitemap.xml']);assert.equal(await pinned.read('catalog.json'),pinnedCatalog);}
+ const nextHistory=JSON.parse(active.files['history.json']),pages=JSON.parse(active.files['indexnow-manifest.json']).pages;
  tailSample('active-release-read');
  const nextRegistry=JSON.parse(active.files['registry.json']),snapshot=JSON.parse(active.files['catalog.json']),ledger=JSON.parse(active.files['daily-ledger.json']);
  assert.equal(JSON.parse(active.manifest).parent,previousPointer.id);

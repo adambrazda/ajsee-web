@@ -2,7 +2,7 @@ import {createShadowReader} from './shadow-reader.mjs';
 
 // Read-only integration boundary. No environment, SDK construction or production keys.
 export function createIsolatedRuntimeReader({blobs,redis,namespace,cacheBytes}){
- if(typeof namespace!=='string'||!/^opt-01e3-test:[a-z0-9-]{12,80}$/.test(namespace)||
+ if(typeof namespace!=='string'||!/^opt-01e3g-test:[a-z0-9-]{12,80}$/.test(namespace)||
     typeof blobs?.getWithMetadata!=='function'||typeof redis?.get!=='function')
   throw Error('Invalid isolated reader configuration');
  const reader=createShadowReader({

@@ -710,3 +710,13 @@ jobs:
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4A')};" > "$guard"
           node --import "$guard" --test tests/indexnow-recovery.test.mjs tests/moderation-recovery.test.mjs tests/translation-recovery.test.mjs
           git diff --exit-code
+      - name: Verify moderation recovery audit integrity (H4B)
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp /tmp/opt-01-h4b-XXXXXX.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4B')};" > "$guard"
+          node --import "$guard" --test tests/article-comments-admin.test.mjs tests/moderation-reconciliation.test.mjs tests/moderation-recovery.test.mjs tests/indexnow-recovery.test.mjs tests/translation-recovery.test.mjs
+          git diff --exit-code

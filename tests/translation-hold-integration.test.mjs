@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {translateOperatorSample,readOperatorTranslation} from '../shared/translations/operator-detail-preview.js';
+import {runPreviewSmoke} from '../shared/translations/preview-smoke.js';
+import {copyMigrationRecords} from '../shared/translations/catalog-translation-migration.js';
+import {migratePreviewRelease} from '../shared/translations/migrate-preview-release.js';
+import {createFreeQuotaStore} from '../shared/translations/free-quota-store.js';
+
+test('HOLD preserves operator cache and quota and denies smoke and migration',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
+ let calls=0;
+ const forbidden=()=>{calls++;throw Error('unexpected side effect');};
+ const sample={key:'a'.repeat(64),targetLanguage:'en',record:{event:{partner:'smsticket'}}};
+ const description='A sufficiently long translated event description.';
+ const row={status:'complete',key:sample.key,targetLanguage:'en',description};
+ const store={getWithMetadata:async()=>({data:structuredClone(row)}),set:forbidden,delete:forbidden};
+ assert.equal(await readOperatorTranslation(store,sample),description);
+ assert.deepEqual(await translateOperatorSample({store,sample,translate:forbidden,clock:forbidden}),{status:'cached',translationCalls:0});
+ assert.deepEqual(await translateOperatorSample({store:{...store,getWithMetadata:async()=>null},sample,translate:forbidden,clock:forbidden}),{status:'blocked',translationCalls:0});
+ assert.deepEqual(await runPreviewSmoke({verifyFreeResource:forbidden,fetchImpl:forbidden,getStoreFn:forbidden,clock:forbidden}),{status:'blocked',translationCalls:0,reserved:false});
+ await assert.rejects(copyMigrationRecords([],store),/Protected writes held/);
+ await assert.rejects(migratePreviewRelease({loadFullSources:forbidden,getStoreFn:forbidden}),/Protected writes held/);
+ const ledger={version:1,used:123};
+ const quota=createFreeQuotaStore({getStoreFn:()=>({getWithMetadata:async()=>({data:structuredClone(ledger),etag:'old'}),set:forbidden})});
+ const before=await quota.read();
+ await assert.rejects(quota.compareAndSet(before,{...ledger,used:124}),/Uncertain free quota write/);
+ assert.deepEqual(await quota.read(),before);
+ assert.equal(calls,0);
+});

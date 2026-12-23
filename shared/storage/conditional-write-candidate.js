@@ -55,8 +55,8 @@ export async function conditionalWrite(args) {
 }
 // Narrow exception: only ephemeral review rate counters, never arbitrary keys or payloads.
 export async function writeReviewRateCounter({getStoreFn,name,key,count,operationId,previousEtag,create=false}) {
-  if (!/^review-engagement-rate-v1(?:-preview-\\d+|-agent-[a-z0-9-]{1,48})?$/.test(name) ||
-      !/^minute\\/\\d{1,12}\\/[a-f0-9]{64}$/.test(key) || !Number.isSafeInteger(count) || count<1 || count>60) throw Error('Invalid rate counter');
+  if (!/^review-engagement-rate-v1(?:-preview-\d+|-agent-[a-z0-9-]{1,48})?$/.test(name) ||
+      !/^minute\/\d{1,12}\/[a-f0-9]{64}$/.test(key) || !Number.isSafeInteger(count) || count<1 || count>60) throw Error('Invalid rate counter');
   const store=getStoreFn({name,consistency:'strong'});
   return writeWithIntegrity({store,key,data:{count},operationId,previousEtag,create});
 }

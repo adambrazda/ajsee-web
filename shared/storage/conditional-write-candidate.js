@@ -1,5 +1,6 @@
 // Candidate only: callers must stop on UNKNOWN, never blindly retry.
 // Operation IDs must be unique per logical mutation and persisted by callers.
+import legacyPilot from '../../content/event-detail-pilot.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import { protectedWritesAllowed } from './protected-write-mode.js';
 import { HISTORY_STORE, HISTORY_KEY, nextHistory, validateHistory } from '../sitemap-history.js';
@@ -86,4 +87,16 @@ export async function writeLegacySitemapHistory({deploy,getStoreFn,manifest,prev
   validateHistory(next.state);
   const store=getStoreFn({name:HISTORY_STORE,consistency:'strong'});
   return writeWithIntegrity({store,key:HISTORY_KEY,data:next.state,operationId,previousEtag,create});
+}
+
+ // Fixed pilot snapshot destination; no arbitrary store or key.
+export async function writeLegacyPilotSnapshot({deploy,getStoreFn,data,operationId,previousEtag,create=false}) {
+  if (!legacySchedulerAllowed(deploy)) return {status:'UNKNOWN'};
+  if (data?.version!==1 || !Number.isFinite(Date.parse(data.generatedAt)) ||
+      !Array.isArray(data.events) || data.events.length!==legacyPilot.events.length ||
+      new Set(data.events.map(e=>e.id)).size!==legacyPilot.events.length ||
+      legacyPilot.events.some(e=>!data.events.some(row=>row.id===e.id&&row.partner===e.partner)))
+    throw Error('Invalid legacy pilot snapshot');
+  const store=getStoreFn({name:'event-details-v1',consistency:'strong'});
+  return writeWithIntegrity({store,key:'current',data,operationId,previousEtag,create});
 }

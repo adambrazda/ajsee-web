@@ -29,3 +29,32 @@ test('two daily handler cycles under protected HOLD',async t=>{
  }
  assert.equal(entries.size,2);
 });
+
+test('homepage handlers deny HOLD and preview before provider or storage access',async t=>{
+ const {createHomeFeaturedRefresh}=await import('../netlify/functions/home-featured-refresh.js');
+ const {default:registration}=await import('../netlify/functions/register-home-featured-details.js');
+ const keys=['AJSEE_LEGACY_CATALOG_MODE','AJSEE_PROTECTED_WRITE_MODE'];
+ const old=keys.map(k=>process.env[k]);
+ t.after(()=>keys.forEach((k,i)=>old[i]===undefined?delete process.env[k]:process.env[k]=old[i]));
+ process.env[keys[1]]='hold';
+ const forbidden=()=>{throw Error('unexpected I/O');};
+ const refresh=createHomeFeaturedRefresh({getStoreFn:forbidden,collectSources:forbidden});
+ const deploy={context:'production',published:true,state:'ready',id:'a'.repeat(24),publishedAt:'2026-12-23T04:00:00Z'};
+ process.env[keys[0]]='hold';
+ await refresh(null,{deploy});
+ await registration.deploySucceeded({deploy});
+ process.env[keys[0]]='active';
+ await refresh(null,{deploy:{...deploy,context:'deploy-preview'}});
+ await registration.deploySucceeded({deploy:{...deploy,context:'deploy-preview'}});
+});
+test('homepage source outage retains existing snapshot without opening storage',async t=>{
+ const {createHomeFeaturedRefresh}=await import('../netlify/functions/home-featured-refresh.js');
+ const keys=['AJSEE_LEGACY_CATALOG_MODE','AJSEE_PROTECTED_WRITE_MODE'];
+ const old=keys.map(k=>process.env[k]);
+ t.after(()=>keys.forEach((k,i)=>old[i]===undefined?delete process.env[k]:process.env[k]=old[i]));
+ process.env[keys[0]]='active';process.env[keys[1]]='hold';
+ let calls=0;
+ const refresh=createHomeFeaturedRefresh({getStoreFn:()=>{throw Error('unexpected storage');},collectSources:async()=>{calls++;return {events:[],sources:{smsticket:{state:'unavailable'}}};}});
+ await refresh(null,{deploy:{context:'production',published:true,id:'a'.repeat(24)}});
+ assert.equal(calls,1);
+});

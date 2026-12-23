@@ -41,3 +41,9 @@ jobs:
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           node --import "$guard" --test tests/conditional-write-metadata.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/event-details-live.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/indexnow.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/article-comments.test.mjs tests/review-rate-limit.test.mjs
           git diff --exit-code
+      - name: Verify isolated daily data coordinator
+        run: |
+          guard=$(mktemp --suffix=.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
+          node --import "$guard" --test prototypes/opt-01c/daily-data-refresh.test.mjs

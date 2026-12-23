@@ -23,6 +23,8 @@ jobs:
     if: github.ref == 'refs/heads/fix/opt-01-blobs-sdk-safety'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      AJSEE_PROTECTED_WRITE_MODE: 'active'
 
     steps:
       - name: Checkout isolated branch
@@ -755,3 +757,24 @@ jobs:
           git grep -nE '\.delete\(|deleteStore\(|rollback' -- shared netlify/functions scripts || true
           node --import "$guard" --test tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-plan.test.mjs tests/city-translation-quota.test.mjs tests/indexnow.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/city-translation-demand.test.mjs tests/conditional-write-metadata.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/catalog-v2-protected-demand.test.mjs tests/article-comments-admin.test.mjs tests/comment-admin-static.test.mjs tests/article-comments-integration-static.test.mjs tests/article-comments.test.mjs tests/article-comments-rate-retention.test.mjs tests/review-rate-limit.test.mjs tests/review-reactions-privacy.test.mjs tests/review-engagement-content-type.test.mjs tests/ai-search-learning-function.test.mjs tests/ai-search-learning-retention.test.mjs tests/ai-search-learning-feedback.test.mjs tests/city-translation-preview-verify.test.mjs tests/catalog-protected-migration.test.mjs tests/city-translation-cache-handoff.test.mjs tests/city-translation-inventory.test.mjs tests/event-details-live.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs tests/moderation-reconciliation.test.mjs tests/moderation-recovery.test.mjs tests/translation-reconciliation.test.mjs tests/translation-recovery.test.mjs
           git diff --exit-code
+
+      - name: Verify fail-closed write policy (H5C3 foundation)
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { protectedWriteMode } from './shared/storage/protected-write-mode.js';
+          import { conditionalWrite } from './shared/storage/conditional-write-candidate.js';
+          let calls=0;
+          const store={set:async()=>{calls++;return {modified:true,etag:'fixture'}},getWithMetadata:async()=>{calls++;throw Error('unexpected read')}};
+          for(const mode of [undefined,'hold','ACTIVE','true','', 'invalid']) {
+            if(mode===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=mode;
+            assert.equal(protectedWriteMode(),'hold');
+            assert.deepEqual(await conditionalWrite({store,key:'fixture',data:{x:1},operationId:'fixture',create:true}),{status:'UNKNOWN'});
+            assert.equal(calls,0);
+          }
+          process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+          assert.equal(protectedWriteMode(),'active');
+          assert.equal((await conditionalWrite({store,key:'fixture',data:{x:1},operationId:'fixture',create:true})).status,'COMMITTED');
+          assert.equal(calls,1);
+          console.log('H5C3 foundation: 7 mode scenarios passed');
+          JS

@@ -26,3 +26,18 @@ jobs:
           printf '%s\n' '{"version":1,"generatedAt":"2000-01-01T00:00:00Z","policy":{},"events":[],"sources":{}}' > public/data/home-featured-events.json
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           node --import "$guard" --test tests/legacy-catalog-capability.test.mjs tests/legacy-catalog-writes.test.mjs tests/legacy-catalog-handlers.test.mjs tests/protected-write-mode-integration.test.mjs
+      - name: Run broader offline compatibility regression
+        env:
+          AJSEE_PROTECTED_WRITE_MODE: 'active'
+          AJSEE_LEGACY_CATALOG_MODE: 'hold'
+          AJSEE_TM_QUOTA_MODE: 'off'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp --suffix=.mjs)
+          test ! -e public/data/home-featured-events.json
+          mkdir -p public/data
+          trap 'rm -f "$guard" public/data/home-featured-events.json' EXIT
+          printf '%s\n' '{"version":1,"generatedAt":"2000-01-01T00:00:00Z","policy":{},"events":[],"sources":{}}' > public/data/home-featured-events.json
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
+          node --import "$guard" --test tests/conditional-write-metadata.test.mjs tests/daily-refresh-schedule.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/sitemap-history.test.mjs tests/home-featured.test.mjs tests/home-tip-pilot.test.mjs tests/event-details-live.test.mjs tests/city-localization.test.mjs tests/city-detail-publication.test.mjs tests/partner-outbound.test.mjs tests/indexnow.test.mjs tests/city-translation-worker.test.mjs tests/city-translation-quota.test.mjs tests/article-comments.test.mjs tests/review-rate-limit.test.mjs
+          git diff --exit-code

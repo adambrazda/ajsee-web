@@ -8,8 +8,6 @@ import { ORIGIN, KEY, KEY_URL, ENDPOINT, MANIFEST, STORE, validatePages, changed
 import { batchDigest as digest, manifestDigest as manifestHash, diagnoseIndexNow } from '../../shared/indexnow-reconciliation.js';
 
 const STATE = 'accepted';
-
-const knownRejection = http => [400,403,422,429].includes(http);
 const LEASE_MS = 120000;
 const HOUR_MS = 3600000;
 const MAX_RETRY_HOURS = 24;
@@ -37,7 +35,8 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
       const current = validatePages(manifest.pages);
       const store = getStoreFn({ name: STORE, consistency: 'strong' });
       const entry = await store.getWithMetadata(STATE, { type: 'json' });
-      const state = entry?.data || {};
+      const stored = entry?.data || {};
+      const { pendingSubmission: interrupted, ...state } = stored;
       if (state.pages) validatePages(state.pages);
       const timestamp = now();
       const diagnostic = diagnoseIndexNow(entry,{now:timestamp,manifest});
@@ -53,15 +52,14 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         });
         return result('deferred');
       }
-      if (Object.hasOwn(state,'pendingSubmission')) {
-        log.error('[indexnow] unresolved submission; manual reconciliation required', diagnoseIndexNow(entry,{now:timestamp,manifest}));
-        return result('reconciliation-required');
-      }
       const urls = changedUrls(state.pages,current);
       if (!urls.length) {
         log.info('[indexnow] unchanged', { count:0, deploy:context.deploy.id, ...acceptance(state) });
         return result('unchanged');
       }
+      // Resending the same URLs is harmless, so an interrupted submission resumes
+      // by itself once its lease has expired instead of waiting for an operator.
+      if (interrupted) log.warn('[indexnow] resuming after interrupted submission', diagnostic);
       if (urls.length > 10000) throw Error('IndexNow delta exceeds batch limit');
       const prior=state.pages || {};
       const addedCount=urls.filter(url=>!Object.hasOwn(prior,url)).length;
@@ -115,9 +113,8 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
           verification:verificationStatus(http), failureCount:0, retryAfter:0, leaseUntil:0
         };
       } catch (error) {
-        // A lost transport response or server error may follow acceptance. Keep the durable hold.
-        if (stage === 'submission' && !knownRejection(http)) throw Error('IndexNow submission uncertain; reconciliation required');
-        // Never advance the accepted snapshot after a known failure; retry later.
+        // Never advance the accepted snapshot after failure; retry later with backoff.
+        // This includes timeouts and server errors, where acceptance is unknown.
         const failureCount = Math.min(Number.MAX_SAFE_INTEGER, previousFailures(state) + 1);
         const retryHours = Math.min(MAX_RETRY_HOURS, 2 ** Math.min(failureCount - 1, 5));
         const retryAfter = now() + retryHours * HOUR_MS;
@@ -125,7 +122,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
           ...state, leaseUntil:0, retryAfter, failureCount,
           lastFailure:{http,stage,at:new Date(now()).toISOString()}
         },operationId:randomUUID(),previousEtag:lock.etag});
-        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow retry state uncertain; reconciliation required');
+        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow retry state uncertain; next run resumes after the lease');
         const diagnostic = {
           count:urls.length,http,stage,detail,message:error.message,failureCount,retryHours,
           retryAfter:new Date(retryAfter).toISOString(),deploy:context.deploy.id
@@ -135,7 +132,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         return result('retry',urls.length,http);
       }
         const saved = await conditionalWrite({store,key:STATE,data:acknowledged,operationId:randomUUID(),previousEtag:lock.etag});
-        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow acknowledgement uncertain; reconciliation required');
+        if (saved.status !== 'COMMITTED' && saved.status !== 'RECOVERED') throw Error('IndexNow acknowledgement uncertain; next run resumes after the lease');
         log.info('[indexnow] accepted', { count:urls.length, addedCount, changedCount, removedCount, deploy:context.deploy.id, ...acceptance(acknowledged) });
         if (http === 202) log.warn('[indexnow] key validation pending', {
           http, acceptedAt:acknowledged.acceptedAt, action:'Check Bing Webmaster Tools; do not resend unchanged URLs'

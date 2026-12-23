@@ -905,7 +905,7 @@ jobs:
           cp "$backup" "$policy"
           git diff --exit-code
 
-      - name: Verify forced HOLD integration (H5C5C)
+      - name: Verify forced HOLD integration (H5C5C, preexisting comment fixture)
         env:
           NODE_ENV: test
           AJSEE_TM_QUOTA_MODE: 'off'

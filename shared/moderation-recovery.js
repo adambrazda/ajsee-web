@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from './storage/protected-write-mode.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {diagnoseModeration} from './moderation-reconciliation.js';
 import {conditionalWrite} from './storage/conditional-write-candidate.js';
@@ -9,6 +10,7 @@ const out=status=>({status});
 // and independently establish that the original invocation has ended.
 // Never delete source: Blobs has no atomic cross-key compare-and-delete.
 export async function recoverModeration({store,key,authorization,verifyAuthorization,now=Date.now}={}){
+ if(!protectedWritesAllowed())return out('blocked');
  if(!authorization||typeof verifyAuthorization!=='function')return out('denied');
  try{
   const d=await diagnoseModeration(store,key);

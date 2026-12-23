@@ -784,7 +784,8 @@ test('HOLD preserves approved public comments and rejects new submissions before
  const reads=opens;
  const blocked=await handler(createPostRequest(validCommentBody(now)));
  assert.equal(blocked.status,503);
- assert.deepEqual(await blocked.json(),{error:'protected-writes-held'});
+ // Public API deliberately masks internal 503 reasons outside its allowlist.
+ assert.deepEqual(await blocked.json(),{error:'comments-api-error'});
  assert.equal(opens,reads);
  assert.deepEqual(store.values,before);
 });

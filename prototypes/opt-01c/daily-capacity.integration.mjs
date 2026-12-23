@@ -180,7 +180,16 @@ const pipelineOptions={onProgress:progress,clock:()=>+now,policy,loadSources:asy
 const runtime=scoped?createIsolatedDailyRuntime({blobs:scopedBlobs,redis:scopedRedis,namespace:scopedNamespace,...pipelineOptions}):null;
 const pipeline=runtime?{...runtime,pointer:seed.pointer}:createDailyCatalogPipeline({storage,...pipelineOptions});
 const initialRun='e'.repeat(32);
-const digestFiles=files=>createHash('sha256').update(JSON.stringify(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)))).digest('hex');
+// Preserve the exact sorted JSON byte stream without allocating a full-release string.
+const digestFiles=files=>{
+ const hash=createHash('sha256');hash.update('[');
+ let first=true;
+ for(const entry of Object.entries(files).sort(([a],[b])=>a.localeCompare(b))){
+  if(!first)hash.update(',');
+  hash.update(JSON.stringify(entry));first=false;
+ }
+ return hash.update(']').digest('hex');
+};
 const detailUrl=id=>'https://ajsee.cz/udalosti/'+cityDetailSlug(id)+'/';
 const e19Digest={10:'d7f937269e759df2a1a29fb971ee3825c3b680eeb4155e12d9d1c3982b7282a4',60:'70e7b26d7bde244174c514496145c269c44f19796c3d2652b28fd8431c1d6cb7'}[size];
 let priorRegistry=registry,priorIndex=baseFiles?JSON.parse(baseFiles['indexnow-manifest.json']).pages:null;

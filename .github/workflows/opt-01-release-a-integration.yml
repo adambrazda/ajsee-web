@@ -15,9 +15,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.23.0'
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run isolated admission tests
         run: |
           guard=$(mktemp --suffix=.mjs)
           trap 'rm -f "$guard"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
-          node --import "$guard" --test tests/legacy-catalog-capability.test.mjs tests/legacy-catalog-writes.test.mjs
+          node --import "$guard" --test tests/legacy-catalog-capability.test.mjs tests/legacy-catalog-writes.test.mjs tests/legacy-catalog-handlers.test.mjs tests/protected-write-mode-integration.test.mjs

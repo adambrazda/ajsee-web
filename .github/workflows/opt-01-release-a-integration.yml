@@ -20,6 +20,9 @@ jobs:
       - name: Run isolated admission tests
         run: |
           guard=$(mktemp --suffix=.mjs)
-          trap 'rm -f "$guard"' EXIT
+          test ! -e public/data/home-featured-events.json
+          mkdir -p public/data
+          trap 'rm -f "$guard" public/data/home-featured-events.json' EXIT
+          printf '%s\n' '{"version":1,"generatedAt":"2000-01-01T00:00:00Z","policy":{},"events":[],"sources":{}}' > public/data/home-featured-events.json
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           node --import "$guard" --test tests/legacy-catalog-capability.test.mjs tests/legacy-catalog-writes.test.mjs tests/legacy-catalog-handlers.test.mjs tests/protected-write-mode-integration.test.mjs

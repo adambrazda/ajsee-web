@@ -143,14 +143,15 @@ const memoryProfile={},tailPeaks=[];
 // checkpoints, these samples do not invoke the collector or modify the test.
 function tailSample(phase){
  const m=process.memoryUsage();
- tailPeaks.push({day:day+1,phase,rssBytes:m.rss,heapUsedBytes:m.heapUsed,externalBytes:m.external,processPeakRssBytes:process.resourceUsage().maxRSS*1024});
+ tailPeaks.push({day:day+1,phase,rssBytes:m.rss,heapUsedBytes:m.heapUsed,externalBytes:m.external,arrayBufferBytes:m.arrayBuffers,heapTotalBytes:m.heapTotal,nonHeapRssEstimateBytes:Math.max(0,m.rss-m.heapTotal),processPeakRssBytes:process.resourceUsage().maxRSS*1024});
 }
 function progress({phase,processed}){
  const key=context+'/'+phase,m=process.memoryUsage(),maxRSS=process.resourceUsage().maxRSS*1024;
  budget.checkpoint({phase:key,processed});
- const row=memoryProfile[key]??={samples:0,peakRssBytes:0,peakHeapUsedBytes:0,processPeakRssBytes:0};
+ const row=memoryProfile[key]??={samples:0,peakRssBytes:0,peakHeapUsedBytes:0,peakHeapTotalBytes:0,peakExternalBytes:0,peakArrayBufferBytes:0,peakNonHeapRssEstimateBytes:0,processPeakRssBytes:0};
  row.samples++;row.peakRssBytes=Math.max(row.peakRssBytes,m.rss);row.peakHeapUsedBytes=Math.max(row.peakHeapUsedBytes,m.heapUsed);row.processPeakRssBytes=Math.max(row.processPeakRssBytes,maxRSS);
- if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E20_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
+ row.peakHeapTotalBytes=Math.max(row.peakHeapTotalBytes,m.heapTotal);row.peakExternalBytes=Math.max(row.peakExternalBytes,m.external);row.peakArrayBufferBytes=Math.max(row.peakArrayBufferBytes,m.arrayBuffers);row.peakNonHeapRssEstimateBytes=Math.max(row.peakNonHeapRssEstimateBytes,m.rss-m.heapTotal);
+ if(lastPhase!==key||processed%48===1)console.log('OPT-01F4E20_PHASE '+JSON.stringify({phase:key,processed,rssBytes:m.rss,heapUsedBytes:m.heapUsed,heapTotalBytes:m.heapTotal,externalBytes:m.external,arrayBufferBytes:m.arrayBuffers,nonHeapRssEstimateBytes:Math.max(0,m.rss-m.heapTotal),processPeakRssBytes:maxRSS,elapsedMs:Math.round(performance.now()-start)}));
  lastPhase=key;
 }
 async function evidence(previous,planned=null,localization=null,dependentHtml=undefined){

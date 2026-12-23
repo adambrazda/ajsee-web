@@ -47,3 +47,17 @@ test('F0 transition after verification or quota reservation never starts transpo
   assert.equal(calls,0);
  }
 });
+
+test('HOLD after operator claim preserves reservation and prevents replay',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ let row=null,writes=0,calls=0;
+ const sample={key:'a'.repeat(64),targetLanguage:'en',record:{event:{partner:'smsticket'}},source:{sourceLanguage:'cs',sourceText:'Testovací text'}};
+ const store={getWithMetadata:async()=>row&&structuredClone(row),set:async(_key,body,opts)=>{writes++;if(row)return {modified:false};row={data:JSON.parse(body),metadata:opts.metadata,etag:'1'};process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return {modified:true,etag:'1'};}};
+ const run=()=>translateOperatorSample({store,sample,translate:async()=>{calls++;return 'A sufficiently long translated event description.';}});
+ assert.deepEqual(await run(),{status:'blocked',translationCalls:0});assert.equal(writes,1);assert.equal(calls,0);
+ const before=structuredClone(row);assert.equal(before.data.status,'reserved');
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ assert.deepEqual(await run(),{status:'already-claimed',translationCalls:0});assert.equal(calls,0);assert.deepEqual(row,before);
+});

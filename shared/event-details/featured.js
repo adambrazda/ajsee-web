@@ -1,6 +1,7 @@
 import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { conditionalWrite } from '../storage/conditional-write-candidate.js';
+import { legacySchedulerAllowed, legacyHistoryAllowed } from '../storage/legacy-catalog-capability.js';
+import { conditionalWrite, writeLegacyFeaturedPage } from '../storage/conditional-write-candidate.js';
 import { homeFeaturedBucket, isHomeFeaturedTicketUrl, selectHomeFeaturedEvents, featuredEventTitle } from '../../src/home-featured-selection.js';
 import { eventLocalStart } from '../../src/event-date-time.js';
 import { eventDateBounds } from '../../src/event-calendar.js';
@@ -94,8 +95,8 @@ export function refreshPublishedFeaturedPages(snapshot, previous, sourceEvents) 
     .map(event => featuredPage(event, snapshot)).filter(Boolean);
 }
 
-export async function publishFeaturedPages(store, pages) {
-  if (!protectedWritesAllowed()) throw Error('Protected writes held');
+export async function publishFeaturedPages(store, pages, {deploy, getStoreFn} = {}) {
+  if (!protectedWritesAllowed() && !(getStoreFn && (legacySchedulerAllowed(deploy) || legacyHistoryAllowed(deploy)))) throw Error('Protected writes held');
   // Sequential writes stop on the first uncertain result; earlier commits remain valid.
   for (const page of pages) {
       const entry = await store.getWithMetadata(page.slug, { type: 'json' });
@@ -108,7 +109,11 @@ export async function publishFeaturedPages(store, pages) {
         ...page, ...(moved ? { previousStartDate: initialDate } : {}),
         status: moved && page.status === 'scheduled' ? 'rescheduled' : page.status
       };
-      const result = await conditionalWrite({store,key:page.slug,data:value,operationId:randomUUID(),...(entry ? {previousEtag:entry.etag} : {create:true})});
+      const condition=entry ? {previousEtag:entry.etag} : {create:true};
+      const operationId=randomUUID();
+      const result=protectedWritesAllowed()
+        ? await conditionalWrite({store,key:page.slug,data:value,operationId,...condition})
+        : await writeLegacyFeaturedPage({deploy,getStoreFn,data:value,operationId,...condition});
       if (result.status !== 'COMMITTED' && result.status !== 'RECOVERED') throw Error('Featured detail uncertain write');
   }
 }

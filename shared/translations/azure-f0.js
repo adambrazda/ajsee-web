@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import { MAX_TRANSLATION_SOURCE, MAX_TRANSLATION_OUTPUT } from './translation-limits.js';
 // Isolated adapter contract. No production caller; no default transport,
 // resource verifier or wired quota store. Configuration alone is NOT
@@ -10,10 +11,13 @@ export function createAzureF0Translator({verifyFreeResource,reserveFreeCharacter
  if(typeof verifyFreeResource!=='function'||typeof reserveFreeCharacters!=='function'||typeof fetchImpl!=='function'||
    !Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>15000)throw Error('Missing isolated F0 verification or transport');
  const execute=async({targetLanguage,sourceLanguage,texts})=>{
+   if(!protectedWritesAllowed())throw Error('Protected writes held');
    const proof=await verifyFreeResource();
    if(proof?.sku!=='F0'||proof.kind!=='TextTranslation'||typeof proof.key!=='string'||!proof.key.trim()||
      typeof proof.region!=='string'||!/^[a-z0-9-]{2,40}$/.test(proof.region))throw Error('Free resource not verified');
+   if(!protectedWritesAllowed())throw Error('Protected writes held');
    if(await reserveFreeCharacters({characters:texts.reduce((sum,text)=>sum+text.length,0)})!==true)throw Error('Free quota unavailable');
+   if(!protectedWritesAllowed())throw Error('Protected writes held');
    const url=new URL(URL_BASE);
    url.search=new URLSearchParams({'api-version':'3.0',...(sourceLanguage?{from:sourceLanguage}:{}),to:targetLanguage,textType:'plain'}).toString();
    const controller=new AbortController();

@@ -803,3 +803,15 @@ jobs:
 
       - name: Verify corrected rate counter module syntax and mode-specific contracts
         run: node --check shared/storage/conditional-write-candidate.js
+
+      - name: Verify combined Safe Mode admission (H5C4)
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          AJSEE_PROTECTED_WRITE_MODE: 'hold'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp --suffix=.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H5C4')};" > "$guard"
+          node --import "$guard" --test tests/protected-write-mode-integration.test.mjs tests/review-rate-limit.test.mjs tests/ai-search-learning-retention.test.mjs tests/article-comments-rate-retention.test.mjs
+          git diff --exit-code

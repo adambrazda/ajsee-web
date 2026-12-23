@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
 import {
   createHmac,
@@ -776,6 +777,7 @@ export function createArticleCommentsHandler({
         request
       );
 
+      if (!protectedWritesAllowed()) throw createHttpError(503,'protected-writes-held');
       const body =
         await readJsonBody(
           request

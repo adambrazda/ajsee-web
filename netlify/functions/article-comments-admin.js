@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {conditionalWrite} from '../../shared/storage/conditional-write-candidate.js';
@@ -610,6 +611,7 @@ async function moderateComment({
   const source = await store.getWithMetadata(parsedKey.key,{type:'json',consistency:'strong'});
   if (source?.etag!==sourceEntry.etag || !isDeepStrictEqual(source.data,existing)) throw conflict();
 
+  if (!protectedWritesAllowed()) throw createHttpError(503,'protected-writes-held');
   await store.delete(
     parsedKey.key
   );
@@ -695,6 +697,7 @@ export function createArticleCommentsAdminHandler({
           request,
           verifyRequestOriginFn
         );
+        if (!protectedWritesAllowed()) throw createHttpError(503,'protected-writes-held');
       }
 
       const store =

@@ -7,7 +7,7 @@ import { extractPartnerContent } from './prepare-city-partner-content.mjs';
 import { equalPartnerContent,CONTENT_PROVIDERS } from '../shared/event-details/city-partner-content.js';
 import { createFullSourceBundle,readFullSourceBundle,approvedContentFingerprint } from '../shared/translations/full-source-bundle.js';
 import { mkdir,writeFile } from 'node:fs/promises';
-export async function buildFullSourcePreview({manifest,snapshot,feeds,fullSms,now,deployId,dir='generated/ate-full-source'}){
+export async function buildFullSourcePreview({manifest,snapshot,feeds,fullSms,now,deployId,dir='generated/ate-full-source',inMemory=false}){
  const rows=new Map(),dupes=new Set(),sources=new Map(),approvals=new Map(manifest.entries.map(a=>[a.id,a]));
  for(const p of CONTENT_PROVIDERS)for(const row of feeds[p]?.events||[]){
   if(row.partner!==p||typeof row.id!=='string')continue;
@@ -26,6 +26,8 @@ export async function buildFullSourcePreview({manifest,snapshot,feeds,fullSms,no
  }finally{dom.window.close();}
  const bundle=createFullSourceBundle({manifest,snapshot,deployId,now,sources});
  const verified=readFullSourceBundle({bundle,manifest,snapshot,deployId,now});
+ // Offline callers need the verified bundle, not preview statistics or a disk roundtrip.
+ if(inMemory===true)return bundle;
  await mkdir(dir,{recursive:true,mode:0o700});
  await writeFile(dir+'/sources.json',JSON.stringify(bundle),{mode:0o600,flag:'wx'});
  const tm={current:0,linked:0,eligible:0,strictEligible:0,fieldEligible:0,mixedEligible:0,reasons:{},eligibleLanguages:{}};

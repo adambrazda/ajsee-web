@@ -58,8 +58,9 @@ jobs:
       - name: Verify four full-capacity daily cycles through scoped runtime
         run: |
           guard=$(mktemp --suffix=.mjs)
-          checkpoint=$(mktemp -d)
-          trap 'rm -f "$guard"; rm -rf "$checkpoint"' EXIT
+          checkpoint_dir=$(mktemp -d)
+          checkpoint="$checkpoint_dir/state.json"
+          trap 'rm -f "$guard"; rm -rf "$checkpoint_dir"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           for day in 0 1 2 3; do
             node --import "$guard" --expose-gc --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 60 phase-checkpoints 4 "$day" "$checkpoint"

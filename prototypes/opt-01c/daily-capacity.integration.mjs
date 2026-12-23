@@ -109,17 +109,16 @@ if(days>1&&!restored){
 }
 const values=restored?.values??new Map();let pointer=restored?.pointer??null,cas=restored?.cas??0;
 const counters={gets:0,sets:0,readBytes:0,writeBytes:0};
-// Immutable stored strings: count JSON UTF-8 bytes once per distinct value.
+// Bound accounting memory to stored keys; never retain payloads as cache keys.
 const byteSizes=new Map();
-const bytes=v=>{
- if(typeof v!=='string')return Buffer.byteLength(JSON.stringify(v));
- if(byteSizes.has(v))return byteSizes.get(v);
- const n=Buffer.byteLength(JSON.stringify(v));byteSizes.set(v,n);return n;
+const bytes=(key,value)=>{
+ if(byteSizes.has(key))return byteSizes.get(key);
+ const n=Buffer.byteLength(JSON.stringify(value));byteSizes.set(key,n);return n;
 };
-function sumStoredBytes(){let total=0;for(const value of values.values())total+=bytes(value);return total;}
+function sumStoredBytes(){let total=0;for(const [key,value] of values)total+=bytes(key,value);return total;}
 const storage={key:'opt-01e3g-test:f4e18-daily-fixture:active',blobs:{
- getWithMetadata:async(k,o)=>{assert.equal(o.consistency,'strong');counters.gets++;if(!values.has(k))return null;const data=values.get(k);counters.readBytes+=bytes(data);return {data};},
- setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(v);return {modified:true};}},
+ getWithMetadata:async(k,o)=>{assert.equal(o.consistency,'strong');counters.gets++;if(!values.has(k))return null;const data=values.get(k);counters.readBytes+=bytes(k,data);return {data};},
+ setJSON:async(k,v,o)=>{assert.equal(o.onlyIfNew,true);counters.sets++;if(values.has(k))return {modified:false};values.set(k,v);counters.writeBytes+=bytes(k,v);return {modified:true};}},
  redis:{get:async()=>pointer,eval:async(_s,_k,[old,value])=>{cas++;if(JSON.stringify(pointer??{id:null,revision:0})!==old)return 0;pointer=JSON.parse(value);return 1;}}};
 const deployProbe=process.argv[7]==='deploy-probe';
 if(deployProbe){

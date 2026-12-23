@@ -206,3 +206,13 @@ test('legacy claim remains blocked without automatic replay',async()=>{
  await store.compareAndSet(p,{...p.data,claims:p.data.claims.map(({operationId,...c})=>c)});
  assert.equal((await run(store,async()=>assert.fail('transport'),{demands})).completed,0);
 });
+
+test('HOLD prevents enabled production worker from opening storage or translator',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
+ let calls=0;
+ const fail=()=>{calls++;throw Error('unexpected access');};
+ assert.equal((await run(null,fail,{createStore:fail,createTranslator:fail})).status,'disabled');
+ assert.equal(calls,0);
+});

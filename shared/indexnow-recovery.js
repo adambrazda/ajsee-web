@@ -25,8 +25,13 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
       !Number.isSafeInteger(proof.expiresAt)||proof.expiresAt<=decisionTime||decisionTime<timestamp||
       !['not-submitted','accepted'].includes(proof.outcome)||
       (proof.outcome==='accepted'&&(![200,202].includes(proof.http)||!Number.isSafeInteger(proof.acceptedAt)||proof.acceptedAt<Date.parse(state.pendingSubmission.at)||proof.acceptedAt>decisionTime))) return deny('denied');
-    const history=state.recoveryHistory??(state.lastRecovery?[state.lastRecovery]:[]);
+    // Never truncate consumed authorizations or silently fall back from corrupt history.
+    const hasHistory=Object.hasOwn(state,'recoveryHistory');
+    const hasLast=Object.hasOwn(state,'lastRecovery');
+    const history=hasHistory?state.recoveryHistory:(hasLast?[state.lastRecovery]:[]);
     if(!Array.isArray(history)||history.length>=1000||history.some(item=>!item||!token(item.authorizationId))) return deny('blocked');
+    if(new Set(history.map(item=>item.authorizationId)).size!==history.length||
+       (hasLast&&(!history.length||digest(history.at(-1))!==digest(state.lastRecovery))))return deny('blocked');
     if(history.some(item=>item.authorizationId===proof.authorizationId)) return deny('denied');
     const {pendingSubmission,...next}=state;
     next.leaseUntil=0;

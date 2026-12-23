@@ -51,7 +51,10 @@ test('concurrent increments do not exceed the limit',async()=>{
   for(let i=0;i<4;i++)assert.equal((await a({scope,ip})).allowed,true);
   assert.equal((await a({scope,ip})).allowed,false);
 });
-test('modern API uses trusted context IP on both paths, blocks writes before handler',async()=>{
+test('modern API uses trusted context IP on both paths, blocks writes before handler',async(t)=>{
+  const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+  t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+  process.env.AJSEE_PROTECTED_WRITE_MODE='active';
   let called=0, seen=[];
   const h=createModernReviewEngagementHandler({
     rateLimiter:async v=>{seen.push(v);return {allowed:false,retryAfter:12}},
@@ -97,4 +100,23 @@ test('uncertain review increments never admit or retry; own lost acknowledgement
   const limiter=createReviewRateLimiter({getStoreFn,env:{REVIEW_ENGAGEMENT_SALT:secret},now:f.now});
   assert.equal((await limiter({scope,ip})).allowed,mode==='lost');assert.equal(writes,1);
  }
+});
+
+test('HOLD blocks POST before limiter and preserves rate-limited GET',async(t)=>{
+  const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+  t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+  process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
+  let calls=0, reads=0, allow=true;
+  const h=createModernReviewEngagementHandler({
+    rateLimiter:async()=>{calls++;return {allowed:allow,retryAfter:12}},
+    legacyHandler:async(event)=>{assert.equal(event.httpMethod,'GET');reads++;return {statusCode:200,body:'{}'}}
+  });
+  const url='https://ajsee.cz/api/review-engagement';
+  assert.equal((await h(new Request(url,{method:'POST',body:'{}'}),{ip})).status,503);
+  assert.equal(calls,0);assert.equal(reads,0);
+  assert.equal((await h(new Request(url),{ip})).status,200);
+  assert.equal(calls,1);assert.equal(reads,1);
+  allow=false;
+  assert.equal((await h(new Request(url),{ip})).status,429);
+  assert.equal(calls,2);assert.equal(reads,1);
 });

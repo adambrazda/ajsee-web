@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {writeLegacySchedulerClaim,writeLegacySitemapHistory,conditionalWrite} from '../shared/storage/conditional-write-candidate.js';
+import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
+import {writeLegacyPilotSnapshot,writeLegacySchedulerClaim,writeLegacySitemapHistory,conditionalWrite} from '../shared/storage/conditional-write-candidate.js';
 const deploy={context:'production',published:true,state:'ready',id:'a'.repeat(24),publishedAt:'2026-12-23T04:00:00Z'};
 const data={slot:Date.parse('2026-12-23T03:37:00Z'),runId:'a'.repeat(32),claimedAt:'2026-12-23T03:38:00Z'};
 function memory(name,key){
@@ -47,4 +48,25 @@ test('two consecutive history publications preserve unchanged dates',async t=>{
  const nextManifest={...manifest,deployId:nextDeploy.id,observedAt:'2026-12-24T03:50:00Z'};
  assert.equal((await writeLegacySitemapHistory({deploy:nextDeploy,getStoreFn:m.getStoreFn,manifest:nextManifest,previous,operationId:'second',previousEtag:m.read().etag})).status,'COMMITTED');
  assert.equal(JSON.parse(m.read().data).pages['https://ajsee.cz/'].date,'2026-12-22');
+});
+
+test('pilot snapshot writes only the fixed destination under HOLD',async t=>{
+ active(t);
+ const m=memory('event-details-v1','current');
+ const snapshot={version:1,generatedAt:deploy.publishedAt,events:pilot.events.map(({id,partner})=>({id,partner}))};
+ const args={deploy,getStoreFn:m.getStoreFn,data:snapshot,operationId:'pilot-first',create:true};
+ assert.equal((await writeLegacyPilotSnapshot(args)).status,'COMMITTED');
+ assert.deepEqual(JSON.parse(m.read().data),snapshot);
+ assert.equal((await writeLegacyPilotSnapshot({...args,operationId:'pilot-conflict'})).status,'UNKNOWN');
+ assert.equal((await conditionalWrite({})).status,'UNKNOWN');
+});
+test('pilot denies preview and invalid candidates before storage',async t=>{
+ active(t);
+ const getStoreFn=()=>{throw Error('unexpected store');};
+ const snapshot={version:1,generatedAt:deploy.publishedAt,events:pilot.events.map(({id,partner})=>({id,partner}))};
+ const args={deploy,getStoreFn,data:snapshot,operationId:'pilot-invalid',create:true};
+ assert.equal((await writeLegacyPilotSnapshot({...args,deploy:{...deploy,context:'deploy-preview'}})).status,'UNKNOWN');
+ for(const patch of [{version:2},{generatedAt:'invalid'},{events:[]},{events:snapshot.events.map(e=>({...e,partner:'invalid'}))}]){
+  await assert.rejects(writeLegacyPilotSnapshot({...args,data:{...snapshot,...patch}}),/Invalid legacy pilot snapshot/);
+ }
 });

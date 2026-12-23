@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "cities": [
+    { "slug": "ostrava", "name": "Ostrava", "locative": "Ostravě", "country": "CZ", "enabled": true }
+  ],
+  "editorial": {
+    "ostrava/elisabeth": {
+      "heading": "Elisabeth – muzikál v Ostravě",
+      "lead": "Císařovna Sisi toužila po svobodě, ale vídeňský dvůr jí ji nikdy nedopřál. Slavný muzikál vypráví její život jako příběh lásky, vzdoru a osudové přitažlivosti samotné Smrti.",
+      "paragraphs": [
+        "Elisabeth je dílem autorů Michaela Kunzeho a Sylvestera Levaye. Sleduje rakouskou císařovnu od bezstarostného dívčího věku přes sňatek s Františkem Josefem až po její tragický konec. Příběhem provází atentátník Lucheni a po celý život se k ní vrací okouzlující postava, kterou je sama Smrt.",
+        "Ostravské nastudování uvádí Národní divadlo moravskoslezské v režii Jiřího Nekvasila, premiéru mělo v prosinci 2024."
+      ]
+    }
+  }
+}

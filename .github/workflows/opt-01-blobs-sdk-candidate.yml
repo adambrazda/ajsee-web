@@ -801,5 +801,5 @@ jobs:
           node --test tests/review-rate-limit.test.mjs tests/ai-search-learning-retention.test.mjs tests/article-comments-rate-retention.test.mjs
           git diff --exit-code
 
-      - name: Verify corrected rate counter module syntax
+      - name: Verify corrected rate counter module syntax and mode-specific contracts
         run: node --check shared/storage/conditional-write-candidate.js

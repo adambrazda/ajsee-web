@@ -29,3 +29,21 @@ test('HOLD preserves operator cache and quota and denies smoke and migration',as
  assert.deepEqual(await quota.read(),before);
  assert.equal(calls,0);
 });
+
+test('F0 transition after verification or quota reservation never starts transport',async(t)=>{
+ const {createAzureF0Translator}=await import('../shared/translations/azure-f0.js');
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ for(const stage of ['verify','reserve']){
+  process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+  let reserved=0,calls=0;
+  const translator=createAzureF0Translator({
+   verifyFreeResource:async()=>{if(stage==='verify')process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return {sku:'F0',kind:'TextTranslation',key:'fixture',region:'northeurope'};},
+   reserveFreeCharacters:async()=>{reserved++;process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return true;},
+   fetchImpl:async()=>{calls++;throw Error('unexpected transport');}
+  });
+  await assert.rejects(translator.translate({sourceLanguage:'cs',targetLanguage:'en',sourceText:'Testovací text'}),/Protected writes held/);
+  assert.equal(reserved,stage==='verify'?0:1);
+  assert.equal(calls,0);
+ }
+});

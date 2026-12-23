@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../storage/protected-write-mode.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {diagnoseTranslation} from './translation-reconciliation.js';
 import {checkState} from '../event-details/city-translation-worker.js';
@@ -11,6 +12,7 @@ const out=status=>({status});
 // invocation termination, result provenance, current rights and authorization.
 // No translator, quota mutation, claim release or automatic retry.
 export async function recoverTranslation({workerStore,quotaStore,key,engine,subscriptionId,expectedOperationId,job,description,authorization,verifyAuthorization,clock=()=>new Date()}={}){
+ if(!protectedWritesAllowed())return out('blocked');
  if(!authorization||typeof verifyAuthorization!=='function'||!token(expectedOperationId))return out('denied');
  try{
   const args={workerStore,quotaStore,key,engine,subscriptionId,expectedOperationId};

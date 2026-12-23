@@ -1,6 +1,7 @@
 // Candidate only: callers must stop on UNKNOWN, never blindly retry.
 // Operation IDs must be unique per logical mutation and persisted by callers.
 import { createHash } from 'node:crypto';
+import { protectedWritesAllowed } from './protected-write-mode.js';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const validTag = tag => typeof tag === 'string' && tag.trim().length > 0;
 // Metadata is a flat JSON object of scalar values; reserved fields are internal.
@@ -22,6 +23,7 @@ export async function conditionalWrite({store,key,data,operationId,previousEtag,
   const application = normalizeMetadata(metadata);
   const metadataHash = digest(JSON.stringify(application));
   const expectedMetadata = {...application,ajseeOperationId:operationId,ajseePayloadHash:hash,ajseeMetadataHash:metadataHash};
+  if (!protectedWritesAllowed()) return {status:'UNKNOWN'};
   let result;
   try {
     result = await store.set(key,body,{

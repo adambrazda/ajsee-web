@@ -37,7 +37,17 @@ export async function recoverIndexNow({store,manifest,expectedEtag,authorization
     }
     next.lastRecovery={...challenge,actor:proof.actor,evidenceId:proof.evidenceId,authorizationId:proof.authorizationId,outcome:proof.outcome,at:new Date(decisionTime).toISOString()};
     next.recoveryHistory=[...history,next.lastRecovery];
-    const result=await conditionalWrite({store,key:'accepted',data:next,previousEtag:entry.etag,operationId:randomUUID()});
-    return ['COMMITTED','RECOVERED'].includes(result.status)?{status:'resolved',outcome:proof.outcome}:deny('uncertain');
+    const operationId=randomUUID();
+    const outcome=proof.outcome;
+    const result=await conditionalWrite({store,key:'accepted',data:next,previousEtag:entry.etag,operationId});
+    if(!['COMMITTED','RECOVERED'].includes(result.status))return deny('uncertain');
+    try {
+      const final=await store.getWithMetadata('accepted',{type:'text',consistency:'strong'});
+      const meta=final?.metadata;
+      if(final?.etag!==result.etag||!meta||Object.keys(meta).length!==3||
+         meta.ajseeOperationId!==operationId||meta.ajseePayloadHash!==digest(next)||
+         meta.ajseeMetadataHash!==digest({})||final.data!==JSON.stringify(next))return deny('uncertain');
+      return {status:'resolved',outcome};
+    }catch{return deny('uncertain');}
   }catch{return deny('unavailable');}
 }

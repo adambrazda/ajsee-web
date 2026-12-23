@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
@@ -29,6 +30,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
   return async (_request, context) => {
     // Scheduled functions are not publicly callable. Also reject manual preview runs.
     if (context?.deploy?.context !== 'production' || context.deploy.published !== true) return result('skipped-non-production');
+    if (!protectedWritesAllowed()) return result('skipped-hold');
     try {
       const manifest = JSON.parse(await loadManifest());
       if (manifest.version !== 1) throw Error('Unknown manifest version');

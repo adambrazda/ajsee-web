@@ -30,17 +30,22 @@ export function createReviewRateLimiter({
     const key = 'minute/' + bucket + '/' + hash;
     const store = getStoreFn({ name: rateStoreName(scope), consistency: 'strong' });
     // Conditional writes avoid lost increments when functions run concurrently.
-    {
+    let seen;
+    for (let attempt = 0; attempt < 8; attempt++) {
       const current = await store.getWithMetadata(key, { type: 'json' });
       const count = current?.data?.count ?? 0;
       if (!Number.isSafeInteger(count) || count < 0 || (current && !current.etag)) {
         throw Error('invalid-rate-counter');
       }
       if (count >= WINDOW_LIMIT) return { allowed: false, retryAfter };
+      // Retry only when another request moved the counter, not during an outage.
+      const tag = current?.etag ?? null;
+      if (attempt > 0 && tag === seen) break;
+      seen = tag;
       const result = await writeReviewRateCounter({getStoreFn,name:rateStoreName(scope),key,count:count+1,operationId:randomUUID(),...(current?{previousEtag:current.etag}:{create:true})});
       if (['COMMITTED','RECOVERED'].includes(result.status)) return { allowed: true, retryAfter };
     }
-    // An uncertain increment is never retried or admitted.
+    // A highly contended key or uncertain increment must never bypass the limit.
     return { allowed: false, retryAfter };
   };
 }

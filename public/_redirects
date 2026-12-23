@@ -221,3 +221,7 @@
 # Micro-guide pretty URLs
 /microguides/:slug/      /microguides/           200
 /microguides/:slug       /microguides/           200
+
+# Title pages of ended events: a helpful page with a real 404 status.
+# Existing static pages under these cities always take precedence.
+/akce/ostrava/*          /akce-neni-v-nabidce/   404

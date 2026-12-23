@@ -1,3 +1,4 @@
+import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
 import { randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
@@ -17,6 +18,7 @@ export function createDailyScheduler({
     if(deploy?.context!=='production'||deploy.published!==true||!validDeployId(deploy.id)) {
       log.info('[daily-scheduler] ignored nonpublished context');return;
     }
+    if(!protectedWritesAllowed()){log.info('[daily-scheduler] protected writes held');return;}
     if(!enabled()){log.info('[daily-scheduler] disabled');return;}
     const hook=validateHook(getHook());
     const now=clock(),slot=dailySlot(now);

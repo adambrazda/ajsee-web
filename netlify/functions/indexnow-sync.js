@@ -74,6 +74,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         log.warn('[indexnow] reservation uncertain; no submission', { deploy:context.deploy.id });
         return result('reservation-uncertain');
       }
+      if(!protectedWritesAllowed())return result('skipped-hold');
       let http = null, stage = 'key-verification', detail = '', acknowledged;
       try {
         // Check the actual public verification file, not just its build artifact.
@@ -95,6 +96,7 @@ export function createIndexNow({ getStoreFn = getStore, loadManifest = () => rea
         }
         stage = 'submission';
         http = null;
+        if(!protectedWritesAllowed())return result('skipped-hold');
         const response = await fetchFn(ENDPOINT,{
           method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
           headers:{'Content-Type':'application/json; charset=utf-8'},

@@ -163,3 +163,15 @@ test('protected daily claim recovers only its own write and never submits after 
   assert.equal(f.counts().writes,mode==='before'?0:1,mode);
  }
 });
+
+test('HOLD after daily claim prevents hook and same slot replay',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ let entry=null,writes=0,posts=0;
+ const store={getWithMetadata:async()=>entry,set:async(_key,body,opts)=>{writes++;entry={data:JSON.parse(body),etag:'1',metadata:opts.metadata};process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return {modified:true,etag:'1'};}};
+ const run=createDailyScheduler({enabled:()=>true,getHook:()=>hook,getStoreFn:()=>store,clock:()=>now,newRunId:()=>runId,readPublication:async()=>publication('2026-12-06T14:00:00.000Z'),fetchFn:async()=>{posts++;throw Error('unexpected hook');},log:{info(){}}});
+ await run(null,ctx);assert.equal(writes,1);assert.equal(posts,0);
+ const before=structuredClone(entry);process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ await run(null,ctx);assert.equal(writes,1);assert.equal(posts,0);assert.deepEqual(entry,before);
+});

@@ -47,8 +47,7 @@ test('concurrent increments do not exceed the limit',async()=>{
   const f=fixture(),a=f.make(),b=f.make();
   for(let i=0;i<55;i++) await a({scope,ip});
   const result=await Promise.all(Array.from({length:20},(_,i)=>(i%2?a:b)({scope,ip})));
-  assert.equal(result.filter(x=>x.allowed).length,1); // uncertain contenders are denied, not retried
-  for(let i=0;i<4;i++)assert.equal((await a({scope,ip})).allowed,true);
+  assert.equal(result.filter(x=>x.allowed).length,5);
   assert.equal((await a({scope,ip})).allowed,false);
 });
 test('modern API uses trusted context IP on both paths, blocks writes before handler',async(t)=>{
@@ -93,7 +92,14 @@ test('retention only deletes expired rate buckets and never touches engagement s
   assert.equal(f.stores.get(scope).size,1);
 });
 
-test('uncertain review increments never admit or retry; own lost acknowledgement recovers',async()=>{
+test('two simultaneous requests from one visitor are both admitted and both counted',async()=>{
+  const f=fixture(),a=f.make(),b=f.make();
+  const result=await Promise.all([a({scope,ip}),b({scope,ip})]);
+  assert.deepEqual(result.map(x=>x.allowed),[true,true]);
+  assert.equal([...f.stores.get(RATE_STORE).values()][0].data.count,2);
+});
+
+test('storage outage is not retried or admitted; own lost acknowledgement recovers',async()=>{
  for(const mode of ['before','lost']){
   const f=fixture();let writes=0;
   const getStoreFn=opts=>{const store=f.getStoreFn(opts),original=store.set.bind(store);store.set=async(...args)=>{writes++;if(mode==='before')throw Error('offline');await original(...args);return {modified:false};};return store;};

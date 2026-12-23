@@ -7,7 +7,7 @@ permissions:
 jobs:
   admission:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,3 +47,11 @@ jobs:
           trap 'rm -f "$guard"' EXIT
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
           node --import "$guard" --test prototypes/opt-01c/daily-data-refresh.test.mjs prototypes/opt-01c/monotonic-refresh.test.mjs
+      - name: Rehearse complete offline catalog publication
+        run: |
+          guard=$(mktemp --suffix=.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected network request')};" > "$guard"
+          node --import "$guard" --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/ordered-work.test.mjs
+          node --import "$guard" --max-old-space-size=4096 prototypes/opt-01c/daily-capacity.integration.mjs 10 control 1
+          git diff --exit-code

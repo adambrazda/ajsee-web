@@ -615,7 +615,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
-          const targets={"netlify/functions/register-sitemap-history.js":1,"netlify/functions/home-featured-refresh.js":1,"shared/event-details/featured.js":1,"shared/event-details/city-translation-store.js":1,"netlify/functions/indexnow-sync.js":3,"shared/translations/free-quota-store.js":1,"shared/indexnow-recovery.js":1,"shared/moderation-recovery.js":2,"netlify/functions/daily-production-refresh.js":1,"shared/translations/catalog-v2-demand.js":2,"netlify/functions/article-comments-admin.js":2,"netlify/functions/article-comments.js":2,"shared/review-rate-limit.js":1,"netlify/functions/review-engagement.js":1,"netlify/functions/ai-search-learning.js":1,"shared/translations/catalog-translation-migration.js":1,"shared/translations/operator-detail-preview.js":2,"shared/translations/preview-smoke.js":2,"netlify/functions/event-detail-refresh.js":1};
+          const targets={"netlify/functions/register-sitemap-history.js":1,"netlify/functions/home-featured-refresh.js":1,"shared/event-details/featured.js":1,"shared/event-details/city-translation-store.js":1,"netlify/functions/indexnow-sync.js":3,"shared/translations/free-quota-store.js":1,"shared/indexnow-recovery.js":1,"shared/moderation-recovery.js":2,"netlify/functions/daily-production-refresh.js":1,"shared/translations/catalog-v2-demand.js":2,"netlify/functions/article-comments-admin.js":2,"netlify/functions/article-comments.js":2,"shared/review-rate-limit.js":0,"shared/translations/translation-recovery.js":2,"netlify/functions/review-engagement.js":1,"netlify/functions/ai-search-learning.js":1,"shared/translations/catalog-translation-migration.js":1,"shared/translations/operator-detail-preview.js":2,"shared/translations/preview-smoke.js":2,"netlify/functions/event-detail-refresh.js":1};
           let sites=0;
           for(const [file,count] of Object.entries(targets)){
             const source=fs.readFileSync(file,'utf8');
@@ -624,7 +624,8 @@ jobs:
             sites+=count;
             console.log(JSON.stringify({file,protectedCallSites:count}));
           }
-          assert.equal(sites,27);
+          assert.equal(sites,28);
+          assert.equal((fs.readFileSync("shared/review-rate-limit.js","utf8").match(/\bwriteReviewRateCounter\(/g)||[]).length,1);
           console.log(JSON.stringify({protectedCallSites:sites,modules:Object.keys(targets).length,scope:'known modules; not exhaustive semantic audit'}));
           JS
 
@@ -778,3 +779,24 @@ jobs:
           assert.equal(calls,1);
           console.log('H5C3 foundation: 7 mode scenarios passed');
           JS
+
+      - name: Verify restricted rate counter exception (H5C3G)
+        env:
+          AJSEE_PROTECTED_WRITE_MODE: 'hold'
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { conditionalWrite, writeReviewRateCounter } from './shared/storage/conditional-write-candidate.js';
+          let opened=0,writes=0;
+          const store={set:async()=>{writes++;return {modified:true,etag:'fixture'}}};
+          const args={getStoreFn:()=>{opened++;return store},name:'review-engagement-rate-v1',key:'minute/123/'+'a'.repeat(64),count:1,operationId:'fixture',create:true};
+          for(const bad of [{name:'indexnow-v1'},{key:'accepted'},{count:61},{count:0},{count:1.5}]) await assert.rejects(writeReviewRateCounter({...args,...bad}));
+          assert.equal(opened,0);assert.equal(writes,0);
+          assert.equal((await conditionalWrite({store,key:'accepted',data:{},operationId:'fixture',create:true})).status,'UNKNOWN');
+          assert.equal(writes,0);
+          assert.equal((await writeReviewRateCounter(args)).status,'COMMITTED');
+          assert.equal(opened,1);assert.equal(writes,1);
+          console.log('H5C3G restricted counter: PASS');
+          JS
+          node --test tests/review-rate-limit.test.mjs tests/ai-search-learning-retention.test.mjs tests/article-comments-rate-retention.test.mjs
+          git diff --exit-code

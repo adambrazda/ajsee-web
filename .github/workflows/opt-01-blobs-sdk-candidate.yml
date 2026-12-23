@@ -730,3 +730,13 @@ jobs:
           printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4C')};" > "$guard"
           node --import "$guard" --test tests/indexnow.test.mjs tests/indexnow-reconciliation.test.mjs tests/indexnow-recovery.test.mjs tests/moderation-recovery.test.mjs tests/translation-recovery.test.mjs
           git diff --exit-code
+      - name: Verify recovery retention and replay protection (H4D)
+        env:
+          AJSEE_TM_QUOTA_MODE: 'off'
+          NODE_ENV: test
+        run: |
+          guard=$(mktemp /tmp/opt-01-h4d-XXXXXX.mjs)
+          trap 'rm -f "$guard"' EXIT
+          printf '%s\n' "globalThis.fetch=async()=>{throw Error('Unexpected real fetch in H4D')};" > "$guard"
+          node --import "$guard" --test tests/indexnow.test.mjs tests/indexnow-recovery.test.mjs tests/moderation-recovery.test.mjs tests/translation-recovery.test.mjs tests/article-comments-rate-retention.test.mjs
+          git diff --exit-code

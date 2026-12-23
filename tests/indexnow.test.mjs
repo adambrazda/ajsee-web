@@ -242,3 +242,19 @@ test('malformed pending marker cannot bypass hold',async()=>{
   assert.equal(f.calls.length,0);assert.equal(f.writes(),0);
  }
 });
+
+test('HOLD after key verification retains pending IndexNow batch without replay',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ const f=fixture();
+ // Switch during the awaited key verification, before submission.
+ const original=Response.prototype.text;
+ Response.prototype.text=async function(){const value=await original.call(this);process.env.AJSEE_PROTECTED_WRITE_MODE='hold';return value;};
+ try{assert.equal((await f.run(null,ctx)).status,'skipped-hold');}finally{Response.prototype.text=original;}
+ assert.equal(f.calls.length,0);assert.equal(f.checks.length,1);assert.equal(f.writes(),1);
+ const before=structuredClone(f.state());assert.ok(before.pendingSubmission);
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';f.advance(120001);
+ assert.equal((await f.run(null,ctx)).status,'reconciliation-required');
+ assert.deepEqual(f.state(),before);assert.equal(f.calls.length,0);assert.equal(f.writes(),1);
+});

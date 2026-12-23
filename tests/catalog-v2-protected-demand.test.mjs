@@ -35,3 +35,19 @@ test('V2 uncertain settlement retains blocked claim without repeat transport',as
 test('V2 concurrent requests have one translation owner',async()=>{
  const f=fixture('normal');const results=await Promise.all([f.run(),f.run()]);assert.equal(results.filter(x=>x.status==='translated').length,1);assert.equal(f.counts().calls,1);
 });
+
+test('HOLD preserves complete and unresolved V2 records and denies cache misses',async(t)=>{
+ const previous=process.env.AJSEE_PROTECTED_WRITE_MODE;
+ t.after(()=>{if(previous===undefined)delete process.env.AJSEE_PROTECTED_WRITE_MODE;else process.env.AJSEE_PROTECTED_WRITE_MODE=previous;});
+ process.env.AJSEE_PROTECTED_WRITE_MODE='active';
+ const complete=fixture('normal'),pending=fixture('settle-before'),missing=fixture('normal');
+ await complete.run();await assert.rejects(pending.run(),/settlement uncertain/);
+ process.env.AJSEE_PROTECTED_WRITE_MODE='hold';
+ assert.equal((await complete.run()).status,'cached');
+ assert.equal((await readV2Demand({sample,store:complete.store})).description,description);
+ assert.equal((await pending.run()).status,'blocked');
+ await assert.rejects(missing.run(),/Protected writes held/);
+ assert.deepEqual(complete.counts(),{writes:2,calls:1});
+ assert.deepEqual(pending.counts(),{writes:2,calls:1});
+ assert.deepEqual(missing.counts(),{writes:0,calls:0});
+});

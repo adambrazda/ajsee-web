@@ -1,4 +1,4 @@
-import {conditionalWrite} from './storage/conditional-write-candidate.js';
+import {writeReviewRateCounter} from './storage/conditional-write-candidate.js';
 import { createHmac, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { getStore } from '@netlify/blobs';
@@ -37,7 +37,7 @@ export function createReviewRateLimiter({
         throw Error('invalid-rate-counter');
       }
       if (count >= WINDOW_LIMIT) return { allowed: false, retryAfter };
-      const result = await conditionalWrite({store,key,data:{count:count+1},operationId:randomUUID(),...(current?{previousEtag:current.etag}:{create:true})});
+      const result = await writeReviewRateCounter({getStoreFn,name:rateStoreName(scope),key,count:count+1,operationId:randomUUID(),...(current?{previousEtag:current.etag}:{create:true})});
       if (['COMMITTED','RECOVERED'].includes(result.status)) return { allowed: true, retryAfter };
     }
     // An uncertain increment is never retried or admitted.

@@ -163,10 +163,11 @@ import {LEGACY_TRANSLATION_STORE,TRANSLATION_V2_STORE} from '../shared/translati
 import {appendPublicDemandControls,runPublicCatalogDemand} from '../shared/translations/catalog-public-demand-client.js';
 function memoryV2(){
  const entries=new Map();let seq=0;
- return {entries,getWithMetadata:async k=>entries.get(k)||null,setJSON:async(k,data,options)=>{
+ return {entries,getWithMetadata:async(k,opts={})=>{const row=entries.get(k);return row?{...row,data:opts.type==='text'?JSON.stringify(row.data):row.data}:null;},set:async(k,body,options)=>{
+  const data=JSON.parse(body);
   const prior=entries.get(k);
   if(options.onlyIfNew&&prior||options.onlyIfMatch&&prior?.etag!==options.onlyIfMatch)return {modified:false};
-  entries.set(k,{data,etag:String(++seq)});return {modified:true};
+  entries.set(k,{data,metadata:options.metadata,etag:String(++seq)});return {modified:true,etag:String(seq)};
  }};
 }
 async function demandFixture(t){
@@ -193,7 +194,7 @@ test('V2 demand claims once, reuses complete migration-compatible cache, and blo
 });
 test('production migration copies exact current legacy claim once, verifies readback, and preflights conflicting destination',async t=>{
  const x=await demandFixture(t),slot='detail-'+x.sample.key,legacyData={key:x.sample.key,targetLanguage:'en',status:'complete',description:translated};
- const legacy={list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:legacyData}),setJSON:()=>assert.fail('legacy write')};
+ const legacy={list:async()=>({blobs:[{key:slot}]}),getWithMetadata:async()=>({data:legacyData}),setJSON:()=>assert.fail('legacy write'),set:()=>assert.fail('legacy write')};
  const args={...x,translationPolicy,makeSample:catalogPreviewSample,rows:[{slot,data:legacyData}]};
  const {release}=buildLocalizedRelease(args),store=memoryV2();
  const url=new URL('https://ajsee.cz/api/ate/migrate-v2'),context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'production',published:true}};
@@ -276,7 +277,7 @@ test('real detail routes expose six UI languages without adding SEO claims, pres
   loadAsset:async n=>n==='catalog.json'?JSON.stringify(x.snapshot):shell(n.slice(0,2)),
   loadLocalizedAsset:async n=>JSON.stringify(files[n]),getStoreFn:({name})=>{
     assert.equal(name,TRANSLATION_V2_STORE);
-    return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('GET wrote V2')};
+    return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('GET wrote V2'),set:()=>assert.fail('GET wrote V2')};
   }};
  const context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'production',published:true}};
  const env={AJSEE_ATE_PUBLIC_RELEASE:'true',AJSEE_ATE_SIX_LANGUAGE_UI:'true',AJSEE_ATE_DEMAND_ENABLED:'true',AJSEE_TRANSLATION_ENABLED:'false'};
@@ -328,7 +329,7 @@ test('PR 381 demand reads isolated V2 on click and never writes or invokes Azure
  const context={site:{name:'ajsee-demo'},deploy:{id:x.deployId,context:'deploy-preview',published:false},ip:'192.0.2.10'};
  const handler=createProductionDemandHandler({env:{},committed:x.manifest,rights:{productionEnabled:false},clock:()=>x.now,
   loadSnapshot:async()=>x.snapshot,loadAsset:async n=>JSON.stringify(files[n]),rateLimiter:async()=>({allowed:true}),
-  getStoreFn:({name})=>{assert.equal(name,TEST_TRANSLATION_V2_STORE);return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('preview write')};},
+  getStoreFn:({name})=>{assert.equal(name,TEST_TRANSLATION_V2_STORE);return {getWithMetadata:store.getWithMetadata,setJSON:()=>assert.fail('preview write'),set:()=>assert.fail('preview write')};},
   fetchImpl:()=>assert.fail('preview transport')});
  const request=()=>new Request(SIX_LANGUAGE_PREVIEW_ORIGIN+'/api/ate/translate',{method:'POST',headers:{origin:SIX_LANGUAGE_PREVIEW_ORIGIN,'x-ajsee-translate':'one-description','x-ajsee-deploy-id':x.deployId,'x-ajsee-event-slug':x.record.slug,'x-ajsee-target-language':'en'}});
  assert.equal((await handler(request(),context)).status,409);

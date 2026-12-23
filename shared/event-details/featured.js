@@ -98,11 +98,17 @@ export function refreshPublishedFeaturedPages(snapshot, previous, sourceEvents) 
 export async function publishFeaturedPages(store, pages, {deploy, getStoreFn} = {}) {
   if (!protectedWritesAllowed() && !(getStoreFn && (legacySchedulerAllowed(deploy) || legacyHistoryAllowed(deploy)))) throw Error('Protected writes held');
   // Sequential writes stop on the first uncertain result; earlier commits remain valid.
-  for (const page of pages) {
+  pages: for (const page of pages) {
+    let seen;
+    for (let attempt = 0; attempt < 3; attempt++) {
       const entry = await store.getWithMetadata(page.slug, { type: 'json' });
       const saved = entry?.data;
-      if (saved && Date.parse(saved.lastVerifiedAt) >= Date.parse(page.lastVerifiedAt)) continue;
+      if (saved && Date.parse(saved.lastVerifiedAt) >= Date.parse(page.lastVerifiedAt)) continue pages;
       if (entry && (typeof entry.etag !== 'string' || !entry.etag.trim())) throw Error('Invalid featured detail ETag');
+      // Retry only when another writer moved the record, not during an outage.
+      const tag = entry?.etag ?? null;
+      if (attempt > 0 && tag === seen) break;
+      seen = tag;
       const initialDate = saved?.previousStartDate || saved?.startDate || page.startDate;
       const moved = initialDate !== page.startDate;
       const value = {
@@ -114,6 +120,8 @@ export async function publishFeaturedPages(store, pages, {deploy, getStoreFn} = 
       const result=protectedWritesAllowed()
         ? await conditionalWrite({store,key:page.slug,data:value,operationId,...condition})
         : await writeLegacyFeaturedPage({deploy,getStoreFn,data:value,operationId,...condition});
-      if (result.status !== 'COMMITTED' && result.status !== 'RECOVERED') throw Error('Featured detail uncertain write');
+      if (result.status === 'COMMITTED' || result.status === 'RECOVERED') continue pages;
+    }
+    throw Error('Featured detail uncertain write');
   }
 }

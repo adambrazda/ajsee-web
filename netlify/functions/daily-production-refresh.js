@@ -1,7 +1,8 @@
 import { protectedWritesAllowed } from '../../shared/storage/protected-write-mode.js';
+import { legacySchedulerAllowed } from '../../shared/storage/legacy-catalog-capability.js';
 import { randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
-import { conditionalWrite } from '../../shared/storage/conditional-write-candidate.js';
+import { conditionalWrite, writeLegacySchedulerClaim } from '../../shared/storage/conditional-write-candidate.js';
 import { validDeployId } from '../../shared/published-deploy.js';
 import { validateHook, validRunId } from '../../shared/daily-refresh.js';
 import { dailySlot, classifyPublication, readDailyPublication } from '../../shared/daily-refresh-schedule.js';
@@ -18,7 +19,7 @@ export function createDailyScheduler({
     if(deploy?.context!=='production'||deploy.published!==true||!validDeployId(deploy.id)) {
       log.info('[daily-scheduler] ignored nonpublished context');return;
     }
-    if(!protectedWritesAllowed()){log.info('[daily-scheduler] protected writes held');return;}
+    if(!protectedWritesAllowed()&&!legacySchedulerAllowed(deploy)){log.info('[daily-scheduler] protected writes held');return;}
     if(!enabled()){log.info('[daily-scheduler] disabled');return;}
     const hook=validateHook(getHook());
     const now=clock(),slot=dailySlot(now);
@@ -37,14 +38,18 @@ export function createDailyScheduler({
     if(!validRunId(runId))throw Error('Invalid scheduler correlation ID');
     const store=getStoreFn({name:'daily-production-refresh-v1',consistency:'strong'});
     const prior=await store.getWithMetadata('latest',{type:'json'});
-    if(prior && (!prior.etag||!Number.isSafeInteger(prior.data?.slot)||dailySlot(prior.data.slot)!==prior.data.slot))throw Error('Invalid daily scheduler claim');
+    if(prior && (typeof prior.etag!=='string'||!prior.etag.trim()||!Number.isSafeInteger(prior.data?.slot)||dailySlot(prior.data.slot)!==prior.data.slot))throw Error('Invalid daily scheduler claim');
     if(prior && prior.data.slot>=slot){log.info('[daily-scheduler] slot already claimed',{slot:new Date(slot).toISOString()});return;}
-    const claim=await conditionalWrite({store,key:'latest',data:{slot,runId,claimedAt:new Date(now).toISOString()},operationId:runId,...(prior?{previousEtag:prior.etag}:{create:true})});
+    const data={slot,runId,claimedAt:new Date(now).toISOString()};
+    const condition=prior?{previousEtag:prior.etag}:{create:true};
+    const claim=protectedWritesAllowed()
+      ? await conditionalWrite({store,key:'latest',data,operationId:runId,...condition})
+      : await writeLegacySchedulerClaim({deploy,getStoreFn,data,...condition});
     if(claim.status!=='COMMITTED'&&claim.status!=='RECOVERED'){
       log.info('[daily-scheduler] uncertain or concurrent slot claim; no hook submitted');return;
     }
     log.info('[daily-scheduler] slot claimed',{slot:new Date(slot).toISOString(),runId});
-    if(!protectedWritesAllowed())return;
+    if(!protectedWritesAllowed()&&!legacySchedulerAllowed(deploy))return;
     let response;
     try{
       response=await fetchFn(hook+'?trigger_branch=main',{method:'POST',redirect:'error',

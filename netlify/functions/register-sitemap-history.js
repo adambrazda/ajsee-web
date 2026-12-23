@@ -34,8 +34,13 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
     const manifest = JSON.parse(await loadManifest());
     if(manifest.cityRegistry&&manifest.activation?.mode!=='history')throw Error('Automatic registry recording requires verified publication activation');
     const store = getStoreFn({ name: HISTORY_STORE, consistency: 'strong' });
-    {
+    let seen;
+    for (let attempt = 0; attempt < 4; attempt++) {
       const entry = await store.getWithMetadata(HISTORY_KEY, { type: 'json' });
+      // Retry only when another deployment moved the history, not during an outage.
+      const tag = entry?.etag ?? null;
+      if (attempt > 0 && tag === seen) break;
+      seen = tag;
       let next;
       try {
         next = nextHistory(entry?.data ?? null, manifest, deploy);
@@ -59,7 +64,7 @@ export function createHistoryRecorder({ getStoreFn = getStore, loadManifest = ()
         return { status: 'recorded', ...next.counts };
       }
     }
-    log.error?.('[sitemap-history] uncertain write; automatic retry stopped',{deploy:deploy.id});
+    log.error?.('[sitemap-history] uncertain write; retries stopped',{deploy:deploy.id});
     throw Error('Sitemap history uncertain write');
   };
 }

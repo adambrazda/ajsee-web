@@ -1,0 +1,99 @@
+{
+  "city": "ostrava",
+  "venues": [
+    "Divadlo Antonína Dvořáka",
+    "Divadlo Jiřího Myrona",
+    "Divadlo \"12\""
+  ],
+  "titles": {
+    "agnetha-vola-s-o-s": "cs",
+    "bajky": "cs",
+    "buh": "cs",
+    "celkem-vsedni-dny": "cs",
+    "cyrano": "cs",
+    "donaha-hole-dupy": "cs",
+    "elisabeth": "cs",
+    "chicago": "cs",
+    "idiot": "cs",
+    "interview": "cs",
+    "jekyll-a-hyde": "cs",
+    "jesus-christ-superstar-ndm": "cs",
+    "jonas-a-tingl-tangl": "cs",
+    "kardinalni-chyba": "cs",
+    "kdo-je-tady-reditel": "cs",
+    "kinky-boots": "cs",
+    "krvava-svatba": "cs",
+    "lip-se-louci-v-nedeli": "cs",
+    "mamma-mia": "cs",
+    "medea": "cs",
+    "o-line-babicce": "cs",
+    "podoba-veci": "cs",
+    "pravda": "cs",
+    "producenti": "cs",
+    "revizor": "cs",
+    "soumrak-nad-krajinou": "cs",
+    "testosteron": "cs",
+    "tululum": "cs",
+    "velryba": "cs",
+    "zkouska-orchestru": "cs",
+    "rusalka": "cs-surtitles",
+    "oberon-kral-elfu": "cs-surtitles",
+    "nabucco": "it",
+    "tosca": "it",
+    "turandot": "it",
+    "mojzis-a-faraon-aneb-prechod-rudeho-more": "fr",
+    "hrac": "ru",
+    "requiem": "la",
+    "giselle": "ballet",
+    "labuti-jezero": "ballet",
+    "louskacek-vanocni-koleda": "ballet"
+  },
+  "cs": {
+    "performance": {
+      "label": "Jazyk představení",
+      "cs-surtitles": "Česky, s českými a anglickými titulky",
+      "it": "Italsky, s českými a anglickými titulky",
+      "fr": "Francouzsky, s českými a anglickými titulky",
+      "ru": "Rusky, s českými a anglickými titulky",
+      "la": "Latinsky, s českými a anglickými titulky"
+    },
+    "titles": {
+      "kardinalni-chyba": {
+        "lead": "Do malé německé diecéze přijede papež – největší událost v její sedmisetleté historii. Nic se nesmí pokazit. A pak se objeví studentka se šokujícím odhalením.",
+        "paragraphs": [
+          "Biskup Glöckner a vikář Koch si přejí dokonalou návštěvu bez nejmenšího skandálu. Místo toho mají jen pár dní na to, aby jeden ututlali. Satirická komedie Alistaira Beatona a Dietmara Jacobse o pokrytectví a zneužívání moci, plná inteligentního humoru a lehké provokace."
+        ]
+      },
+      "nabucco": {
+        "lead": "Opera, která proslavila Giuseppa Verdiho. Její sbor „Leť, myšlenko, na zlatých křídlech“ patří k nejoblíbenějším melodiím celé operní literatury.",
+        "paragraphs": [
+          "Biblický příběh babylonského krále Nabukadnezara a zajatých Hebrejů toužících po domově na libreto Temistocla Solery. Drama o moci, pýše a lásce mezi nepřáteli. Ostravskou inscenaci režíruje Jiří Nekvasil a navazuje na původní inscenaci Miloslava Nekvasila z roku 1968."
+        ]
+      },
+      "krvava-svatba": {
+        "lead": "Svatba, stará láska a spor dvou rodin. Poetická tragédie Federica Garcíi Lorky o vášni silnější než rozum.",
+        "paragraphs": [
+          "Nevěsta v den svatby uteče s mužem, kterého nikdy nepřestala milovat, a rozběhne se nezastavitelný řetěz pomsty. Hra měla v Ostravě velký úspěch už v roce 2002; téměř po čtvrtstoletí se vrací v současném pojetí režiséra Martina Františáka."
+        ]
+      },
+      "revizor": {
+        "lead": "Malé město, zkorumpovaní úředníci a cizinec, kterého mají za mocného kontrolora. Jedna z nejslavnějších satirických komedií světa.",
+        "paragraphs": [
+          "Každý má co skrývat, a tak se podplácí, lichotí a udává – a mladík bez peněz tomu rychle přijde na chuť. Nikolaj Vasiljevič Gogol napsal hru ve třicátých letech 19. století, její obraz strachu, zbabělosti a vypočítavosti ale nezestárl."
+        ]
+      },
+      "nejen-mozart": {
+        "lead": "Taneční večer, který oslavuje pohyb a zároveň se noří hluboko do lidských emocí.",
+        "paragraphs": [
+          "Pět choreografií, téměř všechny na Mozartovu hudbu: Sechs Tänze a Petite Mort Jiřího Kyliána, pas de deux z díla Le Parc Angelina Preljocaje, Requiem Ley Bessoudo Greck, vytvořené pro tento večer, a vtipný Ballet 102 Erica Gauthiera."
+        ]
+      },
+      "velryba": {
+        "lead": "Muž, který se uzavřel před světem, má poslední přání: získat zpět svou dceru. Hluboce lidská hra Samuela D. Huntera.",
+        "paragraphs": [
+          "Charlie učí na dálku, kvůli své váze se sotva zvedne z pohovky a ví, že mu nezbývá mnoho času. Hra získala několik ocenění a Brendan Fraser obdržel za hlavní roli ve filmové verzi z roku 2022 Oscara."
+        ]
+      }
+    }
+  }
+}

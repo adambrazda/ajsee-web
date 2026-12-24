@@ -359,7 +359,7 @@ for(const lang of LANGS){
     const links = [...doc.querySelectorAll('main a[href]')].map(link => link.getAttribute('href'));
     assert.deepEqual(links, [
       events, ...['concert', 'festival', 'theatre', 'sport'].map(segment => `${events}?segment=${segment}`),
-      londonRoutes[lang], localized('blog'), `/${prefix(lang)}microguides/`, localized('accommodation'),
+      (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/', londonRoutes[lang], localized('blog'), `/${prefix(lang)}microguides/`, localized('accommodation'),
       localized('about'), localized('faq'), localized('partners'), `/${prefix(lang)}#contact`,
     ]);
     for (const link of links) {

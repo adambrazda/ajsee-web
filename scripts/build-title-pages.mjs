@@ -16,6 +16,7 @@ import { finalizeSeoHtml } from './finalize-seo.mjs';
 import { CITY_TICKETMASTER_CACHE } from './build-city-publication.mjs';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
+import { TITLE_ROUTES_SOURCE } from '../shared/title-routes.js';
 import { goneRoute, LIST_SLUG, renderGonePage, repertoire, renderTitleList, renderTitlePage, selectTitlePages, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
 
 export const config = { ...settings, repertoires: [repertoire(stages, { en, de, sk, pl, hu })] };
@@ -77,6 +78,9 @@ export async function buildTitlePages({ now = new Date() } = {}) {
     }
     console.log('[title pages]', JSON.stringify({ city: city.slug, listed: city.listed.length, titles: city.titles.length, dates: city.titles.reduce((n, page) => n + page.rows.length, 0) }));
   }
+  // Read by the last build step, which links the city cards to these pages.
+  await mkdir('generated', { recursive: true });
+  await writeFile(TITLE_ROUTES_SOURCE, JSON.stringify(Object.fromEntries(cities.flatMap(city => city.titles.flatMap(page => page.rows.map(row => [row.id, [city.slug, page.slug]]))))));
   // Former addresses of namesakes, ahead of the city's 404 rule.
   const redirects = await readFile('dist/_redirects', 'utf8');
   await writeFile('dist/_redirects', withAliases(redirects, cities));

@@ -43,15 +43,17 @@ const description = event => partnerText(typeof event.description === 'string' ?
 const shouting = text => { const letters = text.match(/\p{L}/gu) || []; return letters.filter(c => c !== c.toLowerCase()).length > letters.length * 0.35; };
 // The first real sentence introduces the title: slogans in capitals, credits,
 // dates and calls to buy are passed over. The remainder stays in the body.
-export function splitLead(text) {
+export function splitLead(text, title = '') {
   const lines = text.split('\n');
-  const usable = part => part.length >= 45 && part.length <= 280 && /^["„“]?\p{Lu}/u.test(part) && !shouting(part) && !/^(zakoupením|vstupenky|lineup|scénář|režie)/i.test(part);
+  const usable = part => part.length >= 45 && part.length <= 280 && /^["„“]?\p{Lu}/u.test(part) && !shouting(part) && titleSlug(part) !== titleSlug(title) && !/^(zakoupením|vstupenky|lineup|scénář|režie)/i.test(part);
   const result = (index, end) => ({ lead: lines[index].slice(0, end).trim(),
     paragraphs: [...lines.slice(0, index).filter(line => line.length >= 45 && !shouting(line)), lines[index].slice(end).trim(), ...lines.slice(index + 1)].filter(Boolean) });
   for (const [index, line] of lines.slice(0, 8).entries()) {
     let from = 0;
     for (const match of line.matchAll(/[.!?…]+["“”]?(?=\s+["„“]?\p{Lu}|$)/gu)) {
       const end = match.index + match[0].length, part = line.slice(from, end).trim();
+      // Initials and degrees ("F. Sinatry, M. Chladila") do not end a sentence.
+      if (/(^|\s)(\p{L}|[A-Z]h|sv|tzv|prof|dr|ing|mgr|např|r|č)\.$/iu.test(part)) continue;
       if (usable(part)) {
         const found = result(index, end);
         const before = line.slice(0, from).trim();
@@ -163,7 +165,7 @@ export function renderTitlePage(shell, city, page, { now = new Date() } = {}) {
   const heading = page.editorial?.heading || page.title;
   const kind = page.musical ? 'Muzikál' : CATEGORY[page.category] || 'Akce';
   const venues = [...new Set(rows.map(row => row.venue).filter(Boolean))];
-  const own = page.editorial || splitLead(page.description);
+  const own = page.editorial || splitLead(page.description, page.title);
   const lead = own.lead || `${kind} v ${city.locative}${venues.length === 1 ? ' · ' + venues[0] : ''}`;
   const seller = sellers[page.describedBy];
   const prices = rows.map(row => row.price).filter(Boolean);

@@ -163,6 +163,7 @@ test('concerts and sport come from Ticketmaster; London theatre never does', asy
   assert.deepEqual(items.map(item => item.id), ['ticketmaster-B', 'ticketmaster-F', 'ticketmaster-G']);
   assert.equal(isLondonTheatre(mapTicketmasterEvent(raw[3], 'en')), true);
   assert.equal(isLondonTheatre(mapTicketmasterEvent(raw[0], 'en')), false);
+  assert.equal(isLondonTheatre(mapTicketmasterEvent(ticket('I', 'London Eye', 'Miscellaneous'), 'en')), true);
   assert.equal(isLondonTheatre(mapTicketmasterEvent(ticket('H', 'Hamlet', 'Arts & Theatre', { city: 'Leeds' }), 'en')), false);
   const env = { CONTEXT: 'production', AJSEE_TM_QUOTA_MODE: 'enforce', TM_API_KEY: 'x' }, quiet = { warn() {} };
   const live = await readLive({ env, now, log: quiet, fetchGuarded: async url => Response.json({ _embedded: { events: url.searchParams.get('segmentId').endsWith('J') ? raw : [] } }) });

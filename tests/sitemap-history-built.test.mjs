@@ -6,7 +6,7 @@ import { HISTORY_MANIFEST } from '../shared/sitemap-history.js';
 import { historyFingerprint } from '../scripts/build-sitemap-history.mjs';
 import { REGISTRY_XML } from '../scripts/sitemap-publication.mjs';
 
-test('private history candidate covers final sitemap with unchanged public dates and matching content', () => {
+test('private history candidate covers final sitemap with unchanged public dates and matching content', async () => {
   assert.ok(!HISTORY_MANIFEST.startsWith('dist/'));
   assert.ok(!fs.existsSync('dist/'+HISTORY_MANIFEST));
   assert.ok(fs.readFileSync('netlify.toml','utf8').includes('included_files = ["'+HISTORY_MANIFEST+'"]'));
@@ -19,7 +19,9 @@ test('private history candidate covers final sitemap with unchanged public dates
   try {
     const nodes=[...dom.window.document.querySelectorAll('url')];
     assert.equal(nodes.length,Object.keys(manifest.pages).length);
-    for(const node of nodes){
+    for(const [i,node] of nodes.entries()){
+      // Closed documents are released only between event loop turns.
+      if(i%25===0)await new Promise(setImmediate);
       const url=node.querySelector('loc').textContent.trim(), p=new URL(url).pathname;
       const html=fs.readFileSync('dist'+(p.endsWith('/')?p+'index.html':p+'.html'),'utf8');
       assert.deepEqual(manifest.pages[url],{hash:historyFingerprint(html,url),date:node.querySelector('lastmod')?.textContent.trim()||null},url);

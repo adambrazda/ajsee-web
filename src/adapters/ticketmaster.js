@@ -844,6 +844,13 @@ export function mapTicketmasterEvent(
   };
 }
 
+// London theatre is sold exclusively through our TodayTix site and has its own
+// page, so the same shows never appear again as Ticketmaster events.
+export function isLondonTheatre(event) {
+  return event?.partner === 'ticketmaster' && event.category === 'theatre' && event.location?.country === 'GB'
+    && /^(?:greater )?london$/i.test(String(event.location.actualCity || '').trim());
+}
+
 function isTicketmasterAncillaryEvent(ev = {}) {
   const normalizeLabel = (value = '') =>
     String(value || '')
@@ -1766,7 +1773,7 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
       ''
     ).trim(),
     selectedCountry: selectedCityCountry
-  }));
+  })).filter(event => !isLondonTheatre(event));
   if (!cursorMode) return mapped;
   const active = Object.values(streams).filter(stream => stream.hasMore);
   const boundaries = active.map(stream => stream.frontier);

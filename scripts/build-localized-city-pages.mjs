@@ -20,12 +20,15 @@ function addLanguageLinks(doc,slug,lang){
     link.rel='alternate';link.hreflang=language;link.href=ORIGIN+cityLocalePath(slug,language==='x-default'?'cs':language);
     doc.head.append(link);
   }
+  addHeaderLanguages(doc,{lang,label:lang==='cs'?'Jazyk':cityLocaleCopy(lang,slug).languages,path:language=>cityLocalePath(slug,language)});
+  verifyCityHeaderLanguages(doc,slug,lang);
+}
+export function addHeaderLanguages(doc,{lang,label,path}){
   // Match the existing site header: desktop dropdown and mobile drawer.
   // Native links reload the selected city in its actual language, rather than
   // asking a shared runtime to translate already server-rendered event cards.
   const header=doc.querySelector('.site-header .header-inner'),mobile=header?.querySelector('.main-nav');
   if(!header||!mobile||header.querySelector('.language-switcher'))throw Error('Missing or duplicate city header language anchor');
-  const label=lang==='cs'?'Jazyk':cityLocaleCopy(lang,slug).languages;
   const flags={cs:'cz',en:'gb',de:'de',sk:'sk',pl:'pl',hu:'hu'};
   function flag(language){
     const img=doc.createElement('img');img.src='/images/flags/'+flags[language]+'.svg';img.alt='';img.width=22;img.height=16;
@@ -43,14 +46,13 @@ function addLanguageLinks(doc,slug,lang){
     const menu=doc.createElement('div');menu.className='lang-menu';
     for(const language of CITY_LANGS){
       const a=doc.createElement('a');a.className='lang-btn';a.dataset.lang=language;
-      a.setAttribute('href',cityLocalePath(slug,language));a.lang=language;a.hreflang=language;
+      a.setAttribute('href',path(language));a.lang=language;a.hreflang=language;
       if(language===lang){a.setAttribute('aria-current','page');a.classList.add('is-active');}
       a.append(flag(language),doc.createTextNode(' '+CITY_LANGUAGE_NAMES[language]));
       menu.append(a);
     }
     details.append(summary,menu);wrapper.append(details);parent.append(wrapper);
   }
-  verifyCityHeaderLanguages(doc,slug,lang);
 }
 export function verifyCityHeaderLanguages(doc,slug,lang){
   if(doc.querySelectorAll('[data-city-language-switcher]').length!==2||doc.querySelector('.city-language-nav'))throw Error('Invalid city header switcher count');

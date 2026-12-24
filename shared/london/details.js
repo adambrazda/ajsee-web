@@ -2,7 +2,7 @@
 // only a part, so the white-label site sees a small, steady number of requests.
 import { pageData, SOURCE } from './catalogue.js';
 
-export const DETAILS_PER_BUILD = 80;
+export const DETAILS_PER_BUILD = 160;
 const FRESH = 7 * 86400000, KEEP = 60 * 86400000;
 const day = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
 const line = value => String(value ?? '').replace(/\s+/g, ' ').trim();

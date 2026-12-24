@@ -39,7 +39,7 @@ test('GB discovery uses the working locale while preserving city, category, curr
       classifications: [{segment:{name:segment},genre:{name:segment === 'Music' ? 'Rock' : segment === 'Sports' ? 'Football' : 'Theatre'}}],
       dates:{start:{localDate:'2099-12-13',localTime:'19:00:00',dateTime:'2099-12-13T19:00:00Z'}},
       priceRanges:[{min:25,max:40,currency:'GBP'}],
-      _embedded:{venues:[{name:'Fixture Venue',city:{name:'London'},country:{countryCode:'GB'}}]}
+      _embedded:{venues:[{name:'Fixture Venue',city:{name:q.get('city')},country:{countryCode:'GB'}}]}
     };
     return Response.json({_embedded:{events:[event]},page:{number:0,size:Number(q.get('size')),totalPages:1,totalElements:1}});
   };
@@ -55,9 +55,12 @@ test('GB discovery uses the working locale while preserving city, category, curr
   }
   assert.ok(requests.some(url => url.searchParams.get('city') === 'London' && url.searchParams.get('segmentName') === 'Music'));
   assert.ok(requests.every(url => url.searchParams.get('locale') === 'en' && url.searchParams.get('countryCode') === 'GB'));
-  for (const category of ['sport','theatre','all']) {
-    const result = await fetchEvents({locale:'cs',filters:{city:'London',cityCountryCode:'GB',category,size:3,paginationMode:'cursor'}});
-    assert.ok(result.length > 0, category);
+  // London theatre is sold only through TodayTix; other British cities keep theirs.
+  for (const [city, category] of [['London','sport'],['London','theatre'],['London','all'],['Manchester','theatre']]) {
+    const result = await fetchEvents({locale:'cs',filters:{city,cityCountryCode:'GB',category,size:3,paginationMode:'cursor'}});
+    assert.equal(result.length > 0, city !== 'London' || category !== 'theatre', city + ' ' + category);
+    assert.ok(city !== 'London' || result.every(e => e.category !== 'theatre'));
+    if (city === 'London' && category === 'theatre') assert.equal(result.pageInfo.hasMore, false);
     assert.ok(result.every(e => matchesEventDiscoveryFilters(e,{category}) && e.location.country === 'GB'),category);
   }
   assert.ok(requests.some(url => url.searchParams.get('segmentName') === 'Sports'));

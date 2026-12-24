@@ -844,6 +844,13 @@ export function mapTicketmasterEvent(
   };
 }
 
+// London theatre and attractions are sold exclusively through our TodayTix site
+// and have their own page, so they never appear again as Ticketmaster events.
+export function isLondonTheatre(event) {
+  return event?.partner === 'ticketmaster' && (!['concert', 'sport', 'festival'].includes(event.category) || /\babba voyage\b/i.test(Object.values(event.title || {}).join(' '))) && event.location?.country === 'GB'
+    && /^(?:greater )?london$/i.test(String(event.location.actualCity || '').trim());
+}
+
 function isTicketmasterAncillaryEvent(ev = {}) {
   const normalizeLabel = (value = '') =>
     String(value || '')
@@ -1403,6 +1410,11 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   const size = Number.isFinite(+filters.size) ? String(+filters.size) : '12';
 
   const category = filters.category || filters.segment || 'all';
+  // Every result would be left out below, so no request is spent on them.
+  const london = !hasGeo && selectedCityCountry === 'GB' && tmCity.toLowerCase() === 'london';
+  if (london && category === 'theatre') {
+    return withEventPageInfo([], { hasMore: false, frontier: null });
+  }
   // FR music inventory was present with wildcard locale in a geographic probe,
   // but absent with fr-fr, en and en-us in city queries. Try the documented
   // wildcard on the existing city/country streams, not a wider radius.
@@ -1410,8 +1422,9 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   const marketLocale = targetCountryForLocale === 'FR' && category === 'concert'
     ? '*' : (targetCountryForLocale ? MARKET_LOCALE_BY_COUNTRY[targetCountryForLocale] : '');
 
-  const categoryVariants =
-    getCategoryQueryVariants(
+  const categoryVariants = london && category === 'all'
+    ? [...getCategoryQueryVariants('concert'), ...getCategoryQueryVariants('sport')]
+    : getCategoryQueryVariants(
       category,
       filters.audience ||
       ''
@@ -1766,7 +1779,7 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
       ''
     ).trim(),
     selectedCountry: selectedCityCountry
-  }));
+  })).filter(event => !isLondonTheatre(event));
   if (!cursorMode) return mapped;
   const active = Object.values(streams).filter(stream => stream.hasMore);
   const boundaries = active.map(stream => stream.frontier);

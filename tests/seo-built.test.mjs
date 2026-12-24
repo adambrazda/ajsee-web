@@ -292,13 +292,13 @@ test('localized SEO never forks the global Organization identity or partner link
 for(const lang of LANGS){
   test(`${lang}: primary navigation and footer use localized, crawlable links`, () => {
     const dictionary = JSON.parse(fs.readFileSync(`src/locales/${lang}.json`, 'utf8'));
-    const keys = ['nav-events', 'nav-london-musicals', 'nav-accommodation', 'nav-reviews', 'nav-about', 'nav-partners'];
+    const keys = ['nav-events', 'nav-london', 'nav-accommodation', 'nav-reviews', 'nav-about', 'nav-partners'];
     const localized = route => lang === 'cs' ? `/${route}` : `/${lang}/${route}/`;
     const home = lang === 'cs' ? '/' : `/${lang}/`;
-    const links = [localized('events'), londonRoutes[lang], localized('accommodation'), localized('blog'), localized('about'), localized('partners')];
+    const links = [localized('events'), (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/', localized('accommodation'), localized('blog'), localized('about'), localized('partners')];
     const pages = [
       [prefix(lang) + 'index.html', null],
-      [londonRoutes[lang].slice(1) + 'index.html', 'nav-london-musicals'],
+      [londonRoutes[lang].slice(1) + 'index.html', 'nav-london'],
       [prefix(lang) + 'blog/index.html', 'nav-reviews'],
       [prefix(lang) + 'partners/index.html', 'nav-partners'],
       [prefix(lang) + 'sitemap/index.html', null],
@@ -359,7 +359,7 @@ for(const lang of LANGS){
     const links = [...doc.querySelectorAll('main a[href]')].map(link => link.getAttribute('href'));
     assert.deepEqual(links, [
       events, ...['concert', 'festival', 'theatre', 'sport'].map(segment => `${events}?segment=${segment}`),
-      londonRoutes[lang], localized('blog'), `/${prefix(lang)}microguides/`, localized('accommodation'),
+      (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/', londonRoutes[lang], localized('blog'), `/${prefix(lang)}microguides/`, localized('accommodation'),
       localized('about'), localized('faq'), localized('partners'), `/${prefix(lang)}#contact`,
     ]);
     for (const link of links) {
@@ -551,8 +551,8 @@ test('canonical page paths agree across browser, SEO and legacy redirects withou
 });
 
 test('server detail shells and built details use direct localized navigation, including noindex pages',()=>{
-  const keys=['nav-events','nav-london-musicals','nav-accommodation','nav-reviews','nav-about','nav-partners'];
-  const mainPaths=['/events','/londynske-muzikaly/','/accommodation','/blog','/about','/partners'];
+  const keys=['nav-events','nav-london','nav-accommodation','nav-reviews','nav-about','nav-partners'];
+  const mainPaths=['/events','/destinace/londyn/','/accommodation','/blog','/about','/partners'];
   const pilot=JSON.parse(fs.readFileSync('content/event-detail-pilot.json','utf8'));
   const featured=JSON.parse(fs.readFileSync('dist/event-detail-assets/featured.json','utf8'));
   for(const lang of LANGS){

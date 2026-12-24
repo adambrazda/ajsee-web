@@ -46,15 +46,18 @@ export function previewCatalogueNavigation(doc,url,targets,env=process.env){
 // interface, deliberately noindex and therefore without hreflang. Their menu is
 // accepted only when every such counterpart really exists and stays noindex.
 export async function titlePageNavigation(doc,url,directory){
- const own=new URL(url).pathname,pathname=own.replace(/^\/sk\//,'/');
- if(!/^(?:\/sk)?\/akce\/[a-z]+\/[a-z0-9-]+\/$/.test(pathname)||!doc.querySelector('style[data-title-pages]'))return null;
- const expected=new Map([['cs',ORIGIN+pathname]]);
- for(const lang of catalogueLanguages.slice(1)){
+ // London shows are published in English with noindex Czech counterparts.
+ const own=new URL(url).pathname,london=own.match(/^\/en(\/destinace\/[a-z]+\/[a-z0-9-]+\/)$/);
+ const pathname=london?london[1]:own.replace(/^\/sk\//,'/');
+ if(!london&&!/^(?:\/sk)?\/akce\/[a-z]+\/[a-z0-9-]+\/$/.test(pathname)||!doc.querySelector('style[data-title-pages]'))return null;
+ const expected=new Map([[london?'en':'cs',ORIGIN+own.replace(/^\/sk\//,'/')]]);
+ for(const lang of catalogueLanguages){
+  if(expected.has(lang))continue;
   const alternate=doc.querySelector('head link[hreflang="'+lang+'"]');
   if(alternate){expected.set(lang,alternate.getAttribute('href'));continue;}
-  const html=await fs.readFile(path.join(directory,lang,pathname,'index.html'),'utf8').catch(()=>'');
+  const html=await fs.readFile(path.join(directory,lang==='cs'?'':lang,pathname,'index.html'),'utf8').catch(()=>'');
   if(!html.includes('<html lang="'+lang+'"')||!html.includes('<meta name="robots" content="noindex, follow">'))throw Error('Invalid title page counterpart: '+lang+pathname);
-  expected.set(lang,ORIGIN+'/'+lang+pathname);
+  expected.set(lang,ORIGIN+(lang==='cs'?'':'/'+lang)+pathname);
  }
  return expected;
 }

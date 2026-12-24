@@ -5093,11 +5093,34 @@ function buildApiFilters(filters) {
   );
 }
 
+// London theatre is not in this list; say where to find it.
+const LONDON_NOTE = {
+  cs: 'Muzikály, divadlo a atrakce v Londýně najdete na stránce Londýn', en: 'Find London musicals, theatre and attractions on our London page',
+  de: 'Londoner Musicals, Theater und Attraktionen finden Sie auf unserer London-Seite', sk: 'Muzikály, divadlo a atrakcie v Londýne nájdete na stránke Londýn',
+  pl: 'Londyńskie musicale, teatr i atrakcje znajdziesz na stronie Londyn', hu: 'A londoni musicaleket, színházakat és látnivalókat a London oldalon találod'
+};
+function syncLondonNote(list, locale, filters) {
+  const lang = LONDON_NOTE[locale] ? locale : 'cs';
+  const london = /^(?:london|londyn|londýn)$/i.test(String(filters?.city || '').trim());
+  let note = document.getElementById('eventsLondonNote');
+  if (!london) { note?.remove(); return; }
+  if (!note) {
+    note = document.createElement('p');
+    note.id = 'eventsLondonNote';
+    note.className = 'events-status';
+    note.append(document.createElement('a'));
+    list.before(note);
+  }
+  note.firstChild.href = (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/';
+  note.firstChild.textContent = LONDON_NOTE[lang];
+}
+
 async function renderEvents(locale = 'cs', filters = currentFilters) {
   _lastSearchResult = null;
   const list = document.getElementById('eventsList');
   if (!list) return;
 
+  syncLondonNote(list, locale, filters);
   list.setAttribute('aria-live', 'polite');
   setBusy(true);
 

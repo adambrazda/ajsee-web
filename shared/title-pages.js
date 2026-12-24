@@ -189,7 +189,7 @@ const STYLE = `<style data-title-pages>
 .title-page .detail-image-wrap{position:relative;border:0}.title-page .detail-image{position:relative;object-fit:scale-down}.title-page .title-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(24px) brightness(.75);transform:scale(1.2)}.title-page .title-dates li:last-child{border-bottom:0}.title-page .title-all{margin:18px 0 0}
 @media(max-width:760px){.title-az{columns:1}}</style>`.replace(/\n/g, '');
 
-function document(shell, { lang, path, title, summary, body, schema = [], image = '', indexed = ['cs'], robots = indexed.includes(lang) ? '' : 'noindex, follow' }) {
+export function renderDocument(shell, { lang, path, title, summary, body, schema = [], image = '', indexed = ['cs'], robots = indexed.includes(lang) ? '' : 'noindex, follow' }) {
   if (!shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw Error('Missing event page shell');
   const canonical = ORIGIN + path(lang);
   const alternates = robots || indexed.length < 2 ? '' : [...indexed, 'x-default'].map(code => `<link rel="alternate" hreflang="${code}" href="${e(ORIGIN + path(code === 'x-default' ? 'cs' : code))}">`).join('');
@@ -259,7 +259,7 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
     ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price.value, priceCurrency: row.price.currency } } : {})
   })), { '@type': 'BreadcrumbList', itemListElement: [['AJSEE', ORIGIN + prefix(lang) + '/'], [t.cityEvents(place), ORIGIN + cityHref], [page.title, canonical]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }];
   const indexed = indexableLanguages(page, city);
-  return document(shell, { lang, path, title, summary, body, schema: indexed.includes(lang) ? schema : [], image: page.image, indexed });
+  return renderDocument(shell, { lang, path, title, summary, body, schema: indexed.includes(lang) ? schema : [], image: page.image, indexed });
 }
 
 const initial = title => {
@@ -307,13 +307,13 @@ export function renderTitleList(shell, city, { lang = 'cs' } = {}) {
     <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}">${page.page ? `<a href="${titleRoute(city, page.slug, lang)}">${e(page.title)}</a>` : directLink(city, page)}<span>${e([translatedName(page, lang), page.rows[0].venue, page.rows.length > 1 ? t.several : dateLabel(page.rows[0].date, lang), page.page ? '' : t.tickets + ' ' + sellers[page.rows[0].partner]].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
     <p>${e(t.byDate)} <a class="detail-text-link" href="${search}">${e(t.byDateLink(place))}</a></p>
     <script>(${installTitleFind.toString()})(document);</script>`;
-  return document(shell, { lang, path: code => titleRoute(city, LIST_SLUG, code), title: t.listTitle(place), summary: t.listSummary(place), body, indexed: TITLE_LANGS });
+  return renderDocument(shell, { lang, path: code => titleRoute(city, LIST_SLUG, code), title: t.listTitle(place), summary: t.listSummary(place), body, indexed: TITLE_LANGS });
 }
 
 // Served with HTTP 404 for titles that are no longer offered.
 export function renderGonePage(shell, cities, { lang = 'cs' } = {}) {
   const t = TITLE_COPY[lang];
-  return document(shell, { lang, path: goneRoute, title: t.goneTitle, summary: t.goneSummary, robots: 'noindex, follow',
+  return renderDocument(shell, { lang, path: goneRoute, title: t.goneTitle, summary: t.goneSummary, robots: 'noindex, follow',
     body: `<header class="detail-heading"><h1 class="detail-title">${e(t.goneHeading)}</h1><p class="detail-lead">${e(t.goneLead)}</p></header>
     <ul>${cities.map(city => `<li><a class="detail-text-link" href="${titleRoute(city, LIST_SLUG, lang)}">${e(t.allIn(t.place[city.slug]))}</a></li>`).join('')}<li><a class="detail-text-link" href="${lang === 'cs' ? '/events' : prefix(lang) + '/events/'}">${e(t.catalogue)}</a></li></ul>` });
 }

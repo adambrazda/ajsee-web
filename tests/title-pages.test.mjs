@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import config from '../content/title-pages.json' with { type: 'json' };
+import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { GONE_ROUTE, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
 
@@ -60,7 +61,7 @@ test('the A-Z list links every title; ended titles answer 404', async () => {
   assert.equal(doc.querySelectorAll('.title-az a').length, city.titles.length);
   assert.match(parse(renderGonePage(shell, [city])).querySelector('meta[name=robots]').content, /noindex/);
   const redirects = await readFile(new URL('../public/_redirects', import.meta.url), 'utf8');
-  for (const { slug } of config.cities.filter(c => c.enabled)) assert.match(redirects, new RegExp(`^/akce/${slug}/\\*\\s+${GONE_ROUTE}\\s+404$`, 'm'));
+  for (const { slug } of config.cities.filter(c => c.enabled)) for (const prefix of ['', '/en', '/de', '/sk', '/pl', '/hu']) assert.match(redirects, new RegExp(`^${prefix}/akce/${slug}/\\*\\s+${prefix}${GONE_ROUTE}\\s+404$`, 'm'));
 });
 
 test('a Colosseum venue without a country still belongs to its market; sold-out dates do not', () => {
@@ -106,4 +107,35 @@ test('the list can be searched without accents and filtered by kind', () => {
   type('xyz'); assert.equal(doc.querySelector('[data-title-none]').hidden, false);
   type(''); doc.querySelector('input[value=musical]').checked = true; doc.querySelector('form').dispatchEvent(new dom.window.Event('change'));
   assert.deepEqual(visible(), ['Čert']);
+});
+
+test('every language has the complete interface and keeps visitors in it', () => {
+  const keys = Object.keys(TITLE_COPY.cs).sort();
+  const city = select([event('a', 'Elisabeth', '2027-01-12'), event('b', 'Rusalka', '2027-01-12'), event('c', 'Tosca', '2027-01-13')]);
+  for (const lang of TITLE_LANGS) {
+    assert.deepEqual(Object.keys(TITLE_COPY[lang]).sort(), keys);
+    for (const { slug } of config.cities) assert.ok(TITLE_COPY[lang].place[slug] && TITLE_COPY[lang].city[slug]);
+    const prefix = lang === 'cs' ? '' : '/' + lang, rusalka = city.titles.find(t => t.slug === 'rusalka');
+    for (const html of [renderTitleList(shell, city, { lang }), renderTitlePage(shell, city, rusalka, { now, lang }), renderGonePage(shell, [city], { lang })]) {
+      const doc = parse(html);
+      const internal = [...doc.querySelectorAll('main a[href^="/"]')].map(a => a.getAttribute('href'));
+      assert.ok(internal.length && internal.every(href => lang === 'cs' ? !/^\/(en|de|sk|pl|hu)\//.test(href) : href.startsWith(prefix + '/')), lang + ' ' + internal);
+      if (!['cs', 'sk'].includes(lang)) assert.doesNotMatch(doc.querySelector('header').textContent + doc.querySelector('.detail-panel')?.textContent, /akce|Vstupenky|termíny|Koupíte/);
+    }
+  }
+});
+
+test('other languages are indexed only when the text itself is translated', () => {
+  const city = select([event('a', 'Elisabeth', '2027-01-12'), event('b', 'Rusalka', '2027-01-12')]);
+  const [elisabeth, rusalka] = city.titles;
+  const translated = parse(renderTitlePage(shell, city, elisabeth, { now, lang: 'en' }));
+  assert.equal(translated.querySelector('link[rel=canonical]').href, 'https://ajsee.cz/en/akce/ostrava/elisabeth/');
+  assert.equal(translated.querySelectorAll('link[hreflang]').length, 7);
+  assert.match(translated.querySelector('.detail-lead').textContent, /^Empress Sisi/);
+  const original = parse(renderTitlePage(shell, city, rusalka, { now, lang: 'en' }));
+  assert.match(original.querySelector('meta[name=robots]').content, /noindex/);
+  assert.equal(original.querySelector('link[rel=canonical], link[hreflang], script[type="application/ld+json"]'), null);
+  assert.equal(original.querySelector('.detail-editorial p').lang, 'cs');
+  assert.equal(parse(renderTitlePage(shell, city, rusalka, { now })).querySelector('link[hreflang]'), null);
+  assert.equal(parse(renderTitleList(shell, city, { lang: 'de' })).querySelectorAll('link[hreflang]').length, 7);
 });

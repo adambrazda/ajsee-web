@@ -42,6 +42,7 @@ test('foreign links, images and incomplete products are refused', () => {
   assert.equal(ownLink('https://www.todaytix.com/london/category/sale'), '');
   assert.equal(normalizeProduct(raw(1, 'X', 'plays', { images: { productMedia: { posterImage: { file: { url: 'https://evil.example/a.jpg' } } } } })), null);
   assert.equal(normalizeProduct(raw(1, 'X', 'plays', { slug: '../x' })), null);
+  assert.equal(normalizeProduct(raw(22807, 'London Eye Standard Experience', 'landmarks', { slug: null })).url, 'https://ajsee.tixculture.com/london/shows/22807-london-eye-standard-experience');
 });
 
 test('every ticket link leads to the same show on our white-label site and is measured', () => {

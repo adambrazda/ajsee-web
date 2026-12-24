@@ -34,7 +34,8 @@ const searchRoute = (city, lang) => (lang === 'cs' ? '/events' : prefix(lang) + 
 export const SWITCH_TOKEN = '/__title-page__/';
 // Only fully translated pages may be indexed in another language. A foreign
 // interface around a Czech seller text stays usable, but out of search engines.
-export const indexableLanguages = page => TITLE_LANGS.filter(lang => lang === 'cs' || page.editorial?.translations?.[lang]);
+const sourceLanguage = city => city.country === 'SK' ? 'sk' : 'cs';
+export const indexableLanguages = (page, city) => TITLE_LANGS.filter(lang => lang === 'cs' || lang === sourceLanguage(city) || page.editorial?.translations?.[lang]);
 const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
 // Partner texts carry lost emoji ("? Sobota…") and are sometimes cut mid-sentence.
 export function partnerText(value) {
@@ -46,7 +47,7 @@ export function partnerText(value) {
   }
   return text;
 }
-const description = event => partnerText(typeof event.description === 'string' ? event.description : event.description?.cs);
+const description = event => partnerText(typeof event.description === 'string' ? event.description : event.description?.cs || event.description?.sk);
 const shouting = text => { const letters = text.match(/\p{L}/gu) || []; return letters.filter(c => c !== c.toLowerCase()).length > letters.length * 0.35; };
 // The first real sentence introduces the title: slogans in capitals, credits,
 // dates and calls to buy are passed over. The remainder stays in the body.
@@ -81,32 +82,37 @@ const formatDate = (date, lang, options) => {
 };
 const dateLabel = (date, lang) => formatDate(date, lang, { day: 'numeric', month: 'long', year: 'numeric' });
 const dayLabel = (date, lang) => formatDate(date, lang, { weekday: 'long' });
-const money = (value, lang) => value.toLocaleString(TITLE_COPY[lang].locale) + '\u00a0Kč';
-const price = event => event.price?.currency === 'CZK' && Number.isFinite(event.price.min) && event.price.min > 1 ? event.price.min : null;
+const money = ({ value, currency }, lang) => value.toLocaleString(TITLE_COPY[lang].locale, { maximumFractionDigits: 2 }) + '\u00a0' + (currency === 'EUR' ? '€' : 'Kč');
+const price = event => ['CZK', 'EUR'].includes(event.price?.currency) && Number.isFinite(event.price.min) && event.price.min > (event.price.currency === 'CZK' ? 1 : 0)
+  ? { value: event.price.min, currency: event.price.currency } : null;
+const GENERIC_VENUE = new Set(['divadlo', 'theatre', 'praha', 'prague', 'brno', 'ostrava', 'plzen', 'bratislava', 'centrum', 'scena', 'kulturni', 'spolecenske', 'music', 'velky', 'maly', 'narodni']);
+const venueWords = venue => new Set(titleSlug(venue).split('-').filter(word => word.length >= 5 && !GENERIC_VENUE.has(word)));
+const sameVenue = (a, b) => a === b || [...venueWords(a)].some(word => venueWords(b).has(word));
 
 export function selectTitlePages(events, config, { now = new Date(), categoryOf = () => 'stage', deadlineOf = () => Infinity } = {}) {
   // Colosseum omits the country of some venues; its market feed supplies it.
   const located = events.map(event => event.partner === 'colosseumticket' && event.sourceMarket && !resolveEventLocation(event).country
     ? { ...event, location: { ...event.location, country: event.sourceMarket } } : event);
   const eligible = mergeExactCrossProviderOccurrences(located.filter(event =>
-    isHomeFeaturedEligible(event, { now, leadHours: 0, horizonDays: HORIZON_DAYS }) && categoryOf(event) &&
+    isHomeFeaturedEligible(event, { now, leadHours: 0, horizonDays: HORIZON_DAYS, allowSlovakColosseum: true }) && categoryOf(event) &&
     !SOLD.has(String(event.saleStatus || '').toLowerCase()) && !['sold_out', 'unavailable'].includes(eventInventoryState(event, +now).status) && deadlineOf(event) > +now));
-  // A generic name ("Vánoční koncert") used by one seller for different events
-  // at different venues is several titles, told apart by the venue.
+  // One name can be several productions (Hamlet at two theatres) or a generic
+  // "Vánoční koncert". Different events with different texts at different venues
+  // are separate titles, told apart by the venue.
   const uses = new Map(), shared = new Set();
   for (const event of eligible) for (const city of config.cities) {
     const location = resolveEventLocation(event);
-    if (!matchesCityIdentity(location.city, city.name)) continue;
+    if (event.partner === 'ticketmaster' || location.country !== city.country || !matchesCityIdentity(location.actualCity, city.name)) continue;
     const key = city.slug + '/' + titleSlug(featuredEventTitle(event)), id = event.partner + (event.providerEventId || event.sourceId || event.id);
     const seen = uses.get(key) || uses.set(key, []).get(key);
-    if (seen.some(use => use.partner === event.partner && use.id !== id && use.venue !== location.venueName && use.text !== description(event))) shared.add(key);
+    if (seen.some(use => use.id !== id && use.text !== description(event) && (use.partner === event.partner ? use.venue !== location.venueName : !sameVenue(use.venue, location.venueName)))) shared.add(key);
     seen.push({ id, partner: event.partner, venue: location.venueName, text: description(event) });
   }
   return config.cities.filter(city => city.enabled).map(city => {
     const groups = new Map();
     for (const event of eligible) {
       const location = resolveEventLocation(event);
-      if (location.country !== city.country || !matchesCityIdentity(location.city, city.name)) continue;
+      if (location.country !== city.country || !matchesCityIdentity(location.actualCity, city.name)) continue;
       const base = titleSlug(featuredEventTitle(event));
       // Public dress rehearsals ("GENERÁLNÍ ZK. A3") only repeat the concert itself.
       if (/^generaln[a-z]*-zk/.test(base)) continue;
@@ -120,20 +126,32 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
         // A date-only event stays listed through its whole local day.
         expiresAt: Math.min(deadlineOf(event), time ? eventStartInstant(event) : eventStartInstant({ date, time: '23:59', timezone: eventDateBounds(event).timezone }))
       };
-      const group = groups.get(slug) || { slug, title: clean(featuredEventTitle(event)), category: categoryOf(event), rows: [], sources: [] };
+      const group = groups.get(slug) || { slug, base, title: clean(featuredEventTitle(event)), category: categoryOf(event), rows: [], sources: [] };
       group.musical ||= Boolean(event.taxonomy?.genres?.includes('musical'));
       group.rows.push(row);
-      group.sources.push({ text: description(event), image: event.imageOriginal || event.image, partner: event.partner, key: row.startsAt + event.id });
+      // Ticketmaster notes are ticketing terms, often in English: not a description.
+      group.sources.push({ text: event.partner === 'ticketmaster' ? '' : description(event), image: event.imageOriginal || event.image, partner: event.partner, key: row.startsAt + event.id });
       groups.set(slug, group);
     }
-    const titles = [...groups.values()].map(({ sources, ...group }) => {
+    const listed = [...groups.values()].map(({ sources, ...group }) => {
       group.rows.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
       // The longest supplied text wins; ties are deterministic between builds.
       const best = sources.sort((a, b) => b.text.length - a.text.length || a.key.localeCompare(b.key))[0];
       return { ...group, description: best.text, describedBy: best.partner, image: best.image, editorial: config.editorial?.[city.slug + '/' + group.slug] || null };
-    }).filter(group => group.image && (group.editorial || group.description.length >= MIN_DESCRIPTION))
+    }).map(group => ({ ...group, page: Boolean(group.image && (group.editorial || group.description.length >= MIN_DESCRIPTION)) }))
       .sort((a, b) => a.title.localeCompare(b.title, 'cs') || a.slug.localeCompare(b.slug));
-    return { ...city, titles };
+    // The list is complete; only titles with a real description get a page.
+    const titles = listed.filter(group => group.page), slugs = new Set(titles.map(title => title.slug));
+    // Addresses survive when a namesake at another venue appears or ends.
+    const aliases = new Map();
+    for (const title of titles) {
+      if (title.slug !== title.base) { if (!slugs.has(title.base)) aliases.set(title.base, LIST_SLUG); continue; }
+      for (const venue of new Set(title.rows.map(row => row.venue))) {
+        const former = titleSlug(title.base + ' ' + venue);
+        if (former !== title.slug && !slugs.has(former)) aliases.set(former, title.slug);
+      }
+    }
+    return { ...city, titles, listed, aliases: [...aliases] };
   });
 }
 
@@ -183,15 +201,16 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
   const heading = written?.heading || page.title;
   const kind = t.kinds[page.musical ? 'musical' : page.category];
   const venues = [...new Set(rows.map(row => row.venue).filter(Boolean))];
-  // Seller texts are Czech: other languages open with a plain translated line
-  // and keep the original description, marked as such, in the body.
-  const own = written || (lang === 'cs' ? splitLead(page.description, page.title) : { lead: '', paragraphs: page.description.split('\n') });
+  // Other languages open with a plain translated line and keep the seller's
+  // original description, marked as such, in the body.
+  const source = sourceLanguage(city), native = lang === 'cs' || lang === source, sourceAttribute = lang === source ? '' : ` lang="${source}"`;
+  const own = written || (native ? splitLead(page.description, page.title) : { lead: '', paragraphs: page.description.split('\n') });
   const lead = own.lead || `${kind} ${place}${venues.length === 1 ? ' · ' + venues[0] : ''}`;
   const seller = sellers[page.describedBy];
   const prices = rows.map(row => row.price).filter(Boolean);
-  const single = rows.length === 1;
+  const single = rows.length === 1, severalSellers = new Set(rows.map(row => row.partner)).size > 1;
   const last = rows.at(-1);
-  const list = rows.map(row => `<li data-landing-expires="${row.expiresAt}"><div><time datetime="${e(row.startsAt)}">${dateLabel(row.date, lang)}</time><span>${dayLabel(row.date, lang)}${row.time ? ' · ' + e(row.time) : ''}${venues.length > 1 && row.venue ? ' · ' + e(row.venue) : ''}</span></div>
+  const list = rows.map(row => `<li data-landing-expires="${row.expiresAt}"><div><time datetime="${e(row.startsAt)}">${dateLabel(row.date, lang)}</time><span>${dayLabel(row.date, lang)}${row.time ? ' · ' + e(row.time) : ''}${venues.length > 1 && row.venue ? ' · ' + e(row.venue) : ''}${severalSellers ? ' · ' + e(sellers[row.partner]) : ''}</span></div>
       <a class="title-buy" href="${e(row.href)}" target="_blank" rel="${partnerTicketLinkRel(row.href, row.partner)}" aria-label="${e(t.tickets)} · ${e(page.title)} · ${dateLabel(row.date, lang)} · ${e(sellers[row.partner])}" data-placement="event_landing" data-partner="${e(row.partner)}" data-event-id="${e(row.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.tickets)}${ARROW}</a></li>`).join('');
   // The Colosseum export lists at most five upcoming dates of a title.
   const more = rows.filter(row => row.partner === 'colosseumticket').length >= 5 && last.partner === 'colosseumticket' ? `<p><a class="detail-text-link" href="${e(last.href)}" target="_blank" rel="${partnerTicketLinkRel(last.href, last.partner)}" data-placement="event_landing" data-partner="colosseumticket" data-event-id="${e(last.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.more(sellers.colosseumticket))}${ARROW}</a></p>` : '';
@@ -203,23 +222,23 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
       <figure class="detail-artwork"><div class="detail-image-wrap"><img class="title-fill" src="${e(page.image)}" alt="" aria-hidden="true" decoding="async"><img class="detail-image" src="${e(page.image)}" alt="${e(t.visual(page.title))}" decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${e(t.material(seller))}</figcaption></figure>
       <aside class="detail-panel" data-landing-upcoming data-landing-empty-message="${e(t.past(place))}" aria-labelledby="dates-title"><h2 id="dates-title">${e(single ? t.single : t.dates)}</h2>
         <ul class="title-dates" data-landing-grid>${list}</ul>
-        <div class="detail-ticket" data-landing-note>${prices.length ? `<p class="detail-price">${e(t.from(money(Math.min(...prices), lang)))}</p>` : ''}${more}<p class="detail-purchase-note">${e(t.buy(names))}</p><p class="detail-affiliate-note">${e(t.affiliate)}</p></div>
+        <div class="detail-ticket" data-landing-note>${prices.length ? `<p class="detail-price">${e(t.from(money(prices.reduce((low, next) => next.value < low.value ? next : low), lang)))}</p>` : ''}${more}<p class="detail-purchase-note">${e(t.buy(names))}</p><p class="detail-affiliate-note">${e(t.affiliate)}</p></div>
         ${venues.length === 1 ? `<dl class="detail-facts"><div class="detail-fact"><dt>${PLACE}${e(t.where)}</dt><dd>${e(venues[0])}<span>${e(rows[0].street && !rows[0].street.includes(city.name) ? rows[0].street + ', ' + city.name : rows[0].street || city.name)}</span></dd></div></dl>` : ''}
         ${AMAZING_PLACES_EVENT_COUNTRIES.includes(city.country) ? `<div class="detail-stay"><h3>${e(stay.stayTitle)}</h3><p id="stay-note">${e(stay.stayNote)}</p><a class="detail-text-link" href="${e(AMAZING_PLACES_BOOKING_URL)}" target="_blank" rel="sponsored noopener" hreflang="cs" aria-describedby="stay-note" data-placement="event_landing" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(stay.stayLink)}${ARROW}</a></div>` : ''}
         <p class="title-all"><a class="detail-text-link" data-landing-catalogue href="${listHref}">${e(t.allIn(place))}</a></p></aside>
-      <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written || lang === 'cs' ? '' : ' lang="cs"'}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(t.by(seller))}</p>`}</section>
+      <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : t.byOriginal(seller))}</p>`}</section>
     </div>
     <script>(${installLandingExpiry.toString()})(document);</script>
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e(item.rows[0].venue || city.name)}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;
   const title = t.pageTitle(page.title, t.city[city.slug]);
-  const summary = excerpt(written?.lead || (lang === 'cs' ? `${page.title} ${place}: ${page.description.replace(/\n/g, ' ')}` : `${page.title} · ${lead}`));
+  const summary = excerpt(written?.lead || (native ? `${page.title} ${place}: ${page.description.replace(/\n/g, ' ')}` : `${page.title} · ${lead}`));
   const schema = [...rows.map(row => ({
     '@type': 'Event', '@id': canonical + '#' + encodeURIComponent(row.id), name: page.title, startDate: row.startsAt, url: canonical, image: [page.image],
     description: written?.lead || page.description.replace(/\n/g, ' '), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: row.venue || city.name, address: { '@type': 'PostalAddress', addressLocality: city.name, addressCountry: city.country, ...(row.street ? { streetAddress: row.street } : {}) } },
-    ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price, priceCurrency: 'CZK' } } : {})
+    ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price.value, priceCurrency: row.price.currency } } : {})
   })), { '@type': 'BreadcrumbList', itemListElement: [['AJSEE', ORIGIN + prefix(lang) + '/'], [t.cityEvents(place), ORIGIN + cityHref], [page.title, canonical]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }];
-  const indexed = indexableLanguages(page);
+  const indexed = indexableLanguages(page, city);
   return document(shell, { lang, path, title, summary, body, schema: indexed.includes(lang) ? schema : [], image: page.image, indexed });
 }
 
@@ -253,17 +272,19 @@ export function installTitleFind(document) {
   document.defaultView.addEventListener('pageshow', refresh);
   refresh();
 }
+// Without a usable description the list leads straight to the seller.
+const directLink = (city, page) => { const row = page.rows[0]; return `<a href="${e(row.href)}" target="_blank" rel="${partnerTicketLinkRel(row.href, row.partner)}" data-placement="event_landing" data-partner="${e(row.partner)}" data-event-id="${e(row.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(page.title)}</a>`; };
 export function renderTitleList(shell, city, { lang = 'cs' } = {}) {
   const t = TITLE_COPY[lang], place = t.place[city.slug], search = e(searchRoute(city, lang));
   const sections = new Map();
-  for (const page of city.titles) sections.set(initial(page.title), [...(sections.get(initial(page.title)) || []), page]);
+  for (const page of city.listed) sections.set(initial(page.title), [...(sections.get(initial(page.title)) || []), page]);
   const order = key => key === '0–9' ? '' : key === 'CH' ? 'H~' : key;
   const body = `${crumbs([['AJSEE', prefix(lang) + '/'], [t.cityEvents(place), cityRoute(city, lang)], [t.all]], t.breadcrumb)}
     <header class="detail-heading"><p class="detail-eyebrow">${e(t.city[city.slug])}</p><h1 class="detail-title">${e(t.listHeading(place))}</h1><p class="detail-lead">${e(t.listLead)}</p></header>
-    <form class="title-find" data-title-find hidden role="search"><label for="title-query">${e(t.find)}</label><input id="title-query" type="search" autocomplete="off" placeholder="${e(t.example(city.titles.find(page => page.editorial)?.title || city.titles[0].title))}">
-      <fieldset><legend>${e(t.kind)}</legend>${['', ...KINDS.filter(key => city.titles.some(page => kindOf(page) === key))].map(key => `<label><input type="radio" name="title-kind" value="${key}"${key ? '' : ' checked'}><span>${e(t.filters[key || 'all'])}</span></label>`).join('')}</fieldset></form>
+    <form class="title-find" data-title-find hidden role="search"><label for="title-query">${e(t.find)}</label><input id="title-query" type="search" autocomplete="off" placeholder="${e(t.example((city.titles.find(page => page.editorial) || city.titles.find(page => page.rows.length > 1) || city.titles[0]).title))}">
+      <fieldset><legend>${e(t.kind)}</legend>${['', ...KINDS.filter(key => city.listed.some(page => kindOf(page) === key))].map(key => `<label><input type="radio" name="title-kind" value="${key}"${key ? '' : ' checked'}><span>${e(t.filters[key || 'all'])}</span></label>`).join('')}</fieldset></form>
     <p class="title-none" data-title-none role="status" hidden>${e(t.none)} <a href="${search}">${e(t.noneLink)}</a>.</p>
-    <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}"><a href="${titleRoute(city, page.slug, lang)}">${e(page.title)}</a><span>${e([page.rows[0].venue, page.rows.length > 1 ? t.several : dateLabel(page.rows[0].date, lang)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
+    <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}">${page.page ? `<a href="${titleRoute(city, page.slug, lang)}">${e(page.title)}</a>` : directLink(city, page)}<span>${e([page.rows[0].venue, page.rows.length > 1 ? t.several : dateLabel(page.rows[0].date, lang), page.page ? '' : t.tickets + ' ' + sellers[page.rows[0].partner]].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
     <p>${e(t.byDate)} <a class="detail-text-link" href="${search}">${e(t.byDateLink(place))}</a></p>
     <script>(${installTitleFind.toString()})(document);</script>`;
   return document(shell, { lang, path: code => titleRoute(city, LIST_SLUG, code), title: t.listTitle(place), summary: t.listSummary(place), body, indexed: TITLE_LANGS });

@@ -8,6 +8,7 @@ import catalogManifest from '../../content/catalog-publication.json' with { type
 import { catalogCurrent,catalogApprovalMap,catalogApprovalForSlug, renderCatalogRecord,renderCatalogGone } from '../../shared/event-details/catalog-publication.js';
 import { renderEventPage, isEventDetailIndexable } from '../../shared/event-details/page.js';
 import { LANGUAGES, detailPath, resolveEvent, pageCacheSeconds, mergeEventSnapshots } from '../../shared/event-details/state.js';
+import { titleRouteOf,TITLE_ROUTES_ASSET } from '../../shared/title-routes.js';
 import { validateCityRouteHistory } from '../../shared/city-route-history.js';
 import { CITY_DETAIL_SLUG } from '../../shared/event-details/city-detail-publication.js';
 import { FEATURED_EVENT_SLUG, FEATURED_EVENT_STORE } from '../../shared/event-details/featured.js';
@@ -64,6 +65,11 @@ export function createEventDetailPage({ getStoreFn = getStore, loadAsset = readA
     if(seoRehearsal&&!translationPreview)return notFound();
     try {
       const cityRoute=CITY_DETAIL_SLUG.test(slug);
+      // One-date pages moved to the permanent page of their title.
+      if(cityRoute&&!seoRehearsal&&request.method!=='POST'){
+        const target=titleRouteOf(await loadAsset(TITLE_ROUTES_ASSET).catch(()=>''),slug,lang);
+        if(target)return new Response(null,{status:301,headers:{Location:target,'Cache-Control':'public, max-age=0, must-revalidate','Netlify-CDN-Cache-Control':'public, max-age=300'}});
+      }
       // Only trusted production context and an explicit flag can select a
       // production-marked immutable release. The rehearsal marker is rejected.
       const uiPreview=cityRoute&&!seoRehearsal&&sixLanguagePreviewContext(url,context);

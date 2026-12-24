@@ -62,7 +62,12 @@ export function cityPhotoMarkup(slug,{hero=false,href='',cityName=''}={}){
 }
 export function eventThumbnail(item){
   const original=approvedArtwork(item.provider,item.artwork);
-  return '<div class="city-event-thumbnail"><img src="'+e(original||FALLBACK)+'" alt="" width="160" height="120" loading="lazy" decoding="async" referrerpolicy="no-referrer"'+(original?' data-city-thumbnail-original':'')+'></div>';
+  const large=original&&item.artworkLarge?approvedArtwork(item.provider,item.artworkLarge):null;
+  const common=' alt="" width="160" height="120" loading="lazy" decoding="async" referrerpolicy="no-referrer"';
+  // Ticket.cz supplies the same poster 242 and 1200 px wide; high-density
+  // screens take the sharp one. The blurred copy reuses the small file.
+  return '<div class="city-event-thumbnail">'+(original?'<img src="'+e(original)+'"'+common+' aria-hidden="true" data-city-thumbnail-fill>':'')+
+    '<img src="'+e(original||FALLBACK)+'"'+(large?' srcset="'+e(original+' 242w, '+large+' 1200w')+'" sizes="150px"':'')+common+(original?' data-city-thumbnail-original':'')+'></div>';
 }
 // Scope all changes to the new catalogue, leave the existing recommendations,
 // legacy event details and /events search cards untouched.
@@ -77,10 +82,16 @@ export const CITY_VISUAL_CSS='<style data-city-visuals>'+
 '.city-photo--hero.city-photo--full{width:100%;max-width:960px;margin-inline:auto}.city-photo--hero.city-photo--full img{aspect-ratio:auto;max-height:none;height:auto;object-fit:contain;background:transparent}'+
 '[data-city-catalogue] .city-photo-link{display:block;cursor:pointer}[data-city-catalogue] .city-photo-link:hover img{filter:brightness(.94)}[data-city-catalogue] .city-photo-link:focus-visible{outline:3px solid currentColor;outline-offset:-4px;position:relative;z-index:1}[data-city-catalogue] .city-name-link{color:inherit;text-decoration:none}[data-city-catalogue] .city-name-link:hover{text-decoration:underline}[data-city-catalogue] .city-name-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}'+
 // The generic body:is(...) .detail-related-card rule is more specific than the old city selector.
-'.detail-main [data-city-events] .city-event-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:16px;min-width:0}'+
+'.detail-main [data-city-events] .detail-related-grid{grid-template-columns:minmax(0,1fr)}'+
+'@media(min-width:640px){.detail-main [data-city-events] .detail-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1000px){.detail-main [data-city-events] .detail-related-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}'+
+'.detail-main [data-city-events] .city-event-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;min-width:0;position:relative;overflow:hidden}'+
 '.detail-main [data-city-events] .city-event-card[hidden]{display:none}'+
-'[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{aspect-ratio:4/3;width:100%;min-width:0;align-self:start;overflow:hidden;border-radius:10px;background:var(--detail-soft,#eef4f1)}[data-city-events] .city-event-thumbnail img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}'+
-'@media(min-width:640px){.detail-main [data-city-events] .city-event-card{grid-template-columns:128px minmax(0,1fr)}}@media(max-width:359px){.detail-main [data-city-events] .city-event-card{grid-template-columns:76px minmax(0,1fr);padding:12px;gap:10px}}'+
+'[data-city-events] .city-event-card-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;flex:1;gap:8px;padding:16px 18px 18px}[data-city-events] .city-event-card-copy p,[data-city-events] .city-event-card-copy h3{margin:0}[data-city-events] .city-event-thumbnail{position:relative;aspect-ratio:16/9;width:100%;min-width:0;overflow:hidden;background:var(--detail-soft,#eef4f1)}[data-city-events] .city-event-thumbnail img{position:relative;display:block;width:100%;height:100%;object-fit:contain;object-position:center}'+
+// Landscape artwork fills the frame. Posters stay complete over their own blurred colours.
+'[data-city-events] .city-event-thumbnail img[data-city-thumbnail-wide]{object-fit:cover}[data-city-events] .city-event-thumbnail img[data-city-thumbnail-fill]{position:absolute;inset:0;object-fit:cover;filter:blur(18px) brightness(.8);transform:scale(1.2)}'+
+// The whole card leads to its single destination.
+'[data-city-events] .city-event-card .detail-text-link::after{content:"";position:absolute;inset:0}'+
+'.detail-main .city-all-events{margin:28px 0 0}.detail-main .city-all-events a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 24px;border-radius:999px;background:#173b47;color:#fff;font-weight:600;text-decoration:none}.detail-main .city-all-events a:hover{background:#0f2b35}.detail-main .city-all-events a:focus-visible{outline:3px solid currentColor;outline-offset:3px;outline-color:var(--detail-ink,#14303e)}'+
 '@media(max-width:760px){.detail-main [data-city-overview-bar]{position:sticky;top:var(--city-header-height,calc(var(--header-h,76px) + 1px));z-index:5;display:flex;align-items:center;padding:6px 0 8px;margin-bottom:8px;background:var(--detail-bg,#fafbf8)}.detail-main [data-city-overview-bar] .city-back{margin:0;background:var(--detail-surface,#fff);color:var(--detail-ink,#14303e);font-size:.875rem;max-width:100%;line-height:1.4}.detail-main [data-city-events] :is(a,input,label),.detail-main [data-city-additional-events] :is(a,summary){scroll-margin-top:calc(var(--city-header-height,77px) + var(--city-overview-height,64px) + 12px)}}'+
 '.detail-main .city-original-title{display:block;font-size:.875rem;line-height:1.4;margin:0;color:var(--detail-ink,#14303e);overflow-wrap:anywhere;font-weight:400}'+
 '[data-city-category][hidden]{display:none}'+CITY_BACK_CSS+
@@ -187,8 +198,11 @@ export function installCityReturn(document){
 export function installThumbnailFallback(document){
   const fallback='/images/fallbacks/concert0.jpg';
   for(const image of document.querySelectorAll('[data-city-thumbnail-original]')){
-    const reset=()=>{image.removeAttribute('data-city-thumbnail-original');image.src=fallback;};
+    const reset=()=>{image.removeAttribute('data-city-thumbnail-original');image.removeAttribute('srcset');image.parentElement?.querySelector('[data-city-thumbnail-fill]')?.remove();image.src=fallback;};
+    const fit=()=>{if(image.naturalWidth>=image.naturalHeight*1.15)image.setAttribute('data-city-thumbnail-wide','');};
     image.addEventListener('error',reset,{once:true});
+    image.addEventListener('load',fit);
     if(image.complete&&image.naturalWidth===0)reset();
+    else if(image.complete)fit();
   }
 }

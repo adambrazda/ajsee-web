@@ -38,9 +38,15 @@ test('small artwork thumbnails use the approved original, reserve space, preserv
     const css=dom.window.document.querySelector('[data-city-visuals]').textContent;
     assert.match(css,/\[data-city-events\] \.city-event-thumbnail img\{[^}]*object-fit:contain/);
     assert.match(css,/\[data-city-events\] \.city-event-thumbnail\{[^}]*background:var\(--detail-soft,#eef4f1\)/);
+    const fill=img.parentElement.querySelector('[data-city-thumbnail-fill]');
+    assert.equal(fill.getAttribute('src'),item.artwork);assert.equal(fill.getAttribute('aria-hidden'),'true');
+    assert.match(eventThumbnail({...item,provider:'smsticket',artwork:'https://www.smsticket.cz/cdn/events/a.jpg',artworkLarge:'https://www.smsticket.cz/cdn/events/b.jpg'}),/srcset="[^"]*a\.jpg 242w, [^"]*b\.jpg 1200w"/);
+    assert.ok(!eventThumbnail({...item,artworkLarge:'https://evil.test/b.jpg'}).includes('evil.test'));
+    Object.defineProperty(img,'naturalWidth',{value:1200,configurable:true});Object.defineProperty(img,'naturalHeight',{value:540,configurable:true});
     installThumbnailFallback(dom.window.document);
+    img.dispatchEvent(new dom.window.Event('load'));assert.ok(img.hasAttribute('data-city-thumbnail-wide'));
     img.dispatchEvent(new dom.window.Event('error'));
-    assert.equal(img.getAttribute('src'),'/images/fallbacks/concert0.jpg');
+    assert.equal(img.getAttribute('src'),'/images/fallbacks/concert0.jpg');assert.equal(fill.isConnected,false);
     assert.ok(!eventThumbnail({...item,artwork:'https://evil.test/image.jpg'}).includes('evil.test'));
   }finally{dom.window.close();}
 });
@@ -198,11 +204,10 @@ test('city event card layout outranks generic event-related flex cards at every 
   assert.ok(card.matches('.detail-main [data-city-events] .city-event-card'));
   // Three class/attribute selectors beat the generic body:is([data-page]) .detail-related-card (two plus body).
   const selector='\\.detail-main \\[data-city-events\\] \\.city-event-card';
-  assert.match(css,new RegExp(selector+'\\{display:grid;grid-template-columns:96px minmax\\(0,1fr\\)'));
-  assert.match(css,new RegExp('@media\\(min-width:640px\\)\\{'+selector+'\\{grid-template-columns:128px'));
-  assert.match(css,new RegExp('@media\\(max-width:359px\\)\\{'+selector+'\\{grid-template-columns:76px'));
+  assert.match(css,new RegExp(selector+'\\{display:flex;flex-direction:column'));
+  assert.match(css,/@media\(min-width:1000px\)\{\.detail-main \[data-city-events\] \.detail-related-grid\{grid-template-columns:repeat\(3/);
   assert.match(css,new RegExp(selector+'\\[hidden\\]\\{display:none\\}'));
-  assert.equal(card.querySelectorAll('.city-event-thumbnail img').length,1);
+  assert.equal(card.querySelectorAll('.city-event-thumbnail img:not([data-city-thumbnail-fill])').length,1);
   assert.equal(card.querySelectorAll('.city-event-card-copy').length,1);
  }finally{dom.window.close();}
 });

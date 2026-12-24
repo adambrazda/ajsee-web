@@ -134,7 +134,12 @@ async function walk(directory){
   for(const entry of await fs.readdir(directory,{withFileTypes:true})){
     const file=path.join(directory,entry.name);
     if(entry.isDirectory()){if(!['assets','admin','previews'].includes(entry.name))await walk(file);}
-    else if(entry.name.endsWith('.html'))await fs.writeFile(file,finalizeSeoHtml(await fs.readFile(file,'utf8')));
+    else if(entry.name.endsWith('.html')){
+      const html=await fs.readFile(file,'utf8');
+      // Noindex language versions of title pages use an already finalized shell.
+      if(html.includes('<style data-title-pages')&&html.includes('<meta name="robots" content="noindex, follow">'))continue;
+      await fs.writeFile(file,finalizeSeoHtml(html));
+    }
   }
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){await walk('dist');console.log('[seo] Page identity, localized breadcrumbs and organization normalized');}

@@ -189,7 +189,7 @@ test('city detail navigation moves off-selection records into native disclosures
     try{
       const disclosure=dom.window.document.querySelector('details[data-city-additional-events]');
       assert.equal(disclosure.open,false);
-      assert.match(disclosure.querySelector('summary').textContent,/Další akce v Praze/);
+      assert.match(disclosure.querySelector('summary').textContent,/Zobrazit další termíny \(1\)/);
       assert.equal(disclosure.querySelectorAll('a[href]').length,1);
       disclosure.remove();
       await writeFile(file,dom.serialize());

@@ -64,3 +64,17 @@ test('preview retains genuine Ticketmaster info and pleaseNote boundaries withou
   assert.equal(feed.events[0].description.cs,event.info+' — '+event.pleaseNote);
  }
 });
+
+test('later pages complete the lists only, after every city has its first page, and stop on denial',async()=>{
+  const full=page=>Array.from({length:100},(_,i)=>({...raw,id:'p'+page+'-'+i,_embedded:{venues:[{name:'Arena',city:{name:'Praha'},country:{countryCode:'CZ'}}]}}));
+  const run=async(options,deny=99)=>{const calls=[];const feed=await collectCityTicketmaster(CITIES,{env,now,...options,fetchGuarded:async url=>{
+    const page=Number(url.searchParams.get('page')||0);calls.push(page);
+    if(!url.searchParams.has('latlong'))return response([]);
+    return page>=deny?{ok:false,status:429}:response(full(page),1000);}});return {calls,feed};};
+  const all=await run({extraPages:3});
+  assert.deepEqual(all.calls,[0,0,0,0,0,0,1,2,3]);
+  assert.equal(all.feed.events.length,100);assert.equal(all.feed.more.length,300);assert.equal(all.feed.coverage.praha.state,'partial');
+  const denied=await run({extraPages:8},2);
+  assert.deepEqual(denied.calls,[0,0,0,0,0,0,1,2]);assert.equal(denied.feed.more.length,100);assert.equal(denied.feed.events.length,100);
+  assert.equal((await run({})).calls.length,6);
+});

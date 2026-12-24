@@ -192,7 +192,7 @@ test('all six localized city pages retain compact uncropped event card styling',
   const dom=new JSDOM(localizeCityPage(shell(lang),plan.cities[0],{lang,approvedDetails:plan.approvedDetails,detailTranslations:true}));
   try{
    const d=dom.window.document,css=d.querySelector('[data-city-visuals]').textContent;
-   assert.match(css,/\.detail-main \[data-city-events\] \.city-event-card\{display:grid;grid-template-columns:96px/);
+   assert.match(css,/\.detail-main \[data-city-events\] \.city-event-card\{display:flex;flex-direction:column/);
    assert.match(css,/\[data-city-events\] \.city-event-thumbnail img\{[^}]*object-fit:contain/);
    assert.equal(d.querySelectorAll('.detail-main [data-city-events] .city-event-card').length,2);
   }finally{dom.window.close();}

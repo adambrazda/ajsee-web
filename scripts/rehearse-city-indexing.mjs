@@ -187,7 +187,7 @@ export async function rehearseCityIndexing(feeds,{now=new Date(),material}={}){
         const cards=[...doc.querySelectorAll('[data-city-category]')];
         assert.equal(cards.length,city.items.length);
         assert.ok(doc.querySelector('.city-photo--hero img'));
-        assert.equal(doc.querySelectorAll('[data-city-category] .city-event-thumbnail img').length,cards.length);
+        assert.equal(doc.querySelectorAll('[data-city-category] .city-event-thumbnail img:not([data-city-thumbnail-fill])').length,cards.length);
         for(const [i,card] of cards.entries()){
           const link=card.querySelector('.detail-text-link');
           const item=city.items[i],target=plan.approvedDetails.get(item.id);

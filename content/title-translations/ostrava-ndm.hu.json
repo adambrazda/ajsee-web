@@ -1,0 +1,301 @@
+{
+  "performance": {
+    "label": "Nyelv",
+    "cs": "Csehül. A feliratozásról érdeklődjön a színháznál.",
+    "cs-surtitles": "Csehül, cseh és angol felirattal",
+    "it": "Olaszul, cseh és angol felirattal",
+    "fr": "Franciául, cseh és angol felirattal",
+    "ru": "Oroszul, cseh és angol felirattal",
+    "la": "Latinul, cseh és angol felirattal",
+    "ballet": "Balett – cseh nyelvtudás nem szükséges"
+  },
+  "titles": {
+    "agnetha-vola-s-o-s": {
+      "name": "Agnetha S.O.S.-t kér",
+      "lead": "A világ egyik leghíresebb együttesének hihetetlen története. Agnetha, Björn, Benny és Anni-Frid visszatér – összetört szívvel, trapéznadrágban és flitterekkel.",
+      "paragraphs": [
+        "Pavel Klusák darabja az ABBA csillogása mögé néz: négy fiatal svédre, akik dalaikkal meghódították a világot, miközben saját kapcsolataik széthullottak."
+      ]
+    },
+    "babylon-balet": {
+      "name": "Babylon Balett",
+      "lead": "Mi történik, ha az emberek elveszítik a közös nyelvet? Négy táncos, négy történet, vérmérséklet és kultúra – és a mozgás mint mindenki számára érthető nyelv.",
+      "paragraphs": [
+        "A bibliai Babilonban a nyelvek összezavarása szétszakította a társadalmat. Az ostravai balettegyüttes megfordítja a történetet: itt a különbségek összekötnek, és valami új születik belőlük. A testek hangszerré, a zene tolmáccsá válik, a tánc pedig segít újra megérteni másokat és önmagunkat."
+      ]
+    },
+    "bajky": {
+      "name": "Mesék",
+      "lead": "Juraj Čiernik új gyermekoperája. Ősi történetek és metaforáik fontos erkölcsi értékeket közvetítenek a fiatal közönségnek.",
+      "paragraphs": [
+        "A szereplők a színház Opera- és Musicalstúdiójának fiatal tagjai, így gyerekek énekelnek és játszanak gyerekeknek a Divadlo „12” kamaraszínpadán."
+      ]
+    },
+    "buh": {
+      "name": "Isten",
+      "lead": "Joga van-e egy egészséges embernek orvosi segítséggel véget vetni az életének, csak mert így döntött? Ferdinand von Schirach drámája mindannyiunknak felteszi ezt a kérdést.",
+      "paragraphs": [
+        "Egy idős férfi a halálhoz való jogáért küzd. Ügyében jogi, orvosi és etikai érvek csapnak össze, a darab pedig vitát nyit az egyén szabadságáról és az orvostudomány határairól."
+      ]
+    },
+    "celkem-vsedni-dny": {
+      "name": "Ordinary Days",
+      "lead": "Négy fiatal New Yorkban, mindegyikük a saját gondjaiba merülve. Aztán útjaik keresztezik egymást – és egy kis művészet mindent megváltoztat.",
+      "paragraphs": [
+        "Adam Gwon kamaramusicalje az idealista Warrent és a neurotikus egyetemistát, Debet követi, aki elvesztette szakdolgozatának összes jegyzetét, valamint Jasont és Claire-t, akiknek összeköltözése váratlan bonyodalmakat hoz. Szeretetteljes, szellemes történet arról, milyen nehéz megtalálni a helyünket az életben."
+      ]
+    },
+    "cyrano": {
+      "name": "Cyrano de Bergerac",
+      "lead": "A híres romantikus történet a szerelemről, amely nem meri nevén nevezni magát. Költészettel, humorral és melankóliával teli dráma.",
+      "paragraphs": [
+        "Cyrano kiváló vívó és még jobb költő, de nagy orra miatt nem mer szerelmet vallani Roxane-nak. Szavait inkább a jóképű Christiannak kölcsönzi. Edmond Rostand darabjában a bátorság gyengédséggel, az igazság színleléssel keveredik."
+      ]
+    },
+    "donaha-hole-dupy": {
+      "name": "Alul semmi (The Full Monty)",
+      "lead": "Munkanélküli acélmunkások kitalálják, hogyan keressenek pénzt: levetkőznek a színpadon. Musicalkomédia Ostrava szellemében.",
+      "paragraphs": [
+        "Terrence McNally és David Yazbek musicalje az ismert brit film alapján készült. A barátságról, bátorságról és önbecsülésről szóló történet otthonosan mozog Ostravában, az acél és a szén városában, és itt a közönség kedvencei közé tartozik."
+      ]
+    },
+    "giselle": {
+      "lead": "A 19. századi romantikus balett egyik legértékesebb öröksége: szerelem, árulás és a halálon túl is tartó megbocsátás története.",
+      "paragraphs": [
+        "Giselle, a falusi lány beleszeret egy ifjúba, aki eltitkolja előle nemesi származását és azt, hogy mással jegyezte el magát. A csalódásba belehasad a szíve. Amikor azonban éjjel eljönnek a férfiért a megcsalt menyasszonyok bosszúálló szellemei, megvédi őt. Az ostravai előadás a klasszikus tánc báját mai alkotók érzékeny látásmódjával kapcsolja össze. Zene: Adolphe Adam."
+      ]
+    },
+    "hrac": {
+      "name": "A játékos",
+      "lead": "Rulett, adósságok és megszállottsággá váló szerelem. Szergej Prokofjev első érett operájának témáját Dosztojevszkij rövid regényében találta meg.",
+      "paragraphs": [
+        "Dosztojevszkij saját szerencsétlen tapasztalatából ismerte a szerencsejátékot: félbehagyta a Bűn és bűnhődést, és mindössze 26 nap alatt megírta A játékost, hogy kifizesse adósságait. Prokofjev gyors, ideges és ironikus operát alkotott belőle. Karmester: Marek Šedivý, rendező: Jiří Nekvasil."
+      ]
+    },
+    "chicago": {
+      "lead": "Chicago az 1920-as években: a bűn és az újságszenzációk melegágya, ahol a hírnév többet ér az igazságnál.",
+      "paragraphs": [
+        "Velma Kelly kabarésztárt és Roxie Hart kórustáncosnőt is partnere meggyilkolásáért állítják bíróság elé, és mindenáron el kell kerülniük a halálbüntetést. A ravasz ügyvédet, Billy Flynnt fogadják fel, aki tudja: az ítéletnél nem az igazság számít, hanem a sajtó és a közönség véleménye. John Kander, Fred Ebb és Bob Fosse dzsesszmusicalje."
+      ]
+    },
+    "idiot": {
+      "name": "A félkegyelmű",
+      "lead": "Lehet-e valaki igazán jó ember a mai világban? Dosztojevszkij híres regénye színpadon.",
+      "paragraphs": [
+        "Miskin herceg nyitott szívvel és minden számítás nélkül tér vissza Oroszországba. Az emberek bolondnak tartják, jósága azonban leleplezi mások szenvedélyeit, hiúságát és kapzsiságát. Történet az idealizmus és a valóság összeütközéséről, és arról, hogy a tiszta szeretet legyőzheti-e a szenvedélyt és a konvenciókat."
+      ]
+    },
+    "interview": {
+      "name": "Interjú",
+      "lead": "Egy tapasztalt rádiós műsorvezető, egy unalmas műsor és egy idegen nő, aki leül vele szemben. A stúdió egy órára börtönné válik, ahonnan nincs menekvés.",
+      "paragraphs": [
+        "A beszélgetések számára már csak rutint és unalmat jelentenek – amíg egy ismeretlen vendég el nem indítja két teljesen különböző világ párbaját. A hétköznapokban valószínűleg sosem találkoztak volna. Megtalálják a közös hangot? Eredeti cseh musical, amelyet Zdeněk Král, Marek David és Tomáš Novotný kifejezetten ennek a színháznak írt."
+      ]
+    },
+    "jekyll-a-hyde": {
+      "name": "Jekyll és Hyde",
+      "lead": "A jó és a rossz nagy küzdelme Frank Wildhorn pop-rock zenéjére. Mindannyian rejtegetünk egy másik arcot.",
+      "paragraphs": [
+        "Doktor Henry Jekyll szét akarja választani az emberben a jót és a rosszat, és felfedezését saját magán próbálja ki. Ezzel elszabadítja a kíméletlen Edward Hyde-ot, akit egyre kevésbé tud uralni. A musical Robert Louis Stevenson híres kisregénye alapján készült, szövegét Leslie Bricusse írta."
+      ]
+    },
+    "jesus-christ-superstar-ndm": {
+      "name": "Jézus Krisztus Szupersztár",
+      "lead": "A 20. század leghíresebb rockoperája egy olyan ostravai előadásban, amely korát, helyét és embereit tükrözi.",
+      "paragraphs": [
+        "Andrew Lloyd Webber és Tim Rice Jézus életének utolsó napjait meséli el, főként Júdás szemével, aki attól fél, hová vezet a növekvő rajongás. Passiótörténet, klasszikus rockzene és egy iparváros nyugtalan szíve."
+      ]
+    },
+    "jonas-a-tingl-tangl": {
+      "name": "Jonáš és a tingli-tangli",
+      "lead": "Az 1962-es legendás cseh zenés kabaré: gyors párbeszédek, eredeti humor és dalok, amelyeket Csehországban mindenki ismer.",
+      "paragraphs": [
+        "Jiří Suchý és a zeneszerző Jiří Šlitr a prágai Semafor színháznak készítette, miután több sztár is távozott onnan. Šlitr előlépett a zongora mögül, és megszületett egy felejthetetlen clownpáros. Varázsukat a Divadlo „12” kamaraszínpadán Tomáš Savka és Jakub Žídek kelti életre."
+      ]
+    },
+    "kardinalni-chyba": {
+      "name": "A bíborosi hiba",
+      "lead": "A pápa egy kis német egyházmegyébe látogat – ez a legnagyobb esemény 700 éves történetében. Semmi sem mehet félre. Ekkor megjelenik egy egyetemista lány egy megdöbbentő leleplezéssel.",
+      "paragraphs": [
+        "Glöckner püspök és Koch vikárius tökéletes látogatást szeretne, a legkisebb botrány nélkül. Ehelyett csupán néhány napjuk marad, hogy egyet eltussoljanak. Alistair Beaton és Dietmar Jacobs szatirikus komédiája a képmutatásról és a hatalommal való visszaélésről, intelligens humorral és könnyed provokációval."
+      ]
+    },
+    "kdo-je-tady-reditel": {
+      "name": "A főfőnök",
+      "lead": "Mi mindent vagyunk hajlandók eljátszani, csak hogy elkerüljük a felelősséget? Komédia a hazugságról Lars von Trier filmje alapján.",
+      "paragraphs": [
+        "Egy virágzó cég tulajdonosa kitalált egy rettegett igazgatót, akire minden népszerűtlen döntést ráfoghat. Amikor be kell mutatnia, felbérel egy színészt. Az túlságosan is komolyan veszi a szerepet, és az apró hazugság személyiségek, ambíciók és illúziók abszurd kavalkádjává nő."
+      ]
+    },
+    "kinky-boots": {
+      "lead": "Csizmák, amelyek megváltoztatják a világot. Csőd szélén álló cipőgyár, váratlan barátság és Cyndi Lauper magával ragadó dalai.",
+      "paragraphs": [
+        "Charlie Price a család csődközeli cipőgyárát örökli. Váratlan szövetségese akad: Lola, a kabaréművész és drag queen, aki pontosan tudja, milyen csizma hiányzik a piacról. A közös munka során mindketten rájönnek, hogy nem is különböznek annyira. A szövegkönyvet Harvey Fierstein írta."
+      ]
+    },
+    "krvava-svatba": {
+      "name": "Vérnász",
+      "lead": "Esküvő, régi szerelem és két család viszálya. Federico García Lorca költői tragédiája az észnél is erősebb szenvedélyről.",
+      "paragraphs": [
+        "A menyasszony az esküvő napján megszökik azzal a férfival, akit sosem szűnt meg szeretni, és elindul a bosszú megállíthatatlan láncolata. A darab 2002-ben nagy sikert aratott Ostravában; csaknem negyedszázad után Martin Františák kortárs rendezésében tér vissza."
+      ]
+    },
+    "labuti-jezero": {
+      "name": "A hattyúk tava",
+      "lead": "A leghíresebb klasszikus balett, szinte magának a balettművészetnek a jelképe.",
+      "paragraphs": [
+        "Odette hercegnőt egy gonosz varázsló hattyúvá változtatta, és az átkot csak az igaz szerelem törheti meg. A boldogtalan herceg hűséget esküszik neki, ám csalás áldozata lesz. A régi mesét Pjotr Iljics Csajkovszkij zenéje tette halhatatlanná."
+      ]
+    },
+    "lip-se-louci-v-nedeli": {
+      "name": "Tell Me on a Sunday",
+      "lead": "Andrew Lloyd Webber egyetlen színésznőre írt musicalje. Egy fiatal angol nő Amerikában keresi a szerelmet.",
+      "paragraphs": [
+        "Nagy reményekkel érkezik az új országba, és egyik kapcsolatot éli meg a másik után. Vidám, gyengéd és keserű dalok szólnak szerelembe esésről, csalódásról és az újrakezdés bátorságáról. A dalszövegeket Don Black írta."
+      ]
+    },
+    "louskacek-vanocni-koleda": {
+      "name": "A diótörő – Karácsonyi ének",
+      "lead": "Színekkel, karácsonyi csillogással és színpadi varázslattal teli balettest minden korosztálynak, Csajkovszkij híres zenéjére.",
+      "paragraphs": [
+        "Youri Vámos koreográfus összekapcsolta a Diótörő történetét Charles Dickens Karácsonyi énekével. A 19. századi Londonban a kis Klára és a Diótörő herceg találkozik a zsugori Scrooge-dzsal, és egyetlen álmokkal teli éjszaka megmutatja, hogyan változtathatja meg az embert a karácsony varázsa."
+      ]
+    },
+    "mamma-mia": {
+      "name": "Mamma Mia!",
+      "lead": "Dancing Queen, Super Trouper, The Winner Takes It All: az ABBA halhatatlan slágerei egy görög napfénnyel teli történetben.",
+      "paragraphs": [
+        "A fiatal Sophie férjhez készül, és tudni szeretné, ki az igazi apja. Beleás hát édesanyja, Donna múltjába, és titokban három férfit hív meg az esküvőre. A világ egyik legnépszerűbb musicalje, Benny Andersson, Björn Ulvaeus és Catherine Johnson műve."
+      ]
+    },
+    "medea": {
+      "name": "Médeia",
+      "lead": "A szerelem, árulás és bosszú egyik legkegyetlenebb története, amelyet valaha írtak, erőteljes és látványos értelmezésben.",
+      "paragraphs": [
+        "Médeia Iaszón iránti szerelméből örökre elhagyta hazáját, és követte őt Görögországba. Két gyermeket szült neki, néhány év múlva mégis át kell adnia helyét egy fiatalabb nőnek, a király lányának. A legszörnyűbb bosszút választja, amelyet anya elkövethet. Áldozat, bűnös, vagy mindkettő? Euripidész tragédiáját Jakub Šmíd rendezte."
+      ]
+    },
+    "mojzis-a-faraon-aneb-prechod-rudeho-more": {
+      "name": "Mózes és a fáraó",
+      "lead": "Rossini monumentális francia operája az izraeliták útjáról az egyiptomi rabszolgaságból egészen a Vörös-tenger kettéválásáig.",
+      "paragraphs": [
+        "Mózes népe szabadságáért küzd, Egyiptomra csapások zúdulnak, a két tábor között pedig tiltott szerelem szövődik. Rossini ezt a nagyoperát korábbi olasz művéből, a Mózes Egyiptomban címűből dolgozta át; először 1827-ben, Párizsban csendült fel."
+      ]
+    },
+    "nabucco": {
+      "lead": "Az opera, amely híressé tette Giuseppe Verdit. A „Va, pensiero” kórus az egész operairodalom egyik legkedveltebb dallama.",
+      "paragraphs": [
+        "Nabukodonozor babiloni király és a hazájuk után vágyakozó fogoly héberek bibliai története Temistocle Solera szövegkönyvére. Dráma hatalomról, gőgről és ellenségek közötti szerelemről. Az ostravai előadást Jiří Nekvasil rendezte, Miloslav Nekvasil eredeti, 1968-as rendezéséhez kapcsolódva."
+      ]
+    },
+    "nejen-mozart": {
+      "name": "Nem csak Mozart!",
+      "lead": "Táncest, amely a mozgást ünnepli, és közben mélyen betekint az emberi érzelmekbe.",
+      "paragraphs": [
+        "Öt koreográfia, szinte mind Mozart zenéjére: Jiří Kylián Sechs Tänze és Petite Mort című műve, a pas de deux Angelin Preljocaj Le Parc című darabjából, Lea Bessoudo Greck erre az estére készült Requiemje és Eric Gauthier szellemes Ballet 102 című darabja."
+      ]
+    },
+    "o-line-babicce": {
+      "name": "A lusta nagymama",
+      "lead": "Egy igazi nagymama vigyáz az unokákra, pulóvert köt és süteményt süt. A miénk nem. Neki más tervei vannak.",
+      "paragraphs": [
+        "Szeret sokáig aludni, a barátnőivel cseveg, és olyan álmokat követ, amelyekhez bátorság és kalandvágy kell. Alena Kastnerová kedves, játékos darabja megmutatja, hogy a nagymamák egészen mások is lehetnek, mint ahogy a szülők elképzelik."
+      ]
+    },
+    "oberon-kral-elfu": {
+      "name": "Oberon, a tündérkirály",
+      "lead": "Mesés singspiel szerelemről, hűségről és varázslatról Pavel Vranickýtól (Paul Wranitzky), a morva zeneszerzőtől, akit Mozart korának Bécse ünnepelt.",
+      "paragraphs": [
+        "Oberon, a tündérek királya csak akkor békül ki feleségével, ha talál két halandót, akiknek szerelme még a halál fenyegetését is kiállja. A próbát Amanda és Hüon vállalja, velük tart a komikus Scherasmin és egy varázskürt, amely megdermeszti vagy táncra készteti az ellenséget. Ősbemutatója 1789-ben volt Bécsben."
+      ]
+    },
+    "podoba-veci": {
+      "name": "The Shape of Things",
+      "lead": "Mennyit vagyunk hajlandók feláldozni a szerelemért? És hol ér véget a személyes változás, hol kezdődik a manipuláció?",
+      "paragraphs": [
+        "A karizmatikus Evelyn hatására Adam, az egyetemista lassanként „jobb” férfivá válik: nem rágja többé a körmét, kidobja régi kabátját, lefogy és edz. De mi ennek az ára? Neil LaBute provokatív darabja művészetről, etikáról, hatalomról és a párkapcsolati árulásról."
+      ]
+    },
+    "pravda": {
+      "name": "Az igazság",
+      "lead": "Két házaspár, több viszony és lélegzetelállító tempójú hazugságok. Szellemes komédia váratlan fordulatokkal.",
+      "paragraphs": [
+        "Szerzője Florian Zeller, napjaink egyik legtöbbet díjazott és legtöbbet játszott francia drámaírója. Pergő párbeszédei újra meg újra megfordítják a helyzetet, míg végül már nem világos, ki csal meg kit – és hogy az igazság egyáltalán segítene-e."
+      ]
+    },
+    "producenti": {
+      "name": "Producerek",
+      "lead": "Két producer minden idők legrosszabb musicaljét akarja színre vinni, hogy megtarthassa a befektetők pénzét. A tervet csak a közönség ronthatja el – ha tetszik neki.",
+      "paragraphs": [
+        "Max és Leo azt hiszi, biztosra megy: Adolf Hitlerről szóló musicalt választanak, és a legrosszabb hírű rendezőt szerződtetik. A sikeres Broadway-komédia Mel Brooks azonos című filmjén alapul. Az ostravai előadást Gabriela Petráková rendezte."
+      ]
+    },
+    "requiem": {
+      "lead": "Egyszerre ima és dráma. Verdi monumentális Requiemje operaszínpadon, ahol csendes könyörgések váltakoznak lenyűgöző kórusrobbanásokkal.",
+      "paragraphs": [
+        "Az olasz operamester Alessandro Manzoni író emlékére komponálta a gyászmisét. Négy szólista, hatalmas kórus és nagyzenekar küzd a halálfélelemmel, és keresi a fényt. A SKUTR rendezőpáros színpadi változatban tárja fel a mű drámai erejét."
+      ]
+    },
+    "revizor": {
+      "name": "A revizor",
+      "lead": "Egy kisváros, korrupt hivatalnokok és egy idegen, akit nagy hatalmú ellenőrnek hisznek. A világ egyik leghíresebb szatirikus komédiája.",
+      "paragraphs": [
+        "Mindenkinek van takargatnivalója, ezért mindenki veszteget, hízeleg és feljelent – a pénztelen fiatalember pedig hamar rákap az ízére. Nyikolaj Gogol az 1830-as években írta a darabot, de a félelemről, gyávaságról és önzésről rajzolt képe nem öregedett meg."
+      ]
+    },
+    "rusalka": {
+      "name": "Ruszalka",
+      "lead": "A világ leghíresebb cseh operája. Egy vízitündér elhagyja biztonságos tavát, és egy herceg iránti szerelméből emberré válik.",
+      "paragraphs": [
+        "Az ár nagy: Ruszalka elveszíti a hangját, és ha elárulják, örökre átok sújtja. Amikor az állhatatlan Herceget egy másik nő bűvöli el, az emberek világa kitaszítja őt. Antonín Dvořák lírai meséje a híres „Dal a Holdhoz” áriával a zeneszerző nevét viselő színházban szólal meg. Rendező: Radovan Lipus."
+      ]
+    },
+    "soumrak-nad-krajinou": {
+      "name": "Nachtland",
+      "lead": "Egy testvérpár elhunyt apja házát üríti ki, és a padláson talál egy festményt. Az aláírás talán Adolf Hitleré.",
+      "paragraphs": [
+        "Eladják? Mennyiért? És szabad-e egyáltalán keresni rajta? Marius von Mayenburg német drámaíró keserű fekete komédiája azt kérdezi, mennyibe kerül a lelkiismeretünk, és hogyan lehet együtt élni az örökölt bűnnel – nyelvi humorral és váratlan fordulatokkal."
+      ]
+    },
+    "testosteron": {
+      "name": "Tesztoszteron",
+      "lead": "Igent kellett volna mondaniuk. A nő azonban nemet mondott, és az oltárnál egy másik férfi nyakába vetette magát. Hét férfi próbálja megérteni, miért.",
+      "paragraphs": [
+        "Az esküvői lakodalomból hosszú éjszaka lesz, tele elméletekkel nőkről, ösztönökről és férfibüszkeségről. Andrzej Saramonowicz lengyel forgatókönyvíró és rendező népszerű komédiája a férfiakat saját szavaikkal neveti ki."
+      ]
+    },
+    "tosca": {
+      "lead": "Szerelem, szenvedély, intrika és az első ütemektől feltartóztathatatlanul közeledő tragédia. A világ egyik legtöbbet játszott operája.",
+      "paragraphs": [
+        "Róma, 1800. Floria Tosca énekesnő Cavaradossit, a festőt szereti, aki egy politikai foglyot rejteget. A nagy hatalmú rendőrfőnök, Scarpia a nő féltékenységét használja fel csapdájához: szerelmesét csak szörnyű áron kíméli meg. Zene: Giacomo Puccini, rendező: Jiří Nekvasil."
+      ]
+    },
+    "tululum": {
+      "name": "Le Dindon",
+      "lead": "Ki jár sikerrel a csábításban, ki marad hoppon, és ki lesz a végén a bolond? Komédia a félrelépésekről és azokról, akik belevágnak.",
+      "paragraphs": [
+        "Georges Feydeau klasszikus bohózatában csábítók, féltékeny feleségek és megcsalt férjek kergetik egymást a félreértések tökéletesen felhúzott gépezetében. A cseh cím, a „Ťululum” az együgyű ember tréfás neve."
+      ]
+    },
+    "turandot": {
+      "lead": "Három rejtvény vagy a halál. A császári Pekingben a titokzatos Turandot hercegnő halálos próba elé állítja kérőit.",
+      "paragraphs": [
+        "Eddig senki sem járt sikerrel – amíg meg nem érkezik egy ismeretlen, rettenthetetlen herceg: Kalaf. Szerelem, áldozat és megváltás, hatalom és vágy története Puccini nagyszabású kórusaival és a híres „Nessun dorma” áriával."
+      ]
+    },
+    "velryba": {
+      "name": "A bálna",
+      "lead": "Egy férfinak, aki elzárkózott a világ elől, egyetlen utolsó kívánsága van: visszakapni a lányát. Samuel D. Hunter mélyen emberi darabja.",
+      "paragraphs": [
+        "Charlie online tanít, súlya miatt alig tud felkelni a kanapéról, és tudja, hogy nem sok ideje maradt. A darab több díjat nyert, Brendan Fraser pedig Oscart kapott a 2022-es filmváltozat főszerepéért."
+      ]
+    },
+    "zkouska-orchestru": {
+      "name": "Zenekari próba",
+      "lead": "Egy zenekar próbára gyűlik össze. A hangszerek behangolva, az egók még inkább. És a karmesternő? Csak szükséges rossz.",
+      "paragraphs": [
+        "Minden zenész szólista, legalábbis a saját szemében, és egy hétköznapi próba lassan káoszba fullad. Federico Fellini filmjének színpadi változata a társadalom híres groteszk allegóriáját viszi színházba, minden iróniájával együtt. Rendező: Vojtěch Štěpánek."
+      ]
+    }
+  }
+}

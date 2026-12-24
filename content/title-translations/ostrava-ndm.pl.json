@@ -1,0 +1,297 @@
+{
+  "performance": {
+    "label": "Język",
+    "cs": "Po czesku. O napisy najlepiej zapytać w teatrze.",
+    "cs-surtitles": "Po czesku, z czeskimi i angielskimi napisami",
+    "it": "Po włosku, z czeskimi i angielskimi napisami",
+    "fr": "Po francusku, z czeskimi i angielskimi napisami",
+    "ru": "Po rosyjsku, z czeskimi i angielskimi napisami",
+    "la": "Po łacinie, z czeskimi i angielskimi napisami",
+    "ballet": "Balet – znajomość czeskiego niepotrzebna"
+  },
+  "titles": {
+    "agnetha-vola-s-o-s": {
+      "name": "Agnetha woła S.O.S.",
+      "lead": "Niewiarygodna historia jednego z najsłynniejszych zespołów świata. Agnetha, Björn, Benny i Anni-Frid wracają – ze złamanymi sercami, dzwonami i cekinami.",
+      "paragraphs": [
+        "Sztuka Pavla Klusáka zagląda za błyszczącą fasadę zespołu ABBA: na czworo młodych Szwedów, którzy podbili świat piosenkami, podczas gdy ich własne związki się rozpadały."
+      ]
+    },
+    "babylon-balet": {
+      "lead": "Co się dzieje, gdy ludzie tracą wspólny język? Czworo tancerzy, cztery historie, temperamenty i kultury – oraz ruch jako język zrozumiały dla każdego.",
+      "paragraphs": [
+        "W biblijnym Babilonie pomieszanie języków doprowadziło do rozpadu społeczeństwa. Ostrawski zespół baletowy odwraca tę historię: tu różnice prowadzą do spotkania i do powstania czegoś nowego. Ciała stają się instrumentami, muzyka tłumaczem, a taniec sposobem, by na nowo zrozumieć innych i siebie."
+      ]
+    },
+    "bajky": {
+      "name": "Bajki",
+      "lead": "Nowa opera dziecięca Juraja Čiernika. Prastare opowieści i ich metafory przybliżają młodym widzom ważne wartości moralne.",
+      "paragraphs": [
+        "Występują młodzi członkowie Studia Operowego i Musicalowego teatru. Dzieci śpiewają i grają więc dla dzieci na kameralnej scenie Divadlo „12”."
+      ]
+    },
+    "buh": {
+      "name": "Bóg",
+      "lead": "Czy zdrowy człowiek ma prawo zakończyć życie z pomocą lekarza tylko dlatego, że tak postanowił? Dramat Ferdinanda von Schiracha stawia to pytanie nam wszystkim.",
+      "paragraphs": [
+        "Starszy mężczyzna walczy o prawo do śmierci. Wokół jego sprawy ścierają się argumenty prawa, medycyny i etyki, a sztuka otwiera dyskusję o wolności jednostki i granicach medycyny."
+      ]
+    },
+    "celkem-vsedni-dny": {
+      "name": "Ordinary Days",
+      "lead": "Czworo młodych ludzi w Nowym Jorku, każde pochłonięte własnymi troskami. Potem ich drogi się krzyżują – i odrobina sztuki zmienia wszystko.",
+      "paragraphs": [
+        "Kameralny musical Adama Gwona opowiada o idealiście Warrenie i neurotycznej studentce Deb, która zgubiła wszystkie notatki do pracy dyplomowej, oraz o parze Jasonie i Claire, których próba wspólnego zamieszkania przynosi nieoczekiwane komplikacje. Ciepła i dowcipna historia o tym, jak trudno znaleźć swoje miejsce w życiu."
+      ]
+    },
+    "cyrano": {
+      "name": "Cyrano de Bergerac",
+      "lead": "Słynna romantyczna historia miłości, która boi się wypowiedzieć swoje imię. Dramat pełen poezji, humoru i melancholii.",
+      "paragraphs": [
+        "Cyrano jest świetnym szermierzem i jeszcze lepszym poetą, lecz z powodu wielkiego nosa nie ma odwagi wyznać Roksanie miłości. Użycza więc swoich słów przystojnemu Christianowi. W sztuce Edmonda Rostanda odwaga miesza się z czułością, a prawda z udawaniem."
+      ]
+    },
+    "donaha-hole-dupy": {
+      "name": "Goło i wesoło (The Full Monty)",
+      "lead": "Bezrobotni hutnicy mają pomysł, jak zarobić pieniądze: rozbiorą się na scenie. Komedia muzyczna w duchu samej Ostrawy.",
+      "paragraphs": [
+        "Musical Terrence’a McNally’ego i Davida Yazbeka powstał na podstawie znanego brytyjskiego filmu. Opowieść o przyjaźni, odwadze i szacunku do siebie czuje się w Ostrawie, mieście stali i węgla, jak w domu i należy tu do ulubionych przedstawień publiczności."
+      ]
+    },
+    "giselle": {
+      "lead": "Jeden z największych skarbów dziewiętnastowiecznego baletu romantycznego: historia miłości, zdrady i przebaczenia silniejszego niż śmierć.",
+      "paragraphs": [
+        "Wiejska dziewczyna Giselle zakochuje się w młodzieńcu, który ukrywa przed nią szlacheckie pochodzenie i zaręczyny z inną. Oszustwo łamie jej serce. Gdy jednak nocą przychodzą po niego mściwe duchy zdradzonych narzeczonych, Giselle go chroni. Ostrawska inscenizacja łączy wdzięk tańca klasycznego z wrażliwym spojrzeniem współczesnych artystów. Muzyka: Adolphe Adam."
+      ]
+    },
+    "hrac": {
+      "name": "Gracz",
+      "lead": "Ruletka, długi i miłość, która zmienia się w obsesję. Temat swojej pierwszej dojrzałej opery Siergiej Prokofiew znalazł w krótkiej powieści Dostojewskiego.",
+      "paragraphs": [
+        "Dostojewski znał hazard z własnego, nieszczęśliwego doświadczenia: przerwał pracę nad „Zbrodnią i karą” i w zaledwie 26 dni napisał „Gracza”, by spłacić długi. Prokofiew zmienił tę historię w szybką, nerwową i ironiczną operę. Dyrygent Marek Šedivý, reżyseria Jiří Nekvasil."
+      ]
+    },
+    "chicago": {
+      "lead": "Chicago lat dwudziestych: wylęgarnia zbrodni i prasowych sensacji, gdzie sława znaczy więcej niż prawda.",
+      "paragraphs": [
+        "Gwiazda kabaretu Velma Kelly i chórzystka Roxie Hart są sądzone za zabójstwo swoich partnerów i za wszelką cenę muszą uniknąć kary śmierci. Wynajmują sprytnego adwokata Billy’ego Flynna, który wie, że o wyroku nie decyduje prawda, lecz opinia prasy i publiczności. Jazzowy musical Johna Kandera, Freda Ebba i Boba Fosse’a."
+      ]
+    },
+    "idiot": {
+      "name": "Idiota",
+      "lead": "Czy w dzisiejszym świecie można pozostać naprawdę dobrym człowiekiem? Słynna powieść Dostojewskiego na scenie.",
+      "paragraphs": [
+        "Książę Myszkin wraca do Rosji z otwartym sercem i bez cienia wyrachowania. Ludzie biorą go za głupca, lecz jego dobroć obnaża namiętności, próżność i chciwość otoczenia. Opowieść o zderzeniu idealizmu z rzeczywistością i o tym, czy czysta miłość może zwyciężyć namiętność i konwenanse."
+      ]
+    },
+    "interview": {
+      "lead": "Doświadczony prezenter radiowy, nudna audycja i nieznajoma, która siada naprzeciw niego. Na godzinę studio staje się więzieniem bez wyjścia.",
+      "paragraphs": [
+        "Wywiady stały się dla niego mieszanką rutyny i nudy – dopóki nieznany gość nie zaczyna pojedynku dwóch zupełnie różnych światów. W zwykłym życiu pewnie nigdy by się nie spotkali. Czy znajdą wspólny język? Oryginalny czeski musical, który specjalnie dla tego teatru napisali Zdeněk Král, Marek David i Tomáš Novotný."
+      ]
+    },
+    "jekyll-a-hyde": {
+      "name": "Jekyll & Hyde",
+      "lead": "Wielki pojedynek dobra ze złem do pop-rockowej muzyki Franka Wildhorna. Każdy z nas skrywa drugie oblicze.",
+      "paragraphs": [
+        "Doktor Henry Jekyll chce oddzielić w człowieku dobro od zła i sprawdza swoje odkrycie na sobie. Uwalnia w ten sposób bezwzględnego Edwarda Hyde’a, nad którym coraz trudniej mu zapanować. Musical oparto na słynnej opowieści Roberta Louisa Stevensona, libretto i teksty napisał Leslie Bricusse."
+      ]
+    },
+    "jesus-christ-superstar-ndm": {
+      "name": "Jesus Christ Superstar",
+      "lead": "Najsłynniejsza rockopera XX wieku w ostrawskiej inscenizacji, która odbija swój czas, miejsce i ludzi.",
+      "paragraphs": [
+        "Andrew Lloyd Webber i Tim Rice opowiadają o ostatnich dniach życia Jezusa przede wszystkim oczami Judasza, który boi się, dokąd zaprowadzi rosnące uwielbienie tłumów. Historia męki Pańskiej, klasyczna muzyka rockowa i niespokojne serce przemysłowego miasta."
+      ]
+    },
+    "jonas-a-tingl-tangl": {
+      "name": "Jonáš i tingel-tangel",
+      "lead": "Legendarny czeski kabaret muzyczny z 1962 roku: cięte dialogi, oryginalny humor i piosenki, które w Czechach zna każdy.",
+      "paragraphs": [
+        "Jiří Suchý i kompozytor Jiří Šlitr stworzyli go dla praskiego teatru Semafor, gdy odeszło z niego kilka gwiazd. Šlitr wyszedł zza fortepianu i narodził się niezapomniany duet klaunów. Na kameralnej scenie Divadlo „12” jego urok ożywiają Tomáš Savka i Jakub Žídek."
+      ]
+    },
+    "kardinalni-chyba": {
+      "name": "Kardynalny błąd",
+      "lead": "Papież przyjeżdża do małej niemieckiej diecezji – to największe wydarzenie w jej 700-letniej historii. Nic nie może pójść źle. I wtedy zjawia się studentka z szokującą wiadomością.",
+      "paragraphs": [
+        "Biskup Glöckner i wikariusz Koch marzą o idealnej wizycie bez najmniejszego skandalu. Tymczasem mają zaledwie kilka dni, by jeden zatuszować. Satyryczna komedia Alistaira Beatona i Dietmara Jacobsa o hipokryzji i nadużywaniu władzy, z inteligentnym humorem i lekką prowokacją."
+      ]
+    },
+    "kdo-je-tady-reditel": {
+      "name": "Szef wszystkich szefów",
+      "lead": "Ile jesteśmy gotowi odegrać, byle uniknąć odpowiedzialności? Komedia o kłamstwie na podstawie filmu Larsa von Triera.",
+      "paragraphs": [
+        "Właściciel dobrze prosperującej firmy wymyślił groźnego dyrektora, na którego może zrzucić każdą niepopularną decyzję. Gdy musi go pokazać, wynajmuje aktora. Ten traktuje rolę aż nazbyt poważnie, a drobne kłamstwo zamienia się w absurdalną plątaninę tożsamości, ambicji i złudzeń."
+      ]
+    },
+    "kinky-boots": {
+      "lead": "Buty, które zmieniają świat. Upadająca fabryka, niespodziewana przyjaźń i porywające piosenki Cyndi Lauper.",
+      "paragraphs": [
+        "Charlie Price odziedziczył rodzinną fabrykę butów na skraju bankructwa. Pomoc nadchodzi z nieoczekiwanej strony: Lola, artystka kabaretowa i drag queen, dobrze wie, jakich butów brakuje na rynku. Podczas wspólnej pracy oboje odkrywają, że wcale tak bardzo się nie różnią. Libretto Harvey Fierstein."
+      ]
+    },
+    "krvava-svatba": {
+      "name": "Krwawe gody",
+      "lead": "Wesele, dawna miłość i waśń dwóch rodzin. Poetycka tragedia Federica Garcíi Lorki o namiętności silniejszej niż rozum.",
+      "paragraphs": [
+        "W dniu ślubu panna młoda ucieka z mężczyzną, którego nigdy nie przestała kochać, i rusza niepowstrzymany łańcuch zemsty. W 2002 roku sztuka odniosła w Ostrawie wielki sukces; po niemal ćwierćwieczu wraca we współczesnym ujęciu reżysera Martina Františáka."
+      ]
+    },
+    "labuti-jezero": {
+      "name": "Jezioro łabędzie",
+      "lead": "Najsłynniejszy balet klasyczny i niemal symbol sztuki baletowej.",
+      "paragraphs": [
+        "Zły czarnoksiężnik zamienił księżniczkę Odettę w łabędzia, a zaklęcie może złamać tylko prawdziwa miłość. Nieszczęśliwy książę przysięga jej wierność, lecz pada ofiarą podstępu. Nieśmiertelność zapewniła tej dawnej baśni muzyka Piotra Czajkowskiego."
+      ]
+    },
+    "lip-se-louci-v-nedeli": {
+      "name": "Tell Me on a Sunday",
+      "lead": "Musical na jedną aktorkę autorstwa Andrew Lloyda Webbera. Młoda Angielka szuka miłości w Ameryce.",
+      "paragraphs": [
+        "Przyjeżdża do nowego kraju pełna nadziei i przeżywa jeden związek po drugim. Zabawne, czułe i gorzkie piosenki opowiadają o zakochaniu, rozczarowaniu i odwadze, by zacząć od nowa. Teksty napisał Don Black."
+      ]
+    },
+    "louskacek-vanocni-koleda": {
+      "name": "Dziadek do orzechów – Opowieść wigilijna",
+      "lead": "Baletowy wieczór pełen barw, świątecznego blasku i scenicznej magii dla widzów w każdym wieku, do słynnej muzyki Czajkowskiego.",
+      "paragraphs": [
+        "Choreograf Youri Vámos połączył historię Dziadka do orzechów z „Opowieścią wigilijną” Charlesa Dickensa. W dziewiętnastowiecznym Londynie mała Klara i książę Dziadek do Orzechów spotykają skąpca Scrooge’a, a jedna noc pełna snów pokazuje, jak magia świąt potrafi odmienić człowieka."
+      ]
+    },
+    "mamma-mia": {
+      "name": "Mamma Mia!",
+      "lead": "Dancing Queen, Super Trouper, The Winner Takes It All: nieśmiertelne przeboje zespołu ABBA w historii pełnej greckiego słońca.",
+      "paragraphs": [
+        "Młoda Sophie wychodzi za mąż i chce wiedzieć, kto jest jej prawdziwym ojcem. Zagląda więc w przeszłość swojej mamy Donny i potajemnie zaprasza na ślub trzech mężczyzn. Jeden z najpopularniejszych musicali świata, autorstwa Benny’ego Anderssona, Björna Ulvaeusa i Catherine Johnson."
+      ]
+    },
+    "medea": {
+      "name": "Medea",
+      "lead": "Jedna z najokrutniejszych historii o miłości, zdradzie i zemście, jakie kiedykolwiek napisano, w mocnej i wizualnie porywającej interpretacji.",
+      "paragraphs": [
+        "Z miłości do Jazona Medea na zawsze opuściła ojczyznę i podążyła za nim do Grecji. Urodziła mu dwoje dzieci, lecz po kilku latach musi ustąpić miejsca młodszej kobiecie, córce króla. Wybiera najgorszą zemstę, jakiej może dokonać matka. Jest ofiarą, sprawczynią czy jednym i drugim? Tragedię Eurypidesa reżyseruje Jakub Šmíd."
+      ]
+    },
+    "mojzis-a-faraon-aneb-prechod-rudeho-more": {
+      "name": "Mojżesz i faraon",
+      "lead": "Monumentalna francuska opera Rossiniego o drodze Izraelitów z egipskiej niewoli aż po rozstąpienie się Morza Czerwonego.",
+      "paragraphs": [
+        "Mojżesz walczy o wolność swojego ludu, na Egipt spadają plagi, a między dwoma obozami rodzi się zakazana miłość. Rossini stworzył tę wielką operę, przerabiając swoje wcześniejsze włoskie dzieło „Mojżesz w Egipcie”; po raz pierwszy zabrzmiała w Paryżu w 1827 roku."
+      ]
+    },
+    "nabucco": {
+      "lead": "Opera, która przyniosła Giuseppe Verdiemu sławę. Jej chór „Va, pensiero” należy do najbardziej lubianych melodii w całej literaturze operowej.",
+      "paragraphs": [
+        "Biblijna historia babilońskiego króla Nabuchodonozora i wziętych do niewoli Hebrajczyków, którzy tęsknią za ojczyzną, do libretta Temistocle Solery. Dramat o władzy, pysze i miłości między wrogami. Ostrawską inscenizację reżyseruje Jiří Nekvasil, nawiązując do pierwotnej inscenizacji Miloslava Nekvasila z 1968 roku."
+      ]
+    },
+    "nejen-mozart": {
+      "name": "Nie tylko Mozart!",
+      "lead": "Wieczór taneczny, który świętuje ruch, a zarazem głęboko zagląda w ludzkie emocje.",
+      "paragraphs": [
+        "Pięć choreografii, prawie wszystkie do muzyki Mozarta: „Sechs Tänze” i „Petite Mort” Jiříego Kyliána, pas de deux z „Le Parc” Angelina Preljocaja, „Requiem” Lei Bessoudo Greck, stworzone na ten wieczór, oraz dowcipny „Ballet 102” Erica Gauthiera."
+      ]
+    },
+    "o-line-babicce": {
+      "name": "O leniwej babci",
+      "lead": "Prawdziwa babcia pilnuje wnuków, robi swetry na drutach i piecze ciasta. Nasza nie. Ma inne plany.",
+      "paragraphs": [
+        "Lubi pospać, plotkuje z przyjaciółkami i idzie za marzeniami, które wymagają odwagi i żyłki przygody. Ciepłe i żartobliwe przedstawienie Aleny Kastnerovej pokazuje, że babcie bywają zupełnie inne, niż wyobrażają sobie rodzice."
+      ]
+    },
+    "oberon-kral-elfu": {
+      "name": "Oberon, król elfów",
+      "lead": "Baśniowy singspiel o miłości, wierności i czarach, dzieło Pavla Vranickiego (Paula Wranitzky’ego), morawskiego kompozytora cenionego w Wiedniu czasów Mozarta.",
+      "paragraphs": [
+        "Król elfów Oberon pogodzi się z żoną dopiero wtedy, gdy znajdzie dwoje śmiertelników, których miłość wytrzyma nawet groźbę śmierci. Próbie poddają się Amanda i Hüon, a towarzyszą im komiczny Scherasmin i czarodziejski róg, który potrafi wrogów unieruchomić lub porwać do tańca. Prapremiera odbyła się w Wiedniu w 1789 roku."
+      ]
+    },
+    "podoba-veci": {
+      "name": "Kształt rzeczy",
+      "lead": "Ile jesteśmy gotowi poświęcić dla miłości? I gdzie kończy się osobista przemiana, a zaczyna manipulacja?",
+      "paragraphs": [
+        "Pod wpływem charyzmatycznej Evelyn student Adam stopniowo staje się „lepszym” mężczyzną: przestaje obgryzać paznokcie, wyrzuca stary płaszcz, chudnie i ćwiczy. Jaka jest jednak cena? Prowokacyjna sztuka Neila LaBute’a o sztuce, etyce, władzy i zdradzie w związkach."
+      ]
+    },
+    "pravda": {
+      "name": "Prawda",
+      "lead": "Dwa małżeństwa, kilka romansów i kłamstwa w zawrotnym tempie. Dowcipna komedia pełna niespodziewanych zwrotów.",
+      "paragraphs": [
+        "Autorem jest Florian Zeller, jeden z najczęściej nagradzanych i granych współczesnych dramaturgów francuskich. Jego błyskotliwe dialogi wciąż odwracają sytuację, aż przestaje być jasne, kto kogo oszukuje – i czy prawda w ogóle by pomogła."
+      ]
+    },
+    "producenti": {
+      "name": "Producenci",
+      "lead": "Dwaj producenci chcą wystawić najgorszy musical wszech czasów i zatrzymać pieniądze inwestorów. Plan może zepsuć tylko publiczność – jeśli przedstawienie jej się spodoba.",
+      "paragraphs": [
+        "Max i Leo sądzą, że idą na pewniaka: wybierają musical o Adolfie Hitlerze i zatrudniają reżysera o najgorszej reputacji. Przebojowa broadwayowska komedia powstała na podstawie filmu Mela Brooksa pod tym samym tytułem. Reżyseria w Ostrawie: Gabriela Petráková."
+      ]
+    },
+    "requiem": {
+      "lead": "Modlitwa i dramat zarazem. Monumentalne Requiem Verdiego na scenie operowej, gdzie ciche prośby przeplatają się z porywającymi wybuchami chóru.",
+      "paragraphs": [
+        "Włoski mistrz opery skomponował tę mszę żałobną dla uczczenia pisarza Alessandra Manzoniego. Czworo solistów, potężny chór i wielka orkiestra zmagają się z lękiem przed śmiercią i szukają światła. Duet reżyserski SKUTR wydobywa dramatyczną siłę dzieła w wersji scenicznej."
+      ]
+    },
+    "revizor": {
+      "name": "Rewizor",
+      "lead": "Małe miasteczko, skorumpowani urzędnicy i przybysz, którego biorą za groźnego kontrolera. Jedna z najsłynniejszych komedii satyrycznych świata.",
+      "paragraphs": [
+        "Każdy ma coś do ukrycia, więc wszyscy dają łapówki, schlebiają i donoszą – a młodzieniec bez grosza szybko zaczyna się tym cieszyć. Nikołaj Gogol napisał sztukę w latach trzydziestych XIX wieku, lecz jej obraz strachu, tchórzostwa i interesowności się nie zestarzał."
+      ]
+    },
+    "rusalka": {
+      "lead": "Najsłynniejsza czeska opera na świecie. Wodna nimfa opuszcza bezpieczne jezioro i z miłości do Księcia staje się człowiekiem.",
+      "paragraphs": [
+        "Cena jest wysoka: Rusałka traci głos, a jeśli zostanie zdradzona, będzie na zawsze przeklęta. Gdy niestałego Księcia oczaruje inna kobieta, świat ludzi ją odrzuca. Liryczna baśń Antonína Dvořáka ze słynną „Pieśnią do księżyca” rozbrzmiewa w teatrze noszącym imię kompozytora. Reżyseria Radovan Lipus."
+      ]
+    },
+    "soumrak-nad-krajinou": {
+      "name": "Nachtland (Zmierzch nad krajobrazem)",
+      "lead": "Rodzeństwo opróżnia dom po zmarłym ojcu i znajduje na strychu obraz. Podpis być może należy do Adolfa Hitlera.",
+      "paragraphs": [
+        "Sprzedać go? Za ile? I czy w ogóle wolno na nim zarobić? Gorzka czarna komedia niemieckiego dramaturga Mariusa von Mayenburga pyta, ile kosztuje nasze sumienie i jak żyć z odziedziczoną winą – z językowym humorem i niespodziewanymi zwrotami akcji."
+      ]
+    },
+    "testosteron": {
+      "lead": "Mieli powiedzieć sobie „tak”. Ona jednak powiedziała „nie” i tuż przy ołtarzu rzuciła się na innego. Siedmiu mężczyzn próbuje zrozumieć dlaczego.",
+      "paragraphs": [
+        "Przyjęcie weselne zmienia się w długą noc teorii o kobietach, instynktach i męskiej dumie. Czeska inscenizacja dobrze znanej w Polsce komedii Andrzeja Saramonowicza, która śmieje się z mężczyzn ich własnymi słowami."
+      ]
+    },
+    "tosca": {
+      "lead": "Miłość, namiętność, intrygi i tragedia, która od pierwszych taktów nieuchronnie się zbliża. Jedna z najczęściej wystawianych oper świata.",
+      "paragraphs": [
+        "Rzym, rok 1800. Śpiewaczka Floria Tosca kocha malarza Cavaradossiego, który ukrywa więźnia politycznego. Potężny szef policji Scarpia wykorzystuje jej zazdrość i zastawia pułapkę: oszczędzi ukochanego tylko za straszną cenę. Muzyka Giacomo Puccini, reżyseria Jiří Nekvasil."
+      ]
+    },
+    "tululum": {
+      "name": "Le Dindon",
+      "lead": "Komu uda się uwieść, kto odejdzie z kwitkiem, a kto wyjdzie na głupca? Komedia o zdradach i tych, którzy się na nie porywają.",
+      "paragraphs": [
+        "W klasycznej farsie Georges’a Feydeau uwodziciele, zazdrosne żony i zdradzani mężowie gonią się w doskonale nakręconym mechanizmie nieporozumień. Czeski tytuł „Ťululum” to żartobliwe określenie głuptasa."
+      ]
+    },
+    "turandot": {
+      "lead": "Trzy zagadki albo śmierć. W cesarskim Pekinie tajemnicza księżniczka Turandot rzuca zalotnikom śmiertelne wyzwanie.",
+      "paragraphs": [
+        "Dotąd nikomu się nie udało – aż zjawia się nieznany i nieustraszony książę Kalaf. Historia miłości, poświęcenia i odkupienia, władzy i pragnienia, ze wspaniałymi chórami Pucciniego i słynną arią „Nessun dorma”."
+      ]
+    },
+    "velryba": {
+      "name": "Wieloryb",
+      "lead": "Człowiek, który zamknął się przed światem, ma ostatnie życzenie: odzyskać córkę. Głęboko ludzka sztuka Samuela D. Huntera.",
+      "paragraphs": [
+        "Charlie uczy przez internet, z powodu wagi prawie nie wstaje z kanapy i wie, że nie zostało mu wiele czasu. Sztuka zdobyła kilka nagród, a Brendan Fraser za główną rolę w ekranizacji z 2022 roku otrzymał Oscara."
+      ]
+    },
+    "zkouska-orchestru": {
+      "name": "Próba orkiestry",
+      "lead": "Orkiestra spotyka się na próbie. Instrumenty są nastrojone, a ego jeszcze bardziej. A dyrygentka? To tylko zło konieczne.",
+      "paragraphs": [
+        "Każdy muzyk jest solistą, przynajmniej we własnych oczach, a zwykła próba stopniowo pogrąża się w chaosie. Sceniczna adaptacja filmu Federica Felliniego przenosi do teatru jego słynną groteskową alegorię społeczeństwa z całą jej ironią. Reżyseria Vojtěch Štěpánek."
+      ]
+    }
+  }
+}

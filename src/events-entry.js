@@ -5107,8 +5107,10 @@ function syncLondonNote(list, locale, filters) {
   if (!note) {
     note = document.createElement('p');
     note.id = 'eventsLondonNote';
-    note.className = 'events-status';
-    note.append(document.createElement('a'));
+    note.style.cssText = 'margin:0 auto 1.25rem;padding:0 1.25rem;text-align:center;line-height:1.5';
+    const link = document.createElement('a');
+    link.style.cssText = 'font-weight:600;color:#005fa3;text-decoration:underline;text-underline-offset:.2em';
+    note.append(link);
     list.before(note);
   }
   note.firstChild.href = (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/';

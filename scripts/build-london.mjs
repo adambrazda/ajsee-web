@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 import config from '../content/london/config.json' with { type: 'json' };
+import descriptions from '../content/london/descriptions.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
 import { readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
 import { readDetails } from '../shared/london/details.js';
@@ -57,7 +58,7 @@ export async function buildLondon({ now = new Date(), env = process.env, load = 
     await writeFile(directory + 'index.html', renderLondon(shell, shown, { lang, config, hooks, live, now }));
     for (const product of shown.products) {
       await mkdir(directory + slugs.get(product.id), { recursive: true });
-      await writeFile(directory + slugs.get(product.id) + '/index.html', renderShow(shell, shown, product, { lang, config, hooks, slugs, detail: texts.items[product.id] }));
+      await writeFile(directory + slugs.get(product.id) + '/index.html', renderShow(shell, shown, product, { lang, config, hooks, descriptions, slugs, detail: texts.items[product.id] }));
     }
   }
   await mkdir('dist/data', { recursive: true });

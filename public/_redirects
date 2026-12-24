@@ -225,3 +225,8 @@
 # Title pages of ended events: a helpful page with a real 404 status.
 # Existing static pages under these cities always take precedence.
 /akce/ostrava/*          /akce-neni-v-nabidce/   404
+/en/akce/ostrava/*       /en/akce-neni-v-nabidce/ 404
+/de/akce/ostrava/*       /de/akce-neni-v-nabidce/ 404
+/sk/akce/ostrava/*       /sk/akce-neni-v-nabidce/ 404
+/pl/akce/ostrava/*       /pl/akce-neni-v-nabidce/ 404
+/hu/akce/ostrava/*       /hu/akce-neni-v-nabidce/ 404

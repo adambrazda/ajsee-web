@@ -8,16 +8,21 @@ import { JSDOM } from 'jsdom';
 import { CITY_LANGS, cityLocaleCopy, cityLocalePath } from './city-locale-copy.mjs';
 import { fingerprint } from './build-indexnow.mjs';
 import { MANIFEST, ORIGIN, validatePages } from '../shared/indexnow.js';
+import { detailPath } from '../shared/event-details/state.js';
 import { CANDIDATE_XML } from '../shared/sitemap-candidate.js';
 import { titleRouteFor, TITLE_ROUTES_ASSET, TITLE_ROUTES_SOURCE } from '../shared/title-routes.js';
 
 const DETAIL = /^\/(?:(?:en|de|sk|pl|hu)\/)?udalosti\/(akce-[a-f0-9]{24})\/$/;
-const FOREIGN = /^https:\/\/ajsee\.cz\/(?:en|de|sk|pl|hu)\/udalosti\/(akce-[a-f0-9]{24})\/$/;
+const FOREIGN = /^https:\/\/ajsee\.cz\/(en|de|sk|pl|hu)\/udalosti\/(akce-[a-f0-9]{24})\/$/;
 
-// Occurrences with a published translation of their own keep their page.
+// An occurrence with a published translation keeps its page until the title page
+// is itself translated into all of those languages.
 export function planTitleRoutes(records, byEvent, locs) {
-  const translated = new Set([...locs].map(url => url.match(FOREIGN)?.[1]).filter(Boolean));
-  return Object.fromEntries(records.filter(record => byEvent[record.id] && !translated.has(record.slug)).map(record => [record.slug, byEvent[record.id]]));
+  const published = [...locs].map(url => url.match(FOREIGN)).filter(Boolean);
+  return Object.fromEntries(records.flatMap(({ id, slug }) => {
+    const [city, title, languages] = byEvent[id] || [];
+    return title && published.every(([, lang, other]) => other !== slug || languages.includes(lang)) ? [[slug, [city, title]]] : [];
+  }));
 }
 
 export function linkCityPage(html, city, lang, routes) {
@@ -74,7 +79,7 @@ export async function linkTitlePages() {
     await writeFile(file, page.html);
     if (index.pages[ORIGIN + path]) index.pages[ORIGIN + path] = fingerprint(page.html, ORIGIN + path);
   }
-  const gone = new Set(Object.keys(routes).map(slug => ORIGIN + '/udalosti/' + slug + '/'));
+  const gone = new Set(Object.keys(routes).flatMap(slug => CITY_LANGS.map(lang => ORIGIN + detailPath(slug, lang))));
   const sitemap = withoutUrls(xml, gone);
   if (sitemap.removed !== [...gone].filter(url => locs.has(url)).length) throw Error('Unexpected sitemap entries');
   for (const url of gone) delete index.pages[url];
@@ -84,7 +89,7 @@ export async function linkTitlePages() {
   await writeFile(CANDIDATE_XML, withoutUrls(await readFile(CANDIDATE_XML, 'utf8'), gone).xml);
   await writeFile(MANIFEST, JSON.stringify(index));
   await writeFile('dist/event-detail-assets/' + TITLE_ROUTES_ASSET, JSON.stringify(routes));
-  console.log('[title routes]', JSON.stringify({ occurrences: records.length, redirected: gone.size, linkedCards: linked, sitemap: locs.size - sitemap.removed }));
+  console.log('[title routes]', JSON.stringify({ occurrences: records.length, redirected: Object.keys(routes).length, linkedCards: linked, sitemap: locs.size - sitemap.removed }));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await linkTitlePages();

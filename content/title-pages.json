@@ -2,9 +2,39 @@
   "version": 1,
   "cities": [
     {
+      "slug": "praha",
+      "name": "Praha",
+      "country": "CZ",
+      "enabled": true
+    },
+    {
+      "slug": "brno",
+      "name": "Brno",
+      "country": "CZ",
+      "enabled": true
+    },
+    {
       "slug": "ostrava",
       "name": "Ostrava",
       "country": "CZ",
+      "enabled": true
+    },
+    {
+      "slug": "plzen",
+      "name": "Plzeň",
+      "country": "CZ",
+      "enabled": true
+    },
+    {
+      "slug": "zlin",
+      "name": "Zlín",
+      "country": "CZ",
+      "enabled": true
+    },
+    {
+      "slug": "bratislava",
+      "name": "Bratislava",
+      "country": "SK",
       "enabled": true
     }
   ],

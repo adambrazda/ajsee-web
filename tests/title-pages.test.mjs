@@ -86,6 +86,8 @@ test('the opening sentence skips slogans, credits and purchase calls', () => {
     'Večer, kde si každý najde svůj rytmus – a kde se různé generace potkají na jednom parketu.');
   assert.equal(splitLead('Zakoupením vstupenky budete součástí splněného přání!\nZažijte večer, který pomáhá, večer plný hudby různých žánrů.').lead, 'Zažijte večer, který pomáhá, večer plný hudby různých žánrů.');
   assert.match(splitLead(partnerText('Josefina Dusk\nproměňuje pocity úzkosti a paniky v hravě dystopický, hutný techno pop.')).lead, /^Josefina Dusk proměňuje/);
+  assert.equal(splitLead('Je to večer s osvědčenými hity F. Sinatry, M. Chladila a dalších. Druhá věta.').lead, 'Je to večer s osvědčenými hity F. Sinatry, M. Chladila a dalších.');
+  assert.equal(splitLead('TOMEŠOU 2: The best of Pavel Tomeš (stand up speciál).\nTomešou je celovečerní one man show Pavla Tomeše.', 'TOMEŠOU 2: The best of Pavel Tomeš (stand-up speciál)').lead, 'Tomešou je celovečerní one man show Pavla Tomeše.');
   assert.equal(splitLead('Lineup:\n18:00 - Otevření klubu').lead, '');
 });
 

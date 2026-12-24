@@ -3,14 +3,22 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
-import config from '../content/title-pages.json' with { type: 'json' };
+import settings from '../content/title-pages.json' with { type: 'json' };
+import stages from '../content/title-translations/ostrava-ndm.json' with { type: 'json' };
+import en from '../content/title-translations/ostrava-ndm.en.json' with { type: 'json' };
+import de from '../content/title-translations/ostrava-ndm.de.json' with { type: 'json' };
+import sk from '../content/title-translations/ostrava-ndm.sk.json' with { type: 'json' };
+import pl from '../content/title-translations/ostrava-ndm.pl.json' with { type: 'json' };
+import hu from '../content/title-translations/ostrava-ndm.hu.json' with { type: 'json' };
 import { normalizeHomeFeaturedLocalEvent } from '../shared/home-featured-source.js';
 import { cityBookingDeadline, cityCategory } from './build-city-catalog-preview.mjs';
 import { finalizeSeoHtml } from './finalize-seo.mjs';
 import { CITY_TICKETMASTER_CACHE } from './build-city-publication.mjs';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
-import { goneRoute, LIST_SLUG, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
+import { goneRoute, LIST_SLUG, renderGonePage, repertoire, renderTitleList, renderTitlePage, selectTitlePages, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
+
+export const config = { ...settings, repertoires: [repertoire(stages, { en, de, sk, pl, hu })] };
 
 async function write(route, html) {
   await mkdir('dist' + route, { recursive: true });

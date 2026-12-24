@@ -6,6 +6,8 @@ import { JSDOM } from 'jsdom';
 import config from '../content/title-pages.json' with { type: 'json' };
 import { normalizeHomeFeaturedLocalEvent } from '../shared/home-featured-source.js';
 import { cityBookingDeadline, cityCategory } from './build-city-catalog-preview.mjs';
+import { finalizeSeoHtml } from './finalize-seo.mjs';
+import { CITY_TICKETMASTER_CACHE } from './build-city-publication.mjs';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { goneRoute, LIST_SLUG, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
@@ -15,19 +17,34 @@ async function write(route, html) {
   await writeFile('dist' + route + 'index.html', html);
 }
 
+export function withAliases(redirects, cities) {
+  for (const city of cities) {
+    const rule = redirects.split('\n').find(line => line.startsWith(`/akce/${city.slug}/* `));
+    if (!rule) throw Error('Missing 404 rule for ' + city.slug);
+    const lines = city.aliases.map(([from, to]) => `${titleRoute(city, from)} ${titleRoute(city, to)} 302`);
+    redirects = redirects.replace(rule, () => [...lines, rule].join('\n'));
+  }
+  return redirects;
+}
+
 export async function buildTitlePages({ now = new Date() } = {}) {
   const events = [];
   for (const provider of ['smsticket', 'colosseumticket']) {
     const feed = JSON.parse(await readFile(`public/data/${provider}-events.json`, 'utf8'));
     events.push(...feed.events.map(normalizeHomeFeaturedLocalEvent));
   }
+  // City offers already fetched by this very build; an older cache is ignored.
+  const cached = await readFile(CITY_TICKETMASTER_CACHE, 'utf8').then(JSON.parse).catch(() => null);
+  if (cached && Math.abs(+now - Date.parse(cached.observedAt)) < 2 * 3600000) events.push(...cached.events);
+  else console.warn('[title pages] Ticketmaster city offer unavailable; lists contain local sellers only');
   const cities = selectTitlePages(events, config, { now, categoryOf: cityCategory, deadlineOf: cityBookingDeadline });
   const shells = new Map();
   for (const lang of TITLE_LANGS) {
     const dom = new JSDOM(await readFile(`dist/event-detail-assets/${lang}.txt`, 'utf8'));
     try {
       addHeaderLanguages(dom.window.document, { lang, label: TITLE_COPY[lang].language, path: code => SWITCH_TOKEN + code });
-      shells.set(lang, dom.serialize());
+      // Brand and accessibility markup once per language instead of once per page.
+      shells.set(lang, finalizeSeoHtml(dom.serialize()));
     } finally { dom.window.close(); }
     await write(goneRoute(lang), renderGonePage(shells.get(lang), cities, { lang }));
   }
@@ -50,8 +67,11 @@ export async function buildTitlePages({ now = new Date() } = {}) {
         await writeFile(file, dom.serialize());
       } finally { dom.window.close(); }
     }
-    console.log('[title pages]', JSON.stringify({ city: city.slug, titles: city.titles.length, dates: city.titles.reduce((n, page) => n + page.rows.length, 0) }));
+    console.log('[title pages]', JSON.stringify({ city: city.slug, listed: city.listed.length, titles: city.titles.length, dates: city.titles.reduce((n, page) => n + page.rows.length, 0) }));
   }
+  // Former addresses of namesakes, ahead of the city's 404 rule.
+  const redirects = await readFile('dist/_redirects', 'utf8');
+  await writeFile('dist/_redirects', withAliases(redirects, cities));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await buildTitlePages();

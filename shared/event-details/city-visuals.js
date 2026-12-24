@@ -173,7 +173,7 @@ export function installCityReturn(document){
     if(!card||link.target==='_blank')return;
     try{
       const dest=new URL(link.href);
-      if(dest.origin!==win.location.origin||!/^\/(?:previews\/catalog-cities\/detail\/tip-[a-f0-9]{20}|(?:(?:en|de|sk|pl|hu)\/)?udalosti\/akce-[a-f0-9]{24})\/$/.test(dest.pathname))return;
+      if(dest.origin!==win.location.origin||!/^\/(?:previews\/catalog-cities\/detail\/tip-[a-f0-9]{20}|(?:(?:en|de|sk|pl|hu)\/)?(?:udalosti\/akce-[a-f0-9]{24}|akce\/[a-z]+\/[a-z0-9-]+))\/$/.test(dest.pathname))return;
       win.sessionStorage.setItem(key,JSON.stringify({target:dest.pathname,category:root.querySelector('[data-city-filter]:checked')?.value||'all',scroll:win.scrollY,card:card.id}));
     }catch{/* storage unavailable: browser back still works */}
   });

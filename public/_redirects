@@ -224,9 +224,39 @@
 
 # Title pages of ended events: a helpful page with a real 404 status.
 # Existing static pages under these cities always take precedence.
-/akce/ostrava/*          /akce-neni-v-nabidce/   404
-/en/akce/ostrava/*       /en/akce-neni-v-nabidce/ 404
-/de/akce/ostrava/*       /de/akce-neni-v-nabidce/ 404
-/sk/akce/ostrava/*       /sk/akce-neni-v-nabidce/ 404
-/pl/akce/ostrava/*       /pl/akce-neni-v-nabidce/ 404
-/hu/akce/ostrava/*       /hu/akce-neni-v-nabidce/ 404
+/akce/praha/*               /akce-neni-v-nabidce/ 404
+/en/akce/praha/*            /en/akce-neni-v-nabidce/ 404
+/de/akce/praha/*            /de/akce-neni-v-nabidce/ 404
+/sk/akce/praha/*            /sk/akce-neni-v-nabidce/ 404
+/pl/akce/praha/*            /pl/akce-neni-v-nabidce/ 404
+/hu/akce/praha/*            /hu/akce-neni-v-nabidce/ 404
+/akce/brno/*                /akce-neni-v-nabidce/ 404
+/en/akce/brno/*             /en/akce-neni-v-nabidce/ 404
+/de/akce/brno/*             /de/akce-neni-v-nabidce/ 404
+/sk/akce/brno/*             /sk/akce-neni-v-nabidce/ 404
+/pl/akce/brno/*             /pl/akce-neni-v-nabidce/ 404
+/hu/akce/brno/*             /hu/akce-neni-v-nabidce/ 404
+/akce/ostrava/*             /akce-neni-v-nabidce/ 404
+/en/akce/ostrava/*          /en/akce-neni-v-nabidce/ 404
+/de/akce/ostrava/*          /de/akce-neni-v-nabidce/ 404
+/sk/akce/ostrava/*          /sk/akce-neni-v-nabidce/ 404
+/pl/akce/ostrava/*          /pl/akce-neni-v-nabidce/ 404
+/hu/akce/ostrava/*          /hu/akce-neni-v-nabidce/ 404
+/akce/plzen/*               /akce-neni-v-nabidce/ 404
+/en/akce/plzen/*            /en/akce-neni-v-nabidce/ 404
+/de/akce/plzen/*            /de/akce-neni-v-nabidce/ 404
+/sk/akce/plzen/*            /sk/akce-neni-v-nabidce/ 404
+/pl/akce/plzen/*            /pl/akce-neni-v-nabidce/ 404
+/hu/akce/plzen/*            /hu/akce-neni-v-nabidce/ 404
+/akce/zlin/*                /akce-neni-v-nabidce/ 404
+/en/akce/zlin/*             /en/akce-neni-v-nabidce/ 404
+/de/akce/zlin/*             /de/akce-neni-v-nabidce/ 404
+/sk/akce/zlin/*             /sk/akce-neni-v-nabidce/ 404
+/pl/akce/zlin/*             /pl/akce-neni-v-nabidce/ 404
+/hu/akce/zlin/*             /hu/akce-neni-v-nabidce/ 404
+/akce/bratislava/*          /akce-neni-v-nabidce/ 404
+/en/akce/bratislava/*       /en/akce-neni-v-nabidce/ 404
+/de/akce/bratislava/*       /de/akce-neni-v-nabidce/ 404
+/sk/akce/bratislava/*       /sk/akce-neni-v-nabidce/ 404
+/pl/akce/bratislava/*       /pl/akce-neni-v-nabidce/ 404
+/hu/akce/bratislava/*       /hu/akce-neni-v-nabidce/ 404

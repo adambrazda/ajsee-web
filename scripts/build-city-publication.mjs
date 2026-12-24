@@ -95,6 +95,7 @@ export async function writeCityDetailPublication(dist,shell,manifest,snapshot,no
   }
 }
 
+export const CITY_TICKETMASTER_CACHE='node_modules/.cache/ajsee/city-ticketmaster.json';
 export async function writeCityPublication(dist,shell,plan){
   if(!plan.enabled)return;
   for(const city of plan.cities){
@@ -204,6 +205,9 @@ async function main(){
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
   feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
+  // Reused by the title lists later in this build, without another request.
+  await mkdir('node_modules/.cache/ajsee',{recursive:true});
+  await writeFile(CITY_TICKETMASTER_CACHE,JSON.stringify({observedAt:now.toISOString(),events:feeds.ticketmaster.events}));
   let fullSms=new Map();
   if(fullSourcePreparationBuild()){
     console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));

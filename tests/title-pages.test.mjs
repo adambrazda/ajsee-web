@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import config from '../content/title-pages.json' with { type: 'json' };
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
+import { withAliases } from '../scripts/build-title-pages.mjs';
 import { GONE_ROUTE, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
 
 const now = new Date('2026-12-23T12:00:00Z');
@@ -15,7 +16,7 @@ const event = (id, title, date, extra = {}) => ({
   location: { city: 'Ostrava', country: 'CZ' }, venue: { name: 'Divadlo Jiřího Myrona' }, price: { min: 300, max: 900, currency: 'CZK' },
   tickets: 'https://colosseumticket.cz/cs/akce/' + id + '?a_box=test', taxonomy: { domains: ['stage'], eventTypes: ['theatre'], genres: [] }, ...extra
 });
-const select = (events, at = now) => selectTitlePages(events, config, { now: at })[0];
+const select = (events, at = now, slug = 'ostrava') => selectTitlePages(events, config, { now: at }).find(city => city.slug === slug);
 const parse = html => new JSDOM(html).window.document;
 
 test('repeated dates share one permanent page and one-off events get their own', () => {
@@ -138,4 +139,45 @@ test('other languages are indexed only when the text itself is translated', () =
   assert.equal(original.querySelector('.detail-editorial p').lang, 'cs');
   assert.equal(parse(renderTitlePage(shell, city, rusalka, { now })).querySelector('link[hreflang]'), null);
   assert.equal(parse(renderTitleList(shell, city, { lang: 'de' })).querySelectorAll('link[hreflang]').length, 7);
+});
+
+const at = (city, venue, country = 'CZ') => ({ location: { city, country }, venue: { name: venue } });
+
+test('namesakes at two theatres stay apart and their addresses keep working', () => {
+  const hamlet = (id, venue, text) => event(id, 'Hamlet', '2027-01-12', { ...at('Praha', venue), providerEventId: id, description: { cs: text.repeat(6) } });
+  const both = select([hamlet('1', 'Národní divadlo', 'Činohra v režii prvního. '), hamlet('2', 'Divadlo Na Jezerce', 'Komorní verze druhého. ')], now, 'praha');
+  assert.deepEqual(both.titles.map(t => t.slug).sort(), ['hamlet-divadlo-na-jezerce', 'hamlet-narodni-divadlo']);
+  assert.deepEqual(both.aliases, [['hamlet', 'vsechny-akce']]);
+  const one = select([hamlet('1', 'Národní divadlo', 'Činohra v režii prvního. ')], now, 'praha');
+  assert.deepEqual([one.titles[0].slug, one.aliases], ['hamlet', [['hamlet-narodni-divadlo', 'hamlet']]]);
+  const lines = withAliases('/akce/praha/* /akce-neni-v-nabidce/ 404\n', [one]).split('\n');
+  assert.deepEqual(lines.slice(0, 2), ['/akce/praha/hamlet-narodni-divadlo/ /akce/praha/hamlet/ 302', '/akce/praha/* /akce-neni-v-nabidce/ 404']);
+});
+
+test('one show offered by two sellers in the same hall is one title', () => {
+  const base = { ...at('Praha', 'Barokní refektář Emauzského kláštera'), providerEventId: '1' };
+  const other = { ...at('Praha', 'Barokní sál Emauzského kláštera'), partner: 'smsticket', id: 'smsticket-9', sourceId: '9', description: { cs: 'Jiný text druhého prodejce. '.repeat(5) }, tickets: 'https://www.smsticket.cz/vstupenky/9?a_box=x' };
+  const city = select([event('a', 'ABBA klasicky', '2027-01-12', base), event('b', 'ABBA klasicky', '2027-02-12', other)], now, 'praha');
+  assert.equal(city.titles.length, 1);
+  const doc = parse(renderTitlePage(shell, city, city.titles[0], { now }));
+  assert.match(doc.querySelector('.title-dates').textContent, /ColosseumTicket[\s\S]*Ticket\.cz/);
+});
+
+test('Ticketmaster events appear in the list with a direct ticket link but get no page', () => {
+  const city = select([event('a', 'Rusalka', '2027-01-12', at('Praha', 'Národní divadlo')), event('t', 'Arena Show', '2027-01-12', { ...at('Praha', 'O2 arena'), partner: 'ticketmaster',
+    id: 'ticketmaster-t', tickets: '/.netlify/functions/tmOutbound?to=x', description: { cs: 'Ticket limit applies to this event. '.repeat(5) } })], now, 'praha');
+  assert.deepEqual([city.listed.length, city.titles.map(t => t.slug)], [2, ['rusalka']]);
+  const link = [...parse(renderTitleList(shell, city)).querySelectorAll('.title-az a')].find(a => a.textContent === 'Arena Show');
+  assert.ok(link.rel.includes('sponsored') && link.getAttribute('href').includes('tmOutbound') && link.dataset.partner === 'ticketmaster');
+});
+
+test('Bratislava uses euros and is indexed in Czech and in the original Slovak', () => {
+  const city = select([event('s', 'Nabucco', '2027-01-12', { ...at('Bratislava', 'SND', 'SK'), price: { min: 12.5, max: 40, currency: 'EUR' }, description: { sk: 'Slávna opera o túžbe po slobode znie v historickej budove divadla. '.repeat(3) },
+    tickets: 'https://colosseumticket.sk/sk/podujatie/s?a_box=test' })], now, 'bratislava');
+  const page = lang => parse(renderTitlePage(shell, city, city.titles[0], { now, lang }));
+  assert.match(page('cs').querySelector('.detail-price').textContent, /Od 12,5\u00a0€/);
+  assert.equal(page('cs').querySelector('.detail-editorial p').lang, 'sk');
+  assert.equal(page('sk').querySelector('.detail-editorial p').lang, '');
+  assert.equal(page('sk').querySelectorAll('link[hreflang]').length, 3);
+  assert.match(page('en').querySelector('meta[name=robots]').content, /noindex/);
 });

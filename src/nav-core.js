@@ -14,7 +14,7 @@ const sectionLinks = {
   'blog-detail': 'nav-reviews',
   'review-detail': 'nav-reviews',
   'event-detail': 'nav-events',
-  'london-musicals': 'nav-london-musicals'
+  'london-musicals': 'nav-london'
 };
 
 function normalizeLang(value) {

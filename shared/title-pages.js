@@ -35,7 +35,7 @@ export const SWITCH_TOKEN = '/__title-page__/';
 // Only fully translated pages may be indexed in another language. A foreign
 // interface around a Czech seller text stays usable, but out of search engines.
 const sourceLanguage = city => city.country === 'SK' ? 'sk' : 'cs';
-export const indexableLanguages = (page, city) => TITLE_LANGS.filter(lang => lang === 'cs' || lang === sourceLanguage(city) || page.editorial?.translations?.[lang]);
+export const indexableLanguages = (page, city) => TITLE_LANGS.filter(lang => lang === 'cs' || lang === sourceLanguage(city) || page.texts?.[lang]);
 const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
 // Partner texts carry lost emoji ("? Sobota…") and are sometimes cut mid-sentence.
 export function partnerText(value) {
@@ -89,6 +89,21 @@ const GENERIC_VENUE = new Set(['divadlo', 'theatre', 'praha', 'prague', 'brno', 
 const venueWords = venue => new Set(titleSlug(venue).split('-').filter(word => word.length >= 5 && !GENERIC_VENUE.has(word)));
 const sameVenue = (a, b) => a === b || [...venueWords(a)].some(word => venueWords(b).has(word));
 
+// Own texts of one theatre's repertoire, attached only while every date is on its
+// stages: a namesake elsewhere keeps the seller's text.
+const venueKey = venue => titleSlug(venue).replace(/^ostrava-/, '');
+export const repertoire = (stages, languages) => ({ city: stages.city, venues: stages.venues, performances: stages.titles, texts: { cs: stages.cs, ...languages } });
+function ownTexts(config, city, group) {
+  const texts = {}, editorial = config.editorial?.[city.slug + '/' + group.slug];
+  const house = config.repertoires?.find(item => item.city === city.slug && group.rows.every(row => item.venues.some(venue => venueKey(venue) === venueKey(row.venue))));
+  for (const lang of TITLE_LANGS) {
+    const text = (lang === 'cs' ? editorial : editorial?.translations?.[lang]) || house?.texts[lang]?.titles[group.base];
+    if (text) texts[lang] = text;
+  }
+  const performance = house?.performances[group.base];
+  return { texts, spoken: performance ? Object.fromEntries(TITLE_LANGS.map(lang => [lang, { label: house.texts[lang].performance.label, text: house.texts[lang].performance[performance] }])) : {} };
+}
+
 export function selectTitlePages(events, config, { now = new Date(), categoryOf = () => 'stage', deadlineOf = () => Infinity } = {}) {
   // Colosseum omits the country of some venues; its market feed supplies it.
   const located = events.map(event => event.partner === 'colosseumticket' && event.sourceMarket && !resolveEventLocation(event).country
@@ -137,8 +152,8 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
       group.rows.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
       // The longest supplied text wins; ties are deterministic between builds.
       const best = sources.sort((a, b) => b.text.length - a.text.length || a.key.localeCompare(b.key))[0];
-      return { ...group, description: best.text, describedBy: best.partner, image: best.image, editorial: config.editorial?.[city.slug + '/' + group.slug] || null };
-    }).map(group => ({ ...group, page: Boolean(group.image && (group.editorial || group.description.length >= MIN_DESCRIPTION)) }))
+      return { ...group, description: best.text, describedBy: best.partner, image: best.image, ...ownTexts(config, city, group) };
+    }).map(group => ({ ...group, page: Boolean(group.image && (group.texts.cs || group.description.length >= MIN_DESCRIPTION)) }))
       .sort((a, b) => a.title.localeCompare(b.title, 'cs') || a.slug.localeCompare(b.slug));
     // The list is complete; only titles with a real description get a page.
     const titles = listed.filter(group => group.page), slugs = new Set(titles.map(title => title.slug));
@@ -159,6 +174,7 @@ const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 const ARROW = icon('<path d="M7 17 17 7M7 7h10v10"/>');
 const CHEVRON = icon('<path d="m9 5 7 7-7 7"/>');
 const PLACE = icon('<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>');
+const SPEECH = icon('<path d="M20 15a3 3 0 0 1-3 3H9l-5 4V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/>');
 const crumbs = (items, label) => `<nav class="detail-breadcrumbs" aria-label="${e(label)}">${items.map(([label, href]) => href ? `<a href="${e(href)}">${e(label)}</a>${CHEVRON}` : `<span aria-current="page">${e(label)}</span>`).join('')}</nav>`;
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const STYLE = `<style data-title-pages>
@@ -185,6 +201,9 @@ function document(shell, { lang, path, title, summary, body, schema = [], image 
 }
 const excerpt = text => text.length > 160 ? text.slice(0, 157).replace(/\s+\S*$/u, '') + '…' : text;
 
+// Tickets carry the original name, so a translated one only accompanies it.
+const translatedName = (page, lang) => { const name = page.texts?.[lang]?.name; return name && titleSlug(name) !== titleSlug(page.title) ? name : ''; };
+
 export function relatedTitles(city, current) {
   // Alphabetical neighbours of the same kind: stable unless the offer changes.
   const same = city.titles.filter(title => title.category === current.category);
@@ -197,8 +216,9 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
   const rows = page.rows.filter(row => row.expiresAt > +now);
   if (!rows.length) throw Error('Title page without a current date: ' + page.slug);
   const path = code => titleRoute(city, page.slug, code), canonical = ORIGIN + path(lang), cityHref = cityRoute(city, lang), listHref = titleRoute(city, LIST_SLUG, lang);
-  const written = lang === 'cs' ? page.editorial : page.editorial?.translations?.[lang];
-  const heading = written?.heading || page.title;
+  const written = page.texts[lang], name = translatedName(page, lang), named = name ? `${name} (${page.title})` : page.title;
+  const heading = written?.heading || named;
+  const spoken = page.spoken?.[lang];
   const kind = t.kinds[page.musical ? 'musical' : page.category];
   const venues = [...new Set(rows.map(row => row.venue).filter(Boolean))];
   // Other languages open with a plain translated line and keep the seller's
@@ -223,17 +243,17 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
       <aside class="detail-panel" data-landing-upcoming data-landing-empty-message="${e(t.past(place))}" aria-labelledby="dates-title"><h2 id="dates-title">${e(single ? t.single : t.dates)}</h2>
         <ul class="title-dates" data-landing-grid>${list}</ul>
         <div class="detail-ticket" data-landing-note>${prices.length ? `<p class="detail-price">${e(t.from(money(prices.reduce((low, next) => next.value < low.value ? next : low), lang)))}</p>` : ''}${more}<p class="detail-purchase-note">${e(t.buy(names))}</p><p class="detail-affiliate-note">${e(t.affiliate)}</p></div>
-        ${venues.length === 1 ? `<dl class="detail-facts"><div class="detail-fact"><dt>${PLACE}${e(t.where)}</dt><dd>${e(venues[0])}<span>${e(rows[0].street && !rows[0].street.includes(city.name) ? rows[0].street + ', ' + city.name : rows[0].street || city.name)}</span></dd></div></dl>` : ''}
+        ${venues.length === 1 || spoken?.text ? `<dl class="detail-facts">${venues.length === 1 ? `<div class="detail-fact"><dt>${PLACE}${e(t.where)}</dt><dd>${e(venues[0])}<span>${e(rows[0].street && !rows[0].street.includes(city.name) ? rows[0].street + ', ' + city.name : rows[0].street || city.name)}</span></dd></div>` : ''}${spoken?.text ? `<div class="detail-fact"><dt>${SPEECH}${e(spoken.label)}</dt><dd>${e(spoken.text)}</dd></div>` : ''}</dl>` : ''}
         ${AMAZING_PLACES_EVENT_COUNTRIES.includes(city.country) ? `<div class="detail-stay"><h3>${e(stay.stayTitle)}</h3><p id="stay-note">${e(stay.stayNote)}</p><a class="detail-text-link" href="${e(AMAZING_PLACES_BOOKING_URL)}" target="_blank" rel="sponsored noopener" hreflang="cs" aria-describedby="stay-note" data-placement="event_landing" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(stay.stayLink)}${ARROW}</a></div>` : ''}
         <p class="title-all"><a class="detail-text-link" data-landing-catalogue href="${listHref}">${e(t.allIn(place))}</a></p></aside>
       <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : t.byOriginal(seller))}</p>`}</section>
     </div>
     <script>(${installLandingExpiry.toString()})(document);</script>
-    ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e(item.rows[0].venue || city.name)}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;
-  const title = t.pageTitle(page.title, t.city[city.slug]);
+    ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e([translatedName(item, lang), item.rows[0].venue || city.name].filter(Boolean).join(' · '))}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;
+  const title = t.pageTitle(named, t.city[city.slug]);
   const summary = excerpt(written?.lead || (native ? `${page.title} ${place}: ${page.description.replace(/\n/g, ' ')}` : `${page.title} · ${lead}`));
   const schema = [...rows.map(row => ({
-    '@type': 'Event', '@id': canonical + '#' + encodeURIComponent(row.id), name: page.title, startDate: row.startsAt, url: canonical, image: [page.image],
+    '@type': 'Event', '@id': canonical + '#' + encodeURIComponent(row.id), name: page.title, ...(name ? { alternateName: name } : {}), startDate: row.startsAt, url: canonical, image: [page.image],
     description: written?.lead || page.description.replace(/\n/g, ' '), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: row.venue || city.name, address: { '@type': 'PostalAddress', addressLocality: city.name, addressCountry: city.country, ...(row.street ? { streetAddress: row.street } : {}) } },
     ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price.value, priceCurrency: row.price.currency } } : {})
@@ -281,10 +301,10 @@ export function renderTitleList(shell, city, { lang = 'cs' } = {}) {
   const order = key => key === '0–9' ? '' : key === 'CH' ? 'H~' : key;
   const body = `${crumbs([['AJSEE', prefix(lang) + '/'], [t.cityEvents(place), cityRoute(city, lang)], [t.all]], t.breadcrumb)}
     <header class="detail-heading"><p class="detail-eyebrow">${e(t.city[city.slug])}</p><h1 class="detail-title">${e(t.listHeading(place))}</h1><p class="detail-lead">${e(t.listLead)}</p></header>
-    <form class="title-find" data-title-find hidden role="search"><label for="title-query">${e(t.find)}</label><input id="title-query" type="search" autocomplete="off" placeholder="${e(t.example((city.titles.find(page => page.editorial) || city.titles.find(page => page.rows.length > 1) || city.titles[0]).title))}">
+    <form class="title-find" data-title-find hidden role="search"><label for="title-query">${e(t.find)}</label><input id="title-query" type="search" autocomplete="off" placeholder="${e(t.example((city.titles.find(page => page.texts?.cs?.heading) || city.titles.find(page => page.rows.length > 1) || city.titles[0]).title))}">
       <fieldset><legend>${e(t.kind)}</legend>${['', ...KINDS.filter(key => city.listed.some(page => kindOf(page) === key))].map(key => `<label><input type="radio" name="title-kind" value="${key}"${key ? '' : ' checked'}><span>${e(t.filters[key || 'all'])}</span></label>`).join('')}</fieldset></form>
     <p class="title-none" data-title-none role="status" hidden>${e(t.none)} <a href="${search}">${e(t.noneLink)}</a>.</p>
-    <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}">${page.page ? `<a href="${titleRoute(city, page.slug, lang)}">${e(page.title)}</a>` : directLink(city, page)}<span>${e([page.rows[0].venue, page.rows.length > 1 ? t.several : dateLabel(page.rows[0].date, lang), page.page ? '' : t.tickets + ' ' + sellers[page.rows[0].partner]].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
+    <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}">${page.page ? `<a href="${titleRoute(city, page.slug, lang)}">${e(page.title)}</a>` : directLink(city, page)}<span>${e([translatedName(page, lang), page.rows[0].venue, page.rows.length > 1 ? t.several : dateLabel(page.rows[0].date, lang), page.page ? '' : t.tickets + ' ' + sellers[page.rows[0].partner]].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
     <p>${e(t.byDate)} <a class="detail-text-link" href="${search}">${e(t.byDateLink(place))}</a></p>
     <script>(${installTitleFind.toString()})(document);</script>`;
   return document(shell, { lang, path: code => titleRoute(city, LIST_SLUG, code), title: t.listTitle(place), summary: t.listSummary(place), body, indexed: TITLE_LANGS });

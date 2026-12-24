@@ -42,6 +42,21 @@ export function previewCatalogueNavigation(doc,url,targets,env=process.env){
  return expected;
 }
 
+// Czech title pages with an untranslated seller text also exist with a foreign
+// interface, deliberately noindex and therefore without hreflang. Their menu is
+// accepted only when every such counterpart really exists and stays noindex.
+export async function titlePageNavigation(doc,url,directory){
+ const pathname=new URL(url).pathname;
+ if(!/^\/akce\/[a-z]+\/[a-z0-9-]+\/$/.test(pathname)||!doc.querySelector('style[data-title-pages]')||doc.querySelector('head link[hreflang]'))return null;
+ const expected=new Map([['cs',ORIGIN+pathname]]);
+ for(const lang of catalogueLanguages.slice(1)){
+  const html=await fs.readFile(path.join(directory,lang,pathname,'index.html'),'utf8').catch(()=>'');
+  if(!html.includes('<html lang="'+lang+'"')||!html.includes('<meta name="robots" content="noindex, follow">'))throw Error('Invalid title page counterpart: '+lang+pathname);
+  expected.set(lang,ORIGIN+'/'+lang+pathname);
+ }
+ return expected;
+}
+
 export async function auditCrawlDiscovery(directory='dist') {
   const sitemap=new JSDOM(await fs.readFile(path.join(directory,'sitemap.xml'),'utf8'),{contentType:'application/xml'});
   const urls=[...sitemap.window.document.querySelectorAll('loc')].map(node=>node.textContent.trim());
@@ -64,7 +79,7 @@ export async function auditCrawlDiscovery(directory='dist') {
       if(destination&&destination!==url){edges.add(destination);incoming.get(destination).add(url);}
     }
     graph.set(url,edges);
-    const previewNavigation=previewCatalogueNavigation(doc,url,targets);
+    const previewNavigation=previewCatalogueNavigation(doc,url,targets)||await titlePageNavigation(doc,url,directory);
     const languages=[...doc.querySelectorAll('.language-switcher .lang-btn[data-lang]')].map(link=>({
       lang:link.dataset.lang,tag:link.tagName,href:link.getAttribute('href'),
       expected:previewNavigation?previewNavigation.get(link.dataset.lang):doc.querySelector(`link[rel="alternate"][hreflang="${link.dataset.lang}"]`)?.getAttribute('href')

@@ -1,7 +1,12 @@
 {
   "version": 1,
   "cities": [
-    { "slug": "ostrava", "name": "Ostrava", "locative": "Ostravě", "country": "CZ", "enabled": true }
+    {
+      "slug": "ostrava",
+      "name": "Ostrava",
+      "country": "CZ",
+      "enabled": true
+    }
   ],
   "editorial": {
     "ostrava/elisabeth": {
@@ -10,7 +15,49 @@
       "paragraphs": [
         "Elisabeth je dílem autorů Michaela Kunzeho a Sylvestera Levaye. Sleduje rakouskou císařovnu od bezstarostného dívčího věku přes sňatek s Františkem Josefem až po její tragický konec. Příběhem provází atentátník Lucheni a po celý život se k ní vrací okouzlující postava, kterou je sama Smrt.",
         "Ostravské nastudování uvádí Národní divadlo moravskoslezské v režii Jiřího Nekvasila, premiéru mělo v prosinci 2024."
-      ]
+      ],
+      "translations": {
+        "en": {
+          "heading": "Elisabeth – the musical in Ostrava",
+          "lead": "Empress Sisi longed for freedom, but the Viennese court never granted it to her. The celebrated musical tells her life as a story of love, defiance and the fateful allure of Death itself.",
+          "paragraphs": [
+            "Elisabeth was written by Michael Kunze and composed by Sylvester Levay. It follows the Austrian empress from her carefree girlhood through her marriage to Franz Joseph to her tragic end. The assassin Lucheni guides us through the story, and all her life a captivating figure keeps returning to her: Death.",
+            "The Ostrava production is staged by the National Moravian-Silesian Theatre and directed by Jiří Nekvasil. It premiered in December 2024."
+          ]
+        },
+        "de": {
+          "heading": "Elisabeth – das Musical in Ostrava",
+          "lead": "Kaiserin Sisi sehnte sich nach Freiheit, doch der Wiener Hof gewährte sie ihr nie. Das berühmte Musical erzählt ihr Leben als Geschichte von Liebe, Auflehnung und der schicksalhaften Anziehungskraft des Todes.",
+          "paragraphs": [
+            "Elisabeth stammt von Michael Kunze und Sylvester Levay. Das Stück begleitet die österreichische Kaiserin von der unbeschwerten Jugend über die Ehe mit Franz Joseph bis zu ihrem tragischen Ende. Durch die Handlung führt der Attentäter Lucheni, und ihr Leben lang kehrt eine faszinierende Gestalt zu ihr zurück: der Tod.",
+            "Die Ostrauer Inszenierung zeigt das Mährisch-Schlesische Nationaltheater unter der Regie von Jiří Nekvasil. Premiere war im Dezember 2024."
+          ]
+        },
+        "sk": {
+          "heading": "Elisabeth – muzikál v Ostrave",
+          "lead": "Cisárovná Sisi túžila po slobode, no viedenský dvor jej ju nikdy nedoprial. Slávny muzikál rozpráva jej život ako príbeh lásky, vzdoru a osudovej príťažlivosti samotnej Smrti.",
+          "paragraphs": [
+            "Elisabeth je dielom autorov Michaela Kunzeho a Sylvestera Levaya. Sleduje rakúsku cisárovnú od bezstarostného dievčenského veku cez sobáš s Františkom Jozefom až po jej tragický koniec. Príbehom sprevádza atentátnik Lucheni a po celý život sa k nej vracia očarujúca postava, ktorou je sama Smrť.",
+            "Ostravské naštudovanie uvádza Národné divadlo moravskoslezské v réžii Jiřího Nekvasila, premiéru malo v decembri 2024."
+          ]
+        },
+        "pl": {
+          "heading": "Elisabeth – musical w Ostrawie",
+          "lead": "Cesarzowa Sisi pragnęła wolności, lecz wiedeński dwór nigdy jej na nią nie pozwolił. Słynny musical opowiada jej życie jako historię miłości, buntu i fatalnego przyciągania samej Śmierci.",
+          "paragraphs": [
+            "Twórcami Elisabeth są Michael Kunze i Sylvester Levay. Musical towarzyszy austriackiej cesarzowej od beztroskiej młodości, przez małżeństwo z Franciszkiem Józefem, aż po tragiczny koniec. Po historii oprowadza zamachowiec Lucheni, a przez całe życie powraca do niej urzekająca postać – sama Śmierć.",
+            "Ostrawską inscenizację wystawia Narodowy Teatr Morawsko-Śląski w reżyserii Jiříego Nekvasila. Premiera odbyła się w grudniu 2024 roku."
+          ]
+        },
+        "hu": {
+          "heading": "Elisabeth – musical Ostravában",
+          "lead": "Sisi császárné szabadságra vágyott, a bécsi udvar azonban sosem adta meg neki. A híres musical szerelem, dac és a Halál végzetes vonzásának történeteként meséli el az életét.",
+          "paragraphs": [
+            "Az Elisabeth szerzői Michael Kunze és Lévay Szilveszter. A darab a gondtalan lánykortól a Ferenc Józseffel kötött házasságon át a tragikus végig követi az osztrák császárnét. A történeten a merénylő Lucheni vezet végig, és egy lenyűgöző alak egész életében visszatér hozzá: maga a Halál.",
+            "Az ostravai előadást a Morva–Sziléziai Nemzeti Színház mutatja be Jiří Nekvasil rendezésében. A premier 2024 decemberében volt."
+          ]
+        }
+      }
     }
   }
 }

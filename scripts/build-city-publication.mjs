@@ -204,10 +204,11 @@ async function main(){
   if(!config.enabled){if(detailManifest.enabled&&detailManifest.version===2)throw Error('City detail publication requires city publication');console.log('[city publication] disabled; no public city routes');return;}
   const now=new Date();
   const feeds=Object.fromEntries(await Promise.all(providers.slice(0,2).map(async p=>[p,await json('public/data/'+p+'-events.json')])));
-  feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true});
+  feeds.ticketmaster=await collectCityTicketmaster(CITIES,{now,allowProduction:true,extraPages:8});
   // Reused by the title lists later in this build, without another request.
   await mkdir('node_modules/.cache/ajsee',{recursive:true});
-  await writeFile(CITY_TICKETMASTER_CACHE,JSON.stringify({observedAt:now.toISOString(),events:feeds.ticketmaster.events}));
+  await writeFile(CITY_TICKETMASTER_CACHE,JSON.stringify({observedAt:now.toISOString(),events:[...feeds.ticketmaster.events,...feeds.ticketmaster.more]}));
+  console.log('[title lists] '+JSON.stringify({ticketmaster:feeds.ticketmaster.events.length,later:feeds.ticketmaster.more.length}));
   let fullSms=new Map();
   if(fullSourcePreparationBuild()){
     console.log('[ATE inventory audit] '+JSON.stringify(auditTranslationInventory(feeds)));

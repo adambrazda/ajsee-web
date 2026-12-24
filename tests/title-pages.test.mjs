@@ -2,10 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
-import config from '../content/title-pages.json' with { type: 'json' };
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
-import { withAliases } from '../scripts/build-title-pages.mjs';
+import { config, withAliases } from '../scripts/build-title-pages.mjs';
 import { GONE_ROUTE, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
 
 const now = new Date('2026-12-23T12:00:00Z');
@@ -127,7 +126,7 @@ test('every language has the complete interface and keeps visitors in it', () =>
 });
 
 test('other languages are indexed only when the text itself is translated', () => {
-  const city = select([event('a', 'Elisabeth', '2027-01-12'), event('b', 'Rusalka', '2027-01-12')]);
+  const city = select([event('a', 'Elisabeth', '2027-01-12'), event('b', 'Zítra', '2027-01-12')]);
   const [elisabeth, rusalka] = city.titles;
   const translated = parse(renderTitlePage(shell, city, elisabeth, { now, lang: 'en' }));
   assert.equal(translated.querySelector('link[rel=canonical]').href, 'https://ajsee.cz/en/akce/ostrava/elisabeth/');
@@ -180,4 +179,42 @@ test('Bratislava uses euros and is indexed in Czech and in the original Slovak',
   assert.equal(page('sk').querySelector('.detail-editorial p').lang, '');
   assert.equal(page('sk').querySelectorAll('link[hreflang]').length, 3);
   assert.match(page('en').querySelector('meta[name=robots]').content, /noindex/);
+});
+
+test('the whole theatre repertoire is translated into every language', () => {
+  const [{ performances, texts }] = config.repertoires;
+  const slugs = Object.keys(texts.en.titles).sort();
+  assert.equal(slugs.length, 42);
+  for (const lang of TITLE_LANGS.filter(code => code !== 'cs')) {
+    assert.deepEqual(Object.keys(texts[lang].titles).sort(), slugs);
+    for (const [slug, text] of Object.entries(texts[lang].titles)) {
+      assert.ok(text.lead.length >= 40 && text.lead.length <= 280 && text.paragraphs[0].length >= 80, lang + ' ' + slug);
+      if (lang !== 'en') assert.notEqual(text.lead, texts.en.titles[slug].lead);
+    }
+    for (const kind of new Set(Object.values(performances))) assert.ok(texts[lang].performance[kind], lang + ' ' + kind);
+  }
+  for (const slug of [...Object.keys(performances).filter(slug => slug !== 'elisabeth'), ...Object.keys(texts.cs.titles)]) assert.ok(slugs.includes(slug), slug);
+});
+
+test('a translated title shows both names, its language, and is indexed and searchable', () => {
+  const stage = { ...at('Ostrava', 'Divadlo Antonína Dvořáka') };
+  const city = select([event('l', 'Labutí jezero', '2027-01-12', stage), event('n', 'Nabucco', '2027-01-13', stage)]);
+  const swan = parse(renderTitlePage(shell, city, city.titles[0], { now, lang: 'en' }));
+  assert.equal(swan.querySelector('h1').textContent, 'Swan Lake (Labutí jezero)');
+  assert.match(swan.title, /Swan Lake \(Labutí jezero\)/);
+  assert.equal(swan.querySelectorAll('link[hreflang]').length, 7);
+  assert.equal(swan.querySelector('.detail-editorial [lang]'), null);
+  const nabucco = lang => parse(renderTitlePage(shell, city, city.titles[1], { now, lang }));
+  assert.match(nabucco('de').querySelector('.detail-facts').textContent, /Auf Italienisch, mit tschechischen und englischen Übertiteln/);
+  assert.match(nabucco('cs').querySelector('.detail-facts').textContent, /Italsky, s českými a anglickými titulky/);
+  assert.equal(nabucco('hu').querySelector('h1').textContent, 'Nabucco');
+  assert.match(parse(renderTitleList(shell, city, { lang: 'pl' })).querySelector('.title-az').textContent, /Labutí jezeroJezioro łabędzie · Divadlo/);
+  assert.doesNotMatch(parse(renderTitlePage(shell, city, city.titles[0], { now })).querySelector('main').textContent, /Swan Lake/);
+});
+
+test('a namesake outside the theatre keeps the text of its seller', () => {
+  const city = select([event('r', 'Requiem', '2027-01-12', at('Ostrava', 'Kostel svatého Václava'))]);
+  const doc = parse(renderTitlePage(shell, city, city.titles[0], { now, lang: 'en' }));
+  assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
+  assert.equal(doc.querySelector('.detail-editorial p').lang, 'cs');
 });

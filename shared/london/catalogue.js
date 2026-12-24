@@ -27,8 +27,10 @@ const image = asset => {
 const amount = price => price?.currency === 'GBP' && Number.isFinite(price.value) && price.value > 0 ? price.value : null;
 
 export function normalizeProduct(raw, order = 0) {
-  const id = Number(raw?.id), slug = String(raw?.slug || ''), media = raw?.images?.productMedia || {};
+  const id = Number(raw?.id), media = raw?.images?.productMedia || {};
   const title = clean(raw?.displayName || raw?.name), poster = image(media.posterImage);
+  // Where the data carry no slug, the white-label site derives it from the title.
+  const slug = String(raw?.slug || title.toLowerCase().replace(/[^a-z0-9]/g, '-'));
   if (!Number.isSafeInteger(id) || id <= 0 || !title || !poster || raw.locationSeoName !== 'london' || !/^[a-z0-9-]+$/.test(slug)) return null;
   const price = amount(raw.lowPriceForRegularTickets), save = Number(raw.maxDiscountPercentage);
   return { id, title, venue: clean(raw.venue), group: groupOf(raw.category?.slug), order, poster, square: image(media.posterImageSquare) || poster,

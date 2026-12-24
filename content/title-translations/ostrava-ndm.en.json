@@ -1,0 +1,299 @@
+{
+  "performance": {
+    "label": "Language",
+    "cs": "In Czech. Please ask the theatre about surtitles.",
+    "cs-surtitles": "In Czech, with Czech and English surtitles",
+    "it": "In Italian, with Czech and English surtitles",
+    "fr": "In French, with Czech and English surtitles",
+    "ru": "In Russian, with Czech and English surtitles",
+    "la": "In Latin, with Czech and English surtitles",
+    "ballet": "Ballet – no Czech needed"
+  },
+  "titles": {
+    "agnetha-vola-s-o-s": {
+      "name": "Agnetha Calls S.O.S.",
+      "lead": "The incredible story of one of the most famous bands in the world. Agnetha, Björn, Benny and Anni-Frid are back – with broken hearts, flared trousers and sequins.",
+      "paragraphs": [
+        "Pavel Klusák’s play looks behind the glitter of ABBA: at four young Swedes who conquered the world with their songs while their own relationships were falling apart."
+      ]
+    },
+    "babylon-balet": {
+      "name": "Babylon Ballet",
+      "lead": "What happens when people lose their common language? Four dancers, four stories, temperaments and cultures – and movement as a language everyone understands.",
+      "paragraphs": [
+        "In the biblical Babylon, the confusion of tongues broke society apart. The Ostrava ballet company turns the story around: here difference leads to connection and to something new. The dancers’ bodies become instruments, music becomes the interpreter, and through dance they learn to understand others and themselves again."
+      ]
+    },
+    "bajky": {
+      "name": "Fables",
+      "lead": "A new children’s opera by Juraj Čiernik. Age-old stories and their metaphors introduce young audiences to important moral values.",
+      "paragraphs": [
+        "The opera is performed by the young members of the theatre’s own Opera and Musical Studio, so children sing and act for children on the intimate stage of Divadlo “12”."
+      ]
+    },
+    "buh": {
+      "name": "God",
+      "lead": "Does a healthy person have the right to end their life with a doctor’s help, simply because they have decided to? Ferdinand von Schirach’s drama puts the question to all of us.",
+      "paragraphs": [
+        "An elderly man fights for his right to die. Arguments from law, medicine and ethics clash over his case, and the play opens a debate about the freedom of the individual and the limits of what medicine may do."
+      ]
+    },
+    "celkem-vsedni-dny": {
+      "name": "Ordinary Days",
+      "lead": "Four young people in New York, each absorbed in their own worries. Then their paths cross – and a little art changes everything.",
+      "paragraphs": [
+        "Adam Gwon’s chamber musical follows the idealist Warren and the neurotic student Deb, who has lost all the notes for her thesis, and the couple Jason and Claire, whose attempt to live together brings unexpected complications. A warm and witty story about how hard it can be to find your place in life."
+      ]
+    },
+    "cyrano": {
+      "name": "Cyrano de Bergerac",
+      "lead": "The famous romantic story of a love that is afraid to speak its name. A drama full of poetry, humour and melancholy.",
+      "paragraphs": [
+        "Cyrano is a brilliant swordsman and an even better poet, but because of his large nose he does not dare to tell Roxane that he loves her. Instead he lends his words to the handsome Christian. In Edmond Rostand’s play, courage mixes with tenderness and truth with pretence."
+      ]
+    },
+    "donaha-hole-dupy": {
+      "name": "The Full Monty",
+      "lead": "Unemployed steelworkers come up with a plan to make money: they will take their clothes off on stage. A musical comedy set in the spirit of Ostrava itself.",
+      "paragraphs": [
+        "The musical by Terrence McNally and David Yazbek is based on the well-known British film. A story about friendship, courage and self-respect feels at home in Ostrava, a city shaped by steel and coal, and has long been an audience favourite here."
+      ]
+    },
+    "giselle": {
+      "lead": "One of the greatest treasures of nineteenth-century Romantic ballet, a story of love, betrayal and forgiveness that lasts beyond death.",
+      "paragraphs": [
+        "The village girl Giselle falls in love with a young man who hides his noble origin and his engagement to another. The deceit breaks her heart, yet when the vengeful spirits of betrayed brides come for him at night, she protects him. The Ostrava production joins the grace of classical dance with the sensitive view of today’s artists. Music by Adolphe Adam."
+      ]
+    },
+    "hrac": {
+      "name": "The Gambler",
+      "lead": "Roulette, debts and a love that turns into an obsession. Sergei Prokofiev based his first mature opera on Dostoevsky’s short novel.",
+      "paragraphs": [
+        "Dostoevsky knew gambling from his own unhappy experience: he interrupted work on Crime and Punishment and wrote The Gambler in just 26 days to pay off his debts. Prokofiev turned the story into a fast, nervous and ironic opera. Conductor Marek Šedivý, director Jiří Nekvasil."
+      ]
+    },
+    "chicago": {
+      "lead": "Chicago in the 1920s: a hotbed of crime and newspaper sensations, where fame counts for more than the truth.",
+      "paragraphs": [
+        "Cabaret star Velma Kelly and chorus girl Roxie Hart are both on trial for murdering their partners and must escape the death sentence at any cost. They hire the shrewd lawyer Billy Flynn, who knows that a verdict depends not on the truth but on the press and the public. A jazz musical by John Kander, Fred Ebb and Bob Fosse."
+      ]
+    },
+    "idiot": {
+      "name": "The Idiot",
+      "lead": "Is it possible to remain a truly good person in today’s world? Dostoevsky’s famous novel on stage.",
+      "paragraphs": [
+        "Prince Myshkin returns to Russia, open-hearted and without a trace of calculation. People take him for a fool, yet his kindness exposes the passions, vanity and greed around him. A story about idealism colliding with reality, and about whether pure love can win over passion and convention."
+      ]
+    },
+    "interview": {
+      "lead": "An experienced radio host, a dull show and a strange woman who sits down opposite him. For one hour, the studio becomes a prison no one can escape.",
+      "paragraphs": [
+        "For the host, interviews have become a mixture of routine and boredom – until an unknown guest starts a duel of two entirely different worlds. In ordinary life they would probably never have met. Will they find a common language? An original Czech musical written for this theatre by Zdeněk Král, Marek David and Tomáš Novotný."
+      ]
+    },
+    "jekyll-a-hyde": {
+      "name": "Jekyll & Hyde",
+      "lead": "A great battle between good and evil, set to Frank Wildhorn’s pop-rock score. Each of us hides a second face.",
+      "paragraphs": [
+        "Doctor Henry Jekyll wants to separate the good in people from the evil, and tests his discovery on himself. This releases the ruthless Edward Hyde, whom he is less and less able to control. The musical is based on the famous story by Robert Louis Stevenson, with book and lyrics by Leslie Bricusse."
+      ]
+    },
+    "jesus-christ-superstar-ndm": {
+      "name": "Jesus Christ Superstar",
+      "lead": "The most famous rock opera of the twentieth century in an Ostrava production that reflects its time, its place and its people.",
+      "paragraphs": [
+        "Andrew Lloyd Webber and Tim Rice tell of the last days of Jesus’ life, largely through the eyes of Judas, who fears where the growing adoration will lead. The Passion story, classic rock music and the restless heart of an industrial city."
+      ]
+    },
+    "jonas-a-tingl-tangl": {
+      "name": "Jonáš and Tingl-Tangl",
+      "lead": "The legendary Czech musical cabaret of 1962: sharp dialogue, original humour and songs that the whole country knows by heart.",
+      "paragraphs": [
+        "Jiří Suchý and composer Jiří Šlitr wrote it for the Semafor theatre in Prague when several of its stars had left. Šlitr stepped out from behind the piano, and an unforgettable clown duo was born. On the intimate stage of Divadlo “12”, their charm is revived by Tomáš Savka and Jakub Žídek."
+      ]
+    },
+    "kardinalni-chyba": {
+      "name": "The Cardinal Error",
+      "lead": "The Pope is coming to a small German diocese – the greatest event in its 700-year history. Nothing must go wrong. And then a student arrives with a shocking revelation.",
+      "paragraphs": [
+        "Bishop Glöckner and vicar Koch want a perfect visit without the slightest scandal. Instead, they have only a few days to cover one up. A satirical comedy by Alistair Beaton and Dietmar Jacobs about hypocrisy and the abuse of power, full of intelligent humour and mild provocation."
+      ]
+    },
+    "kdo-je-tady-reditel": {
+      "name": "The Boss of It All",
+      "lead": "What are we prepared to act out just to avoid responsibility? A comedy of lies, based on the film by Lars von Trier.",
+      "paragraphs": [
+        "The owner of a thriving company has invented a feared boss who can be blamed for every unpopular decision. When he has to produce him, he hires an actor. The actor takes the part all too seriously, and a small lie grows into an absurd tangle of identities, ambitions and illusions."
+      ]
+    },
+    "kinky-boots": {
+      "lead": "Boots that change the world. A failing shoe factory, an unexpected friendship and the irresistible songs of Cyndi Lauper.",
+      "paragraphs": [
+        "Charlie Price has inherited a family shoe factory on the verge of bankruptcy. Help comes from an unexpected ally: Lola, a cabaret artist and drag queen, who knows exactly which boots are missing from the market. As they work together, they discover they are not so different after all. Book by Harvey Fierstein."
+      ]
+    },
+    "krvava-svatba": {
+      "name": "Blood Wedding",
+      "lead": "A wedding, an old love and a feud between two families. Federico García Lorca’s poetic tragedy about a passion stronger than reason.",
+      "paragraphs": [
+        "On her wedding day, the bride runs away with the man she has never stopped loving, and an unstoppable chain of revenge begins. The play had great success in Ostrava in 2002; almost a quarter of a century later it returns in a contemporary production directed by Martin Františák."
+      ]
+    },
+    "labuti-jezero": {
+      "name": "Swan Lake",
+      "lead": "The most famous classical ballet of all, and almost a symbol of the art of ballet itself.",
+      "paragraphs": [
+        "Princess Odette has been turned into a swan by an evil sorcerer, and only true love can break the spell. The unhappy prince swears to be faithful to her, but he is deceived. The old fairy tale owes its immortality to the music of Pyotr Ilyich Tchaikovsky."
+      ]
+    },
+    "lip-se-louci-v-nedeli": {
+      "name": "Tell Me on a Sunday",
+      "lead": "A musical for a single actress by Andrew Lloyd Webber. A young Englishwoman looks for love in America.",
+      "paragraphs": [
+        "She arrives in a new country with great hopes and goes through one relationship after another. Songs that are funny, tender and bitter tell of falling in love, disappointment and the courage to start again. Lyrics by Don Black."
+      ]
+    },
+    "louskacek-vanocni-koleda": {
+      "name": "The Nutcracker – A Christmas Carol",
+      "lead": "A ballet evening full of colour, Christmas sparkle and stage magic for all ages, set to Tchaikovsky’s famous music.",
+      "paragraphs": [
+        "Choreographer Youri Vámos has joined the story of the Nutcracker with Charles Dickens’ A Christmas Carol. In nineteenth-century London, little Clara and the Nutcracker Prince meet the miser Scrooge, and one night of dreams shows how the magic of Christmas can change a person."
+      ]
+    },
+    "mamma-mia": {
+      "name": "Mamma Mia!",
+      "lead": "Dancing Queen, Super Trouper, The Winner Takes It All: ABBA’s immortal hits in a story full of Greek sunshine.",
+      "paragraphs": [
+        "Young Sophie is about to get married and wants to know who her real father is. So she looks into the past of her mother Donna and secretly invites three men to the wedding. One of the most popular musicals in the world, by Benny Andersson, Björn Ulvaeus and Catherine Johnson."
+      ]
+    },
+    "medea": {
+      "name": "Medea",
+      "lead": "One of the cruellest stories of love, betrayal and revenge ever written, in a forceful and visually striking interpretation.",
+      "paragraphs": [
+        "For love of Jason, Medea left her homeland for ever and followed him to Greece. She bore him two children, but after a few years she must make way for a younger woman, the king’s daughter. She decides on the worst revenge a mother can commit. Is she a victim, a culprit, or both? Euripides’ tragedy, directed by Jakub Šmíd."
+      ]
+    },
+    "mojzis-a-faraon-aneb-prechod-rudeho-more": {
+      "name": "Moses and Pharaoh",
+      "lead": "Rossini’s monumental French opera about the Israelites’ journey out of Egyptian slavery, all the way to the parting of the Red Sea.",
+      "paragraphs": [
+        "Moses struggles for the freedom of his people, plagues descend on Egypt, and a forbidden love grows between the two camps. Rossini based this grand opera on his earlier Italian work Moses in Egypt; it was first performed in Paris in 1827."
+      ]
+    },
+    "nabucco": {
+      "lead": "The opera that made Giuseppe Verdi famous. Its chorus “Va, pensiero” is among the best-loved melodies in all opera.",
+      "paragraphs": [
+        "The biblical story of the Babylonian king Nebuchadnezzar and the captive Hebrews who long for their homeland, to a libretto by Temistocle Solera. A drama of power, pride and love between enemies. The Ostrava production is directed by Jiří Nekvasil and draws on the original 1968 staging by Miloslav Nekvasil."
+      ]
+    },
+    "nejen-mozart": {
+      "name": "More Than Mozart!",
+      "lead": "An evening of dance that celebrates movement and at the same time looks deep into human emotions.",
+      "paragraphs": [
+        "A programme of five choreographies, almost all to Mozart’s music: Jiří Kylián’s Sechs Tänze and Petite Mort, the pas de deux from Angelin Preljocaj’s Le Parc, Requiem by Lea Bessoudo Greck, created for this evening, and Eric Gauthier’s witty Ballet 102."
+      ]
+    },
+    "o-line-babicce": {
+      "name": "The Story of a Lazy Grandma",
+      "lead": "A proper grandma minds the grandchildren, knits jumpers and bakes cakes. Ours doesn’t. She has other plans.",
+      "paragraphs": [
+        "She likes to sleep in, chats with her friends and follows dreams that call for courage and a sense of adventure. A kind and playful production by Alena Kastnerová shows that grandmothers can be quite different from what parents imagine."
+      ]
+    },
+    "oberon-kral-elfu": {
+      "name": "Oberon, King of the Elves",
+      "lead": "A fairy-tale singspiel about love, faithfulness and magic, by Pavel Vranický, a Moravian composer celebrated in the Vienna of Mozart’s time.",
+      "paragraphs": [
+        "Oberon, king of the elves, will make peace with his wife only when he finds two mortals whose love survives even the threat of death. Amanda and Hüon face the trial, joined by the comical Scherasmin and a magic horn that can freeze enemies or set them dancing. First performed in Vienna in 1789."
+      ]
+    },
+    "podoba-veci": {
+      "name": "The Shape of Things",
+      "lead": "How much are we willing to sacrifice for love? And where does personal change end and manipulation begin?",
+      "paragraphs": [
+        "Under the influence of the charismatic Evelyn, the student Adam gradually becomes a “better” man: he stops biting his nails, throws away his old coat, loses weight and works out. But what is the price? Neil LaBute’s provocative play about art, ethics, power and betrayal in relationships."
+      ]
+    },
+    "pravda": {
+      "name": "The Truth",
+      "lead": "Two married couples, several affairs and lies told at breakneck speed. A witty comedy full of unexpected twists.",
+      "paragraphs": [
+        "The author is Florian Zeller, one of the most awarded and most frequently performed French playwrights of today. His brisk dialogue keeps turning the situation around, until it is no longer clear who is deceiving whom – and whether the truth would really help."
+      ]
+    },
+    "producenti": {
+      "name": "The Producers",
+      "lead": "Two producers set out to stage the worst musical of all time and keep the investors’ money. Only the audience can spoil the plan – by liking it.",
+      "paragraphs": [
+        "Max and Leo think they are playing it safe: they choose a musical about Adolf Hitler and hire the director with the worst reputation. The hit Broadway comedy is based on Mel Brooks’ film of the same name. Directed in Ostrava by Gabriela Petráková."
+      ]
+    },
+    "requiem": {
+      "lead": "A prayer and a drama in one. Verdi’s monumental Requiem comes to the opera stage, where quiet pleas alternate with overwhelming choral outbursts.",
+      "paragraphs": [
+        "The Italian master of opera wrote the Mass in memory of the writer Alessandro Manzoni. Four soloists, a mighty chorus and a large orchestra wrestle with the fear of death and search for light. The directing duo SKUTR brings out the work’s dramatic power in a staged version."
+      ]
+    },
+    "revizor": {
+      "name": "The Government Inspector",
+      "lead": "A small town, corrupt officials and a stranger they mistake for a powerful inspector. One of the most famous satirical comedies in the world.",
+      "paragraphs": [
+        "Everyone has something to hide, so everyone bribes, flatters and informs on the others – and the penniless young man quickly learns to enjoy it. Nikolai Gogol wrote the play in the 1830s, but its picture of fear, cowardice and self-interest has not aged."
+      ]
+    },
+    "rusalka": {
+      "lead": "The most famous Czech opera in the world. A water nymph leaves the safety of her lake and becomes human for the love of a Prince.",
+      "paragraphs": [
+        "The price is high: Rusalka loses her voice and, if she is betrayed, she will be cursed for ever. When the fickle Prince is enchanted by another woman, the human world casts her out. Antonín Dvořák’s lyrical fairy tale, with the famous “Song to the Moon”, in the city’s theatre that bears the composer’s name. Directed by Radovan Lipus."
+      ]
+    },
+    "soumrak-nad-krajinou": {
+      "name": "Nightscape",
+      "lead": "While clearing their late father’s house, a brother and sister find a painting in the attic. The signature may belong to Adolf Hitler.",
+      "paragraphs": [
+        "Should they sell it? For how much? And may one profit from it at all? The bitter black comedy by the German playwright Marius von Mayenburg asks what our conscience costs and how to live with inherited guilt – with verbal humour and unexpected twists."
+      ]
+    },
+    "testosteron": {
+      "name": "Testosterone",
+      "lead": "They were supposed to say “I do”. She said no and threw herself at another man right at the altar. Seven men try to understand why.",
+      "paragraphs": [
+        "What was to be a wedding reception turns into a long night of theories about women, instincts and male pride. The popular comedy by the Polish screenwriter and director Andrzej Saramonowicz laughs at men with their own words."
+      ]
+    },
+    "tosca": {
+      "lead": "Love, passion, intrigue and a tragedy that approaches relentlessly from the first bars. One of the most performed operas in the world.",
+      "paragraphs": [
+        "Rome, 1800. The singer Floria Tosca loves the painter Cavaradossi, who is hiding a political prisoner. The powerful police chief Scarpia uses her jealousy to set a trap: he will spare her lover only at a terrible price. Music by Giacomo Puccini, directed by Jiří Nekvasil."
+      ]
+    },
+    "tululum": {
+      "name": "Le Dindon",
+      "lead": "Who will succeed in seduction, who will be left out in the cold, and who will end up as the fool? A comedy of affairs and of those who have them.",
+      "paragraphs": [
+        "In Georges Feydeau’s classic farce, seducers, jealous wives and deceived husbands chase one another through a perfectly wound mechanism of misunderstandings. The Czech title “Ťululum” is a playful word for a simpleton."
+      ]
+    },
+    "turandot": {
+      "lead": "Three riddles, or death. In imperial Peking, the mysterious Princess Turandot sets her suitors a deadly challenge.",
+      "paragraphs": [
+        "No one has succeeded so far – until an unknown and fearless prince arrives: Calaf. A story of love, sacrifice and redemption, of power and desire, with Puccini’s magnificent choruses and the famous aria “Nessun dorma”."
+      ]
+    },
+    "velryba": {
+      "name": "The Whale",
+      "lead": "A man who has shut himself away from the world has one last wish: to win back his daughter. A deeply human play by Samuel D. Hunter.",
+      "paragraphs": [
+        "Charlie teaches online, weighs so much that he can hardly leave his sofa, and knows he does not have much time. The play has received several awards, and Brendan Fraser won an Oscar for the leading role in the 2022 film version."
+      ]
+    },
+    "zkouska-orchestru": {
+      "name": "Orchestra Rehearsal",
+      "lead": "An orchestra meets to rehearse. The instruments are in tune, the egos even more so. And the conductor? Merely a necessary evil.",
+      "paragraphs": [
+        "Every player is a soloist, at least in their own eyes, and an ordinary rehearsal gradually sinks into chaos. The stage adaptation of Federico Fellini’s film brings its famous grotesque allegory of society to the theatre with all its irony. Directed by Vojtěch Štěpánek."
+      ]
+    }
+  }
+}

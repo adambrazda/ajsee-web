@@ -21,10 +21,11 @@ test('city cards open the title page in the visitor language; other links stay',
   assert.equal(new JSDOM(linkCityPage(page([3]), 'ostrava', 'cs', routes).html).window.document.querySelector('details'), null);
 });
 
-test('occurrences with their own published translation keep their page', () => {
+test('a published translation is replaced only by an equally translated title page', () => {
   const records = [1, 2, 3].map(n => ({ id: 'e' + n, slug: slug(n) }));
-  const plan = planTitleRoutes(records, { e1: ['brno', 'a'], e2: ['brno', 'b'] }, new Set([`https://ajsee.cz/de/udalosti/${slug(2)}/`]));
-  assert.deepEqual(plan, { [slug(1)]: ['brno', 'a'] });
+  const plan = planTitleRoutes(records, { e1: ['brno', 'a', ['cs']], e2: ['brno', 'b', ['cs']], e3: ['ostrava', 'c', ['cs', 'en', 'de']] },
+    new Set([2, 3].map(n => `https://ajsee.cz/de/udalosti/${slug(n)}/`)));
+  assert.deepEqual(plan, { [slug(1)]: ['brno', 'a'], [slug(3)]: ['ostrava', 'c'] });
 });
 
 test('only superseded addresses leave the sitemap', () => {

@@ -1,0 +1,295 @@
+{
+  "performance": {
+    "label": "Jazyk",
+    "cs": "Po česky",
+    "cs-surtitles": "Po česky, s českými a anglickými titulkami",
+    "it": "Po taliansky, s českými a anglickými titulkami",
+    "fr": "Po francúzsky, s českými a anglickými titulkami",
+    "ru": "Po rusky, s českými a anglickými titulkami",
+    "la": "Po latinsky, s českými a anglickými titulkami",
+    "ballet": "Balet – bez jazykovej bariéry"
+  },
+  "titles": {
+    "agnetha-vola-s-o-s": {
+      "name": "Agnetha volá S.O.S.",
+      "lead": "Neuveriteľný príbeh jednej z najslávnejších kapiel sveta. Agnetha, Björn, Benny a Anni-Frid sú späť – so zlomenými srdcami, zvonovými nohavicami a flitrami.",
+      "paragraphs": [
+        "Hra Pavla Klusáka nazerá za trblietavý pozlátok skupiny ABBA: na štyroch mladých Švédov, ktorí svojimi piesňami dobyli svet, zatiaľ čo sa im rozpadali vlastné vzťahy."
+      ]
+    },
+    "babylon-balet": {
+      "lead": "Čo sa stane, keď ľudia stratia spoločnú reč? Štyria tanečníci, štyri príbehy, temperamenty a kultúry – a pohyb ako jazyk, ktorému rozumie každý.",
+      "paragraphs": [
+        "V biblickom Babylone viedlo zmätenie jazykov k rozpadu spoločnosti. Ostravský baletný súbor príbeh obracia: rozdielnosť tu vedie k prepojeniu a k vzniku niečoho nového. Telá sa stávajú nástrojmi, hudba tlmočníkom a tanec cestou, ako znovu porozumieť druhým aj sebe."
+      ]
+    },
+    "bajky": {
+      "name": "Bájky",
+      "lead": "Nová detská opera Juraja Čiernika. Starobylé príbehy a ich metafory približujú deťom dôležité morálne hodnoty.",
+      "paragraphs": [
+        "Účinkujú mladí členovia Operného a muzikálového štúdia divadla. Deti tak spievajú a hrajú deťom na komornej scéne Divadla „12“."
+      ]
+    },
+    "buh": {
+      "name": "Boh",
+      "lead": "Má zdravý človek právo ukončiť svoj život s pomocou lekára len preto, že sa tak rozhodol? Dráma Ferdinanda von Schiracha kladie túto otázku nám všetkým.",
+      "paragraphs": [
+        "Starší muž bojuje o svoje právo zomrieť. Nad jeho prípadom sa stretávajú argumenty práva, medicíny a etiky a hra otvára diskusiu o slobode jednotlivca a hraniciach medicíny."
+      ]
+    },
+    "celkem-vsedni-dny": {
+      "name": "Celkom všedné dni",
+      "lead": "Štyria mladí ľudia v New Yorku, každý zahľadený do vlastných starostí. Potom sa ich cesty skrížia – a trocha umenia všetko zmení.",
+      "paragraphs": [
+        "Komorný muzikál Adama Gwona sleduje idealistu Warrena a neurotickú študentku Deb, ktorá stratila všetky poznámky k diplomovej práci, a dvojicu Jason a Claire, ktorej pokus o spoločné bývanie prinesie nečakané komplikácie. Láskavý a vtipný príbeh o tom, aké ťažké je nájsť si v živote svoje miesto."
+      ]
+    },
+    "cyrano": {
+      "name": "Cyrano z Bergeracu",
+      "lead": "Slávny romantický príbeh o láske, ktorá sa bojí vysloviť svoje meno. Dráma plná poézie, humoru a melanchólie.",
+      "paragraphs": [
+        "Cyrano je skvelý šermiar a ešte lepší básnik, no pre svoj veľký nos sa neodváži vyznať Roxane lásku. Svoje slová preto požičia peknému Christianovi. V hre Edmonda Rostanda sa odvaha mieša s nehou a pravda s pretvárkou."
+      ]
+    },
+    "donaha-hole-dupy": {
+      "name": "Donaha!",
+      "lead": "Nezamestnaní oceliari vymyslia, ako zarobiť peniaze: vyzlečú sa na javisku. Muzikálová komédia v duchu samotnej Ostravy.",
+      "paragraphs": [
+        "Muzikál Terrenca McNallyho a Davida Yazbeka vychádza zo známeho britského filmu. Príbeh o priateľstve, odvahe a sebaúcte je v Ostrave, meste ocele a uhlia, ako doma a patrí tu k obľúbeným predstaveniam."
+      ]
+    },
+    "giselle": {
+      "lead": "Jeden z najcennejších odkazov romantického baletu 19. storočia: príbeh lásky, zrady a odpustenia, ktoré presahuje smrť.",
+      "paragraphs": [
+        "Dedinské dievča Giselle sa zaľúbi do mladíka, ktorý jej zatají svoj šľachtický pôvod aj zasnúbenie s inou. Podvod jej zlomí srdce. Keď si však poňho v noci prídu pomstychtivé duchy zradených neviest, ochráni ho. Ostravská inscenácia spája pôvab klasického tanca s citlivým pohľadom dnešných umelcov. Hudbu zložil Adolphe Adam."
+      ]
+    },
+    "hrac": {
+      "name": "Hráč",
+      "lead": "Ruleta, dlhy a láska, ktorá sa mení na posadnutosť. Námet na svoju prvú zrelú operu našiel Sergej Prokofiev v krátkom Dostojevského románe.",
+      "paragraphs": [
+        "Dostojevskij poznal hazard z vlastnej nešťastnej skúsenosti: prerušil prácu na Zločine a treste a Hráča napísal len za 26 dní, aby splatil dlhy. Prokofiev z príbehu vytvoril rýchlu, nervnú a ironickú operu. Dirigent Marek Šedivý, réžia Jiří Nekvasil."
+      ]
+    },
+    "chicago": {
+      "lead": "Chicago 20. rokov: liaheň zločinu a novinárskych senzácií, kde sláva znamená viac než pravda.",
+      "paragraphs": [
+        "Kabaretná hviezda Velma Kellyová a zboristka Roxie Hartová sú obžalované z vraždy svojich partnerov a za každú cenu musia uniknúť trestu smrti. Najmú si prefíkaného právnika Billyho Flynna, ktorý vie, že o verdikte nerozhoduje pravda, ale mienka tlače a verejnosti. Džezový muzikál Johna Kandera, Freda Ebba a Boba Fossa."
+      ]
+    },
+    "idiot": {
+      "lead": "Dá sa v dnešnom svete zostať skutočne dobrým človekom? Slávny Dostojevského román na divadelnom javisku.",
+      "paragraphs": [
+        "Knieža Myškin sa vracia do Ruska s otvoreným srdcom a bez štipky vypočítavosti. Ľudia ho majú za blázna, no jeho dobrota odhaľuje vášne, márnivosť a chamtivosť ostatných. Príbeh o strete idealizmu s realitou a o tom, či čistá láska dokáže zvíťaziť nad vášňou a konvenciami."
+      ]
+    },
+    "interview": {
+      "lead": "Skúsený rozhlasový moderátor, nudná relácia a neznáma žena, ktorá si sadne oproti nemu. Štúdio sa na hodinu stáva väzením, z ktorého sa nedá ujsť.",
+      "paragraphs": [
+        "Rozhovory sa preňho stali zmesou rutiny a nudy – kým neznámy hosť nezačne súboj dvoch úplne odlišných svetov. V bežnom živote by sa asi nikdy nestretli. Nájdu spoločnú reč? Pôvodný český muzikál, ktorý pre toto divadlo napísali Zdeněk Král, Marek David a Tomáš Novotný."
+      ]
+    },
+    "jekyll-a-hyde": {
+      "name": "Jekyll a Hyde",
+      "lead": "Veľký súboj dobra a zla s pop-rockovou hudbou Franka Wildhorna. Každý z nás skrýva druhú tvár.",
+      "paragraphs": [
+        "Doktor Henry Jekyll chce v človeku oddeliť dobro od zla a svoj objav vyskúša sám na sebe. Vypustí tak bezohľadného Edwarda Hyda, ktorého ovláda čoraz ťažšie. Muzikál vychádza zo slávnej novely Roberta Louisa Stevensona, libreto a texty napísal Leslie Bricusse."
+      ]
+    },
+    "jesus-christ-superstar-ndm": {
+      "name": "Jesus Christ Superstar",
+      "lead": "Najslávnejšia rocková opera 20. storočia v ostravskej inscenácii, ktorá je odrazom doby, miesta a ľudí, pre ktorých vzniká.",
+      "paragraphs": [
+        "Andrew Lloyd Webber a Tim Rice rozprávajú o posledných dňoch Ježišovho života najmä očami Judáša, ktorý sa bojí, kam povedie rastúce zbožňovanie. Pašiový príbeh, klasická rocková hudba a nepokojné srdce priemyselného mesta."
+      ]
+    },
+    "jonas-a-tingl-tangl": {
+      "name": "Jonáš a tingl-tangl",
+      "lead": "Legendárny český hudobný kabaret z roku 1962: bryskné dialógy, originálny humor a piesne, ktoré medzitým zľudoveli.",
+      "paragraphs": [
+        "Jiří Suchý a skladateľ Jiří Šlitr ho vytvorili pre pražský Semafor, keď z divadla odišlo niekoľko hviezd. Šlitr vystúpil spoza klavíra a zrodila sa nezabudnuteľná klaunská dvojica. Na komornej scéne Divadla „12“ jej kúzlo oživujú Tomáš Savka a Jakub Žídek."
+      ]
+    },
+    "kardinalni-chyba": {
+      "name": "Kardinálna chyba",
+      "lead": "Do malej nemeckej diecézy príde pápež – najväčšia udalosť v jej 700-ročnej histórii. Nič sa nesmie pokaziť. Vtom sa objaví študentka so šokujúcim odhalením.",
+      "paragraphs": [
+        "Biskup Glöckner a vikár Koch si želajú dokonalú návštevu bez najmenšieho škandálu. Namiesto toho majú len pár dní na to, aby jeden ututlali. Satirická komédia Alistaira Beatona a Dietmara Jacobsa o pokrytectve a zneužívaní moci, s inteligentným humorom a ľahkou provokáciou."
+      ]
+    },
+    "kdo-je-tady-reditel": {
+      "name": "Kto je tu riaditeľ?",
+      "lead": "Čo všetko sme ochotní zahrať, len aby sme sa vyhli zodpovednosti? Komédia o klamstve podľa filmu Larsa von Triera.",
+      "paragraphs": [
+        "Majiteľ prosperujúcej firmy si vymyslel obávaného riaditeľa, na ktorého môže zvaliť všetky nepopulárne rozhodnutia. Keď ho má ukázať, najme si herca. Ten sa úlohy chopí až príliš poctivo a z drobnej lži sa stane absurdná spleť identít, ambícií a ilúzií."
+      ]
+    },
+    "kinky-boots": {
+      "lead": "Topánky, ktoré menia svet. Krachujúca továreň, nečakané priateľstvo a strhujúce piesne Cyndi Lauper.",
+      "paragraphs": [
+        "Charlie Price zdedil rodinnú továreň na topánky, ktorá je na pokraji krachu. Pomoc príde od nečakaného spojenca: Lola, kabaretná umelkyňa a drag queen, presne vie, aké čižmy na trhu chýbajú. Pri spoločnej práci obaja zistia, že sa od seba až tak nelíšia. Libreto napísal Harvey Fierstein."
+      ]
+    },
+    "krvava-svatba": {
+      "name": "Krvavá svadba",
+      "lead": "Svadba, stará láska a spor dvoch rodín. Poetická tragédia Federica Garcíu Lorcu o vášni silnejšej než rozum.",
+      "paragraphs": [
+        "Nevesta v deň svadby utečie s mužom, ktorého nikdy neprestala milovať, a rozbehne sa nezastaviteľná reťaz pomsty. Hra mala v Ostrave veľký úspech už v roku 2002; takmer po štvrťstoročí sa vracia v súčasnom poňatí režiséra Martina Františáka."
+      ]
+    },
+    "labuti-jezero": {
+      "name": "Labutie jazero",
+      "lead": "Najslávnejší klasický balet a takmer symbol baletného umenia.",
+      "paragraphs": [
+        "Princeznú Odettu premenil zlý čarodejník na labuť a kliatbu môže zlomiť len pravá láska. Nešťastný princ jej prisahá vernosť, no stane sa obeťou podvodu. Starý rozprávkový príbeh získal nesmrteľnosť vďaka hudbe Piotra Iľjiča Čajkovského."
+      ]
+    },
+    "lip-se-louci-v-nedeli": {
+      "name": "Tell Me on a Sunday",
+      "lead": "Muzikál pre jednu herečku od Andrewa Lloyda Webbera. Mladá Angličanka hľadá lásku v Amerike.",
+      "paragraphs": [
+        "Do novej krajiny prichádza s veľkými nádejami a zažíva jeden vzťah za druhým. Vtipné, nežné aj trpké piesne hovoria o zaľúbení, sklamaní a odvahe začať odznova. Texty napísal Don Black."
+      ]
+    },
+    "louskacek-vanocni-koleda": {
+      "name": "Luskáčik – Vianočná koleda",
+      "lead": "Baletný večer plný farieb, vianočného lesku a javiskového kúzla pre každý vek, na slávnu hudbu Čajkovského.",
+      "paragraphs": [
+        "Choreograf Youri Vámos spojil príbeh Luskáčika s Vianočnou koledou Charlesa Dickensa. V Londýne 19. storočia stretnú malá Klára a princ Luskáčik lakomca Scrooga a jedna noc plná snov ukáže, ako dokáže čaro Vianoc zmeniť človeka."
+      ]
+    },
+    "mamma-mia": {
+      "name": "Mamma Mia!",
+      "lead": "Dancing Queen, Super Trouper, The Winner Takes It All: nesmrteľné hity skupiny ABBA v príbehu plnom gréckeho slnka.",
+      "paragraphs": [
+        "Mladá Sophie sa chystá vydávať a chce vedieť, kto je jej skutočný otec. Zapátra v minulosti svojej mamy Donny a na svadbu tajne pozve troch mužov. Jeden z najobľúbenejších muzikálov sveta od autorov Bennyho Anderssona, Björna Ulvaeusa a Catherine Johnsonovej."
+      ]
+    },
+    "medea": {
+      "name": "Médea",
+      "lead": "Jeden z najkrutejších príbehov lásky, zrady a pomsty, aký bol kedy napísaný, v razantnej a vizuálne podmanivej interpretácii.",
+      "paragraphs": [
+        "Médea z lásky k Iásonovi navždy opustila vlasť a nasledovala ho do Grécka. Porodila mu dve deti, no po pár rokoch musí uvoľniť miesto mladšej žene, kráľovej dcére. Rozhodne sa pre najhoršiu pomstu, akej sa môže matka dopustiť. Je obeťou, páchateľkou, alebo oboma? Euripidovu tragédiu režíruje Jakub Šmíd."
+      ]
+    },
+    "mojzis-a-faraon-aneb-prechod-rudeho-more": {
+      "name": "Mojžiš a faraón",
+      "lead": "Monumentálna francúzska opera Gioachina Rossiniho o ceste Izraelitov z egyptského otroctva až po rozostúpenie Červeného mora.",
+      "paragraphs": [
+        "Mojžiš bojuje o slobodu svojho ľudu, na Egypt doliehajú rany a medzi oboma tábormi rastie zakázaná láska. Rossini túto veľkú operu vytvoril prepracovaním svojho staršieho talianskeho diela Mojžiš v Egypte; prvýkrát zaznela v Paríži v roku 1827."
+      ]
+    },
+    "nabucco": {
+      "lead": "Opera, ktorá preslávila Giuseppa Verdiho. Jej zbor „Va, pensiero“ patrí k najobľúbenejším melódiám celej opernej literatúry.",
+      "paragraphs": [
+        "Biblický príbeh babylonského kráľa Nabukadnezara a zajatých Hebrejov túžiacich po domove na libreto Temistocla Soleru. Dráma o moci, pýche a láske medzi nepriateľmi. Ostravskú inscenáciu režíruje Jiří Nekvasil a nadväzuje na pôvodnú inscenáciu Miloslava Nekvasila z roku 1968."
+      ]
+    },
+    "nejen-mozart": {
+      "name": "Nielen Mozart!",
+      "lead": "Tanečný večer, ktorý oslavuje pohyb a zároveň sa ponára hlboko do ľudských emócií.",
+      "paragraphs": [
+        "Päť choreografií, takmer všetky na Mozartovu hudbu: Sechs Tänze a Petite Mort Jiřího Kyliána, pas de deux z diela Le Parc Angelina Preljocaja, Requiem od Ley Bessoudo Greck, vytvorené pre tento večer, a vtipný Ballet 102 Erica Gauthiera."
+      ]
+    },
+    "o-line-babicce": {
+      "name": "O lenivej babičke",
+      "lead": "Správna babička stráži vnúčatá, pletie svetre a pečie koláče. Naša nie. Má iné plány.",
+      "paragraphs": [
+        "Rada si pospí, klebetí s kamarátkami a ide za snami, na ktoré treba odvahu a dobrodružnú povahu. Láskavá a hravá inscenácia Aleny Kastnerovej ukazuje, že babičky môžu byť celkom iné, než si rodičia predstavujú."
+      ]
+    },
+    "oberon-kral-elfu": {
+      "name": "Oberon, kráľ elfov",
+      "lead": "Rozprávkový singspiel o láske, vernosti a kúzlach od Pavla Vranického, moravského skladateľa, ktorého oslavovala Viedeň Mozartových čias.",
+      "paragraphs": [
+        "Kráľ elfov Oberon sa zmieri so svojou ženou, až keď nájde dvoch smrteľníkov, ktorých láska obstojí aj zoči-voči smrti. Skúšku podstúpia Amanda a Hüon spolu s komickým Šerasminom a čarovným rohom, ktorý dokáže nepriateľov znehybniť aj roztancovať. Premiéru mal vo Viedni v roku 1789."
+      ]
+    },
+    "podoba-veci": {
+      "name": "Podoba vecí",
+      "lead": "Koľko sme ochotní obetovať pre lásku? A kde sa končí osobná premena a začína manipulácia?",
+      "paragraphs": [
+        "Pod vplyvom charizmatickej Evelyn sa študent Adam postupne mení na „lepšieho“ muža: prestane si hrýzť nechty, zahodí starý kabát, schudne a posilňuje. Aká je však cena? Provokatívna hra Neila LaButa o umení, etike, moci a zrade vo vzťahoch."
+      ]
+    },
+    "pravda": {
+      "lead": "Dva manželské páry, niekoľko nevier a klamstvá v zbesilom tempe. Vtipná komédia plná nečakaných zvratov.",
+      "paragraphs": [
+        "Autorom je Florian Zeller, jeden z najoceňovanejších a najhranejších súčasných francúzskych dramatikov. Jeho svižné dialógy situáciu stále obracajú, až napokon nie je jasné, kto koho vlastne podvádza – a či by pravda vôbec pomohla."
+      ]
+    },
+    "producenti": {
+      "lead": "Dvaja producenti chcú uviesť najhorší muzikál všetkých čias a peniaze investorov si nechať. Plán im môže pokaziť len publikum – tým, že sa mu bude páčiť.",
+      "paragraphs": [
+        "Max a Leo si myslia, že stavili na istotu: vyberú muzikál o Adolfovi Hitlerovi a najmú režiséra s najhoršou povesťou. Úspešná broadwayská komédia vychádza z rovnomenného filmu Mela Brooksa. V Ostrave ju režírovala Gabriela Petráková."
+      ]
+    },
+    "requiem": {
+      "lead": "Modlitba aj divadlo zároveň. Verdiho monumentálne Requiem na opernom javisku, kde tiché prosby striedajú strhujúce zborové výbuchy.",
+      "paragraphs": [
+        "Taliansky majster opery zložil zádušnú omšu na počesť spisovateľa Alessandra Manzoniho. Štyria sólisti, mohutný zbor a veľký orchester zápasia so strachom zo smrti a hľadajú svetlo. Režijné duo SKUTR odkrýva dramatickú silu diela v scénickom spracovaní."
+      ]
+    },
+    "revizor": {
+      "name": "Revízor",
+      "lead": "Malé mesto, skorumpovaní úradníci a cudzinec, ktorého považujú za mocného kontrolóra. Jedna z najslávnejších satirických komédií sveta.",
+      "paragraphs": [
+        "Každý má čo skrývať, a tak sa podpláca, lichotí a udáva – a mladík bez peňazí tomu rýchlo príde na chuť. Nikolaj Vasilievič Gogoľ napísal hru v 30. rokoch 19. storočia, no jej obraz strachu, zbabelosti a vypočítavosti nezostarol."
+      ]
+    },
+    "rusalka": {
+      "lead": "Najslávnejšia česká opera na svete. Vodná víla opúšťa bezpečie svojho jazera a z lásky k Princovi sa stáva človekom.",
+      "paragraphs": [
+        "Cena je vysoká: Rusalka stratí hlas, a ak ju milovaný zradí, bude navždy prekliata. Keď nestáleho Princa očarí iná žena, svet ľudí ju zavrhne. Lyrická rozprávka Antonína Dvořáka so slávnou áriou o mesiačiku znie v divadle, ktoré nesie skladateľovo meno. Réžia Radovan Lipus."
+      ]
+    },
+    "soumrak-nad-krajinou": {
+      "name": "Súmrak nad krajinou",
+      "lead": "Súrodenci vypratávajú dom po zosnulom otcovi a na povale nájdu obraz. Podpis na ňom možno patrí Adolfovi Hitlerovi.",
+      "paragraphs": [
+        "Majú ho predať? Za koľko? A smie sa na ňom vôbec zarábať? Trpká čierna komédia nemeckého dramatika Mariusa von Mayenburga sa pýta, koľko stojí naše svedomie a ako žiť so zdedenou vinou – so slovným humorom a nečakanými zvratmi."
+      ]
+    },
+    "testosteron": {
+      "name": "Testosterón",
+      "lead": "Mali si povedať áno. Ona však povedala nie a priamo pri oltári sa vrhla na iného. Sedem mužov sa snaží pochopiť prečo.",
+      "paragraphs": [
+        "Zo svadobnej hostiny sa stane dlhá noc teórií o ženách, pudoch a mužskej pýche. Obľúbená komédia poľského scenáristu a režiséra Andrzeja Saramonowicza sa smeje na mužoch ich vlastnými slovami."
+      ]
+    },
+    "tosca": {
+      "lead": "Láska, vášeň, intrigy a tragédia, ktorá sa od prvých taktov neodvratne blíži. Jedna z najhranejších opier sveta.",
+      "paragraphs": [
+        "Rím, rok 1800. Speváčka Floria Tosca miluje maliara Cavaradossiho, ktorý ukrýva politického väzňa. Mocný šéf polície Scarpia využije jej žiarlivosť a nastraží pascu: jej milého ušetrí len za strašnú cenu. Hudba Giacomo Puccini, réžia Jiří Nekvasil."
+      ]
+    },
+    "tululum": {
+      "name": "Le Dindon",
+      "lead": "Kto vo zvádzaní uspeje, kto obíde naprázdno a kto z toho nakoniec vyjde ako hlupák? Komédia o záletoch a záletníkoch.",
+      "paragraphs": [
+        "V klasickej fraške Georgesa Feydeaua sa zvodcovia, žiarlivé manželky a podvádzaní manželia naháňajú v dokonale natiahnutom stroji nedorozumení. Český názov „Ťululum“ je žartovné slovo pre hlupáčika."
+      ]
+    },
+    "turandot": {
+      "lead": "Tri hádanky, alebo smrť. V cisárskom Pekingu kladie tajomná princezná Turandot svojim nápadníkom smrtiacu výzvu.",
+      "paragraphs": [
+        "Doteraz neuspel nikto – kým nepríde neznámy a nebojácny princ Kalaf. Príbeh lásky, obety a vykúpenia, moci a túžby, s veľkolepými Pucciniho zbormi a slávnou áriou „Nessun dorma“."
+      ]
+    },
+    "velryba": {
+      "name": "Veľryba",
+      "lead": "Muž, ktorý sa uzavrel pred svetom, má posledné želanie: získať späť svoju dcéru. Hlboko ľudská hra Samuela D. Huntera.",
+      "paragraphs": [
+        "Charlie učí na diaľku, pre svoju váhu takmer nevstane z pohovky a vie, že mu nezostáva veľa času. Hra získala viacero ocenení a Brendan Fraser dostal za hlavnú úlohu vo filmovej verzii z roku 2022 Oscara."
+      ]
+    },
+    "zkouska-orchestru": {
+      "name": "Skúška orchestra",
+      "lead": "Orchester sa schádza na skúšku. Nástroje sú naladené, egá ešte viac. A dirigentka? Len nutné zlo.",
+      "paragraphs": [
+        "Každý hráč je sólista, aspoň vo vlastných očiach, a obyčajná skúška sa postupne ponára do chaosu. Divadelná adaptácia filmu Federica Felliniho prenáša jeho slávnu groteskne ladenú alegóriu spoločnosti na javisko so všetkou iróniou. Réžia Vojtěch Štěpánek."
+      ]
+    }
+  }
+}

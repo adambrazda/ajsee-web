@@ -1,4 +1,12 @@
 {
+  "287": {
+    "cs": "Dva mladí mormoni vyrazí na misii co nejdál od domova. Drzá muzikálová komedie od tvůrců Městečka South Park.",
+    "en": "Two young Mormons are sent on a mission as far from home as it gets. An outrageous musical comedy from the creators of South Park.",
+    "de": "Zwei junge Mormonen werden auf Mission geschickt, so weit weg von zu Hause wie möglich. Eine freche Musicalkomödie der South-Park-Macher.",
+    "sk": "Dvaja mladí mormóni vyrazia na misiu čo najďalej od domova. Drzá muzikálová komédia od tvorcov Mestečka South Park.",
+    "pl": "Dwóch młodych mormonów rusza na misję jak najdalej od domu. Bezczelna komedia muzyczna twórców South Parku.",
+    "hu": "Két fiatal mormon a lehető legmesszebb kerül otthonról, hogy téríteni próbáljon. Pimasz zenés komédia a South Park alkotóitól."
+  },
   "300": {
     "cs": "Barikády, naděje a boj o druhou šanci. Příběh Jeana Valjeana provází hudba, která zasáhne i bez znalosti románu.",
     "en": "Barricades, hope and the fight for a second chance. Jean Valjean’s story is carried by a stirring score.",
@@ -71,6 +79,22 @@
     "pl": "Sześć żon Henryka VIII przejmuje mikrofon. Historia Tudorów w rytmie popu, opowiedziana przez same królowe.",
     "hu": "VIII. Henrik hat felesége mikrofont ragad. Tudor-történelem popzenére, ezúttal a királynék szemszögéből."
   },
+  "12634": {
+    "cs": "Slavná Violetta se kvůli lásce vzdá lesku pařížské společnosti. Verdiho opera o štěstí, které netrvá dlouho.",
+    "en": "Celebrated Violetta gives up her glittering Parisian life for love. Verdi’s opera about happiness that cannot last.",
+    "de": "Die gefeierte Violetta gibt für die Liebe ihr glanzvolles Pariser Leben auf. Verdis Oper über ein Glück, das nicht von Dauer ist.",
+    "sk": "Slávna Violetta sa pre lásku vzdá lesku parížskej spoločnosti. Verdiho opera o šťastí, ktoré netrvá dlho.",
+    "pl": "Słynna Violetta porzuca dla miłości błyskotliwe życie Paryża. Opera Verdiego o szczęściu, które nie trwa długo.",
+    "hu": "Az ünnepelt Violetta a szerelemért hátat fordít a csillogó párizsi életnek. Verdi operája a múló boldogságról."
+  },
+  "16563": {
+    "cs": "Taneční show podle filmů Bez kalhot, kterou vytvořil Channing Tatum. Tanečníci vystupují před vámi, nad vámi i všude kolem.",
+    "en": "A dance show based on the Magic Mike films, created by Channing Tatum. The performers are in front of you, above you and all around.",
+    "de": "Eine Tanzshow nach den Magic-Mike-Filmen, entwickelt von Channing Tatum. Die Tänzer sind vor Ihnen, über Ihnen und überall um Sie herum.",
+    "sk": "Tanečná šou podľa filmov Bez kalhot, ktorú vytvoril Channing Tatum. Tanečníci vystupujú pred vami, nad vami aj všade okolo.",
+    "pl": "Widowisko taneczne na podstawie filmów Magic Mike, stworzone przez Channinga Tatuma. Tancerze są przed Tobą, nad Tobą i wszędzie dookoła.",
+    "hu": "Táncshow a Magic Mike-filmek alapján, Channing Tatum ötletéből. A táncosok előtted, fölötted és mindenhol körülötted vannak."
+  },
   "20561": {
     "cs": "Americké dějiny v rytmu hip-hopu. Muzikál, který přepisuje pravidla hudebního divadla.",
     "en": "American history to a hip-hop beat. A musical that rewrites the rules of musical theatre.",
@@ -78,6 +102,22 @@
     "sk": "Americké dejiny v rytme hip-hopu. Muzikál, ktorý prepisuje pravidlá hudobného divadla.",
     "pl": "Amerykańska historia w rytmie hip-hopu. Musical, który na nowo definiuje teatr muzyczny.",
     "hu": "Amerikai történelem hiphopritmusra. A musical, amely újraírja a zenés színház szabályait."
+  },
+  "22731": {
+    "cs": "Slavný hollywoodský muzikál o začátcích zvukového filmu ožívá na jevišti. I s tancem v dešti, který zná celý svět.",
+    "en": "The great Hollywood musical about the birth of the talkies comes alive on stage, complete with the world’s most famous dance in the rain.",
+    "de": "Das große Hollywood-Musical über die Anfänge des Tonfilms wird auf der Bühne lebendig – samt dem berühmtesten Tanz im Regen.",
+    "sk": "Slávny hollywoodsky muzikál o začiatkoch zvukového filmu ožíva na javisku. Aj s tancom v daždi, ktorý pozná celý svet.",
+    "pl": "Słynny hollywoodzki musical o początkach kina dźwiękowego ożywa na scenie. Z tańcem w deszczu, który zna cały świat.",
+    "hu": "A hangosfilm születéséről szóló nagy hollywoodi musical életre kel a színpadon, a világ leghíresebb esőben táncolós jelenetével."
+  },
+  "22773": {
+    "cs": "Deštný prales, obří lekníny a lávka v korunách stromů. Jedna z nejslavnějších botanických zahrad světa přímo v Londýně.",
+    "en": "Rainforest, giant lily pads and a walkway among the treetops. One of the world’s most famous botanic gardens, right in London.",
+    "de": "Regenwald, Riesenseerosen und ein Weg durch die Baumkronen. Einer der berühmtesten botanischen Gärten der Welt, mitten in London.",
+    "sk": "Dažďový prales, obrie lekná a chodník v korunách stromov. Jedna z najslávnejších botanických záhrad sveta priamo v Londýne.",
+    "pl": "Las deszczowy, olbrzymie lilie wodne i kładka w koronach drzew. Jeden z najsłynniejszych ogrodów botanicznych świata w Londynie.",
+    "hu": "Esőerdő, óriás tündérrózsák és sétaút a lombkoronák között. A világ egyik leghíresebb botanikus kertje Londonban."
   },
   "22807": {
     "cs": "Westminster, Temže a panorama Londýna z výšky. Dopřejte si půlhodinu s výhledem na město.",
@@ -87,6 +127,110 @@
     "pl": "Westminster, Tamiza i panorama Londynu z góry. Podaruj sobie pół godziny z widokiem na miasto.",
     "hu": "Westminster, a Temze és London látképe a magasból. Élvezz fél órát a város fölött."
   },
+  "22813": {
+    "cs": "Londýn z výšky 135 metrů a s kratším čekáním. Vstupenka se zrychleným vstupem na slavné vyhlídkové kolo.",
+    "en": "London from 135 metres up, with less time in the queue. A fast track ticket for the famous observation wheel.",
+    "de": "London aus 135 Metern Höhe und mit kürzerer Wartezeit. Ein Fast-Track-Ticket für das berühmte Riesenrad.",
+    "sk": "Londýn z výšky 135 metrov a s kratším čakaním. Vstupenka so zrýchleným vstupom na slávne vyhliadkové koleso.",
+    "pl": "Londyn z wysokości 135 metrów i krótsze czekanie. Bilet z szybszym wejściem na słynne koło widokowe.",
+    "hu": "London 135 méter magasból, rövidebb várakozással. Gyorsított belépés a híres óriáskerékre."
+  },
+  "22815": {
+    "cs": "Dva pohledy na Londýn v jednom: z vyhlídkového kola i z paluby lodi na Temži. O památkách na břehu vypráví průvodce.",
+    "en": "Two views of London in one: from the observation wheel and from a boat on the Thames, with a guide telling the riverside stories.",
+    "de": "Zwei Blicke auf London in einem: vom Riesenrad und vom Schiff auf der Themse, mit Geschichten vom Guide an Bord.",
+    "sk": "Dva pohľady na Londýn v jednom: z vyhliadkového kolesa aj z paluby lode na Temži. O pamiatkach na brehu rozpráva sprievodca.",
+    "pl": "Dwa spojrzenia na Londyn w jednym: z koła widokowego i z pokładu statku na Tamizie. O zabytkach opowiada przewodnik.",
+    "hu": "London két nézőpontból: az óriáskerékről és egy temzei hajóról. A folyóparti látnivalókról idegenvezető mesél."
+  },
+  "22833": {
+    "cs": "Želvy, tučňáci i žraločí zuby na dosah. Podmořský svět uprostřed Londýna nadchne děti i dospělé.",
+    "en": "Turtles, penguins and razor-sharp teeth up close. An underwater world in the middle of London for children and adults alike.",
+    "de": "Schildkröten, Pinguine und messerscharfe Zähne ganz nah. Eine Unterwasserwelt mitten in London für Groß und Klein.",
+    "sk": "Korytnačky, tučniaky aj ostré zuby na dosah. Podmorský svet uprostred Londýna nadchne deti aj dospelých.",
+    "pl": "Żółwie, pingwiny i ostre zęby na wyciągnięcie ręki. Podwodny świat w sercu Londynu dla dzieci i dorosłych.",
+    "hu": "Teknősök, pingvinek és borotvaéles fogak karnyújtásnyira. Víz alatti világ London közepén kicsiknek és nagyoknak."
+  },
+  "22888": {
+    "cs": "Jedna karta na desítky londýnských zážitků, od Toweru po vyhlídku ze Shardu. Vyplatí se, když toho chcete stihnout hodně.",
+    "en": "One pass for dozens of London experiences, from the Tower to the view from the Shard. It pays off when you want to see a lot.",
+    "de": "Ein Pass für Dutzende Londoner Erlebnisse, vom Tower bis zur Aussicht vom Shard. Lohnt sich, wenn Sie viel sehen möchten.",
+    "sk": "Jedna karta na desiatky londýnskych zážitkov, od Toweru po vyhliadku zo Shardu. Oplatí sa, keď toho chcete stihnúť veľa.",
+    "pl": "Jedna karta na dziesiątki londyńskich atrakcji, od Tower po widok z The Shard. Opłaca się, gdy chcesz zobaczyć dużo.",
+    "hu": "Egy kártya több tucat londoni élményhez, a Towertől a Shard kilátójáig. Akkor éri meg, ha sokat szeretnél látni."
+  },
+  "22891": {
+    "cs": "Královská rodina, filmové hvězdy i sportovní legendy na jednom místě. Nejslavnější voskové figuríny světa, se kterými se můžete vyfotit.",
+    "en": "Royalty, film stars and sporting legends under one roof. The world’s most famous wax figures are ready for your photos.",
+    "de": "Königsfamilie, Filmstars und Sportlegenden unter einem Dach. Die berühmtesten Wachsfiguren der Welt warten auf Ihr Foto.",
+    "sk": "Kráľovská rodina, filmové hviezdy aj športové legendy na jednom mieste. Najslávnejšie voskové figuríny sveta, s ktorými sa môžete odfotiť.",
+    "pl": "Rodzina królewska, gwiazdy filmu i legendy sportu pod jednym dachem. Najsłynniejsze figury woskowe świata czekają na zdjęcie z Tobą.",
+    "hu": "Királyi család, filmsztárok és sportlegendák egy helyen. A világ leghíresebb viaszfigurái, akikkel fotózkodhatsz is."
+  },
+  "22906": {
+    "cs": "Středověká pevnost s více než tisíciletou historií, plná show a příběhů. Ideální celodenní výlet z Londýna.",
+    "en": "A medieval fortress with more than a thousand years of history, full of shows and stories. A great day out from London.",
+    "de": "Eine mittelalterliche Festung mit über tausendjähriger Geschichte, voller Shows und Geschichten. Ein idealer Tagesausflug ab London.",
+    "sk": "Stredoveká pevnosť s viac ako tisícročnou históriou, plná šou a príbehov. Ideálny celodenný výlet z Londýna.",
+    "pl": "Średniowieczna twierdza z ponad tysiącletnią historią, pełna pokazów i opowieści. Świetny całodniowy wypad z Londynu.",
+    "hu": "Középkori erőd több mint ezeréves történelemmel, látványos bemutatókkal és történetekkel. Remek egész napos kirándulás Londonból."
+  },
+  "23162": {
+    "cs": "Slavné památky na břehu Temže z paluby lodi. Průvodce k nim přidá příběhy, které v ulicích nezaslechnete.",
+    "en": "The famous landmarks along the Thames seen from the water, with a guide sharing stories you won’t hear on the street.",
+    "de": "Die berühmten Bauwerke an der Themse vom Schiff aus. Dazu Geschichten vom Guide, die man auf der Straße nicht hört.",
+    "sk": "Slávne pamiatky na brehu Temže z paluby lode. Sprievodca k nim pridá príbehy, ktoré v uliciach nezačujete.",
+    "pl": "Słynne zabytki nad Tamizą widziane z pokładu statku. Przewodnik dodaje historie, których nie usłyszysz na ulicy.",
+    "hu": "A Temze-part híres épületei a hajó fedélzetéről. Az idegenvezető olyan történeteket mesél, amelyeket az utcán nem hallasz."
+  },
+  "23350": {
+    "cs": "Paříž, kabaret a láska, která si nedá poručit. Barevná podívaná podle filmu Baze Luhrmanna, napěchovaná známými hity.",
+    "en": "Paris, cabaret and a love that won’t obey. A dazzling spectacle based on Baz Luhrmann’s film and packed with famous hits.",
+    "de": "Paris, Cabaret und eine Liebe, die sich nichts befehlen lässt. Ein Farbenrausch nach Baz Luhrmanns Film, voller bekannter Hits.",
+    "sk": "Paríž, kabaret a láska, ktorá si nedá rozkázať. Farebná podívaná podľa filmu Baza Luhrmanna, nabitá známymi hitmi.",
+    "pl": "Paryż, kabaret i miłość, która nie słucha rozkazów. Olśniewające widowisko według filmu Baza Luhrmanna, pełne znanych przebojów.",
+    "hu": "Párizs, kabaré és egy szerelem, amelynek nem lehet parancsolni. Színpompás látványosság Baz Luhrmann filmje alapján, ismert slágerekkel."
+  },
+  "23939": {
+    "cs": "Berlín, noční klub a svět na pokraji katastrofy. Kit Kat Club vás vtáhne dovnitř ještě dřív, než představení začne.",
+    "en": "Berlin, a nightclub and a world on the brink. The Kit Kat Club draws you in even before the show begins.",
+    "de": "Berlin, ein Nachtclub und eine Welt am Abgrund. Der Kit Kat Club zieht Sie hinein, noch bevor die Show beginnt.",
+    "sk": "Berlín, nočný klub a svet na pokraji katastrofy. Kit Kat Club vás vtiahne dnu ešte skôr, než sa predstavenie začne.",
+    "pl": "Berlin, nocny klub i świat na krawędzi. Kit Kat Club wciąga, zanim jeszcze zacznie się spektakl.",
+    "hu": "Berlin, egy éjszakai klub és egy világ a szakadék szélén. A Kit Kat Club már az előadás előtt magával ragad."
+  },
+  "24429": {
+    "cs": "Večeře, při které se pokazí úplně všechno. Interaktivní pocta slavnému britskému seriálu Fawlty Towers, kde jste hosty restaurace.",
+    "en": "Dinner where everything goes wrong. An interactive tribute to the classic British sitcom in which you are the restaurant’s guests.",
+    "de": "Ein Abendessen, bei dem alles schiefgeht. Eine interaktive Hommage an die britische Kultserie, bei der Sie die Gäste sind.",
+    "sk": "Večera, pri ktorej sa pokazí úplne všetko. Interaktívna pocta slávnemu britskému seriálu Fawlty Towers, kde ste hosťami reštaurácie.",
+    "pl": "Kolacja, na której wszystko idzie źle. Interaktywny hołd dla kultowego brytyjskiego serialu, a Ty jesteś gościem restauracji.",
+    "hu": "Vacsora, ahol minden balul sül el. Interaktív tisztelgés a legendás brit sorozat előtt, amelyben te vagy az étterem vendége."
+  },
+  "24465": {
+    "cs": "Orfeus sestupuje do podsvětí pro svou Eurydiku. Antický mýtus v rytmu folku a neworleanského jazzu, oceněný osmi cenami Tony.",
+    "en": "Orpheus descends to the underworld for his Eurydice. An ancient myth set to folk and New Orleans jazz, winner of eight Tony Awards.",
+    "de": "Orpheus steigt für seine Eurydike in die Unterwelt hinab. Ein antiker Mythos mit Folk und New-Orleans-Jazz, ausgezeichnet mit acht Tony Awards.",
+    "sk": "Orfeus zostupuje do podsvetia pre svoju Eurydiku. Antický mýtus v rytme folku a neworleanského džezu, ocenený ôsmimi cenami Tony.",
+    "pl": "Orfeusz schodzi do podziemi po swoją Eurydykę. Antyczny mit w rytmie folku i nowoorleańskiego jazzu, nagrodzony ośmioma Tony.",
+    "hu": "Orpheusz leszáll az alvilágba Eurüdikéért. Ókori mítosz folk- és New Orleans-i dzsesszzenével, nyolc Tony-díjjal."
+  },
+  "24580": {
+    "cs": "Palác, kde žila princezna Diana i mladá Viktorie. Královské komnaty a příběhy uprostřed londýnského parku.",
+    "en": "The palace once home to Princess Diana and the young Victoria. Royal rooms and stories in the middle of a London park.",
+    "de": "Der Palast, in dem Prinzessin Diana und die junge Victoria lebten. Königliche Räume und Geschichten mitten in einem Londoner Park.",
+    "sk": "Palác, kde žila princezná Diana aj mladá Viktória. Kráľovské komnaty a príbehy uprostred londýnskeho parku.",
+    "pl": "Pałac, w którym mieszkały księżna Diana i młoda Wiktoria. Królewskie komnaty i historie w środku londyńskiego parku.",
+    "hu": "A palota, ahol Diana hercegné és az ifjú Viktória is élt. Királyi termek és történetek egy londoni park közepén."
+  },
+  "24589": {
+    "cs": "Šatny, hráčský tunel i okraj hřiště na Stamford Bridge. Průvodce vás vezme tam, kam se fanoušci běžně nedostanou.",
+    "en": "The dressing rooms, the players’ tunnel and the pitch side at Stamford Bridge. A guide takes you where fans don’t usually go.",
+    "de": "Umkleiden, Spielertunnel und Spielfeldrand an der Stamford Bridge. Ein Guide führt Sie dorthin, wo Fans sonst nicht hinkommen.",
+    "sk": "Šatne, hráčsky tunel aj okraj ihriska na Stamford Bridge. Sprievodca vás vezme tam, kam sa fanúšikovia bežne nedostanú.",
+    "pl": "Szatnie, tunel dla piłkarzy i brzeg murawy na Stamford Bridge. Przewodnik zabierze Cię tam, gdzie kibice zwykle nie wchodzą.",
+    "hu": "Öltözők, játékoskijáró és a pálya széle a Stamford Bridge-en. Az idegenvezető oda visz, ahová a szurkolók általában nem jutnak be."
+  },
   "25118": {
     "cs": "Jaké by to bylo zažít skupinu ABBA na vrcholu její slávy? Digitální technologie, živá kapela a ikonické hity.",
     "en": "What if you could experience ABBA in their prime? Digital artistry, a live band and iconic hits.",
@@ -94,6 +238,14 @@
     "sk": "Aké by to bolo zažiť skupinu ABBA na vrchole jej slávy? Digitálne technológie, živá kapela a ikonické hity.",
     "pl": "Jak by to było zobaczyć ABBĘ u szczytu sławy? Cyfrowa technologia, zespół na żywo i kultowe przeboje.",
     "hu": "Milyen lenne az ABBA-t fénykorában látni? Digitális technológia, élő zenekar és legendás slágerek."
+  },
+  "25142": {
+    "cs": "Projděte se divadlem, které vstalo z popela po čtyřech stech letech. Průvodce vypráví, jak se tu hrálo za Shakespeara.",
+    "en": "Walk through a theatre that rose again after 400 years. Your guide explains what a night out was like in Shakespeare’s day.",
+    "de": "Entdecken Sie ein Theater, das nach 400 Jahren wiederauferstand. Ein Guide erzählt, wie zu Shakespeares Zeiten gespielt wurde.",
+    "sk": "Prejdite sa divadlom, ktoré vstalo z popola po štyristo rokoch. Sprievodca rozpráva, ako sa tu hralo za Shakespeara.",
+    "pl": "Zwiedź teatr, który odrodził się po czterystu latach. Przewodnik opowie, jak grano tu za czasów Szekspira.",
+    "hu": "Járd be a színházat, amely négyszáz év után született újjá. Az idegenvezető elmeséli, hogyan játszottak itt Shakespeare korában."
   },
   "25334": {
     "cs": "Vražda, svědectví a pochybnosti o vině. Agathu Christie tentokrát zažijete v historickém jednacím sále County Hall.",
@@ -103,6 +255,46 @@
     "pl": "Morderstwo, zeznania i wątpliwości co do winy. Poznaj Agathę Christie w zabytkowej sali obrad County Hall.",
     "hu": "Gyilkosság, tanúvallomások és kétségek a bűnösségről. Agatha Christie története a County Hall történelmi tanácstermében."
   },
+  "25389": {
+    "cs": "Dvě sestry, starý dům a lesní duch, kterého nezapomenete. Klasika studia Ghibli s obřími loutkami a hudbou z filmu.",
+    "en": "Two sisters, an old house and a forest spirit you won’t forget. The Studio Ghibli classic with giant puppets and music from the film.",
+    "de": "Zwei Schwestern, ein altes Haus und ein unvergesslicher Waldgeist. Der Ghibli-Klassiker mit riesigen Puppen und der Filmmusik.",
+    "sk": "Dve sestry, starý dom a lesný duch, na ktorého nezabudnete. Klasika štúdia Ghibli s obrími bábkami a hudbou z filmu.",
+    "pl": "Dwie siostry, stary dom i leśny duch, którego nie zapomnisz. Klasyka studia Ghibli z ogromnymi lalkami i muzyką z filmu.",
+    "hu": "Két nővér, egy öreg ház és egy felejthetetlen erdei szellem. A Ghibli stúdió klasszikusa óriásbábokkal és a film zenéjével."
+  },
+  "26120": {
+    "cs": "Kabinet kuriozit, kde neplatí gravitace. Cirque du Soleil ve steampunkovém světě pod kopulí Royal Albert Hall.",
+    "en": "A cabinet of curiosities where gravity takes the night off. Cirque du Soleil in a steampunk world beneath the dome of the Royal Albert Hall.",
+    "de": "Ein Kuriositätenkabinett, in dem die Schwerkraft Pause hat. Cirque du Soleil in einer Steampunk-Welt unter der Kuppel der Royal Albert Hall.",
+    "sk": "Kabinet kuriozít, kde neplatí gravitácia. Cirque du Soleil v steampunkovom svete pod kupolou Royal Albert Hall.",
+    "pl": "Gabinet osobliwości, w którym grawitacja nie obowiązuje. Cirque du Soleil w steampunkowym świecie pod kopułą Royal Albert Hall.",
+    "hu": "Ritkaságok kabinetje, ahol a gravitáció szabadnapos. Cirque du Soleil steampunk világban, a Royal Albert Hall kupolája alatt."
+  },
+  "26625": {
+    "cs": "Kluk, sněhulák a let nad zimní krajinou. Něžné vánoční představení se slavnou písní Walking in the Air.",
+    "en": "A boy, a snowman and a flight over a winter landscape. A tender Christmas show featuring Walking in the Air.",
+    "de": "Ein Junge, ein Schneemann und ein Flug über die Winterlandschaft. Eine zarte Weihnachtsvorstellung mit Walking in the Air.",
+    "sk": "Chlapec, snehuliak a let nad zimnou krajinou. Nežné vianočné predstavenie so slávnou piesňou Walking in the Air.",
+    "pl": "Chłopiec, bałwan i lot nad zimowym krajobrazem. Czuły świąteczny spektakl ze słynną piosenką Walking in the Air.",
+    "hu": "Egy kisfiú, egy hóember és egy repülés a téli táj fölött. Gyengéd karácsonyi előadás a híres Walking in the Air dallal."
+  },
+  "26881": {
+    "cs": "Sedm klasických pohádek za sedmdesát minut a jen ve dvou hercích. Britské vánoční panto zrychlené na plné obrátky.",
+    "en": "Seven classic pantomimes in seventy minutes with just two actors. The British Christmas tradition at full speed.",
+    "de": "Sieben klassische Märchen in siebzig Minuten mit nur zwei Schauspielern. Die britische Weihnachts-Panto im Schnelldurchlauf.",
+    "sk": "Sedem klasických rozprávok za sedemdesiat minút a len v dvoch hercoch. Britské vianočné panto na plné obrátky.",
+    "pl": "Siedem klasycznych baśni w siedemdziesiąt minut i tylko dwóch aktorów. Brytyjska świąteczna panto na pełnych obrotach.",
+    "hu": "Hét klasszikus mese hetven percben, mindössze két színésszel. A brit karácsonyi panto teljes gőzzel."
+  },
+  "27092": {
+    "cs": "Hrad, kde panovníci žijí už téměř tisíc let. Projděte si královské sály a poznejte sídlo čtyřiceti králů a královen.",
+    "en": "A castle where monarchs have lived for almost a thousand years. Walk through the State Apartments of forty kings and queens.",
+    "de": "Eine Burg, in der seit fast tausend Jahren Monarchen wohnen. Entdecken Sie die Prunkräume von vierzig Königen und Königinnen.",
+    "sk": "Hrad, kde panovníci žijú už takmer tisíc rokov. Prejdite si kráľovské sály a spoznajte sídlo štyridsiatich kráľov a kráľovien.",
+    "pl": "Zamek, w którym monarchowie mieszkają od niemal tysiąca lat. Przejdź przez sale czterdziestu królów i królowych.",
+    "hu": "Kastély, ahol csaknem ezer éve élnek uralkodók. Járd be negyven király és királynő termeit."
+  },
   "27101": {
     "cs": "Korunovační klenoty, krkavci a staletí britských dějin za hradbami pevnosti na břehu Temže.",
     "en": "Crown Jewels, ravens and centuries of British history within a fortress beside the Thames.",
@@ -110,6 +302,86 @@
     "sk": "Korunovačné klenoty, krkavce a stáročia britských dejín za hradbami pevnosti na brehu Temže.",
     "pl": "Klejnoty koronne, kruki i wieki brytyjskiej historii za murami twierdzy nad Tamizą.",
     "hu": "Koronaékszerek, hollók és a brit történelem évszázadai a Temze parti erőd falai között."
+  },
+  "27104": {
+    "cs": "Sídlo krále ve Skotsku, na konci edinburské Royal Mile. Více než pět století historie pod skalami Arthur’s Seat.",
+    "en": "The King’s official residence in Scotland, at the foot of Edinburgh’s Royal Mile. Over five centuries of history beneath Arthur’s Seat.",
+    "de": "Die offizielle Residenz des Königs in Schottland, am Fuß der Royal Mile in Edinburgh. Über fünf Jahrhunderte Geschichte unter dem Arthur’s Seat.",
+    "sk": "Sídlo kráľa v Škótsku, na konci edinburskej Royal Mile. Viac ako päť storočí histórie pod skalami Arthur’s Seat.",
+    "pl": "Oficjalna rezydencja króla w Szkocji, na końcu edynburskiej Royal Mile. Ponad pięć wieków historii u stóp Arthur’s Seat.",
+    "hu": "A király hivatalos skóciai rezidenciája az edinburgh-i Royal Mile végén. Több mint ötszáz év történelme az Arthur’s Seat lábánál."
+  },
+  "27131": {
+    "cs": "Trávníky, jezírka a tiché lesní cesty kolem královského sídla v Severním Irsku. Vstup platí jen do zahrad.",
+    "en": "Lawns, waterways and quiet woodland paths around the royal residence in Northern Ireland. This ticket covers the gardens only.",
+    "de": "Rasenflächen, Wasserläufe und stille Waldwege rund um die königliche Residenz in Nordirland. Das Ticket gilt nur für die Gärten.",
+    "sk": "Trávniky, jazierka a tiché lesné cesty okolo kráľovského sídla v Severnom Írsku. Vstup platí len do záhrad.",
+    "pl": "Trawniki, strumienie i ciche leśne ścieżki wokół królewskiej rezydencji w Irlandii Północnej. Bilet obejmuje tylko ogrody.",
+    "hu": "Pázsit, vizek és csendes erdei ösvények az észak-írországi királyi rezidencia körül. A jegy csak a kertekbe érvényes."
+  },
+  "27465": {
+    "cs": "Kopule, kterou poznáte na každém panoramatu Londýna. Uvnitř čeká velkolepá katedrála i Šeptající galerie se zvláštní akustikou.",
+    "en": "The dome you recognise in every London skyline. Inside awaits a magnificent cathedral and the Whispering Gallery with its curious acoustics.",
+    "de": "Die Kuppel, die man in jedem London-Panorama erkennt. Innen warten eine prachtvolle Kathedrale und die Flüstergalerie mit besonderer Akustik.",
+    "sk": "Kupola, ktorú spoznáte na každej panoráme Londýna. Vnútri čaká veľkolepá katedrála aj Šepkajúca galéria so zvláštnou akustikou.",
+    "pl": "Kopuła, którą rozpoznasz na każdej panoramie Londynu. W środku czeka wspaniała katedra i Galeria Szeptów z niezwykłą akustyką.",
+    "hu": "A kupola, amelyet London minden látképén felismersz. Bent lenyűgöző katedrális és a különös akusztikájú Suttogó Galéria vár."
+  },
+  "27621": {
+    "cs": "Olympijský stadion ze zákulisí. Nahlédnete tam, kde se připravují sportovci i hvězdy velkých koncertů.",
+    "en": "Behind the scenes at the Olympic stadium. See where athletes and big concert stars get ready.",
+    "de": "Hinter den Kulissen des Olympiastadions. Sehen Sie, wo sich Sportler und große Konzertstars vorbereiten.",
+    "sk": "Olympijský štadión zo zákulisia. Nazriete tam, kde sa pripravujú športovci aj hviezdy veľkých koncertov.",
+    "pl": "Stadion olimpijski od kulis. Zobaczysz, gdzie przygotowują się sportowcy i gwiazdy wielkich koncertów.",
+    "hu": "Az olimpiai stadion a kulisszák mögül. Nézd meg, hol készülnek a sportolók és a nagy koncertek sztárjai."
+  },
+  "28045": {
+    "cs": "Barokní palác obklopený rozlehlým parkem a rodiště Winstona Churchilla. Památka UNESCO nedaleko Oxfordu.",
+    "en": "A Baroque palace set in vast parkland, and the birthplace of Winston Churchill. A UNESCO World Heritage Site near Oxford.",
+    "de": "Ein Barockpalast in einem weitläufigen Park und der Geburtsort Winston Churchills. UNESCO-Welterbe unweit von Oxford.",
+    "sk": "Barokový palác obklopený rozľahlým parkom a rodisko Winstona Churchilla. Pamiatka UNESCO neďaleko Oxfordu.",
+    "pl": "Barokowy pałac wśród rozległego parku i miejsce narodzin Winstona Churchilla. Obiekt UNESCO niedaleko Oksfordu.",
+    "hu": "Barokk palota hatalmas park közepén, Winston Churchill szülőhelye. UNESCO-világörökség Oxford közelében."
+  },
+  "28071": {
+    "cs": "Cestujte po Londýně lodí místo metrem. Mezi Towerem, Westminsterem a Greenwichem si užijete nejhezčí výhledy na město.",
+    "en": "Travel around London by boat instead of the Tube. Enjoy the finest city views between the Tower, Westminster and Greenwich.",
+    "de": "Fahren Sie in London mit dem Boot statt mit der U-Bahn. Zwischen Tower, Westminster und Greenwich gibt es die schönsten Ausblicke.",
+    "sk": "Cestujte po Londýne loďou namiesto metra. Medzi Towerom, Westminsterom a Greenwichom si užijete najkrajšie výhľady na mesto.",
+    "pl": "Poruszaj się po Londynie statkiem zamiast metrem. Między Tower, Westminsterem i Greenwich czekają najładniejsze widoki.",
+    "hu": "Utazz Londonban metró helyett hajóval. A Tower, Westminster és Greenwich között a legszebb kilátás vár a városra."
+  },
+  "28218": {
+    "cs": "Vymyslete muzikál a herci ho hned zahrají. Každý večer vzniká podle nápadů z publika něco, co už nikdo znovu neuvidí.",
+    "en": "You suggest the musical and the cast performs it on the spot. Every night the audience inspires a show nobody will ever see again.",
+    "de": "Sie liefern die Ideen, das Ensemble spielt das Musical sofort. Jeden Abend entsteht eine Show, die niemand je wieder sehen wird.",
+    "sk": "Vymyslite muzikál a herci ho hneď zahrajú. Každý večer vzniká podľa nápadov z publika niečo, čo už nikto znova neuvidí.",
+    "pl": "Ty podsuwasz pomysł, a aktorzy od razu grają musical. Co wieczór powstaje spektakl, którego nikt już nie zobaczy.",
+    "hu": "Te kitalálod a musicalt, a társulat pedig azonnal eljátssza. Minden este olyan előadás születik, amelyet soha többé nem lát senki."
+  },
+  "31081": {
+    "cs": "Vylezte na střechu slavné arény O2. Nahoře vás odmění výhled na Londýn z výšky 52 metrů.",
+    "en": "Climb the roof of the famous O2 arena. Your reward is a view over London from 52 metres up.",
+    "de": "Steigen Sie auf das Dach der berühmten O2-Arena. Oben belohnt Sie der Blick über London aus 52 Metern Höhe.",
+    "sk": "Vylezte na strechu slávnej arény O2. Hore vás odmení výhľad na Londýn z výšky 52 metrov.",
+    "pl": "Wejdź na dach słynnej hali O2. Na górze czeka widok na Londyn z wysokości 52 metrów.",
+    "hu": "Mássz fel a híres O2 aréna tetejére. Odafent 52 méter magasból nyílik kilátás Londonra."
+  },
+  "34706": {
+    "cs": "Vysněná práce v módním časopise a šéfová, které se bojí všichni. Hudbu ke slavnému příběhu napsal Elton John.",
+    "en": "A dream job at a fashion magazine and a boss everyone fears. The famous story with music by Elton John.",
+    "de": "Ein Traumjob beim Modemagazin und eine Chefin, die alle fürchten. Die berühmte Geschichte mit Musik von Elton John.",
+    "sk": "Vysnívaná práca v módnom časopise a šéfka, ktorej sa boja všetci. Hudbu k slávnemu príbehu napísal Elton John.",
+    "pl": "Wymarzona praca w magazynie o modzie i szefowa, której boją się wszyscy. Słynna historia z muzyką Eltona Johna.",
+    "hu": "Álommunka egy divatlapnál és egy főnök, akitől mindenki retteg. A híres történet Elton John zenéjével."
+  },
+  "36456": {
+    "cs": "Katniss vstupuje do arény a vy sedíte přímo u ní. Světový fenomén jako velkolepá divadelní podívaná.",
+    "en": "Katniss enters the arena and you are sitting right beside it. The global phenomenon as a large-scale theatrical event.",
+    "de": "Katniss betritt die Arena, und Sie sitzen direkt daneben. Das weltweite Phänomen als großes Bühnenspektakel.",
+    "sk": "Katniss vstupuje do arény a vy sedíte priamo pri nej. Svetový fenomén ako veľkolepá divadelná podívaná.",
+    "pl": "Katniss wchodzi na arenę, a Ty siedzisz tuż obok. Światowy fenomen jako wielkie widowisko teatralne.",
+    "hu": "Katniss belép az arénába, te pedig közvetlenül mellette ülsz. A világsiker nagyszabású színházi látványosságként."
   },
   "37379": {
     "cs": "Vstupte do světa Největšího showmana. Akrobacie a cirkus z bezprostřední blízkosti.",
@@ -119,6 +391,30 @@
     "pl": "Wejdź do świata Króla rozrywki. Akrobatyka i sztuka cyrkowa z bliska.",
     "hu": "Lépj be A legnagyobb showman világába. Akrobatika és cirkusz testközelből."
   },
+  "39417": {
+    "cs": "Zachránit milovaného muže, nebo sama sebe? Pucciniho strhující opera o lásce, zradě a nemožné volbě.",
+    "en": "Save the man she loves or save herself? Puccini’s gripping opera of love, betrayal and an impossible choice.",
+    "de": "Den Geliebten retten oder sich selbst? Puccinis packende Oper über Liebe, Verrat und eine unmögliche Wahl.",
+    "sk": "Zachrániť milovaného muža, alebo samu seba? Pucciniho strhujúca opera o láske, zrade a nemožnej voľbe.",
+    "pl": "Ocalić ukochanego czy siebie? Porywająca opera Pucciniego o miłości, zdradzie i niemożliwym wyborze.",
+    "hu": "Megmenteni a szeretett férfit vagy önmagát? Puccini lebilincselő operája szerelemről, árulásról és lehetetlen döntésről."
+  },
+  "39535": {
+    "cs": "Tom Hanks vás provede cestou na Měsíc a zpátky. Obří projekce ze všech stran, od misí Apollo po budoucí lety.",
+    "en": "Tom Hanks guides you to the Moon and back. Vast projections on every side, from the Apollo missions to flights still to come.",
+    "de": "Tom Hanks begleitet Sie zum Mond und zurück. Riesige Projektionen rundum, von Apollo bis zu künftigen Missionen.",
+    "sk": "Tom Hanks vás prevedie cestou na Mesiac a späť. Obrie projekcie zo všetkých strán, od misií Apollo po budúce lety.",
+    "pl": "Tom Hanks zabierze Cię na Księżyc i z powrotem. Ogromne projekcje dookoła, od misji Apollo po przyszłe loty.",
+    "hu": "Tom Hanks elkísér a Holdra és vissza. Óriási vetítések minden oldalon, az Apollo-küldetésektől a jövő útjaiig."
+  },
+  "39985": {
+    "cs": "Nastupte do vlaku a pomozte Brownovým s přípravou marmeládového festivalu. Zážitek pro děti, které mají rády medvídka Paddingtona.",
+    "en": "Board the train and help the Browns prepare the Marmalade Day Festival. An adventure for children who love Paddington.",
+    "de": "Steigen Sie in den Zug und helfen Sie den Browns beim Marmeladenfest. Ein Erlebnis für Kinder, die Paddington lieben.",
+    "sk": "Nastúpte do vlaku a pomôžte Brownovcom s prípravou marmeládového festivalu. Zážitok pre deti, ktoré majú rady medvedíka Paddingtona.",
+    "pl": "Wsiądź do pociągu i pomóż Brownom przygotować święto marmolady. Przygoda dla dzieci, które kochają misia Paddingtona.",
+    "hu": "Szállj fel a vonatra, és segíts Brownéknak a lekvárfesztivál előkészületeiben. Élmény a Paddington maciért rajongó gyerekeknek."
+  },
   "40713": {
     "cs": "Viktoriánský Londýn, kapesní zloději a chlapec, který se odvážil požádat o víc. Dickensův svět v rytmu muzikálu.",
     "en": "Victorian London, pickpockets and a boy who dared to ask for more. Dickens’s world set to music.",
@@ -126,6 +422,78 @@
     "sk": "Viktoriánsky Londýn, vreckári a chlapec, ktorý sa odvážil požiadať o viac. Dickensov svet v rytme muzikálu.",
     "pl": "Wiktoriański Londyn, kieszonkowcy i chłopiec, który odważył się poprosić o więcej. Świat Dickensa w rytmie musicalu.",
     "hu": "Viktoriánus London, zsebtolvajok és egy fiú, aki mert többet kérni. Dickens világa musicalritmusban."
+  },
+  "40903": {
+    "cs": "Příběh Titaniku tak, jak ho vypráví Céline Dion. Bláznivá muzikálová komedie s jejími největšími hity a živou kapelou.",
+    "en": "The story of Titanic as told by Céline Dion. A gloriously silly musical comedy with her biggest hits and a live band.",
+    "de": "Die Geschichte der Titanic, erzählt von Céline Dion. Eine herrlich verrückte Musicalkomödie mit ihren größten Hits und Liveband.",
+    "sk": "Príbeh Titanicu tak, ako ho rozpráva Céline Dion. Bláznivá muzikálová komédia s jej najväčšími hitmi a živou kapelou.",
+    "pl": "Historia Titanica w wersji Céline Dion. Zwariowana komedia muzyczna z jej największymi przebojami i zespołem na żywo.",
+    "hu": "A Titanic története Céline Dion előadásában. Őrült zenés komédia a legnagyobb slágereivel és élő zenekarral."
+  },
+  "41428": {
+    "cs": "Londýnské památky v rychlém člunu. Kus cesty je vyhlídková plavba, pak kapitán přidá plyn.",
+    "en": "London’s landmarks by speedboat. Part of the trip is sightseeing, then the skipper opens the throttle.",
+    "de": "Londons Sehenswürdigkeiten im Schnellboot. Erst gemütlich schauen, dann gibt der Kapitän Gas.",
+    "sk": "Londýnske pamiatky v rýchlom člne. Kus cesty je vyhliadková plavba, potom kapitán pridá plyn.",
+    "pl": "Zabytki Londynu z szybkiej łodzi. Najpierw spokojne zwiedzanie, potem kapitan dodaje gazu.",
+    "hu": "London látnivalói motorcsónakból. Az út egy része városnézés, aztán a kapitány gázt ad."
+  },
+  "42257": {
+    "cs": "Celé městečko plné záhad, ve kterém rozhodujete vy. Něco jako videohra, jen s opravdovými lidmi a kulisami.",
+    "en": "A whole town full of mysteries where you make the decisions. Like a video game, only with real people and real sets.",
+    "de": "Eine ganze Stadt voller Rätsel, in der Sie entscheiden. Wie ein Videospiel, nur mit echten Menschen und Kulissen.",
+    "sk": "Celé mestečko plné záhad, v ktorom rozhodujete vy. Niečo ako videohra, len so skutočnými ľuďmi a kulisami.",
+    "pl": "Całe miasteczko pełne zagadek, w którym to Ty decydujesz. Jak gra wideo, tylko z prawdziwymi ludźmi i scenografią.",
+    "hu": "Egy egész városka tele rejtélyekkel, ahol te döntesz. Olyan, mint egy videójáték, csak igazi emberekkel és díszletekkel."
+  },
+  "43608": {
+    "cs": "Kdo je oběť a kdo vrah? Rozhodnete vy. Improvizovaná detektivní komedie, která je každý večer jiná.",
+    "en": "Who is the victim and who is the killer? You decide. An improvised murder mystery comedy that is different every night.",
+    "de": "Wer ist das Opfer, wer der Mörder? Sie entscheiden. Eine improvisierte Krimikomödie, die jeden Abend anders ist.",
+    "sk": "Kto je obeť a kto vrah? Rozhodnete vy. Improvizovaná detektívna komédia, ktorá je každý večer iná.",
+    "pl": "Kto jest ofiarą, a kto mordercą? Ty decydujesz. Improwizowana komedia kryminalna, co wieczór inna.",
+    "hu": "Ki az áldozat és ki a gyilkos? Te döntöd el. Improvizált krimikomédia, amely minden este más."
+  },
+  "43642": {
+    "cs": "Kouzla přímo u vašeho stolu, pár centimetrů od očí. Večer s drinkem, hudbou a tajemstvím ve skladišti dávného iluzionisty.",
+    "en": "Magic right at your table, inches from your eyes. An evening of drinks, music and mystery in an old illusionist’s warehouse.",
+    "de": "Magie direkt an Ihrem Tisch, wenige Zentimeter vor den Augen. Ein Abend mit Drinks, Musik und Geheimnissen im Lager eines Illusionisten.",
+    "sk": "Kúzla priamo pri vašom stole, pár centimetrov od očí. Večer s drinkom, hudbou a tajomstvom v sklade dávneho iluzionistu.",
+    "pl": "Magia przy Twoim stoliku, kilka centymetrów od oczu. Wieczór z drinkiem, muzyką i tajemnicą w magazynie dawnego iluzjonisty.",
+    "hu": "Varázslat az asztalodnál, centikre a szemedtől. Este itallal, zenével és rejtélyekkel egy régi illuzionista raktárában."
+  },
+  "43842": {
+    "cs": "Tajný jazzový klub třicátých let. Živá kapela, večeře a společnost, která ráda poruší pravidla.",
+    "en": "A secret 1930s jazz club. A live band, dinner and company that likes to bend the rules.",
+    "de": "Ein geheimer Jazzclub der Dreißigerjahre. Liveband, Dinner und eine Gesellschaft, die gern Regeln bricht.",
+    "sk": "Tajný džezový klub tridsiatych rokov. Živá kapela, večera a spoločnosť, ktorá rada poruší pravidlá.",
+    "pl": "Tajny klub jazzowy z lat trzydziestych. Zespół na żywo, kolacja i towarzystwo, które lubi łamać zasady.",
+    "hu": "Titkos dzsesszklub a harmincas évekből. Élő zenekar, vacsora és egy társaság, amely szívesen megszegi a szabályokat."
+  },
+  "43897": {
+    "cs": "Román Jane Austenové, který nikdy nenapsala. Herci v dobových kostýmech ho vymyslí podle vašeho nápadu přímo na místě.",
+    "en": "The Jane Austen novel she never wrote. The costumed cast improvises it on the spot from an audience suggestion.",
+    "de": "Der Jane-Austen-Roman, den sie nie schrieb. Das Ensemble im Kostüm improvisiert ihn nach einer Idee aus dem Publikum.",
+    "sk": "Román Jane Austenovej, ktorý nikdy nenapísala. Herci v dobových kostýmoch ho vymyslia podľa nápadu z publika priamo na mieste.",
+    "pl": "Powieść Jane Austen, której nigdy nie napisała. Aktorzy w kostiumach improwizują ją na podstawie pomysłu widzów.",
+    "hu": "A Jane Austen-regény, amelyet sosem írt meg. A jelmezes társulat a nézők ötletéből ott helyben kitalálja."
+  },
+  "43930": {
+    "cs": "Dinosauři v životní velikosti kolem vás. Obrazová cesta 66 milionů let zpátky, kterou namluvil Damian Lewis.",
+    "en": "Life-size dinosaurs all around you. A visual journey 66 million years into the past, narrated by Damian Lewis.",
+    "de": "Lebensgroße Dinosaurier rund um Sie herum. Eine Bilderreise 66 Millionen Jahre zurück, erzählt von Damian Lewis.",
+    "sk": "Dinosaury v životnej veľkosti okolo vás. Obrazová cesta 66 miliónov rokov späť, ktorú nahovoril Damian Lewis.",
+    "pl": "Dinozaury naturalnej wielkości dookoła Ciebie. Podróż 66 milionów lat wstecz z narracją Damiana Lewisa.",
+    "hu": "Életnagyságú dinoszauruszok körülötted. Képes utazás 66 millió évvel ezelőttre Damian Lewis narrációjával."
+  },
+  "43957": {
+    "cs": "Laith roky tají něco, co ho teď dohání. Hra o synovi uprchlíků, o rodině a o tajemstvích, která se nedají skrývat věčně.",
+    "en": "Laith has kept a secret for years and now it is catching up with him. A play about a refugee’s son, family and what cannot stay hidden.",
+    "de": "Laith hütet seit Jahren ein Geheimnis, das ihn nun einholt. Ein Stück über den Sohn eines Geflüchteten, Familie und Verborgenes.",
+    "sk": "Laith roky tají niečo, čo ho teraz dobieha. Hra o synovi utečencov, o rodine a o tajomstvách, ktoré sa nedajú skrývať večne.",
+    "pl": "Laith od lat ukrywa coś, co właśnie go dogania. Sztuka o synu uchodźcy, rodzinie i tajemnicach, których nie da się ukrywać wiecznie.",
+    "hu": "Laith évek óta titkol valamit, ami most utoléri. Darab egy menekült fiáról, családról és a titkokról, amelyek nem maradnak rejtve."
   },
   "44232": {
     "cs": "Medvídek z Peru, kufřík a marmeládové sendviče. Paddingtonovo londýnské dobrodružství v muzikálové podobě.",
@@ -135,6 +503,310 @@
     "pl": "Miś z Peru, walizka i kanapki z marmoladą. Londyńska przygoda Paddingtona w musicalowej odsłonie.",
     "hu": "Egy perui medve, egy bőrönd és narancslekváros szendvicsek. Paddington londoni kalandja musicalként."
   },
+  "44283": {
+    "cs": "Mauglí vyrůstá mezi vlky a hledá, kam patří. Kiplingův příběh plný loutek, humoru a divadelních kouzel.",
+    "en": "Mowgli grows up among wolves and searches for where he belongs. Kipling’s story full of puppetry, humour and stage magic.",
+    "de": "Mogli wächst bei den Wölfen auf und sucht seinen Platz. Kiplings Geschichte voller Puppen, Humor und Bühnenzauber.",
+    "sk": "Mauglí vyrastá medzi vlkmi a hľadá, kam patrí. Kiplingov príbeh plný bábok, humoru a divadelných kúziel.",
+    "pl": "Mowgli dorasta wśród wilków i szuka swojego miejsca. Opowieść Kiplinga pełna lalek, humoru i scenicznej magii.",
+    "hu": "Maugli farkasok között nő fel, és keresi a helyét. Kipling története bábokkal, humorral és színpadi varázslattal."
+  },
+  "44291": {
+    "cs": "Jedna rodina, koloniální Afrika a o sto let později Londýn. Slavná hra Caryl Churchill o rolích, které nám přidělili jiní.",
+    "en": "One family, colonial Africa and, a hundred years on, London. Caryl Churchill’s famous play about the roles others give us.",
+    "de": "Eine Familie, das koloniale Afrika und hundert Jahre später London. Caryl Churchills berühmtes Stück über Rollen, die andere uns zuweisen.",
+    "sk": "Jedna rodina, koloniálna Afrika a o sto rokov neskôr Londýn. Slávna hra Caryl Churchill o rolách, ktoré nám pridelili iní.",
+    "pl": "Jedna rodzina, kolonialna Afryka, a sto lat później Londyn. Słynna sztuka Caryl Churchill o rolach, które narzucają nam inni.",
+    "hu": "Egy család, a gyarmati Afrika, majd száz évvel később London. Caryl Churchill híres darabja a ránk osztott szerepekről."
+  },
+  "44411": {
+    "cs": "Peppa, George a celá rodina se chystají na nový přírůstek. Zpívání, hraní a spousta práce, se kterou musí děti pomoct.",
+    "en": "Peppa, George and the whole family are getting ready for a new arrival. Songs, games and plenty of jobs for children to help with.",
+    "de": "Peppa, George und die ganze Familie bereiten sich auf Nachwuchs vor. Lieder, Spiele und viel Arbeit, bei der Kinder helfen.",
+    "sk": "Peppa, George a celá rodina sa chystajú na nový prírastok. Spievanie, hranie a kopa práce, s ktorou musia deti pomôcť.",
+    "pl": "Peppa, George i cała rodzina szykują się na nowego członka rodziny. Piosenki, zabawa i mnóstwo pracy, w której pomogą dzieci.",
+    "hu": "Peppa, George és az egész család új jövevényre készül. Dalok, játékok és sok tennivaló, amiben a gyerekek segítenek."
+  },
+  "44741": {
+    "cs": "Dřevěná loutka, která chce být opravdovým klukem. Nový muzikál v Shakespearově divadle Globe pro celou rodinu.",
+    "en": "A wooden puppet who wants to be a real boy. A new musical at Shakespeare’s Globe for the whole family.",
+    "de": "Eine Holzpuppe, die ein echter Junge sein will. Ein neues Musical in Shakespeares Globe für die ganze Familie.",
+    "sk": "Drevená bábka, ktorá chce byť skutočným chlapcom. Nový muzikál v Shakespearovom divadle Globe pre celú rodinu.",
+    "pl": "Drewniany pajacyk, który chce być prawdziwym chłopcem. Nowy musical w szekspirowskim teatrze Globe dla całej rodziny.",
+    "hu": "Egy fabábu, aki igazi fiú szeretne lenni. Új musical Shakespeare Globe színházában az egész családnak."
+  },
+  "44764": {
+    "cs": "Princ, kouzelná flétna a zkoušky, které čekají na každého zamilovaného. Mozartova pohádková opera v Royal Opera House.",
+    "en": "A prince, a magic flute and trials that await anyone in love. Mozart’s fairy-tale opera at the Royal Opera House.",
+    "de": "Ein Prinz, eine Zauberflöte und Prüfungen für alle, die lieben. Mozarts Märchenoper im Royal Opera House.",
+    "sk": "Princ, čarovná flauta a skúšky, ktoré čakajú na každého zamilovaného. Mozartova rozprávková opera v Royal Opera House.",
+    "pl": "Książę, czarodziejski flet i próby, które czekają zakochanych. Baśniowa opera Mozarta w Royal Opera House.",
+    "hu": "Egy herceg, egy varázsfuvola és próbák, amelyek minden szerelmesre várnak. Mozart meseoperája a Royal Opera House-ban."
+  },
+  "44904": {
+    "cs": "Scrooge je tentokrát šéfkou módního impéria. Dickensova vánoční klasika v rytmu hip hopu.",
+    "en": "This time Scrooge runs a fashion empire. Dickens’s Christmas classic to a hip hop beat.",
+    "de": "Diesmal leitet Scrooge ein Modeimperium. Dickens’ Weihnachtsklassiker im Hip-Hop-Rhythmus.",
+    "sk": "Scrooge je tentoraz šéfkou módneho impéria. Dickensova vianočná klasika v rytme hip hopu.",
+    "pl": "Tym razem Scrooge rządzi imperium mody. Świąteczna klasyka Dickensa w rytmie hip-hopu.",
+    "hu": "Scrooge ezúttal egy divatbirodalom főnöknője. Dickens karácsonyi klasszikusa hiphopritmusra."
+  },
+  "45247": {
+    "cs": "Jeden den v harlemském salonu, kde se zaplétají copánky i osudy. Vtipná a lidská hra o ženách, které začínají v cizí zemi znovu.",
+    "en": "One day in a Harlem salon where hair and lives are braided together. A funny, human play about women starting again in a new country.",
+    "de": "Ein Tag in einem Salon in Harlem, in dem Haare und Schicksale verflochten werden. Ein warmes, witziges Stück über Frauen und Neuanfänge.",
+    "sk": "Jeden deň v harlemskom salóne, kde sa zapletajú vrkôčiky aj osudy. Vtipná a ľudská hra o ženách, ktoré začínajú v cudzej krajine znova.",
+    "pl": "Jeden dzień w salonie w Harlemie, gdzie splatają się warkocze i losy. Zabawna i ludzka sztuka o kobietach zaczynających od nowa.",
+    "hu": "Egy nap egy harlemi szalonban, ahol hajfonatok és sorsok fonódnak össze. Szellemes, emberi darab újrakezdő nőkről."
+  },
+  "45407": {
+    "cs": "Když v domě straší, zavolejte ještě horšího ducha. Drzý muzikál podle kultovního filmu Tima Burtona.",
+    "en": "When your house is haunted, call an even worse ghost. A cheeky musical based on Tim Burton’s cult film.",
+    "de": "Wenn es im Haus spukt, rufen Sie einen noch schlimmeren Geist. Ein freches Musical nach Tim Burtons Kultfilm.",
+    "sk": "Keď v dome straší, zavolajte ešte horšieho ducha. Drzý muzikál podľa kultového filmu Tima Burtona.",
+    "pl": "Gdy w domu straszy, wezwij jeszcze gorszego ducha. Bezczelny musical na podstawie kultowego filmu Tima Burtona.",
+    "hu": "Ha kísértet jár a házban, hívj egy még rosszabbat. Pimasz musical Tim Burton kultuszfilmje alapján."
+  },
+  "45447": {
+    "cs": "Manželka prezidenta Lincolna touží po alkoholu a po kabaretu. Bláznivá černá komedie, která si historii upravila po svém.",
+    "en": "President Lincoln’s wife craves a drink and a cabaret career. A riotous dark comedy that rewrites history its own way.",
+    "de": "Präsident Lincolns Frau sehnt sich nach Alkohol und dem Kabarett. Eine irrwitzige schwarze Komödie, die Geschichte neu schreibt.",
+    "sk": "Manželka prezidenta Lincolna túži po alkohole a kabarete. Bláznivá čierna komédia, ktorá si históriu upravila po svojom.",
+    "pl": "Żona prezydenta Lincolna marzy o drinku i kabarecie. Szalona czarna komedia, która pisze historię po swojemu.",
+    "hu": "Lincoln elnök felesége italra és kabaréra vágyik. Eszement fekete komédia, amely a maga módján írja át a történelmet."
+  },
+  "45604": {
+    "cs": "Odstěhovali se přes oceán, ale něco se přestěhovalo s nimi. Divadelní horor podle slavné filmové série, určený jen odvážným.",
+    "en": "They moved across the ocean, but something came with them. A stage horror based on the famous film series, for the brave only.",
+    "de": "Sie zogen über den Ozean, doch etwas zog mit. Theaterhorror nach der berühmten Filmreihe, nur für Mutige.",
+    "sk": "Odsťahovali sa za oceán, ale niečo sa presťahovalo s nimi. Divadelný horor podľa slávnej filmovej série, len pre odvážnych.",
+    "pl": "Przeprowadzili się za ocean, ale coś przeprowadziło się z nimi. Teatralny horror według słynnej serii filmowej, tylko dla odważnych.",
+    "hu": "Átköltöztek az óceánon, de valami velük tartott. Színházi horror a híres filmsorozat alapján, csak bátraknak."
+  },
+  "45694": {
+    "cs": "Velšská vesnice se schází, aby rozhodla o památníku tragédie. A vy sedíte v sále s ní a hlasujete.",
+    "en": "A Welsh village gathers to decide on a memorial to its tragedy. You sit in the hall with them, and you have a vote.",
+    "de": "Ein walisisches Dorf berät über ein Denkmal für seine Tragödie. Sie sitzen mit im Saal und stimmen ab.",
+    "sk": "Waleská dedina sa schádza, aby rozhodla o pamätníku tragédie. A vy sedíte v sále s ňou a hlasujete.",
+    "pl": "Walijska wioska zbiera się, by zdecydować o pomniku tragedii. Siedzisz z nimi na sali i głosujesz.",
+    "hu": "Egy walesi falu összegyűlik, hogy döntsön a tragédia emlékművéről. Te is ott ülsz a teremben, és szavazol."
+  },
+  "45732": {
+    "cs": "Loutky, které řeší práci, vztahy i nájem. Muzikálová komedie pro dospělé, která vypadá jako dětský pořad, ale rozhodně jím není.",
+    "en": "Puppets with jobs, relationships and rent to worry about. A musical comedy for grown-ups that only looks like children’s TV.",
+    "de": "Puppen mit Jobsorgen, Beziehungen und Mietproblemen. Eine Musicalkomödie für Erwachsene, die nur wie Kinderfernsehen aussieht.",
+    "sk": "Bábky, ktoré riešia prácu, vzťahy aj nájom. Muzikálová komédia pre dospelých, ktorá vyzerá ako detský program, ale rozhodne ním nie je.",
+    "pl": "Lalki, które martwią się o pracę, związki i czynsz. Komedia muzyczna dla dorosłych, która tylko udaje program dla dzieci.",
+    "hu": "Bábok munkával, kapcsolatokkal és lakbérgondokkal. Zenés vígjáték felnőtteknek, amely csak látszatra gyerekműsor."
+  },
+  "45893": {
+    "cs": "Příběh inspirovaný životem Niny Simone. Zpěvačka se ohlíží za hudbou, bojem za rovnost i vztahem s otcem.",
+    "en": "A story inspired by the life of Nina Simone. A singer looks back on music, the fight for equality and her father.",
+    "de": "Eine Geschichte nach dem Leben von Nina Simone. Eine Sängerin blickt zurück auf Musik, Gleichberechtigung und ihren Vater.",
+    "sk": "Príbeh inšpirovaný životom Niny Simone. Speváčka sa obzerá za hudbou, bojom za rovnosť aj vzťahom s otcom.",
+    "pl": "Historia inspirowana życiem Niny Simone. Piosenkarka wspomina muzykę, walkę o równość i relację z ojcem.",
+    "hu": "Nina Simone élete ihlette történet. Egy énekesnő visszatekint a zenére, az egyenjogúságért vívott harcra és apjára."
+  },
+  "46142": {
+    "cs": "Hlas, který znáte, a člověk, kterého možná ne. Vzestupy, pády a písně Franka Sinatry na jevišti West Endu.",
+    "en": "You know the voice, but maybe not the man. The highs, the lows and the songs of Frank Sinatra on a West End stage.",
+    "de": "Die Stimme kennen Sie, den Menschen vielleicht nicht. Höhen, Tiefen und Songs von Frank Sinatra auf der West-End-Bühne.",
+    "sk": "Hlas, ktorý poznáte, a človek, ktorého možno nie. Vzostupy, pády a piesne Franka Sinatru na javisku West Endu.",
+    "pl": "Głos znasz, człowieka może nie. Wzloty, upadki i piosenki Franka Sinatry na scenie West Endu.",
+    "hu": "A hangot ismered, az embert talán nem. Frank Sinatra csúcsai, mélypontjai és dalai a West End színpadán."
+  },
+  "46188": {
+    "cs": "Kolotoče, svařené víno a tisíce světel v Hyde Parku. Největší londýnský zimní lunapark s trhy a ledovými atrakcemi.",
+    "en": "Rides, mulled wine and thousands of lights in Hyde Park. London’s big winter funfair with markets and ice attractions.",
+    "de": "Karussells, Glühwein und Tausende Lichter im Hyde Park. Londons großer Winterrummel mit Märkten und Eisattraktionen.",
+    "sk": "Kolotoče, varené víno a tisíce svetiel v Hyde Parku. Veľký londýnsky zimný lunapark s trhmi a ľadovými atrakciami.",
+    "pl": "Karuzele, grzane wino i tysiące świateł w Hyde Parku. Wielkie londyńskie zimowe wesołe miasteczko z jarmarkiem i lodowymi atrakcjami.",
+    "hu": "Körhinták, forralt bor és fények ezrei a Hyde Parkban. London nagy téli vidámparkja vásárral és jeges attrakciókkal."
+  },
+  "46264": {
+    "cs": "Láska uprostřed vietnamské války a oběť, která nemá obdoby. Velký muzikál od tvůrců Bídníků v nové inscenaci.",
+    "en": "Love in the middle of the Vietnam War and a sacrifice beyond measure. The epic from the creators of Les Misérables in a new production.",
+    "de": "Liebe mitten im Vietnamkrieg und ein Opfer ohnegleichen. Das große Musical der Schöpfer von Les Misérables in neuer Inszenierung.",
+    "sk": "Láska uprostred vietnamskej vojny a obeta, ktorá nemá obdobu. Veľký muzikál od tvorcov Bedárov v novej inscenácii.",
+    "pl": "Miłość w środku wojny w Wietnamie i ofiara bez miary. Wielki musical twórców Les Misérables w nowej inscenizacji.",
+    "hu": "Szerelem a vietnámi háború közepén és egy mindent felülmúló áldozat. A nyomorultak alkotóinak nagy musicalje új rendezésben."
+  },
+  "46308": {
+    "cs": "Kluk z hornického města místo boxu objeví balet. Dojemný muzikál s hudbou Eltona Johna o odvaze jít za svým.",
+    "en": "A boy from a mining town swaps boxing for ballet. A moving musical with songs by Elton John about following your own path.",
+    "de": "Ein Junge aus einer Bergarbeiterstadt tauscht Boxen gegen Ballett. Ein bewegendes Musical mit Musik von Elton John über Mut.",
+    "sk": "Chlapec z baníckeho mesta namiesto boxu objaví balet. Dojímavý muzikál s hudbou Eltona Johna o odvahe ísť za svojím.",
+    "pl": "Chłopiec z górniczego miasta zamienia boks na balet. Wzruszający musical z muzyką Eltona Johna o odwadze bycia sobą.",
+    "hu": "Egy bányászvárosi fiú a boksz helyett a balettet választja. Megható musical Elton John zenéjével a bátorságról."
+  },
+  "46320": {
+    "cs": "Třpytky, hluboké hlasy a sen o velké scéně. Muzikál podle filmu, ve kterém zářily Cher a Christina Aguilera.",
+    "en": "Sequins, big voices and a dream of the spotlight. The musical based on the film starring Cher and Christina Aguilera.",
+    "de": "Glitzer, große Stimmen und der Traum vom Rampenlicht. Das Musical nach dem Film mit Cher und Christina Aguilera.",
+    "sk": "Trblietky, silné hlasy a sen o veľkej scéne. Muzikál podľa filmu, v ktorom žiarili Cher a Christina Aguilera.",
+    "pl": "Cekiny, wielkie głosy i sen o wielkiej scenie. Musical na podstawie filmu z Cher i Christiną Aguilerą.",
+    "hu": "Csillogás, nagy hangok és álom a reflektorfényről. Musical a Cher és Christina Aguilera főszereplésével készült film alapján."
+  },
+  "46365": {
+    "cs": "Zápisník, který zabije každého, čí jméno do něj napíšete. Kultovní japonská manga jako napínavý rockový muzikál.",
+    "en": "A notebook that kills anyone whose name you write in it. The cult Japanese manga as a thrilling musical.",
+    "de": "Ein Notizbuch, das jeden tötet, dessen Name darin steht. Der japanische Kult-Manga als packendes Musical.",
+    "sk": "Zápisník, ktorý zabije každého, koho meno doň napíšete. Kultová japonská manga ako napínavý muzikál.",
+    "pl": "Notes, który zabija każdego, czyje imię w nim zapiszesz. Kultowa japońska manga jako trzymający w napięciu musical.",
+    "hu": "Egy füzet, amely megöli azt, akinek a nevét beleírod. A japán kultuszmanga izgalmas musicalként."
+  },
+  "46386": {
+    "cs": "Komik, muzikant a vypravěč v jedné osobě. Bill Bailey oživuje zlatou éru varieté po svém.",
+    "en": "Comedian, musician and storyteller in one. Bill Bailey revives the golden age of variety in his own way.",
+    "de": "Komiker, Musiker und Erzähler in einer Person. Bill Bailey belebt die goldene Ära des Varietés auf seine Art.",
+    "sk": "Komik, muzikant a rozprávač v jednej osobe. Bill Bailey oživuje zlatú éru varieté po svojom.",
+    "pl": "Komik, muzyk i gawędziarz w jednej osobie. Bill Bailey po swojemu ożywia złotą erę wodewilu.",
+    "hu": "Komikus, zenész és mesélő egy személyben. Bill Bailey a maga módján kelti életre a varieté aranykorát."
+  },
+  "46469": {
+    "cs": "Tentokrát se na piráty nedíváte, jste jedním z nich. Film Prokletí Černé perly jako dobrodružství, do kterého sami vstoupíte.",
+    "en": "This time you don’t just watch the pirates, you join them. The Curse of the Black Pearl as an adventure you step into.",
+    "de": "Diesmal schauen Sie den Piraten nicht zu, Sie gehören dazu. Der Fluch der Karibik als Abenteuer zum Eintauchen.",
+    "sk": "Tentoraz sa na pirátov nepozeráte, ste jedným z nich. Prekliatie Čiernej perly ako dobrodružstvo, do ktorého sami vstúpite.",
+    "pl": "Tym razem nie oglądasz piratów, tylko do nich dołączasz. Klątwa Czarnej Perły jako przygoda, do której wchodzisz.",
+    "hu": "Ezúttal nem nézed a kalózokat, hanem közéjük állsz. A Fekete Gyöngy átka kalandként, amelybe magad is belépsz."
+  },
+  "46703": {
+    "cs": "Rodina přichází o dům i o svět, který znala. Čechovova slavná hra s Kristin Scott Thomas.",
+    "en": "A family is losing its home and the world it knew. Chekhov’s celebrated play with Kristin Scott Thomas.",
+    "de": "Eine Familie verliert ihr Haus und die Welt, die sie kannte. Tschechows berühmtes Stück mit Kristin Scott Thomas.",
+    "sk": "Rodina prichádza o dom aj o svet, ktorý poznala. Čechovova slávna hra s Kristin Scott Thomas.",
+    "pl": "Rodzina traci dom i świat, który znała. Słynna sztuka Czechowa z Kristin Scott Thomas.",
+    "hu": "Egy család elveszíti otthonát és a világot, amelyet ismert. Csehov híres darabja Kristin Scott Thomasszal."
+  },
+  "46768": {
+    "cs": "Alenka v říši divů, kde se létá, balancuje a skáče do neznáma. Cirkusová verze příběhu pro malé i velké.",
+    "en": "Alice in Wonderland with flying, balancing and leaps into the unknown. A circus version of the story for all ages.",
+    "de": "Alice im Wunderland mit Fliegen, Balancieren und Sprüngen ins Ungewisse. Eine Zirkusversion für Groß und Klein.",
+    "sk": "Alica v krajine zázrakov, kde sa lieta, balansuje a skáče do neznáma. Cirkusová verzia príbehu pre malých aj veľkých.",
+    "pl": "Alicja w Krainie Czarów, w której się lata, balansuje i skacze w nieznane. Cyrkowa wersja dla małych i dużych.",
+    "hu": "Alice Csodaországban repüléssel, egyensúlyozással és ugrásokkal az ismeretlenbe. Cirkuszi változat kicsiknek és nagyoknak."
+  },
+  "46769": {
+    "cs": "Myšce sedí na židli medvěd a nehodlá vstát. Loutková legrace podle knížky Rosse Collinse pro nejmenší.",
+    "en": "There is a bear on Mouse’s chair and he won’t budge. Puppet fun for little ones based on the book by Ross Collins.",
+    "de": "Auf dem Stuhl der Maus sitzt ein Bär und rührt sich nicht. Puppenspaß für die Kleinsten nach dem Buch von Ross Collins.",
+    "sk": "Myške sedí na stoličke medveď a nemieni vstať. Bábková zábava podľa knižky Rossa Collinsa pre najmenších.",
+    "pl": "Na krześle Myszki siedzi niedźwiedź i ani myśli wstać. Lalkowa zabawa dla najmłodszych według książki Rossa Collinsa.",
+    "hu": "Egérke székén egy medve ül, és nem hajlandó felállni. Bábos móka a legkisebbeknek Ross Collins könyve alapján."
+  },
+  "46808": {
+    "cs": "Herec otevře obálku a teprve teď poprvé vidí text. Každý večer jiný účinkující a nikdo netuší, co přijde.",
+    "en": "An actor opens an envelope and sees the script for the first time. A different performer every night, and nobody knows what comes next.",
+    "de": "Ein Schauspieler öffnet einen Umschlag und sieht den Text zum ersten Mal. Jeden Abend jemand anders, und niemand weiß, was kommt.",
+    "sk": "Herec otvorí obálku a až teraz prvýkrát vidí text. Každý večer iný účinkujúci a nikto netuší, čo príde.",
+    "pl": "Aktor otwiera kopertę i po raz pierwszy widzi tekst. Co wieczór ktoś inny i nikt nie wie, co się wydarzy.",
+    "hu": "A színész felbont egy borítékot, és most látja először a szöveget. Minden este más lép fel, és senki sem tudja, mi következik."
+  },
+  "46825": {
+    "cs": "Otec zůstal na Zemi, dcera letí za novým životem na Mars. Hra o vzdálenosti, kterou nejde překonat jen slovy.",
+    "en": "A father stays on Earth while his daughter begins a new life on Mars. A play about a distance words alone cannot bridge.",
+    "de": "Der Vater bleibt auf der Erde, die Tochter beginnt ein neues Leben auf dem Mars. Ein Stück über eine Distanz, die Worte kaum überbrücken.",
+    "sk": "Otec zostal na Zemi, dcéra letí za novým životom na Mars. Hra o vzdialenosti, ktorú nemožno prekonať len slovami.",
+    "pl": "Ojciec zostaje na Ziemi, córka zaczyna nowe życie na Marsie. Sztuka o odległości, której nie pokonają same słowa.",
+    "hu": "Az apa a Földön marad, a lánya új életet kezd a Marson. Darab egy távolságról, amelyet a szavak önmagukban nem hidalnak át."
+  },
+  "46826": {
+    "cs": "Spisovatel, jeho svérázná matka a hromada peněz, které se chtějí zbavit. Společná cesta plná vodky, výčitek a černého humoru.",
+    "en": "A novelist, his formidable mother and a pile of money they want to get rid of. A road trip full of vodka, reproaches and dark humour.",
+    "de": "Ein Schriftsteller, seine eigenwillige Mutter und viel Geld, das wegsoll. Eine Reise voller Wodka, Vorwürfe und schwarzem Humor.",
+    "sk": "Spisovateľ, jeho svojrázna matka a kopa peňazí, ktorých sa chcú zbaviť. Spoločná cesta plná vodky, výčitiek a čierneho humoru.",
+    "pl": "Pisarz, jego osobliwa matka i góra pieniędzy, których chcą się pozbyć. Podróż pełna wódki, wyrzutów i czarnego humoru.",
+    "hu": "Egy író, a különc anyja és egy halom pénz, amelytől szabadulni akarnak. Utazás vodkával, szemrehányásokkal és fekete humorral."
+  },
+  "46868": {
+    "cs": "Pět dívek čte ve škole slavnou hru a najednou v ní poznává vlastní městečko. Současné drama o tom, kdo je vlastně hrdina.",
+    "en": "Five girls study a famous play at school and suddenly recognise their own town. A contemporary drama about who the hero really is.",
+    "de": "Fünf Schülerinnen lesen ein berühmtes Stück und erkennen darin ihre eigene Stadt. Ein aktuelles Drama über die Frage, wer der Held ist.",
+    "sk": "Päť dievčat číta v škole slávnu hru a zrazu v nej spoznáva vlastné mestečko. Súčasná dráma o tom, kto je vlastne hrdina.",
+    "pl": "Pięć dziewczyn omawia w szkole słynną sztukę i nagle rozpoznaje w niej własne miasteczko. Współczesny dramat o tym, kto jest bohaterem.",
+    "hu": "Öt lány egy híres darabot olvas az iskolában, és hirtelen a saját városára ismer benne. Mai dráma arról, ki is valójában a hős."
+  },
+  "46909": {
+    "cs": "Basketbal, nebo zpěv? Troy a Gabriella chtějí obojí. Disneyho středoškolský hit naživo, i s písničkami, které umíte nazpaměť.",
+    "en": "Basketball or singing? Troy and Gabriella want both. Disney’s high school hit live, with songs you know by heart.",
+    "de": "Basketball oder Singen? Troy und Gabriella wollen beides. Disneys Highschool-Hit live, mit Songs zum Mitsingen.",
+    "sk": "Basketbal, alebo spev? Troy a Gabriella chcú oboje. Disneyho stredoškolský hit naživo, aj s pesničkami, ktoré viete naspamäť.",
+    "pl": "Koszykówka czy śpiew? Troy i Gabriella chcą obu. Szkolny hit Disneya na żywo, z piosenkami, które znasz na pamięć.",
+    "hu": "Kosárlabda vagy éneklés? Troy és Gabriella mindkettőt akarja. A Disney gimis slágere élőben, kívülről ismert dalokkal."
+  },
+  "46910": {
+    "cs": "Mladí umělci v New Yorku, prázdné kapsy a každý den, jako by byl poslední. Rockový muzikál, který změnil Broadway.",
+    "en": "Young artists in New York, empty pockets and living each day as if it were the last. The rock musical that changed Broadway.",
+    "de": "Junge Künstler in New York, leere Taschen und jeder Tag wie der letzte. Das Rockmusical, das den Broadway veränderte.",
+    "sk": "Mladí umelci v New Yorku, prázdne vrecká a každý deň, akoby bol posledný. Rockový muzikál, ktorý zmenil Broadway.",
+    "pl": "Młodzi artyści w Nowym Jorku, puste kieszenie i każdy dzień jak ostatni. Rockowy musical, który zmienił Broadway.",
+    "hu": "Fiatal művészek New Yorkban, üres zsebek és minden nap úgy, mintha az utolsó lenne. A rockmusical, amely megváltoztatta a Broadwayt."
+  },
+  "46914": {
+    "cs": "Důstojník Stasi poslouchá cizí životy, až to změní ten jeho. Oscarový německý film v divadelní podobě.",
+    "en": "A Stasi officer listens in on other people’s lives until it changes his own. The Oscar-winning German film on stage.",
+    "de": "Ein Stasi-Offizier belauscht fremde Leben, bis sich sein eigenes ändert. Der oscarprämierte Film „Das Leben der Anderen“ auf der Bühne.",
+    "sk": "Dôstojník Stasi počúva cudzie životy, až to zmení ten jeho. Oscarový nemecký film v divadelnej podobe.",
+    "pl": "Oficer Stasi podsłuchuje cudze życie, aż zmienia się jego własne. Nagrodzony Oscarem niemiecki film na scenie.",
+    "hu": "Egy Stasi-tiszt mások életét hallgatja le, míg a sajátja is megváltozik. Az Oscar-díjas német film színpadon."
+  },
+  "46930": {
+    "cs": "Zásnuby v zoo a soud kvůli porušenému slibu. Dvě krátké a vtipné operety Arthura Sullivana v jednom večeru.",
+    "en": "An engagement at the zoo and a trial over a broken promise. Two short, witty Sullivan operettas in one evening.",
+    "de": "Eine Verlobung im Zoo und ein Prozess um ein gebrochenes Versprechen. Zwei kurze, witzige Operetten von Sullivan an einem Abend.",
+    "sk": "Zásnuby v zoo a súd pre porušený sľub. Dve krátke a vtipné operety Arthura Sullivana v jednom večere.",
+    "pl": "Zaręczyny w zoo i proces o złamaną obietnicę. Dwie krótkie, dowcipne operetki Sullivana w jeden wieczór.",
+    "hu": "Eljegyzés az állatkertben és per egy megszegett ígéret miatt. Sullivan két rövid, szellemes operettje egy este."
+  },
+  "46933": {
+    "cs": "Kam až může zajít láska a víra? Silná opera podle filmu Larse von Triera, zasazená na odlehlý skotský ostrov.",
+    "en": "How far can love and faith go? A powerful opera based on Lars von Trier’s film, set on a remote Scottish island.",
+    "de": "Wie weit können Liebe und Glaube gehen? Eine starke Oper nach Lars von Triers Film, angesiedelt auf einer entlegenen schottischen Insel.",
+    "sk": "Kam až môže zájsť láska a viera? Silná opera podľa filmu Larsa von Triera, zasadená na odľahlý škótsky ostrov.",
+    "pl": "Jak daleko mogą sięgnąć miłość i wiara? Mocna opera według filmu Larsa von Triera, rozgrywająca się na odległej szkockiej wyspie.",
+    "hu": "Meddig mehet el a szerelem és a hit? Erőteljes opera Lars von Trier filmje alapján, egy távoli skót szigeten."
+  },
+  "46954": {
+    "cs": "Popelka po anglicku, s písničkami, vtipy a publikem, které se zapojuje. Vánoční pohádka pro celou rodinu.",
+    "en": "Cinderella the British way, with songs, jokes and an audience that joins in. A Christmas treat for the whole family.",
+    "de": "Aschenputtel auf Britisch, mit Songs, Witz und einem Publikum, das mitmacht. Ein Weihnachtsspaß für die ganze Familie.",
+    "sk": "Popoluška po anglicky, s pesničkami, vtipmi a publikom, ktoré sa zapája. Vianočná rozprávka pre celú rodinu.",
+    "pl": "Kopciuszek po brytyjsku, z piosenkami, żartami i publicznością, która bierze udział. Świąteczna baśń dla całej rodziny.",
+    "hu": "Hamupipőke angol módra, dalokkal, viccekkel és a közönség részvételével. Karácsonyi mese az egész családnak."
+  },
+  "46967": {
+    "cs": "Tichá dívka umí zpívat jako Judy Garland, ale jen za zavřenými dveřmi. Co se stane, když ji někdo postaví na pódium?",
+    "en": "A quiet girl can sing like Judy Garland, but only behind closed doors. What happens when someone puts her on a stage?",
+    "de": "Ein stilles Mädchen singt wie Judy Garland, aber nur hinter verschlossener Tür. Was passiert, wenn man sie auf die Bühne stellt?",
+    "sk": "Tiché dievča vie spievať ako Judy Garland, ale len za zatvorenými dverami. Čo sa stane, keď ho niekto postaví na pódium?",
+    "pl": "Cicha dziewczyna śpiewa jak Judy Garland, ale tylko za zamkniętymi drzwiami. Co się stanie, gdy ktoś postawi ją na scenie?",
+    "hu": "Egy csendes lány úgy énekel, mint Judy Garland, de csak zárt ajtók mögött. Mi történik, ha valaki színpadra állítja?"
+  },
+  "46996": {
+    "cs": "Posledních sedm dní Ježíšova života očima Jidáše. Legendární rocková opera Andrewa Lloyda Webbera.",
+    "en": "The last seven days of Jesus’s life seen through the eyes of Judas. Andrew Lloyd Webber’s legendary rock opera.",
+    "de": "Die letzten sieben Tage Jesu aus der Sicht von Judas. Andrew Lloyd Webbers legendäre Rockoper.",
+    "sk": "Posledných sedem dní Ježišovho života očami Judáša. Legendárna rocková opera Andrewa Lloyda Webbera.",
+    "pl": "Ostatnie siedem dni życia Jezusa oczami Judasza. Legendarna rock opera Andrew Lloyda Webbera.",
+    "hu": "Jézus életének utolsó hét napja Júdás szemével. Andrew Lloyd Webber legendás rockoperája."
+  },
+  "47034": {
+    "cs": "Dvě znepřátelené rodiny a láska, která nemůže dopadnout dobře. Shakespearův příběh v baletu s Prokofjevovou hudbou.",
+    "en": "Two feuding families and a love that cannot end well. Shakespeare’s story as a ballet to Prokofiev’s music.",
+    "de": "Zwei verfeindete Familien und eine Liebe, die nicht gut enden kann. Shakespeares Geschichte als Ballett zu Prokofjews Musik.",
+    "sk": "Dve znepriatelené rodiny a láska, ktorá nemôže dopadnúť dobre. Shakespearov príbeh v balete s Prokofievovou hudbou.",
+    "pl": "Dwa zwaśnione rody i miłość, która nie może skończyć się dobrze. Historia Szekspira jako balet z muzyką Prokofiewa.",
+    "hu": "Két viszálykodó család és egy szerelem, amelynek nem lehet jó vége. Shakespeare története balettként, Prokofjev zenéjére."
+  },
+  "47065": {
+    "cs": "Popelka, Karkulka i Jack se potkají v jednom lese. Sondheimův chytrý muzikál o tom, co přijde po „šťastně až navěky“.",
+    "en": "Cinderella, Red Riding Hood and Jack meet in the same woods. Sondheim’s clever musical about what comes after “happily ever after”.",
+    "de": "Aschenputtel, Rotkäppchen und Hans treffen sich im selben Wald. Sondheims kluges Musical darüber, was nach dem Happy End kommt.",
+    "sk": "Popoluška, Čiapočka aj Jack sa stretnú v jednom lese. Sondheimov múdry muzikál o tom, čo príde po „šťastne až naveky“.",
+    "pl": "Kopciuszek, Czerwony Kapturek i Jaś spotykają się w jednym lesie. Mądry musical Sondheima o tym, co dzieje się po „długo i szczęśliwie“.",
+    "hu": "Hamupipőke, Piroska és Jack ugyanabban az erdőben találkozik. Sondheim okos musicalje arról, mi jön a boldog befejezés után."
+  },
   "47105": {
     "cs": "Vraťte se do kouzelnického světa s další generací rodiny Potterových. Magie, která se odehrává přímo na jevišti.",
     "en": "Return to the wizarding world with the next generation of the Potter family. Magic unfolding live on stage.",
@@ -142,5 +814,1101 @@
     "sk": "Vráťte sa do čarodejníckeho sveta s ďalšou generáciou rodiny Potterovcov. Mágia priamo na javisku.",
     "pl": "Wróć do świata czarodziejów z kolejnym pokoleniem rodziny Potterów. Magia dzieje się na żywo na scenie.",
     "hu": "Térj vissza a varázsvilágba a Potter család következő nemzedékével. Varázslat élőben a színpadon."
+  },
+  "47108": {
+    "cs": "Jamajské loučení trvá devět nocí a sejde se na něm celá rodina. Rum, jídlo a pravdy, které už nejde odkládat.",
+    "en": "A Jamaican farewell lasts nine nights and brings the whole family together. Rum, food and truths that can no longer wait.",
+    "de": "Ein jamaikanischer Abschied dauert neun Nächte, und die ganze Familie kommt. Rum, Essen und Wahrheiten, die nicht mehr warten.",
+    "sk": "Jamajská rozlúčka trvá deväť nocí a zíde sa na nej celá rodina. Rum, jedlo a pravdy, ktoré sa už nedajú odkladať.",
+    "pl": "Jamajskie pożegnanie trwa dziewięć nocy i gromadzi całą rodzinę. Rum, jedzenie i prawdy, których nie da się już odkładać.",
+    "hu": "Egy jamaicai búcsú kilenc éjszakán át tart, és összehozza az egész családot. Rum, étel és halogathatatlan igazságok."
+  },
+  "47131": {
+    "cs": "Obr George má konečně nové šaty, ale zvířátka je potřebují víc. Laskavý rodinný muzikál od autorky Gruffala.",
+    "en": "George the giant finally has smart new clothes, but the animals need them more. A kind family musical from the author of The Gruffalo.",
+    "de": "Riese George hat endlich neue Kleider, doch die Tiere brauchen sie dringender. Ein liebevolles Familienmusical der Grüffelo-Autorin.",
+    "sk": "Obor George má konečne nové šaty, ale zvieratká ich potrebujú viac. Láskavý rodinný muzikál od autorky Gruffala.",
+    "pl": "Olbrzym George ma wreszcie nowe ubranie, ale zwierzęta potrzebują go bardziej. Ciepły musical rodzinny autorki Gruffala.",
+    "hu": "George, az óriás végre új ruhát kap, de az állatoknak nagyobb szükségük van rá. Kedves családi musical a Graffaló írójától."
+  },
+  "47136": {
+    "cs": "Turista bez noclehu, berlínská barmanka a jedna noc. Ráno ale vyjdou najevo tajemství, která nejde přehlédnout.",
+    "en": "A traveller with nowhere to stay, a Berlin barmaid and one night. By morning, secrets emerge that cannot be ignored.",
+    "de": "Ein Reisender ohne Unterkunft, eine Berliner Barfrau und eine Nacht. Am Morgen kommen Geheimnisse ans Licht.",
+    "sk": "Turista bez noclehu, berlínska barmanka a jedna noc. Ráno však vyjdú najavo tajomstvá, ktoré nemožno prehliadnuť.",
+    "pl": "Podróżnik bez noclegu, berlińska barmanka i jedna noc. Nad ranem wychodzą na jaw tajemnice, których nie da się pominąć.",
+    "hu": "Egy szállás nélküli utazó, egy berlini pultoslány és egy éjszaka. Reggelre olyan titkok derülnek ki, amelyek mellett nem lehet elmenni."
+  },
+  "47151": {
+    "cs": "Písně, proměny a světy Davida Bowieho na obřích plátnech kolem vás. Zážitek pro fanoušky i pro ty, kdo ho teprve objevují.",
+    "en": "The songs, faces and worlds of David Bowie on giant screens around you. For fans and for those just discovering him.",
+    "de": "Songs, Verwandlungen und Welten von David Bowie auf riesigen Flächen um Sie herum. Für Fans und Neuentdecker.",
+    "sk": "Piesne, premeny a svety Davida Bowieho na obrích plátnach okolo vás. Zážitok pre fanúšikov aj pre tých, ktorí ho len objavujú.",
+    "pl": "Piosenki, wcielenia i światy Davida Bowiego na ogromnych ekranach dookoła. Dla fanów i dla tych, którzy dopiero go odkrywają.",
+    "hu": "David Bowie dalai, alakváltásai és világai óriási kivetítőkön körülötted. Rajongóknak és most ismerkedőknek."
+  },
+  "47170": {
+    "cs": "Vánoční příběh o lakomci Scroogeovi s akrobaty a živým zpěvem. Dickens, jak ho z knížky neznáte.",
+    "en": "The Christmas tale of Scrooge with acrobats and live singing. Dickens as you’ve never read him.",
+    "de": "Die Weihnachtsgeschichte vom Geizhals Scrooge mit Akrobatik und Gesang. Dickens, wie Sie ihn nicht aus dem Buch kennen.",
+    "sk": "Vianočný príbeh o lakomcovi Scroogeovi s akrobatmi a živým spevom. Dickens, akého z knižky nepoznáte.",
+    "pl": "Świąteczna opowieść o skąpcu Scrooge’u z akrobatami i śpiewem na żywo. Dickens, jakiego nie znasz z książki.",
+    "hu": "Scrooge karácsonyi története akrobatákkal és élő énekkel. Dickens, ahogyan a könyvből nem ismered."
+  },
+  "47215": {
+    "cs": "Jeden dopis a celý život se zastaví. Příběh muže, kterého chtějí vyhostit ze země, kde je doma.",
+    "en": "One letter and a whole life stops. The story of a man facing deportation from the country he calls home.",
+    "de": "Ein Brief, und ein ganzes Leben steht still. Die Geschichte eines Mannes, der aus seiner Heimat abgeschoben werden soll.",
+    "sk": "Jeden list a celý život sa zastaví. Príbeh muža, ktorého chcú vyhostiť z krajiny, kde je doma.",
+    "pl": "Jeden list i całe życie się zatrzymuje. Historia człowieka, który ma zostać wydalony z kraju, gdzie jest u siebie.",
+    "hu": "Egy levél, és megáll egy egész élet. Egy férfi története, akit ki akarnak toloncolni az otthonából."
+  },
+  "47219": {
+    "cs": "Pohovor na nejmocnější místo světa a zkoušky, které jsou čím dál tvrdší. Napínavá hra o moci a o tom, co za ni jste ochotni dát.",
+    "en": "An interview for the most powerful job in the world, with ever more brutal tests. A tense play about power and its price.",
+    "de": "Ein Vorstellungsgespräch für den mächtigsten Posten der Welt, mit immer härteren Tests. Ein spannendes Stück über Macht und ihren Preis.",
+    "sk": "Pohovor na najmocnejšie miesto sveta a skúšky, ktoré sú čoraz tvrdšie. Napínavá hra o moci a o tom, čo za ňu ste ochotní dať.",
+    "pl": "Rozmowa o najpotężniejszą posadę świata i coraz brutalniejsze testy. Pełna napięcia sztuka o władzy i jej cenie.",
+    "hu": "Állásinterjú a világ leghatalmasabb posztjára, egyre keményebb próbákkal. Feszült darab a hatalomról és az áráról."
+  },
+  "47226": {
+    "cs": "Emma a Dexter a jeden den v roce, rok za rokem. Romantický muzikál podle světového bestselleru Davida Nichollse.",
+    "en": "Emma, Dexter and the same day, year after year. A romantic musical based on David Nicholls’s global bestseller.",
+    "de": "Emma, Dexter und derselbe Tag, Jahr für Jahr. Ein romantisches Musical nach dem Weltbestseller von David Nicholls.",
+    "sk": "Emma a Dexter a jeden deň v roku, rok za rokom. Romantický muzikál podľa svetového bestselleru Davida Nichollsa.",
+    "pl": "Emma, Dexter i ten sam dzień, rok po roku. Romantyczny musical według światowego bestsellera Davida Nichollsa.",
+    "hu": "Emma, Dexter és ugyanaz a nap, évről évre. Romantikus musical David Nicholls világsikerű regénye alapján."
+  },
+  "47246": {
+    "cs": "Ochotníci hrají Dickense a kulisy, herci i příběh se jim rozpadají pod rukama. Vánoční komedie, kde se nepovede vůbec nic.",
+    "en": "Amateurs stage Dickens while the set, the cast and the plot fall apart. A Christmas comedy in which nothing goes right.",
+    "de": "Laien spielen Dickens, während Kulisse, Ensemble und Handlung zerfallen. Eine Weihnachtskomödie, in der nichts gelingt.",
+    "sk": "Ochotníci hrajú Dickensa a kulisy, herci aj príbeh sa im rozpadajú pod rukami. Vianočná komédia, kde sa nepodarí vôbec nič.",
+    "pl": "Amatorzy wystawiają Dickensa, a scenografia, obsada i fabuła rozpadają się na oczach widzów. Świąteczna komedia, w której nic nie wychodzi.",
+    "hu": "Amatőrök adják elő Dickenst, miközben szétesik a díszlet, a társulat és a történet. Karácsonyi vígjáték, ahol semmi sem sikerül."
+  },
+  "47269": {
+    "cs": "Truhla plná dopisů od matky, o které si myslel, že ho opustila. Nový muzikál o dospívání a rodinném tajemství.",
+    "en": "A trunk of letters from the mother he thought had abandoned him. A new musical about growing up and a family secret.",
+    "de": "Eine Truhe voller Briefe der Mutter, die ihn angeblich verlassen hatte. Ein neues Musical über das Erwachsenwerden und ein Familiengeheimnis.",
+    "sk": "Truhlica plná listov od matky, o ktorej si myslel, že ho opustila. Nový muzikál o dospievaní a rodinnom tajomstve.",
+    "pl": "Kufer listów od matki, o której myślał, że go porzuciła. Nowy musical o dorastaniu i rodzinnej tajemnicy.",
+    "hu": "Egy láda levél az anyától, akiről azt hitte, elhagyta őt. Új musical a felnőtté válásról és egy családi titokról."
+  },
+  "47280": {
+    "cs": "Nejlepší baletní sólisté světa na jednom pódiu. Galavečer slavných ukázek i nových jmen.",
+    "en": "The world’s finest ballet soloists on one stage. A gala evening of famous excerpts and new names.",
+    "de": "Die besten Ballettsolisten der Welt auf einer Bühne. Ein Galaabend mit berühmten Ausschnitten und neuen Namen.",
+    "sk": "Najlepší baletní sólisti sveta na jednom pódiu. Galavečer slávnych ukážok aj nových mien.",
+    "pl": "Najlepsi soliści baletowi świata na jednej scenie. Gala słynnych fragmentów i nowych nazwisk.",
+    "hu": "A világ legjobb balettszólistái egy színpadon. Gálaest híres részletekkel és új nevekkel."
+  },
+  "47299": {
+    "cs": "Hrst kouzelných fazolí a cesta až do oblak. Pravé britské vánoční panto v historickém divadle Hackney Empire.",
+    "en": "A handful of magic beans and a climb into the clouds. A true British pantomime at the historic Hackney Empire.",
+    "de": "Eine Handvoll Zauberbohnen und der Weg bis in die Wolken. Echte britische Weihnachts-Panto im historischen Hackney Empire.",
+    "sk": "Hrsť čarovných fazúľ a cesta až do oblakov. Pravé britské vianočné panto v historickom divadle Hackney Empire.",
+    "pl": "Garść magicznych fasolek i droga aż do chmur. Prawdziwa brytyjska panto w zabytkowym Hackney Empire.",
+    "hu": "Egy marék varázsbab és út egészen a felhőkig. Igazi brit karácsonyi panto a patinás Hackney Empire színházban."
+  },
+  "47301": {
+    "cs": "Mít dítě, nebo nemít? Zoey a Ethan mají v životě jasno ve všem, jen v tomhle ne. Vtipná hra o největším rozhodnutí ve dvou.",
+    "en": "To have a baby or not? Zoey and Ethan have everything figured out except this. A witty play about a couple’s biggest decision.",
+    "de": "Kind oder kein Kind? Zoey und Ethan haben alles geklärt, nur das nicht. Ein witziges Stück über die größte Entscheidung zu zweit.",
+    "sk": "Mať dieťa, alebo nemať? Zoey a Ethan majú v živote jasno vo všetkom, len v tomto nie. Vtipná hra o najväčšom rozhodnutí vo dvojici.",
+    "pl": "Mieć dziecko czy nie? Zoey i Ethan mają poukładane wszystko poza tym. Dowcipna sztuka o największej decyzji we dwoje.",
+    "hu": "Legyen gyerek vagy ne? Zoey és Ethan mindent tisztázott, csak ezt nem. Szellemes darab egy pár legnagyobb döntéséről."
+  },
+  "47337": {
+    "cs": "Mladý rabín se postaví nejbohatšímu muži své obce. Ostrý souboj zásad a peněz.",
+    "en": "A young rabbi stands up to the richest man in his congregation. A sharp contest between principle and money.",
+    "de": "Ein junger Rabbi stellt sich dem reichsten Mann seiner Gemeinde entgegen. Ein scharfes Duell zwischen Prinzipien und Geld.",
+    "sk": "Mladý rabín sa postaví najbohatšiemu mužovi svojej obce. Ostrý súboj zásad a peňazí.",
+    "pl": "Młody rabin przeciwstawia się najbogatszemu człowiekowi w gminie. Ostry pojedynek zasad i pieniędzy.",
+    "hu": "Egy fiatal rabbi szembeszáll közössége leggazdagabb emberével. Éles küzdelem az elvek és a pénz között."
+  },
+  "47347": {
+    "cs": "Skotská tancovačka, u které nevydržíte sedět. Muzikál, kde se příběh mísí s lidovou hudbou a tancem.",
+    "en": "A Scottish dance night that won’t let you sit still. A musical where the story mixes with folk music and dancing.",
+    "de": "Ein schottischer Tanzabend, bei dem niemand still sitzt. Ein Musical, in dem sich Geschichte, Folkmusik und Tanz mischen.",
+    "sk": "Škótska tancovačka, pri ktorej nevydržíte sedieť. Muzikál, kde sa príbeh mieša s ľudovou hudbou a tancom.",
+    "pl": "Szkocka potańcówka, na której nie usiedzisz. Musical, w którym historia miesza się z muzyką ludową i tańcem.",
+    "hu": "Skót táncest, ahol nem lehet nyugton ülni. Musical, amelyben a történet népzenével és tánccal keveredik."
+  },
+  "47381": {
+    "cs": "Zvířata si sedají k jednacímu stolu a lidstvo musí odpovídat. Hra při svíčkách v komorním sále divadla Globe.",
+    "en": "The animals take their seats at the negotiating table and humanity must answer. A candlelit play in the Globe’s indoor theatre.",
+    "de": "Die Tiere setzen sich an den Verhandlungstisch, und die Menschheit muss antworten. Ein Stück bei Kerzenschein im Globe.",
+    "sk": "Zvieratá si sadajú k rokovaciemu stolu a ľudstvo musí odpovedať. Hra pri sviečkach v komornej sále divadla Globe.",
+    "pl": "Zwierzęta zasiadają do negocjacji, a ludzkość musi odpowiedzieć. Sztuka przy świecach w kameralnej sali teatru Globe.",
+    "hu": "Az állatok tárgyalóasztalhoz ülnek, és az emberiségnek felelnie kell. Gyertyafényes darab a Globe kamaratermében."
+  },
+  "47382": {
+    "cs": "Vládnout ve stínu slavného bratra není snadné. Málo hraný Shakespeare při svíčkách v komorním sále divadla Globe.",
+    "en": "Ruling in the shadow of a famous brother is not easy. A rarely staged Shakespeare by candlelight at the Globe.",
+    "de": "Im Schatten eines berühmten Bruders zu herrschen ist nicht leicht. Ein selten gespielter Shakespeare bei Kerzenschein im Globe.",
+    "sk": "Vládnuť v tieni slávneho brata nie je ľahké. Málo hraný Shakespeare pri sviečkach v komornej sále divadla Globe.",
+    "pl": "Niełatwo rządzić w cieniu sławnego brata. Rzadko grany Szekspir przy świecach w teatrze Globe.",
+    "hu": "Nem könnyű egy híres testvér árnyékában uralkodni. Ritkán játszott Shakespeare gyertyafénynél a Globe-ban."
+  },
+  "47384": {
+    "cs": "Herečka, spisovatel, syn a dívka, která sní o jevišti. Čechovova hra o umění, ješitnosti a lásce při svíčkách v Globe.",
+    "en": "An actress, a writer, a son and a girl who dreams of the stage. Chekhov’s play of art, ego and love by candlelight at the Globe.",
+    "de": "Eine Schauspielerin, ein Schriftsteller, ein Sohn und ein Mädchen mit Bühnenträumen. Tschechows „Die Möwe“ bei Kerzenschein im Globe.",
+    "sk": "Herečka, spisovateľ, syn a dievča, ktoré sníva o javisku. Čechovova hra o umení, márnivosti a láske pri sviečkach v Globe.",
+    "pl": "Aktorka, pisarz, syn i dziewczyna marząca o scenie. Sztuka Czechowa o sztuce, próżności i miłości przy świecach w Globe.",
+    "hu": "Egy színésznő, egy író, egy fiú és egy színpadról álmodó lány. Csehov darabja művészetről és szerelemről gyertyafénynél a Globe-ban."
+  },
+  "47385": {
+    "cs": "Komu u stolu můžete věřit? Slavná televizní hra Zrádci naživo, tentokrát hrajete vy.",
+    "en": "Who at the table can you trust? The hit TV game The Traitors live, and this time you are the player.",
+    "de": "Wem am Tisch können Sie trauen? Das Erfolgsformat The Traitors live, und diesmal spielen Sie selbst.",
+    "sk": "Komu pri stole môžete veriť? Slávna televízna hra Zradcovia naživo, tentoraz hráte vy.",
+    "pl": "Komu przy stole możesz ufać? Telewizyjny hit The Traitors na żywo, a tym razem grasz Ty.",
+    "hu": "Kiben bízhatsz az asztalnál? A The Traitors, a tévés siker élőben, és ezúttal te játszol."
+  },
+  "47387": {
+    "cs": "Spiknutí, dýka a přátelé, kterým nejde věřit. Shakespearův politický thriller při svíčkách v komorním sále divadla Globe.",
+    "en": "A conspiracy, a dagger and friends you cannot trust. Shakespeare’s political thriller by candlelight at the Globe.",
+    "de": "Eine Verschwörung, ein Dolch und Freunde, denen man nicht trauen kann. Shakespeares Politthriller bei Kerzenschein im Globe.",
+    "sk": "Sprisahanie, dýka a priatelia, ktorým sa nedá veriť. Shakespearov politický triler pri sviečkach v komornej sále divadla Globe.",
+    "pl": "Spisek, sztylet i przyjaciele, którym nie można ufać. Polityczny thriller Szekspira przy świecach w teatrze Globe.",
+    "hu": "Összeesküvés, tőr és barátok, akikben nem lehet bízni. Shakespeare politikai thrillere gyertyafénynél a Globe-ban."
+  },
+  "47401": {
+    "cs": "Na koštěti čarodějnice je místa dost, dokud nepřiletí drak. Oblíbená knížka autorů Gruffala s písničkami a loutkami.",
+    "en": "There is plenty of room on the witch’s broom, until a dragon turns up. The favourite book by the makers of The Gruffalo, with songs and puppets.",
+    "de": "Auf dem Besen der Hexe ist Platz für alle, bis ein Drache auftaucht. Das beliebte Buch der Grüffelo-Macher mit Liedern und Puppen.",
+    "sk": "Na metle čarodejnice je miesta dosť, kým nepriletí drak. Obľúbená knižka autorov Gruffala s pesničkami a bábkami.",
+    "pl": "Na miotle czarownicy jest dużo miejsca, dopóki nie zjawi się smok. Ulubiona książka twórców Gruffala z piosenkami i lalkami.",
+    "hu": "A boszorkány seprűjén mindenkinek jut hely, amíg fel nem bukkan egy sárkány. A Graffaló alkotóinak könyve dalokkal és bábokkal."
+  },
+  "47409": {
+    "cs": "Jeden komik, ploutve a celá světová literatura. Skoro nahý a naprosto odhodlaný Garry Starr zachraňuje klasické knihy.",
+    "en": "One comedian, a pair of flippers and all of classic literature. Nearly naked and utterly determined, Garry Starr saves the great books.",
+    "de": "Ein Komiker, Schwimmflossen und die ganze Weltliteratur. Fast nackt und wild entschlossen rettet Garry Starr die Klassiker.",
+    "sk": "Jeden komik, plutvy a celá svetová literatúra. Takmer nahý a úplne odhodlaný Garry Starr zachraňuje klasické knihy.",
+    "pl": "Jeden komik, płetwy i cała literatura światowa. Prawie nagi i w pełni zdeterminowany Garry Starr ratuje klasykę.",
+    "hu": "Egy komikus, egy pár uszony és a teljes világirodalom. Garry Starr szinte meztelenül és eltökélten menti meg a klasszikusokat."
+  },
+  "47411": {
+    "cs": "Úzkostlivý komik konečně potká toho pravého, a všechno pokazí. Vtipná i znepokojivá hra pro jednoho herce.",
+    "en": "An anxious comedian finally meets Mr Right and gets everything wrong. A funny and unsettling play for one actor.",
+    "de": "Ein ängstlicher Comedian trifft endlich den Richtigen und macht alles falsch. Ein witziges und verstörendes Solostück.",
+    "sk": "Úzkostlivý komik konečne stretne toho pravého, a všetko pokazí. Vtipná aj znepokojivá hra pre jedného herca.",
+    "pl": "Lękliwy komik wreszcie spotyka tego jedynego i wszystko psuje. Zabawny i niepokojący monodram.",
+    "hu": "Egy szorongó komikus végre megtalálja az igazit, és mindent elront. Mulatságos és nyugtalanító egyszemélyes darab."
+  },
+  "47549": {
+    "cs": "Slavné muzikálové melodie v podání smyčcového kvarteta. Kostel v Covent Garden rozzáří stovky svíček.",
+    "en": "Famous musical theatre melodies played by a string quartet. Hundreds of candles light up a church in Covent Garden.",
+    "de": "Berühmte Musicalmelodien, gespielt von einem Streichquartett. Hunderte Kerzen erleuchten eine Kirche in Covent Garden.",
+    "sk": "Slávne muzikálové melódie v podaní sláčikového kvarteta. Kostol v Covent Garden rozžiaria stovky sviečok.",
+    "pl": "Słynne melodie musicalowe w wykonaniu kwartetu smyczkowego. Setki świec rozświetlają kościół w Covent Garden.",
+    "hu": "Híres musicaldallamok vonósnégyes előadásában. Gyertyák százai világítják meg a Covent Garden-i templomot."
+  },
+  "47594": {
+    "cs": "Popelka plná dvojsmyslů a travesti hvězd. Vánoční komedie jen pro dospělé.",
+    "en": "Cinderella full of innuendo and drag stars. A Christmas comedy strictly for adults.",
+    "de": "Aschenputtel voller Zweideutigkeiten und Drag-Stars. Eine Weihnachtskomödie nur für Erwachsene.",
+    "sk": "Popoluška plná dvojzmyslov a travesti hviezd. Vianočná komédia len pre dospelých.",
+    "pl": "Kopciuszek pełen dwuznaczności i gwiazd dragu. Świąteczna komedia tylko dla dorosłych.",
+    "hu": "Hamupipőke kétértelmű poénokkal és dragsztárokkal. Karácsonyi vígjáték, kizárólag felnőtteknek."
+  },
+  "47613": {
+    "cs": "Herci umírají přímo na jevišti a stopy vedou k vánoční koledě. Sherlock Holmes má na rozluštění dvanáct dní.",
+    "en": "Actors are dying mid-scene and the clues lead to a Christmas carol. Sherlock Holmes faces a festive mystery.",
+    "de": "Schauspieler sterben mitten in der Szene, und die Spuren führen zu einem Weihnachtslied. Ein festlicher Fall für Sherlock Holmes.",
+    "sk": "Herci zomierajú priamo na javisku a stopy vedú k vianočnej kolede. Sviatočný prípad pre Sherlocka Holmesa.",
+    "pl": "Aktorzy giną w trakcie scen, a tropy prowadzą do kolędy. Świąteczna zagadka dla Sherlocka Holmesa.",
+    "hu": "Színészek halnak meg jelenet közben, a nyomok pedig egy karácsonyi dalhoz vezetnek. Ünnepi rejtély Sherlock Holmesnak."
+  },
+  "47723": {
+    "cs": "Filozof hledá smysl světa a vedle v obýváku se našla mrtvola. Bláznivě chytrá komedie Toma Stopparda, i s akrobaty.",
+    "en": "A philosopher ponders the meaning of it all while there is a body in the next room. Tom Stoppard’s dazzlingly clever comedy, acrobats included.",
+    "de": "Ein Philosoph sucht den Sinn der Welt, während nebenan eine Leiche liegt. Tom Stoppards irrwitzig kluge Komödie, mit Akrobaten.",
+    "sk": "Filozof hľadá zmysel sveta a vedľa v obývačke sa našla mŕtvola. Bláznivo múdra komédia Toma Stopparda, aj s akrobatmi.",
+    "pl": "Filozof szuka sensu świata, a w pokoju obok leżą zwłoki. Szalenie inteligentna komedia Toma Stopparda, z akrobatami.",
+    "hu": "Egy filozófus a világ értelmét keresi, miközben a szomszéd szobában holttest hever. Tom Stoppard szédítően okos vígjátéka akrobatákkal."
+  },
+  "47727": {
+    "cs": "Petrohrad po pádu komunismu: hranolky, chaos a sny o KGB. Černá komedie o lidech, kteří se učí žít ve svobodě.",
+    "en": "St Petersburg after communism: fast food, chaos and dreams of the KGB. A dark comedy about people learning to live with freedom.",
+    "de": "St. Petersburg nach dem Kommunismus: Fast Food, Chaos und KGB-Träume. Eine schwarze Komödie über das Lernen, frei zu sein.",
+    "sk": "Petrohrad po páde komunizmu: hranolčeky, chaos a sny o KGB. Čierna komédia o ľuďoch, ktorí sa učia žiť v slobode.",
+    "pl": "Petersburg po upadku komunizmu: fast foody, chaos i marzenia o KGB. Czarna komedia o ludziach, którzy uczą się wolności.",
+    "hu": "Szentpétervár a kommunizmus bukása után: gyorsétterem, káosz és KGB-s álmok. Fekete komédia a szabadság tanulásáról."
+  },
+  "47801": {
+    "cs": "Hospoda na jevišti, skutečné pivo a chlapi, kteří umí zpívat. Hity od Queen po Adele jako mezi kamarády.",
+    "en": "A pub on stage, real beer and a group of men who can really sing. Hits from Queen to Adele, as if among friends.",
+    "de": "Eine Kneipe auf der Bühne, echtes Bier und Männer, die singen können. Hits von Queen bis Adele wie unter Freunden.",
+    "sk": "Krčma na javisku, skutočné pivo a chlapi, ktorí vedia spievať. Hity od Queen po Adele ako medzi kamarátmi.",
+    "pl": "Pub na scenie, prawdziwe piwo i faceci, którzy naprawdę umieją śpiewać. Przeboje od Queen po Adele, jak wśród przyjaciół.",
+    "hu": "Egy pub a színpadon, igazi sör és férfiak, akik tényleg tudnak énekelni. Slágerek a Queentől Adele-ig, mintha barátok közt lennél."
+  },
+  "47806": {
+    "cs": "Londýnští aktivisté za práva gayů a velšští horníci na jedné barikádě. Muzikál podle skutečného příběhu z roku 1984.",
+    "en": "London gay activists and Welsh miners stand side by side. A musical based on a true story from 1984.",
+    "de": "Londoner Schwulen- und Lesbenaktivisten und walisische Bergleute Seite an Seite. Ein Musical nach einer wahren Geschichte von 1984.",
+    "sk": "Londýnski aktivisti za práva gejov a waleskí baníci na jednej barikáde. Muzikál podľa skutočného príbehu z roku 1984.",
+    "pl": "Londyńscy aktywiści gejowscy i walijscy górnicy ramię w ramię. Musical oparty na prawdziwej historii z 1984 roku.",
+    "hu": "Londoni melegjogi aktivisták és walesi bányászok egymás mellett. Musical egy igaz történet alapján, 1984-ből."
+  },
+  "47823": {
+    "cs": "Quentin Tarantino poprvé na West Endu. Šermířská komedie, ve které hraje Sacha Baron Cohen.",
+    "en": "Quentin Tarantino comes to the West End. A swashbuckling comedy starring Sacha Baron Cohen.",
+    "de": "Quentin Tarantino kommt ins West End. Eine Degenkomödie mit Sacha Baron Cohen.",
+    "sk": "Quentin Tarantino prichádza na West End. Šermiarska komédia, v ktorej hrá Sacha Baron Cohen.",
+    "pl": "Quentin Tarantino na West Endzie. Komedia płaszcza i szpady z Sachą Baronem Cohenem.",
+    "hu": "Quentin Tarantino a West Enden. Kardozós vígjáték Sacha Baron Cohennel."
+  },
+  "47884": {
+    "cs": "Zlatá vstupenka do nejpodivnější továrny na světě. Willy Wonka, čokoláda a kluk, který si zaslouží štěstí.",
+    "en": "A golden ticket to the strangest factory in the world. Willy Wonka, chocolate and a boy who deserves some luck.",
+    "de": "Ein goldenes Ticket in die seltsamste Fabrik der Welt. Willy Wonka, Schokolade und ein Junge, der Glück verdient.",
+    "sk": "Zlatá vstupenka do najčudnejšej továrne na svete. Willy Wonka, čokoláda a chlapec, ktorý si zaslúži šťastie.",
+    "pl": "Złoty bilet do najdziwniejszej fabryki świata. Willy Wonka, czekolada i chłopiec, któremu należy się szczęście.",
+    "hu": "Arany belépő a világ legfurcsább gyárába. Willy Wonka, csokoládé és egy fiú, aki megérdemli a szerencsét."
+  },
+  "47885": {
+    "cs": "Tanečník, kterého Británie zná z televizní soutěže, tančí svůj vlastní příběh. Večer plný energie, rytmů a radosti.",
+    "en": "The dancer Britain loves from Strictly tells his own story in dance. An evening of energy, rhythm and joy.",
+    "de": "Der aus dem britischen Fernsehen bekannte Tänzer erzählt tanzend seine eigene Geschichte. Ein Abend voller Energie und Freude.",
+    "sk": "Tanečník, ktorého Británia pozná z televíznej súťaže, tancuje svoj vlastný príbeh. Večer plný energie, rytmov a radosti.",
+    "pl": "Tancerz znany Brytyjczykom z telewizji opowiada tańcem własną historię. Wieczór pełen energii, rytmu i radości.",
+    "hu": "A brit tévéből ismert táncos a saját történetét táncolja el. Energiával, ritmussal és örömmel teli este."
+  },
+  "47953": {
+    "cs": "Princezna zakletá v labuť a Čajkovského hudba. Slavný balet v podání souboru z chilského Santiaga.",
+    "en": "A princess turned into a swan and Tchaikovsky’s music. The famous ballet performed by the company from Santiago, Chile.",
+    "de": "Eine in einen Schwan verzauberte Prinzessin und Tschaikowskys Musik. Das berühmte Ballett, getanzt vom Ensemble aus Santiago de Chile.",
+    "sk": "Princezná zakliata na labuť a Čajkovského hudba. Slávny balet v podaní súboru z čilského Santiaga.",
+    "pl": "Księżniczka zaklęta w łabędzia i muzyka Czajkowskiego. Słynny balet w wykonaniu zespołu z Santiago w Chile.",
+    "hu": "Hattyúvá változtatott hercegnő és Csajkovszkij zenéje. A híres balett a chilei Santiago társulatának előadásában."
+  },
+  "47964": {
+    "cs": "Popelka v Londýně za války, kde princem je zraněný pilot. Taneční příběh choreografa Matthewa Bournea.",
+    "en": "Cinderella in wartime London, where the prince is a wounded pilot. A dance story by choreographer Matthew Bourne.",
+    "de": "Aschenputtel im London der Kriegszeit, der Prinz ist ein verwundeter Pilot. Eine Tanzgeschichte von Matthew Bourne.",
+    "sk": "Popoluška vo vojnovom Londýne, kde je princom zranený pilot. Tanečný príbeh choreografa Matthewa Bournea.",
+    "pl": "Kopciuszek w wojennym Londynie, gdzie księciem jest ranny pilot. Taneczna opowieść Matthew Bourne’a.",
+    "hu": "Hamupipőke a háborús Londonban, ahol a herceg egy sebesült pilóta. Matthew Bourne koreográfus táncos története."
+  },
+  "47987": {
+    "cs": "Broadwayská legenda a písně o lásce ve všech podobách. Komorní večer s Patti LuPone.",
+    "en": "A Broadway legend and songs about love in all its forms. An intimate evening with Patti LuPone.",
+    "de": "Eine Broadway-Legende und Lieder über die Liebe in all ihren Formen. Ein persönlicher Abend mit Patti LuPone.",
+    "sk": "Broadwayská legenda a piesne o láske vo všetkých podobách. Osobný večer s Patti LuPone.",
+    "pl": "Legenda Broadwayu i piosenki o miłości we wszystkich odcieniach. Kameralny wieczór z Patti LuPone.",
+    "hu": "Egy Broadway-legenda és dalok a szerelem minden arcáról. Személyes hangú este Patti LuPone-nal."
+  },
+  "47999": {
+    "cs": "Elegantní manžel, otec a dědeček roky tají svou největší lásku. Podle oceňovaného románu Bernardine Evaristo.",
+    "en": "A dapper husband, father and grandfather has hidden his greatest love for decades. Based on the novel by Bernardine Evaristo.",
+    "de": "Ein eleganter Ehemann, Vater und Großvater verbirgt seit Jahrzehnten seine große Liebe. Nach dem Roman von Bernardine Evaristo.",
+    "sk": "Elegantný manžel, otec a starý otec roky tají svoju najväčšiu lásku. Podľa románu Bernardine Evaristo.",
+    "pl": "Elegancki mąż, ojciec i dziadek od dekad ukrywa największą miłość. Na podstawie powieści Bernardine Evaristo.",
+    "hu": "Egy elegáns férj, apa és nagyapa évtizedek óta titkolja élete nagy szerelmét. Bernardine Evaristo regénye alapján."
+  },
+  "48000": {
+    "cs": "Co se loni v létě opravdu stalo Sebastianovi? Matka chce mlčení, neteř zná pravdu. Drama Tennesseeho Williamse.",
+    "en": "What really happened to Sebastian last summer? His mother wants silence, his cousin knows the truth. A Tennessee Williams drama.",
+    "de": "Was geschah Sebastian im letzten Sommer wirklich? Die Mutter will Schweigen, die Cousine kennt die Wahrheit. Ein Drama von Tennessee Williams.",
+    "sk": "Čo sa vlani v lete naozaj stalo Sebastianovi? Matka chce mlčanie, neter pozná pravdu. Dráma Tennesseeho Williamsa.",
+    "pl": "Co naprawdę spotkało Sebastiana zeszłego lata? Matka chce milczenia, kuzynka zna prawdę. Dramat Tennessee Williamsa.",
+    "hu": "Mi történt valójában Sebastiannal tavaly nyáron? Az anyja hallgatást akar, az unokatestvére tudja az igazat. Tennessee Williams drámája."
+  },
+  "48013": {
+    "cs": "Hlas syrské revoluce, který sleduje celý svět. Pak se Samira odmlčí a její čtenáři v Londýně chtějí zjistit proč.",
+    "en": "A voice of the Syrian uprising followed around the world. Then Samira falls silent, and her readers in London want to know why.",
+    "de": "Eine Stimme des syrischen Aufstands, der die Welt folgt. Dann verstummt Samira, und ihre Leser in London wollen wissen, warum.",
+    "sk": "Hlas sýrskej revolúcie, ktorý sleduje celý svet. Potom sa Samira odmlčí a jej čitatelia v Londýne chcú zistiť prečo.",
+    "pl": "Głos syryjskiej rewolucji, który śledzi cały świat. Potem Samira milknie, a jej czytelnicy w Londynie chcą wiedzieć dlaczego.",
+    "hu": "A szíriai felkelés hangja, amelyet világszerte követnek. Aztán Samira elhallgat, londoni olvasói pedig tudni akarják, miért."
+  },
+  "48016": {
+    "cs": "Romeo a Julie v ulicích New Yorku. Bernsteinova hudba, dva znepřátelené gangy a láska, na kterou nezbývá čas.",
+    "en": "Romeo and Juliet on the streets of New York. Bernstein’s music, two rival gangs and a love running out of time.",
+    "de": "Romeo und Julia in den Straßen von New York. Bernsteins Musik, zwei verfeindete Gangs und eine Liebe ohne Zeit.",
+    "sk": "Rómeo a Júlia v uliciach New Yorku. Bernsteinova hudba, dva znepriatelené gangy a láska, na ktorú nezostáva čas.",
+    "pl": "Romeo i Julia na ulicach Nowego Jorku. Muzyka Bernsteina, dwa wrogie gangi i miłość, której brakuje czasu.",
+    "hu": "Rómeó és Júlia New York utcáin. Bernstein zenéje, két rivális banda és egy szerelem, amelynek fogytán az ideje."
+  },
+  "48062": {
+    "cs": "Lorelei Lee ví, že diamanty jsou věčné. Klasický broadwayský muzikál koncertně, s třicetičlenným orchestrem.",
+    "en": "Lorelei Lee knows that diamonds are a girl’s best friend. The Broadway classic in concert with a 30-piece orchestra.",
+    "de": "Lorelei Lee weiß, dass Diamanten die besten Freunde sind. Der Broadway-Klassiker konzertant mit dreißigköpfigem Orchester.",
+    "sk": "Lorelei Lee vie, že diamanty sú večné. Klasický broadwayský muzikál koncertne, s tridsaťčlenným orchestrom.",
+    "pl": "Lorelei Lee wie, że diamenty są wieczne. Klasyk Broadwayu w wersji koncertowej z trzydziestoosobową orkiestrą.",
+    "hu": "Lorelei Lee tudja, hogy a gyémánt örök. A Broadway-klasszikus koncertváltozata harminctagú zenekarral."
+  },
+  "48098": {
+    "cs": "Elle jde na Harvard kvůli klukovi a zjistí, že na víc má sama. Růžová muzikálová komedie s dobrou náladou.",
+    "en": "Elle goes to Harvard for a boy and discovers she is capable of far more. A pink, feel-good musical comedy.",
+    "de": "Elle geht wegen eines Jungen nach Harvard und merkt, dass viel mehr in ihr steckt. Eine rosarote Gute-Laune-Musicalkomödie.",
+    "sk": "Elle ide na Harvard kvôli chlapcovi a zistí, že sama má na viac. Ružová muzikálová komédia s dobrou náladou.",
+    "pl": "Elle jedzie na Harvard dla chłopaka i odkrywa, że stać ją na więcej. Różowa komedia muzyczna na dobry humor.",
+    "hu": "Elle egy fiú miatt megy a Harvardra, és rájön, hogy sokkal többre képes. Rózsaszín, jókedvű zenés vígjáték."
+  },
+  "48119": {
+    "cs": "Přehlížená sestra Bennetová se konečně dočká vlastního příběhu. Vánoční pokračování Pýchy a předsudku.",
+    "en": "The overlooked Bennet sister finally gets a story of her own. A Christmas sequel to Pride and Prejudice.",
+    "de": "Die übersehene Bennet-Schwester bekommt endlich ihre eigene Geschichte. Eine weihnachtliche Fortsetzung von Stolz und Vorurteil.",
+    "sk": "Prehliadaná sestra Bennetová sa konečne dočká vlastného príbehu. Vianočné pokračovanie Pýchy a predsudku.",
+    "pl": "Pomijana siostra Bennet wreszcie dostaje własną historię. Świąteczna kontynuacja Dumy i uprzedzenia.",
+    "hu": "A háttérbe szoruló Bennet nővér végre saját történetet kap. A Büszkeség és balítélet karácsonyi folytatása."
+  },
+  "48131": {
+    "cs": "Petr Pan pořádá večírek a vy jste na seznamu. Divadlo, klub a popové hity vašeho mládí dohromady.",
+    "en": "Peter Pan is throwing a party and you are on the list. Theatre, a club night and the pop hits of your youth in one.",
+    "de": "Peter Pan gibt eine Party, und Sie stehen auf der Liste. Theater, Clubnacht und die Pophits Ihrer Jugend in einem.",
+    "sk": "Peter Pan usporadúva večierok a vy ste na zozname. Divadlo, klub a popové hity vašej mladosti dokopy.",
+    "pl": "Piotruś Pan urządza imprezę, a Ty jesteś na liście. Teatr, klub i popowe hity Twojej młodości w jednym.",
+    "hu": "Pán Péter bulit ad, és te rajta vagy a listán. Színház, klub és fiatalságod popslágerei egyben."
+  },
+  "48140": {
+    "cs": "Co kdybyste mohli prožít čtrnáct ještě jednou? Muzikál o přátelství dvou žen a o tom, co nás naučilo dospívání.",
+    "en": "What if you could be fourteen once more? A musical about two women’s friendship and what growing up taught them.",
+    "de": "Was wäre, wenn Sie noch einmal vierzehn sein könnten? Ein Musical über die Freundschaft zweier Frauen und das Erwachsenwerden.",
+    "sk": "Čo keby ste mohli prežiť štrnástku ešte raz? Muzikál o priateľstve dvoch žien a o tom, čo ich naučilo dospievanie.",
+    "pl": "A gdybyś mógł jeszcze raz mieć czternaście lat? Musical o przyjaźni dwóch kobiet i o tym, czego uczy dorastanie.",
+    "hu": "Mi lenne, ha újra tizennégy éves lehetnél? Musical két nő barátságáról és arról, mire tanít a felnőtté válás."
+  },
+  "48181": {
+    "cs": "Kevin je zase sám, tentokrát v New Yorku a v hodně jiné verzi. Vánoční parodie jen pro dospělé.",
+    "en": "Kevin is alone again, this time in New York and in a very different version. A Christmas parody strictly for adults.",
+    "de": "Kevin ist wieder allein, diesmal in New York und in einer ganz anderen Version. Eine Weihnachtsparodie nur für Erwachsene.",
+    "sk": "Kevin je zase sám, tentoraz v New Yorku a vo veľmi inej verzii. Vianočná paródia len pre dospelých.",
+    "pl": "Kevin znowu sam, tym razem w Nowym Jorku i w zupełnie innej wersji. Świąteczna parodia tylko dla dorosłych.",
+    "hu": "Kevin megint egyedül van, ezúttal New Yorkban és egészen más változatban. Karácsonyi paródia, kizárólag felnőtteknek."
+  },
+  "48182": {
+    "cs": "Salieri poznal génia a nedokázal mu to odpustit. Slavná hra o Mozartovi, závisti a hudbě s Michaelem Sheenem.",
+    "en": "Salieri recognised genius and could not forgive it. The celebrated play about Mozart, envy and music with Michael Sheen.",
+    "de": "Salieri erkannte das Genie und konnte es nicht verzeihen. Das berühmte Stück über Mozart, Neid und Musik mit Michael Sheen.",
+    "sk": "Salieri spoznal génia a nedokázal mu to odpustiť. Slávna hra o Mozartovi, závisti a hudbe s Michaelom Sheenom.",
+    "pl": "Salieri rozpoznał geniusza i nie umiał mu tego wybaczyć. Słynna sztuka o Mozarcie, zazdrości i muzyce z Michaelem Sheenem.",
+    "hu": "Salieri felismerte a zsenit, és nem tudta megbocsátani neki. Híres darab Mozartról, irigységről és zenéről Michael Sheennel."
+  },
+  "48221": {
+    "cs": "Pohodlný život výměnou za poslušnost. Nová hra debbie tucker green o světě, kde se neklade žádná otázka.",
+    "en": "A comfortable life in exchange for obedience. A new play by debbie tucker green about a world where nobody asks questions.",
+    "de": "Ein bequemes Leben im Tausch gegen Gehorsam. Ein neues Stück von debbie tucker green über eine Welt ohne Fragen.",
+    "sk": "Pohodlný život výmenou za poslušnosť. Nová hra debbie tucker green o svete, kde sa nekladie žiadna otázka.",
+    "pl": "Wygodne życie w zamian za posłuszeństwo. Nowa sztuka debbie tucker green o świecie, w którym nikt nie zadaje pytań.",
+    "hu": "Kényelmes élet az engedelmességért cserébe. debbie tucker green új darabja egy világról, ahol senki sem kérdez."
+  },
+  "48226": {
+    "cs": "Zrádci z televize se přesouvají na divadelní jeviště. Pět her o tom, jak by hra dopadla s jinými lidmi.",
+    "en": "The Traitors move from television to the stage. Five plays imagining how the game would end with different players.",
+    "de": "The Traitors ziehen vom Fernsehen auf die Bühne. Fünf Stücke darüber, wie das Spiel mit anderen Menschen ausginge.",
+    "sk": "Zradcovia z televízie sa presúvajú na divadelné javisko. Päť hier o tom, ako by hra dopadla s inými ľuďmi.",
+    "pl": "The Traitors przenoszą się z telewizji na scenę. Pięć sztuk o tym, jak gra skończyłaby się z innymi uczestnikami.",
+    "hu": "A The Traitors a tévéből színpadra költözik. Öt darab arról, hogyan végződne a játék más szereplőkkel."
+  },
+  "48252": {
+    "cs": "Znáte ji jako bronzovou sošku tanečnice. Muzikál vypráví o dívce, která stála modelem malíři Degasovi.",
+    "en": "You know her as a bronze statue of a dancer. This musical tells the story of the girl who modelled for Degas.",
+    "de": "Sie kennen sie als Bronzefigur einer Tänzerin. Das Musical erzählt vom Mädchen, das Degas Modell stand.",
+    "sk": "Poznáte ju ako bronzovú sošku tanečnice. Muzikál rozpráva o dievčati, ktoré stálo modelom maliarovi Degasovi.",
+    "pl": "Znasz ją jako brązową figurkę tancerki. Musical opowiada o dziewczynie, która pozowała Degasowi.",
+    "hu": "Bronzszoborként ismered, egy táncosnő alakjában. A musical a lányról szól, aki Degas-nak állt modellt."
+  },
+  "48269": {
+    "cs": "Jedno léto, jeden tanec a zvedačka, na kterou čeká celý sál. Romantika Baby a Johnnyho naživo na West Endu.",
+    "en": "One summer, one dance and the lift everyone is waiting for. The romance of Baby and Johnny live in the West End.",
+    "de": "Ein Sommer, ein Tanz und die Hebefigur, auf die alle warten. Die Romanze von Baby und Johnny live im West End.",
+    "sk": "Jedno leto, jeden tanec a zdvihačka, na ktorú čaká celá sála. Romantika Baby a Johnnyho naživo na West Ende.",
+    "pl": "Jedno lato, jeden taniec i podnoszenie, na które czeka cała sala. Romans Baby i Johnny’ego na żywo na West Endzie.",
+    "hu": "Egy nyár, egy tánc és az emelés, amelyre az egész nézőtér vár. Baby és Johnny románca élőben a West Enden."
+  },
+  "48290": {
+    "cs": "Vstupte do obrazů Henriho Matisse. Barvy a jeho slavné vystřihovánky ožívají na obřích stěnách kolem vás.",
+    "en": "Step inside the art of Henri Matisse. His colours and famous cut-outs come alive on vast walls around you.",
+    "de": "Treten Sie ein in die Bilder von Henri Matisse. Farben und berühmte Scherenschnitte erwachen auf riesigen Wänden zum Leben.",
+    "sk": "Vstúpte do obrazov Henriho Matissa. Farby a jeho slávne vystrihovačky ožívajú na obrích stenách okolo vás.",
+    "pl": "Wejdź do obrazów Henriego Matisse’a. Kolory i słynne wycinanki ożywają na ogromnych ścianach wokół Ciebie.",
+    "hu": "Lépj be Henri Matisse képeibe. Színei és híres papírkivágásai óriási falakon kelnek életre körülötted."
+  },
+  "48298": {
+    "cs": "Wallace, Gromit i ovečka Shaun v nadživotní velikosti. Podívejte se, jak vznikají nejslavnější plastelínové filmy.",
+    "en": "Wallace, Gromit and Shaun the Sheep, larger than life. See how the world’s best-loved clay animation is made.",
+    "de": "Wallace, Gromit und Shaun das Schaf überlebensgroß. Sehen Sie, wie die berühmten Knetfilme entstehen.",
+    "sk": "Wallace, Gromit aj ovečka Shaun v nadživotnej veľkosti. Pozrite sa, ako vznikajú najslávnejšie plastelínové filmy.",
+    "pl": "Wallace, Gromit i baranek Shaun w powiększeniu. Zobacz, jak powstają najsłynniejsze filmy z plasteliny.",
+    "hu": "Wallace, Gromit és Shaun, a bárány az életnél is nagyobban. Nézd meg, hogyan készülnek a híres gyurmafilmek."
+  },
+  "48305": {
+    "cs": "Tři kamarádi, jedna diagnóza a úřad, který rozhoduje za ně. Kousavá komedie o potřebě někam patřit.",
+    "en": "Three friends, one diagnosis and a system that decides for them. A biting comedy about the need to matter.",
+    "de": "Drei Freunde, eine Diagnose und ein System, das für sie entscheidet. Eine bissige Komödie über den Wunsch, wichtig zu sein.",
+    "sk": "Traja kamaráti, jedna diagnóza a úrad, ktorý rozhoduje za nich. Uštipačná komédia o potrebe niekam patriť.",
+    "pl": "Troje przyjaciół, jedna diagnoza i system, który decyduje za nich. Zjadliwa komedia o potrzebie bycia ważnym.",
+    "hu": "Három barát, egy diagnózis és egy rendszer, amely helyettük dönt. Csípős vígjáték arról, hogy számítani akarunk."
+  },
+  "48310": {
+    "cs": "Mladík hledá odpuštění u ženy, o které se říká, že je jí 285 let. Silné drama Augusta Wilsona o svobodě a paměti.",
+    "en": "A young man seeks forgiveness from a woman said to be 285 years old. August Wilson’s powerful drama of freedom and memory.",
+    "de": "Ein junger Mann sucht Vergebung bei einer Frau, die 285 Jahre alt sein soll. August Wilsons starkes Drama über Freiheit und Erinnerung.",
+    "sk": "Mladík hľadá odpustenie u ženy, o ktorej sa hovorí, že má 285 rokov. Silná dráma Augusta Wilsona o slobode a pamäti.",
+    "pl": "Młody mężczyzna szuka przebaczenia u kobiety, która ma podobno 285 lat. Mocny dramat Augusta Wilsona o wolności i pamięci.",
+    "hu": "Egy fiatalember megbocsátást keres egy nőnél, aki állítólag 285 éves. August Wilson erős drámája szabadságról és emlékezetről."
+  },
+  "48323": {
+    "cs": "Ví, na co myslíte, a vy netušíte jak. Mistr mentalismu Derren Brown s novým osobním představením.",
+    "en": "He knows what you are thinking and you have no idea how. Master mentalist Derren Brown with a personal new show.",
+    "de": "Er weiß, was Sie denken, und Sie ahnen nicht, wie. Mentalist Derren Brown mit einer neuen, persönlichen Show.",
+    "sk": "Vie, na čo myslíte, a vy netušíte ako. Majster mentalizmu Derren Brown s novým osobným predstavením.",
+    "pl": "Wie, o czym myślisz, a Ty nie masz pojęcia skąd. Mistrz mentalizmu Derren Brown w nowym, osobistym widowisku.",
+    "hu": "Tudja, mire gondolsz, te pedig nem érted, hogyan. Derren Brown mentalista új, személyes műsora."
+  },
+  "48335": {
+    "cs": "Dva páry, jedna nevěra a lži, ve kterých se nikdo nevyzná. Pařížská komedie Floriana Zellera.",
+    "en": "Two couples, one affair and lies nobody can keep track of. A Parisian comedy by Florian Zeller.",
+    "de": "Zwei Paare, eine Affäre und Lügen, bei denen keiner mehr durchblickt. Eine Pariser Komödie von Florian Zeller.",
+    "sk": "Dva páry, jedna nevera a klamstvá, v ktorých sa nikto nevyzná. Parížska komédia Floriana Zellera.",
+    "pl": "Dwie pary, jeden romans i kłamstwa, w których nikt się nie łapie. Paryska komedia Floriana Zellera.",
+    "hu": "Két pár, egy viszony és hazugságok, amelyeken senki sem igazodik el. Florian Zeller párizsi vígjátéka."
+  },
+  "48365": {
+    "cs": "Edgar Allan Poe a přízraky jeho života na jedné lodi. Temný a krásný gotický muzikál.",
+    "en": "Edgar Allan Poe and the ghosts of his life aboard one ship. A dark, beautiful gothic musical.",
+    "de": "Edgar Allan Poe und die Geister seines Lebens auf einem Schiff. Ein dunkles, schönes Schauermusical.",
+    "sk": "Edgar Allan Poe a prízraky jeho života na jednej lodi. Temný a krásny gotický muzikál.",
+    "pl": "Edgar Allan Poe i duchy jego życia na jednym statku. Mroczny i piękny gotycki musical.",
+    "hu": "Edgar Allan Poe és életének szellemei egy hajón. Sötét és gyönyörű gótikus musical."
+  },
+  "48366": {
+    "cs": "Shakespearův Hamlet a hudba z alba kapely Radiohead. Zrychlená, temná verze plná pohybu.",
+    "en": "Shakespeare’s Hamlet meets the music of a Radiohead album. A dark, fast-moving version full of physical theatre.",
+    "de": "Shakespeares Hamlet trifft auf die Musik eines Radiohead-Albums. Eine dunkle, temporeiche Fassung voller Bewegung.",
+    "sk": "Shakespearov Hamlet a hudba z albumu kapely Radiohead. Zrýchlená, temná verzia plná pohybu.",
+    "pl": "Hamlet Szekspira i muzyka z albumu Radiohead. Mroczna, szybka wersja pełna ruchu.",
+    "hu": "Shakespeare Hamletje és egy Radiohead-album zenéje. Sötét, feszes tempójú változat, tele mozgással."
+  },
+  "48375": {
+    "cs": "Dva mladíci se vsadí, že jejich dívky budou věrné. Mozartova komická opera v dnešním světě technologií.",
+    "en": "Two young men bet on their girlfriends’ fidelity. Mozart’s comic opera set in today’s high-tech world.",
+    "de": "Zwei junge Männer wetten auf die Treue ihrer Freundinnen. Mozarts komische Oper in der heutigen Hightech-Welt.",
+    "sk": "Dvaja mladíci sa stavia, že ich dievčatá budú verné. Mozartova komická opera v dnešnom svete technológií.",
+    "pl": "Dwaj młodzieńcy zakładają się o wierność swoich dziewczyn. Komiczna opera Mozarta w dzisiejszym świecie technologii.",
+    "hu": "Két fiatalember fogadást köt barátnőik hűségére. Mozart vígoperája a mai high-tech világban."
+  },
+  "48384": {
+    "cs": "Žárlivost, hanba a pořádná dávka humoru. Tři krátké Pucciniho opery a slavná árie O mio babbino caro.",
+    "en": "Jealousy, shame and a healthy dose of humour. Three short Puccini operas, including the aria O mio babbino caro.",
+    "de": "Eifersucht, Scham und eine gute Portion Humor. Drei kurze Puccini-Opern mit der Arie O mio babbino caro.",
+    "sk": "Žiarlivosť, hanba a poriadna dávka humoru. Tri krátke Pucciniho opery a slávna ária O mio babbino caro.",
+    "pl": "Zazdrość, wstyd i solidna porcja humoru. Trzy krótkie opery Pucciniego ze słynną arią O mio babbino caro.",
+    "hu": "Féltékenység, szégyen és jó adag humor. Puccini három rövid operája a híres O mio babbino caro áriával."
+  },
+  "48385": {
+    "cs": "O lidech, se kterými jsme nakonec nezůstali. Současný popový muzikál o šesti srdcích a jejich láskách.",
+    "en": "About the people we didn’t end up with. A contemporary pop musical about six hearts and their loves.",
+    "de": "Über die Menschen, mit denen wir am Ende nicht zusammen sind. Ein modernes Pop-Musical über sechs Herzen und ihre Lieben.",
+    "sk": "O ľuďoch, s ktorými sme nakoniec nezostali. Súčasný popový muzikál o šiestich srdciach a ich láskach.",
+    "pl": "O ludziach, z którymi ostatecznie nie zostaliśmy. Współczesny popowy musical o sześciu sercach i ich miłościach.",
+    "hu": "Azokról, akikkel végül nem maradtunk együtt. Kortárs popmusical hat szívről és szerelmeikről."
+  },
+  "48387": {
+    "cs": "Manželství bez lásky a krutá tchyně. Janáčkovo mistrovské dílo o touze, vině a svědomí v Royal Opera House.",
+    "en": "A loveless marriage and a cruel mother-in-law. Janáček’s masterpiece of longing and guilt at the Royal Opera House.",
+    "de": "Eine Ehe ohne Liebe und eine grausame Schwiegermutter. Janáčeks Meisterwerk über Sehnsucht und Schuld im Royal Opera House.",
+    "sk": "Manželstvo bez lásky a krutá svokra. Janáčkovo majstrovské dielo o túžbe, vine a svedomí v Royal Opera House.",
+    "pl": "Małżeństwo bez miłości i okrutna teściowa. Arcydzieło Janáčka o tęsknocie i winie w Royal Opera House.",
+    "hu": "Szeretet nélküli házasság és egy kegyetlen anyós. Janáček remekműve vágyról és bűntudatról a Royal Opera House-ban."
+  },
+  "48389": {
+    "cs": "Tři balety Fredericka Ashtona v jednom večeru. Vtip, půvab a romantika zakladatele stylu Královského baletu.",
+    "en": "Three Frederick Ashton ballets in one evening. Wit, charm and romance from the choreographer who shaped The Royal Ballet.",
+    "de": "Drei Ballette von Frederick Ashton an einem Abend. Witz, Charme und Romantik des prägenden Choreografen des Royal Ballet.",
+    "sk": "Tri balety Fredericka Ashtona v jednom večere. Vtip, pôvab a romantika zakladateľa štýlu Kráľovského baletu.",
+    "pl": "Trzy balety Fredericka Ashtona w jeden wieczór. Dowcip, wdzięk i romantyzm twórcy stylu Royal Ballet.",
+    "hu": "Frederick Ashton három balettje egy este. A Royal Ballet stílusteremtő koreográfusának humora, bája és romantikája."
+  },
+  "48390": {
+    "cs": "Princ, zakletá princezna a černokněžník, který jim nepřeje. Labutí jezero v podání Královského baletu.",
+    "en": "A prince, an enchanted princess and a sorcerer who stands in their way. Swan Lake performed by The Royal Ballet.",
+    "de": "Ein Prinz, eine verzauberte Prinzessin und ein Zauberer, der im Weg steht. Schwanensee, getanzt vom Royal Ballet.",
+    "sk": "Princ, zakliata princezná a černokňažník, ktorý im nepraje. Labutie jazero v podaní Kráľovského baletu.",
+    "pl": "Książę, zaklęta księżniczka i czarnoksiężnik, który staje im na drodze. Jezioro łabędzie w wykonaniu Royal Ballet.",
+    "hu": "Egy herceg, egy elvarázsolt hercegnő és egy varázsló, aki útjukban áll. A hattyúk tava a Royal Ballet előadásában."
+  },
+  "48391": {
+    "cs": "Svět po katastrofě a ti, kdo přežili. Balet podle románů Margaret Atwoodové s hudbou Maxe Richtera.",
+    "en": "A world after catastrophe and those who survived. A ballet based on Margaret Atwood’s novels with music by Max Richter.",
+    "de": "Eine Welt nach der Katastrophe und die Überlebenden. Ein Ballett nach Margaret Atwoods Romanen mit Musik von Max Richter.",
+    "sk": "Svet po katastrofe a tí, ktorí prežili. Balet podľa románov Margaret Atwoodovej s hudbou Maxa Richtera.",
+    "pl": "Świat po katastrofie i ci, którzy przetrwali. Balet według powieści Margaret Atwood z muzyką Maxa Richtera.",
+    "hu": "Egy világ a katasztrófa után és a túlélők. Balett Margaret Atwood regényei alapján, Max Richter zenéjére."
+  },
+  "48392": {
+    "cs": "Před dvaceti lety mu diváci v televizi vybrali roli snů. Lee Mead zpívá písně, které ho od té doby provázejí.",
+    "en": "Twenty years ago TV viewers chose him for the role of a lifetime. Lee Mead sings the songs that have stayed with him since.",
+    "de": "Vor zwanzig Jahren wählte ihn das TV-Publikum für seine Traumrolle. Lee Mead singt die Lieder, die ihn seither begleiten.",
+    "sk": "Pred dvadsiatimi rokmi mu diváci v televízii vybrali rolu snov. Lee Mead spieva piesne, ktoré ho odvtedy sprevádzajú.",
+    "pl": "Dwadzieścia lat temu widzowie telewizji wybrali go do roli marzeń. Lee Mead śpiewa piosenki, które mu odtąd towarzyszą.",
+    "hu": "Húsz éve a tévénézők választották élete szerepére. Lee Mead azokat a dalokat énekli, amelyek azóta elkísérik."
+  },
+  "48393": {
+    "cs": "Soho, rokenrol a vražda majitele klubu. Drsná černá komedie z padesátých let od autora hry Jerusalem.",
+    "en": "Soho, rock ’n’ roll and a murdered club owner. A tough 1950s black comedy from the author of Jerusalem.",
+    "de": "Soho, Rock ’n’ Roll und ein ermordeter Clubbesitzer. Eine raue schwarze Komödie aus den Fünfzigern vom Autor von Jerusalem.",
+    "sk": "Soho, rokenrol a vražda majiteľa klubu. Drsná čierna komédia z päťdesiatych rokov od autora hry Jerusalem.",
+    "pl": "Soho, rock and roll i zamordowany właściciel klubu. Ostra czarna komedia z lat pięćdziesiątych autora sztuki Jerusalem.",
+    "hu": "Soho, rock and roll és egy meggyilkolt klubtulajdonos. Kemény fekete komédia az ötvenes évekből a Jerusalem szerzőjétől."
+  },
+  "48394": {
+    "cs": "Dvě ženy, které za války létaly se Spitfiry. Příběh o odvaze a přátelství, na které se málem zapomnělo.",
+    "en": "Two women who flew Spitfires during the war. A story of courage and friendship that was almost forgotten.",
+    "de": "Zwei Frauen, die im Krieg Spitfires flogen. Eine fast vergessene Geschichte über Mut und Freundschaft.",
+    "sk": "Dve ženy, ktoré počas vojny lietali na Spitfiroch. Príbeh o odvahe a priateľstve, na ktorý sa takmer zabudlo.",
+    "pl": "Dwie kobiety, które w czasie wojny latały na Spitfire’ach. Niemal zapomniana historia o odwadze i przyjaźni.",
+    "hu": "Két nő, akik a háborúban Spitfire-t vezettek. Majdnem elfeledett történet bátorságról és barátságról."
+  },
+  "48395": {
+    "cs": "Neslyšící učitel, který věřil v jazyk rukou. Příběh zakladatele první americké školy pro neslyšící.",
+    "en": "A Deaf teacher who believed in the language of hands. The story of a founder of America’s first school for the Deaf.",
+    "de": "Ein gehörloser Lehrer, der an die Sprache der Hände glaubte. Die Geschichte eines Mitbegründers der ersten US-Gehörlosenschule.",
+    "sk": "Nepočujúci učiteľ, ktorý veril v jazyk rúk. Príbeh spoluzakladateľa prvej americkej školy pre nepočujúcich.",
+    "pl": "Głuchy nauczyciel, który wierzył w język dłoni. Historia współzałożyciela pierwszej amerykańskiej szkoły dla głuchych.",
+    "hu": "Egy siket tanár, aki hitt a kezek nyelvében. Az első amerikai siketiskola társalapítójának története."
+  },
+  "48398": {
+    "cs": "Policista na tísňové lince, jeden hovor a čas, který běží. Napínavá hra podle dánského filmu Vina.",
+    "en": "A police officer on an emergency line, one call and the clock ticking. A tense play based on the Danish film.",
+    "de": "Ein Polizist am Notruf, ein Anruf und die Zeit läuft. Ein nervenaufreibendes Stück nach dem dänischen Film.",
+    "sk": "Policajt na tiesňovej linke, jeden hovor a čas, ktorý beží. Napínavá hra podľa dánskeho filmu.",
+    "pl": "Policjant na linii alarmowej, jedno połączenie i uciekający czas. Trzymająca w napięciu sztuka według duńskiego filmu.",
+    "hu": "Egy rendőr a segélyvonalon, egy hívás és a múló idő. Feszült darab a dán film alapján."
+  },
+  "48408": {
+    "cs": "Tři modří muži, bubny a barvy na všechny strany. Show beze slov, které rozumí každý.",
+    "en": "Three blue men, drums and paint flying everywhere. A show without words that everyone understands.",
+    "de": "Drei blaue Männer, Trommeln und Farbe in alle Richtungen. Eine Show ohne Worte, die jeder versteht.",
+    "sk": "Traja modrí muži, bubny a farby na všetky strany. Šou bez slov, ktorej rozumie každý.",
+    "pl": "Trzech niebieskich mężczyzn, bębny i farba we wszystkie strony. Widowisko bez słów, które rozumie każdy.",
+    "hu": "Három kék férfi, dobok és mindenfelé repülő festék. Szavak nélküli show, amelyet mindenki ért."
+  },
+  "48418": {
+    "cs": "Santa rozdává radost všem, ale sám Vánoce nikdy neslavil. Skřítkové to chtějí změnit. Pro nejmenší diváky.",
+    "en": "Santa brings joy to everyone but has never celebrated Christmas himself. His elves plan to change that. For the youngest audiences.",
+    "de": "Santa macht alle glücklich, hat aber selbst nie Weihnachten gefeiert. Die Elfen wollen das ändern. Für die Kleinsten.",
+    "sk": "Santa rozdáva radosť všetkým, ale sám Vianoce nikdy neslávil. Škriatkovia to chcú zmeniť. Pre najmenších divákov.",
+    "pl": "Mikołaj daje radość wszystkim, ale sam nigdy nie świętował. Elfy chcą to zmienić. Dla najmłodszych widzów.",
+    "hu": "A Mikulás mindenkinek örömet szerez, de ő maga sosem ünnepelt. A manók változtatni akarnak ezen. A legkisebbeknek."
+  },
+  "48433": {
+    "cs": "Santa si v každém domě něco vypil, a teď potřebuje na záchod. Vánoční písničky a smích pro malé děti.",
+    "en": "Father Christmas had a drink at every house and now he really needs the loo. Festive songs and giggles for small children.",
+    "de": "Der Weihnachtsmann hat in jedem Haus etwas getrunken und muss jetzt dringend. Lieder und Gekicher für kleine Kinder.",
+    "sk": "Santa si v každom dome niečo vypil, a teraz potrebuje na záchod. Vianočné pesničky a smiech pre malé deti.",
+    "pl": "Święty Mikołaj pił w każdym domu i teraz pilnie musi do toalety. Świąteczne piosenki i śmiech dla małych dzieci.",
+    "hu": "A Mikulás minden házban ivott valamit, és most nagyon kell neki. Karácsonyi dalok és nevetés kisgyerekeknek."
+  },
+  "48434": {
+    "cs": "Láska, která vydrží celý život, i když paměť ne. Muzikál podle románu Nicholase Sparkse a filmu Zápisník jedné lásky.",
+    "en": "A love that lasts a lifetime, even when memory does not. The musical based on Nicholas Sparks’s novel and the beloved film.",
+    "de": "Eine Liebe, die ein Leben lang hält, auch wenn die Erinnerung vergeht. Das Musical nach Nicholas Sparks’ Roman.",
+    "sk": "Láska, ktorá vydrží celý život, aj keď pamäť nie. Muzikál podľa románu Nicholasa Sparksa a filmu Zápisník.",
+    "pl": "Miłość na całe życie, nawet gdy pamięć zawodzi. Musical na podstawie powieści Nicholasa Sparksa i filmu Pamiętnik.",
+    "hu": "Szerelem, amely egy életen át tart, akkor is, ha az emlékezet nem. Musical Nicholas Sparks regénye, a Szerelmünk lapjai alapján."
+  },
+  "48463": {
+    "cs": "Tři adoptované sestry a sen o divadle, tanci a létání. Laskavý příběh pro rodiny v inscenaci National Theatre.",
+    "en": "Three adopted sisters and dreams of theatre, dance and flight. A warm family story in a National Theatre production.",
+    "de": "Drei adoptierte Schwestern und Träume vom Theater, Tanzen und Fliegen. Eine herzliche Familiengeschichte des National Theatre.",
+    "sk": "Tri adoptované sestry a sen o divadle, tanci a lietaní. Láskavý príbeh pre rodiny v inscenácii National Theatre.",
+    "pl": "Trzy adoptowane siostry i marzenia o teatrze, tańcu i lataniu. Ciepła rodzinna opowieść w inscenizacji National Theatre.",
+    "hu": "Három örökbe fogadott nővér és álmok színházról, táncról és repülésről. Meleg szívű családi történet a National Theatre-től."
+  },
+  "48473": {
+    "cs": "Britské popové hvězdy zpívají hity, které zná každý. Koncertní pocta skupině ABBA.",
+    "en": "British pop stars sing the hits everyone knows. A concert tribute to ABBA.",
+    "de": "Britische Popstars singen Hits, die jeder kennt. Eine Konzerthommage an ABBA.",
+    "sk": "Britské popové hviezdy spievajú hity, ktoré pozná každý. Koncertná pocta skupine ABBA.",
+    "pl": "Brytyjskie gwiazdy popu śpiewają przeboje, które zna każdy. Koncertowy hołd dla zespołu ABBA.",
+    "hu": "Brit popsztárok éneklik a mindenki által ismert slágereket. Koncert az ABBA tiszteletére."
+  },
+  "48476": {
+    "cs": "Bristol 18. století a láska dvou mužů, kterou zákon trestal smrtí. Nový muzikál podle skutečného příběhu.",
+    "en": "Bristol in the 18th century and a love between two men that the law punished with death. A new musical based on a true story.",
+    "de": "Bristol im 18. Jahrhundert und die Liebe zweier Männer, auf die der Tod stand. Ein neues Musical nach einer wahren Geschichte.",
+    "sk": "Bristol 18. storočia a láska dvoch mužov, ktorú zákon trestal smrťou. Nový muzikál podľa skutočného príbehu.",
+    "pl": "Osiemnastowieczny Bristol i miłość dwóch mężczyzn karana śmiercią. Nowy musical oparty na prawdziwej historii.",
+    "hu": "Bristol a 18. században és két férfi szerelme, amelyet halállal büntettek. Új musical egy igaz történet alapján."
+  },
+  "48481": {
+    "cs": "Mladí přátelé v Londýně osmdesátých let, svoboda, večírky a pak AIDS. Slavný televizní seriál převyprávěný tancem.",
+    "en": "Young friends in 1980s London, freedom, parties and then AIDS. The acclaimed TV drama retold through dance.",
+    "de": "Junge Freunde im London der Achtziger, Freiheit, Partys und dann Aids. Die gefeierte Fernsehserie, erzählt als Tanz.",
+    "sk": "Mladí priatelia v Londýne osemdesiatych rokov, sloboda, večierky a potom AIDS. Slávny televízny seriál prerozprávaný tancom.",
+    "pl": "Młodzi przyjaciele w Londynie lat osiemdziesiątych, wolność, imprezy, a potem AIDS. Głośny serial opowiedziany tańcem.",
+    "hu": "Fiatal barátok a nyolcvanas évek Londonjában, szabadság, bulik, majd az AIDS. Az elismert tévésorozat tánccal elmesélve."
+  },
+  "48492": {
+    "cs": "Mladý pár přijíždí z Karibiku do Británie a má jen jeden druhého. Taneční příběh lásky dlouhý čtyři desetiletí.",
+    "en": "A young couple arrives in Britain from the Caribbean with little but each other. A love story in dance spanning four decades.",
+    "de": "Ein junges Paar kommt aus der Karibik nach Großbritannien und hat nur einander. Eine getanzte Liebe über vier Jahrzehnte.",
+    "sk": "Mladý pár prichádza z Karibiku do Británie a má len jeden druhého. Tanečný príbeh lásky dlhý štyri desaťročia.",
+    "pl": "Młoda para przybywa z Karaibów do Wielkiej Brytanii i ma tylko siebie. Taneczna historia miłości przez cztery dekady.",
+    "hu": "Egy fiatal pár érkezik a Karib-térségből Nagy-Britanniába, és csak egymásuk van. Négy évtizedes szerelem táncban elmesélve."
+  },
+  "48500": {
+    "cs": "Dcera si na jevišti přivolá mrtvého otce a chce slyšet omluvu. Mimořádně silné drama autorky Monologů vagíny.",
+    "en": "A daughter summons her dead father on stage and demands an apology. A searing drama by the author of The Vagina Monologues.",
+    "de": "Eine Tochter ruft ihren toten Vater auf die Bühne und fordert eine Entschuldigung. Ein aufwühlendes Drama der Autorin der Vagina-Monologe.",
+    "sk": "Dcéra si na javisku privolá mŕtveho otca a chce počuť ospravedlnenie. Mimoriadne silná dráma autorky Monológov vagíny.",
+    "pl": "Córka przywołuje na scenie zmarłego ojca i żąda przeprosin. Wstrząsający dramat autorki Monologów waginy.",
+    "hu": "Egy lány megidézi halott apját a színpadon, és bocsánatkérést követel. Megrázó dráma a Vagina-monológok írójától."
+  },
+  "48501": {
+    "cs": "Čtyři dívky chtějí zastavit miliardáře a zachránit přírodu. Plán začíná únosem. Napůl komedie, napůl ekothriller.",
+    "en": "Four girls want to stop a billionaire and save local wildlife. The plan starts with a kidnapping. Part comedy, part eco-thriller.",
+    "de": "Vier Mädchen wollen einen Milliardär stoppen und die Natur retten. Der Plan beginnt mit einer Entführung. Halb Komödie, halb Ökothriller.",
+    "sk": "Štyri dievčatá chcú zastaviť miliardára a zachrániť prírodu. Plán sa začína únosom. Napoly komédia, napoly ekotriler.",
+    "pl": "Cztery dziewczyny chcą powstrzymać miliardera i ocalić przyrodę. Plan zaczyna się od porwania. Trochę komedia, trochę ekothriller.",
+    "hu": "Négy lány meg akar állítani egy milliárdost, hogy megmentse a természetet. A terv emberrablással kezdődik. Félig vígjáték, félig ökothriller."
+  },
+  "48502": {
+    "cs": "Slavná rodina uvězněná sněhovou bouří pod jednou střechou. Vtipné a ostré drama oceněné Pulitzerovou cenou.",
+    "en": "A famous family trapped under one roof by a snowstorm. A sharp, funny drama that won the Pulitzer Prize.",
+    "de": "Eine berühmte Familie, vom Schneesturm unter einem Dach eingeschlossen. Ein scharfes, witziges Drama, ausgezeichnet mit dem Pulitzer-Preis.",
+    "sk": "Slávna rodina uväznená snehovou búrkou pod jednou strechou. Vtipná a ostrá dráma ocenená Pulitzerovou cenou.",
+    "pl": "Słynna rodzina uwięziona przez śnieżycę pod jednym dachem. Ostry, zabawny dramat nagrodzony Pulitzerem.",
+    "hu": "Egy híres család, amelyet hóvihar zár egy fedél alá. Éles és szellemes, Pulitzer-díjas dráma."
+  },
+  "48503": {
+    "cs": "Dítě je v pořádku, porod dopadl dobře. Tak proč je Annie na dně? Vtipná a naštvaná hra o prvních měsících mateřství.",
+    "en": "The baby is fine and so was the birth. So why isn’t Annie? A funny, furious play about the first months of motherhood.",
+    "de": "Dem Baby geht es gut, die Geburt verlief gut. Warum also nicht Annie? Ein witziges, wütendes Stück über die ersten Monate als Mutter.",
+    "sk": "Dieťa je v poriadku, pôrod dopadol dobre. Tak prečo je Annie na dne? Vtipná a nahnevaná hra o prvých mesiacoch materstva.",
+    "pl": "Dziecko ma się dobrze, poród też. Więc czemu Annie nie? Zabawna i wściekła sztuka o pierwszych miesiącach macierzyństwa.",
+    "hu": "A baba jól van, a szülés is rendben ment. Akkor Annie miért nincs jól? Mulatságos, dühös darab az anyaság első hónapjairól."
+  },
+  "48505": {
+    "cs": "Dara ztrácí paměť a kolem ní se rodí skandál. Čím víc se ptá, tím blíž je odpovědi, kterou nechce slyšet.",
+    "en": "Dara is losing her memory as a scandal breaks around her. The more she asks, the closer she gets to an answer she may not want.",
+    "de": "Dara verliert ihr Gedächtnis, während um sie ein Skandal losbricht. Je mehr sie fragt, desto näher rückt eine unbequeme Antwort.",
+    "sk": "Dara stráca pamäť a okolo nej sa rodí škandál. Čím viac sa pýta, tým bližšie je odpovedi, ktorú nechce počuť.",
+    "pl": "Dara traci pamięć, a wokół wybucha skandal. Im więcej pyta, tym bliżej jest odpowiedzi, której wolałaby nie słyszeć.",
+    "hu": "Dara elveszíti az emlékeit, miközben botrány tör ki körülötte. Minél többet kérdez, annál közelebb a válasz, amelyet nem akar hallani."
+  },
+  "48506": {
+    "cs": "Tři chlapi, jedno sídliště a obyčejná pracovní kontrola. Na konci dne už ale nic obyčejné nebude.",
+    "en": "Three men, one council estate and a routine site visit. By the end of the day nothing will be routine.",
+    "de": "Drei Männer, eine Sozialsiedlung und eine routinemäßige Begehung. Am Ende des Tages ist nichts mehr Routine.",
+    "sk": "Traja chlapi, jedno sídlisko a obyčajná pracovná kontrola. Na konci dňa už však nič obyčajné nebude.",
+    "pl": "Trzech mężczyzn, jedno osiedle i rutynowa kontrola. Pod koniec dnia nic już nie będzie rutyną.",
+    "hu": "Három férfi, egy lakótelep és egy rutinellenőrzés. A nap végére már semmi sem lesz rutin."
+  },
+  "48548": {
+    "cs": "Jack, kráva a fazole v podání travesti hvězd. Hlasité a rozverné vánoční panto pro dospělé.",
+    "en": "Jack, the cow and the beans performed by drag stars. A loud and raucous Christmas panto for grown-ups.",
+    "de": "Hans, die Kuh und die Bohnen, gespielt von Drag-Stars. Eine laute, ausgelassene Weihnachts-Panto für Erwachsene.",
+    "sk": "Jack, krava a fazule v podaní travesti hviezd. Hlasné a rozšafné vianočné panto pre dospelých.",
+    "pl": "Jaś, krowa i fasolki w wykonaniu gwiazd dragu. Głośna i rozbrykana świąteczna panto dla dorosłych.",
+    "hu": "Jack, a tehén és a babszemek dragsztárok előadásában. Hangos, féktelen karácsonyi panto felnőtteknek."
+  },
+  "48550": {
+    "cs": "Válečné Německo, dívka, která krade knihy, a Smrt jako vypravěč. Muzikál podle světového bestselleru Markuse Zusaka.",
+    "en": "Wartime Germany, a girl who steals books and Death as the narrator. The musical based on Markus Zusak’s bestseller.",
+    "de": "Deutschland im Krieg, ein Mädchen, das Bücher stiehlt, und der Tod als Erzähler. Das Musical nach Markus Zusaks Bestseller.",
+    "sk": "Vojnové Nemecko, dievča, ktoré kradne knihy, a Smrť ako rozprávač. Muzikál podľa svetového bestselleru Markusa Zusaka.",
+    "pl": "Wojenne Niemcy, dziewczynka kradnąca książki i Śmierć jako narrator. Musical według bestsellera Markusa Zusaka.",
+    "hu": "Háborús Németország, egy lány, aki könyveket lop, és a Halál mint mesélő. Musical Markus Zusak világsikerű regénye alapján."
+  },
+  "48551": {
+    "cs": "Iluze, které znáte z filmu Podfukáři, tentokrát bez střihu a přímo před vámi. Velká kouzelnická show plná efektů.",
+    "en": "The illusions of the hit film series, this time without editing and right in front of you. A big magic show full of effects.",
+    "de": "Die Illusionen aus der Filmreihe „Die Unfassbaren“, diesmal ohne Schnitt und direkt vor Ihnen. Eine große Zaubershow.",
+    "sk": "Ilúzie, ktoré poznáte z filmovej série, tentoraz bez strihu a priamo pred vami. Veľká kúzelnícka šou plná efektov.",
+    "pl": "Iluzje znane z serii filmów Iluzja, tym razem bez montażu i tuż przed Tobą. Wielkie widowisko pełne efektów.",
+    "hu": "A filmsorozatból ismert illúziók, ezúttal vágás nélkül, közvetlenül előtted. Nagyszabású, effektekkel teli bűvészshow."
+  },
+  "48554": {
+    "cs": "Dvě sestry žijí samy v domě, kde zemřela jejich rodina. Tajemný příběh podle románu Shirley Jackson.",
+    "en": "Two sisters live alone in the house where their family died. A mysterious tale based on Shirley Jackson’s novel.",
+    "de": "Zwei Schwestern leben allein im Haus, in dem ihre Familie starb. Eine rätselhafte Geschichte nach Shirley Jacksons Roman.",
+    "sk": "Dve sestry žijú samy v dome, kde zomrela ich rodina. Tajomný príbeh podľa románu Shirley Jackson.",
+    "pl": "Dwie siostry mieszkają same w domu, w którym zginęła ich rodzina. Tajemnicza historia według powieści Shirley Jackson.",
+    "hu": "Két nővér él egyedül a házban, ahol családjuk meghalt. Rejtélyes történet Shirley Jackson regénye alapján."
+  },
+  "48559": {
+    "cs": "Parta mu slibuje všechno, co kluk potřebuje. Syrový příběh o dospívání ve Skotsku a o tom, jak se z ní dostat ven.",
+    "en": "The gang promises everything a boy could want. A raw Scottish coming-of-age story about loyalty and finding a way out.",
+    "de": "Die Gang verspricht alles, was ein Junge sich wünscht. Eine raue Geschichte vom Erwachsenwerden in Schottland und vom Ausweg.",
+    "sk": "Partia mu sľubuje všetko, čo chlapec potrebuje. Surový príbeh o dospievaní v Škótsku a o ceste von.",
+    "pl": "Paczka obiecuje wszystko, czego chłopak potrzebuje. Surowa opowieść o dorastaniu w Szkocji i szukaniu wyjścia.",
+    "hu": "A banda mindent megígér, amire egy fiú vágyhat. Nyers skót történet a felnőtté válásról, a hűségről és a kiútról."
+  },
+  "48562": {
+    "cs": "Celé Společenstvo prstenu za hodinu, jen ve třech hercích. Zběsilá parodie pro ty, kdo znají Pána prstenů nazpaměť.",
+    "en": "The whole Fellowship of the Ring in an hour with just three actors. A frantic parody for those who know the films by heart.",
+    "de": "Die ganze Gemeinschaft des Rings in einer Stunde mit nur drei Schauspielern. Eine rasante Parodie für echte Fans.",
+    "sk": "Celé Spoločenstvo prsteňa za hodinu, len v troch hercoch. Zbesilá paródia pre tých, ktorí poznajú Pána prsteňov naspamäť.",
+    "pl": "Cała Drużyna Pierścienia w godzinę i tylko trzech aktorów. Szalona parodia dla tych, którzy znają filmy na pamięć.",
+    "hu": "A teljes A Gyűrű Szövetsége egy óra alatt, mindössze három színésszel. Eszeveszett paródia igazi rajongóknak."
+  },
+  "48572": {
+    "cs": "Kavárna, kde se můžete vrátit v čase, ale jen než vystydne káva. Dojemný příběh podle japonského bestselleru.",
+    "en": "A café where you can travel back in time, but only until the coffee gets cold. A moving story based on the Japanese bestseller.",
+    "de": "Ein Café, in dem man in die Vergangenheit reisen kann, aber nur, bis der Kaffee kalt wird. Nach dem japanischen Bestseller.",
+    "sk": "Kaviareň, kde sa môžete vrátiť v čase, ale len kým nevychladne káva. Dojímavý príbeh podľa japonského bestselleru.",
+    "pl": "Kawiarnia, w której można cofnąć się w czasie, ale tylko zanim wystygnie kawa. Wzruszająca historia według japońskiego bestsellera.",
+    "hu": "Egy kávézó, ahol visszautazhatsz az időben, de csak míg ki nem hűl a kávé. Megható történet a japán bestseller alapján."
+  },
+  "48573": {
+    "cs": "Mimozemšťan v těle profesora se učí, co znamená být člověkem. Vtipný a laskavý příběh podle románu Matta Haiga.",
+    "en": "An alien in a professor’s body learns what it means to be human. A funny, tender story based on Matt Haig’s novel.",
+    "de": "Ein Außerirdischer im Körper eines Professors lernt, was Menschsein heißt. Witzig und warmherzig, nach Matt Haigs Roman.",
+    "sk": "Mimozemšťan v tele profesora sa učí, čo znamená byť človekom. Vtipný a láskavý príbeh podľa románu Matta Haiga.",
+    "pl": "Kosmita w ciele profesora uczy się, co znaczy być człowiekiem. Zabawna i czuła historia według powieści Matta Haiga.",
+    "hu": "Egy földönkívüli egy professzor testében tanulja meg, mit jelent embernek lenni. Szellemes, meleg történet Matt Haig regénye alapján."
+  },
+  "48574": {
+    "cs": "Dílna, kde kdysi ožívaly loutky z dětských pořadů. Teď se tu rodina musí naučit mluvit jeden s druhým.",
+    "en": "A workshop where the puppets of children’s television once came alive. Now a family must learn to talk to each other.",
+    "de": "Eine Werkstatt, in der einst Puppen fürs Kinderfernsehen lebendig wurden. Nun muss eine Familie lernen, miteinander zu reden.",
+    "sk": "Dielňa, kde kedysi ožívali bábky z detských programov. Teraz sa tu rodina musí naučiť hovoriť jeden s druhým.",
+    "pl": "Warsztat, w którym kiedyś ożywały lalki z programów dla dzieci. Teraz rodzina musi nauczyć się ze sobą rozmawiać.",
+    "hu": "Egy műhely, ahol egykor a gyerekműsorok bábjai keltek életre. Most egy családnak kell megtanulnia beszélni egymással."
+  },
+  "48575": {
+    "cs": "Zotročená žena a její bývalý pán najdou nečekané přátelství. Oceňovaný příběh ze západní Afriky.",
+    "en": "An enslaved woman and her former master form an unlikely friendship. An award-winning story from West Africa.",
+    "de": "Eine versklavte Frau und ihr früherer Herr werden unerwartet Freunde. Eine preisgekrönte Geschichte aus Westafrika.",
+    "sk": "Zotročená žena a jej bývalý pán nájdu nečakané priateľstvo. Oceňovaný príbeh zo západnej Afriky.",
+    "pl": "Zniewolona kobieta i jej dawny pan odnajdują nieoczekiwaną przyjaźń. Nagradzana opowieść z Afryki Zachodniej.",
+    "hu": "Egy rabszolgasorba taszított nő és egykori ura között váratlan barátság születik. Díjnyertes nyugat-afrikai történet."
+  },
+  "48581": {
+    "cs": "Rodiny na cestě za novým domovem, vyprávěné pohybem. Strhující fyzické divadlo souboru Gecko.",
+    "en": "Families on the way to a new home, told through movement. Compelling physical theatre from Gecko.",
+    "de": "Familien auf dem Weg in eine neue Heimat, erzählt durch Bewegung. Mitreißendes Körpertheater der Compagnie Gecko.",
+    "sk": "Rodiny na ceste za novým domovom, rozprávané pohybom. Strhujúce fyzické divadlo súboru Gecko.",
+    "pl": "Rodziny w drodze do nowego domu, opowiedziane ruchem. Porywający teatr fizyczny zespołu Gecko.",
+    "hu": "Családok úton új otthonuk felé, mozgással elmesélve. Magával ragadó fizikai színház a Gecko társulattól."
+  },
+  "48582": {
+    "cs": "Irové umí oslavit i loučení. Step, akrobacie a živá hudba v divoké show, která slaví život.",
+    "en": "The Irish know how to celebrate even a farewell. Dance, acrobatics and live music in a wild show about being alive.",
+    "de": "Die Iren feiern sogar den Abschied. Tanz, Akrobatik und Livemusik in einer wilden Show, die das Leben feiert.",
+    "sk": "Íri vedia osláviť aj rozlúčku. Tanec, akrobacia a živá hudba v divokej šou, ktorá oslavuje život.",
+    "pl": "Irlandczycy potrafią świętować nawet pożegnanie. Taniec, akrobacje i muzyka na żywo w szalonym widowisku o życiu.",
+    "hu": "Az írek még a búcsút is megünneplik. Tánc, akrobatika és élő zene egy vad show-ban, amely az életet ünnepli."
+  },
+  "48583": {
+    "cs": "Vánoce v divadle Old Vic: zvonky, koledy a Scrooge, který dostane druhou šanci. Londýnská tradice, která zahřeje.",
+    "en": "Christmas at the Old Vic: bells, carols and a second chance for Scrooge. A heart-warming London tradition.",
+    "de": "Weihnachten im Old Vic: Glocken, Lieder und eine zweite Chance für Scrooge. Eine herzerwärmende Londoner Tradition.",
+    "sk": "Vianoce v divadle Old Vic: zvončeky, koledy a Scrooge, ktorý dostane druhú šancu. Londýnska tradícia, ktorá zahreje.",
+    "pl": "Święta w teatrze Old Vic: dzwonki, kolędy i druga szansa dla Scrooge’a. Londyńska tradycja, która rozgrzewa serce.",
+    "hu": "Karácsony az Old Vicben: harangok, énekek és második esély Scrooge-nak. Szívmelengető londoni hagyomány."
+  },
+  "48584": {
+    "cs": "Muzikál, rockový koncert a wrestling v jednom ringu. Fandit nahlas je tu povinnost.",
+    "en": "A musical, a rock concert and wrestling in one ring. Cheering out loud is part of the deal.",
+    "de": "Musical, Rockkonzert und Wrestling in einem Ring. Lautes Anfeuern gehört dazu.",
+    "sk": "Muzikál, rockový koncert a wrestling v jednom ringu. Fandiť nahlas je tu povinnosť.",
+    "pl": "Musical, koncert rockowy i wrestling na jednym ringu. Głośny doping mile widziany.",
+    "hu": "Musical, rockkoncert és pankráció egyetlen ringben. A hangos szurkolás itt kötelező."
+  },
+  "48595": {
+    "cs": "Střelnice na pouti a lidé, kteří mířili na americké prezidenty. Mrazivě vtipný muzikál Stephena Sondheima.",
+    "en": "A fairground shooting gallery and the people who took aim at US presidents. Stephen Sondheim’s chillingly funny musical.",
+    "de": "Eine Jahrmarkts-Schießbude und Menschen, die auf US-Präsidenten zielten. Stephen Sondheims eiskalt witziges Musical.",
+    "sk": "Strelnica na púti a ľudia, ktorí mierili na amerických prezidentov. Mrazivo vtipný muzikál Stephena Sondheima.",
+    "pl": "Strzelnica w wesołym miasteczku i ludzie, którzy celowali w prezydentów USA. Mrożąco zabawny musical Stephena Sondheima.",
+    "hu": "Vidámparki céllövölde és emberek, akik amerikai elnökökre céloztak. Stephen Sondheim hátborzongatóan szellemes musicalje."
+  },
+  "48603": {
+    "cs": "Vzali mu dva koně a on kvůli nim zapálil celou zemi. Hra o spravedlnosti, která přeroste v pomstu, podle Heinricha von Kleista.",
+    "en": "They took two of his horses and he set the land ablaze. A play about justice turning into revenge, after Heinrich von Kleist.",
+    "de": "Man nahm ihm zwei Pferde, und er setzte das Land in Brand. Ein Stück über Gerechtigkeit und Rache nach Heinrich von Kleist.",
+    "sk": "Vzali mu dva kone a on kvôli nim podpálil celú krajinu. Hra o spravodlivosti, ktorá prerastie do pomsty, podľa Heinricha von Kleista.",
+    "pl": "Zabrali mu dwa konie, a on podpalił cały kraj. Sztuka o sprawiedliwości, która staje się zemstą, według Heinricha von Kleista.",
+    "hu": "Elvették két lovát, ő pedig lángba borította az országot. Darab az igazságról, amely bosszúvá válik, Heinrich von Kleist nyomán."
+  },
+  "48604": {
+    "cs": "Oslava narozenin, kuchyně a noc, po které nic nebude jako dřív. Strindbergova Slečna Julie v nové podobě.",
+    "en": "A birthday party, a kitchen and a night after which nothing is the same. Strindberg’s Miss Julie in a new version.",
+    "de": "Eine Geburtstagsparty, eine Küche und eine Nacht, nach der nichts bleibt, wie es war. Strindbergs „Fräulein Julie“ neu erzählt.",
+    "sk": "Oslava narodenín, kuchyňa a noc, po ktorej nič nebude ako predtým. Strindbergova Slečna Júlia v novej podobe.",
+    "pl": "Przyjęcie urodzinowe, kuchnia i noc, po której nic nie będzie takie samo. Panna Julia Strindberga w nowej wersji.",
+    "hu": "Születésnapi buli, egy konyha és egy éjszaka, amely után semmi sem lesz ugyanolyan. Strindberg Júlia kisasszonya új változatban."
+  },
+  "48606": {
+    "cs": "Převlékne se dřív, než mrknete. Arturo Brachetti, mistr bleskových proměn, sám zahraje desítky postav.",
+    "en": "He changes costume before you can blink. Quick-change master Arturo Brachetti plays dozens of characters alone.",
+    "de": "Er wechselt das Kostüm, bevor Sie blinzeln. Verwandlungskünstler Arturo Brachetti spielt allein Dutzende Figuren.",
+    "sk": "Prezlečie sa skôr, než žmurknete. Arturo Brachetti, majster bleskových premien, sám zahrá desiatky postáv.",
+    "pl": "Zmienia kostium, zanim mrugniesz. Mistrz błyskawicznych przemian Arturo Brachetti sam gra dziesiątki postaci.",
+    "hu": "Átöltözik, mielőtt pislognál. Arturo Brachetti, a villámgyors átváltozás mestere egymaga több tucat szereplőt játszik."
+  },
+  "48607": {
+    "cs": "Král, válka a řeč, po které vojáci jdou i proti přesile. Shakespearovo drama s Damianem Lewisem.",
+    "en": "A king, a war and a speech that sends soldiers against impossible odds. Shakespeare’s drama with Damian Lewis.",
+    "de": "Ein König, ein Krieg und eine Rede, die Soldaten gegen jede Übermacht führt. Shakespeares Drama mit Damian Lewis.",
+    "sk": "Kráľ, vojna a reč, po ktorej vojaci idú aj proti presile. Shakespearova dráma s Damianom Lewisom.",
+    "pl": "Król, wojna i przemowa, po której żołnierze ruszają na przeważające siły. Dramat Szekspira z Damianem Lewisem.",
+    "hu": "Egy király, egy háború és egy beszéd, amely a túlerő ellen is harcba visz. Shakespeare drámája Damian Lewisszal."
+  },
+  "48608": {
+    "cs": "Severští bohové si to rozdají v ringu. Divadlo, humor a opravdový wrestling v jednom večeru.",
+    "en": "The Norse gods settle it in the ring. Theatre, humour and real wrestling in one evening.",
+    "de": "Die nordischen Götter klären es im Ring. Theater, Humor und echtes Wrestling an einem Abend.",
+    "sk": "Severskí bohovia si to rozdajú v ringu. Divadlo, humor a skutočný wrestling v jednom večere.",
+    "pl": "Nordyccy bogowie załatwiają sprawę na ringu. Teatr, humor i prawdziwy wrestling w jeden wieczór.",
+    "hu": "Az északi istenek a ringben rendezik le. Színház, humor és igazi pankráció egy este alatt."
+  },
+  "48612": {
+    "cs": "Krabice po tetě a balady, které se v rodině zpívají po staletí. Muzikál o ženách, předcích a vlastním rozhodnutí.",
+    "en": "A box left by an aunt and ballads sung in the family for centuries. A musical about women, ancestry and choosing for yourself.",
+    "de": "Eine Kiste von der Tante und Balladen, die seit Jahrhunderten gesungen werden. Ein Musical über Frauen, Vorfahren und eigene Wege.",
+    "sk": "Krabica po tete a balady, ktoré sa v rodine spievajú po stáročia. Muzikál o ženách, predkoch a vlastnom rozhodnutí.",
+    "pl": "Pudełko po ciotce i ballady śpiewane w rodzinie od stuleci. Musical o kobietach, przodkach i własnym wyborze.",
+    "hu": "Egy doboz a nagynénitől és balladák, amelyeket évszázadok óta énekel a család. Musical nőkről, ősökről és saját döntésekről."
+  },
+  "48614": {
+    "cs": "Dokonalý oblek, dokonalá vizitka a vraždy po setmění. Temně vtipný muzikál z Wall Street v rytmu osmdesátek.",
+    "en": "The perfect suit, the perfect business card and murder after dark. A darkly funny Wall Street musical to an eighties beat.",
+    "de": "Der perfekte Anzug, die perfekte Visitenkarte und Morde nach Einbruch der Dunkelheit. Ein schwarzhumoriges Wall-Street-Musical.",
+    "sk": "Dokonalý oblek, dokonalá vizitka a vraždy po zotmení. Temne vtipný muzikál z Wall Street v rytme osemdesiatych rokov.",
+    "pl": "Idealny garnitur, idealna wizytówka i morderstwa po zmroku. Mrocznie zabawny musical z Wall Street w rytmie lat osiemdziesiątych.",
+    "hu": "Tökéletes öltöny, tökéletes névjegy és gyilkosságok sötétedés után. Fekete humorú Wall Street-musical a nyolcvanas évek ritmusára."
+  },
+  "48660": {
+    "cs": "Bouchne to, vyletí to a pak se dozvíte proč. Vědecké pokusy naživo, které baví děti i jejich rodiče.",
+    "en": "It bangs, it flies and then you find out why. Live science experiments that entertain children and parents alike.",
+    "de": "Es knallt, es fliegt, und dann erfahren Sie, warum. Live-Experimente, die Kindern und Eltern Spaß machen.",
+    "sk": "Buchne to, vyletí to a potom sa dozviete prečo. Vedecké pokusy naživo, ktoré bavia deti aj ich rodičov.",
+    "pl": "Wybucha, lata, a potem dowiesz się dlaczego. Eksperymenty na żywo, które bawią dzieci i rodziców.",
+    "hu": "Durran, repül, aztán kiderül, miért. Élő tudományos kísérletek gyerekeknek és szülőknek."
+  },
+  "48669": {
+    "cs": "Tři elegantní dámy s hodně ostrým jazykem. Britská kabaretní legenda s písničkami o všem, co se neříká nahlas.",
+    "en": "Three elegant ladies with very sharp tongues. The British cabaret legends sing about everything polite people don’t say.",
+    "de": "Drei elegante Damen mit sehr spitzer Zunge. Die britische Kabarettlegende singt über alles, was man sonst nicht laut sagt.",
+    "sk": "Tri elegantné dámy s veľmi ostrým jazykom. Britská kabaretná legenda s pesničkami o všetkom, čo sa nehovorí nahlas.",
+    "pl": "Trzy eleganckie damy o bardzo ostrych językach. Legenda brytyjskiego kabaretu śpiewa o wszystkim, czego nie mówi się głośno.",
+    "hu": "Három elegáns hölgy nagyon éles nyelvvel. A brit kabaré legendái arról énekelnek, amit illendőségből nem mondunk ki."
+  },
+  "48671": {
+    "cs": "Los Angeles osmdesátých let a romská věštkyně, která se odmítá schovávat. Nový muzikál podle skutečných událostí.",
+    "en": "1980s Los Angeles and a Romani fortune-teller who refuses to hide. A new musical inspired by true events.",
+    "de": "Los Angeles in den Achtzigern und eine Roma-Wahrsagerin, die sich nicht versteckt. Ein neues Musical nach wahren Begebenheiten.",
+    "sk": "Los Angeles osemdesiatych rokov a rómska veštica, ktorá sa odmieta skrývať. Nový muzikál podľa skutočných udalostí.",
+    "pl": "Los Angeles lat osiemdziesiątych i romska wróżka, która nie chce się ukrywać. Nowy musical inspirowany prawdziwymi wydarzeniami.",
+    "hu": "Los Angeles a nyolcvanas években és egy roma jósnő, aki nem hajlandó bujkálni. Új musical igaz események nyomán."
+  },
+  "48672": {
+    "cs": "Studená voda, silné proudy a jeden tvrdohlavý kapitán. Příběh prvního člověka, který přeplaval kanál La Manche.",
+    "en": "Cold water, strong currents and one stubborn captain. The story of the first man to swim the English Channel.",
+    "de": "Kaltes Wasser, starke Strömungen und ein sturer Kapitän. Die Geschichte des ersten Menschen, der den Ärmelkanal durchschwamm.",
+    "sk": "Studená voda, silné prúdy a jeden tvrdohlavý kapitán. Príbeh prvého človeka, ktorý preplával kanál La Manche.",
+    "pl": "Zimna woda, silne prądy i jeden uparty kapitan. Historia pierwszego człowieka, który przepłynął kanał La Manche.",
+    "hu": "Hideg víz, erős áramlatok és egy makacs kapitány. Az első ember története, aki átúszta a La Manche-ot."
+  },
+  "48725": {
+    "cs": "Let do Země Nezemě, piráti a kapitán Hook v ženském podání. Velké vánoční panto pro celou rodinu.",
+    "en": "A flight to Neverland, pirates and a female Captain Hook. A big Christmas panto for the whole family.",
+    "de": "Ein Flug nach Nimmerland, Piraten und Captain Hook als Frau. Eine große Weihnachts-Panto für die ganze Familie.",
+    "sk": "Let do Krajiny-Nekrajiny, piráti a kapitán Hook v ženskom podaní. Veľké vianočné panto pre celú rodinu.",
+    "pl": "Lot do Nibylandii, piraci i Kapitan Hak w kobiecym wydaniu. Wielka świąteczna panto dla całej rodziny.",
+    "hu": "Repülés Sohaországba, kalózok és egy női Hook kapitány. Nagyszabású karácsonyi panto az egész családnak."
+  },
+  "48734": {
+    "cs": "Matka táhne svůj vůz válkou a snaží se na ní vydělat. Brechtovo protiválečné drama v Shakespearově divadle Globe.",
+    "en": "A mother drags her cart through a war and tries to make a living from it. Brecht’s anti-war masterpiece at Shakespeare’s Globe.",
+    "de": "Eine Mutter zieht ihren Karren durch den Krieg und will an ihm verdienen. Brechts Antikriegsdrama in Shakespeares Globe.",
+    "sk": "Matka ťahá svoj voz vojnou a snaží sa na nej zarobiť. Brechtova protivojnová dráma v Shakespearovom divadle Globe.",
+    "pl": "Matka ciągnie swój wóz przez wojnę i próbuje na niej zarobić. Antywojenne arcydzieło Brechta w teatrze Globe.",
+    "hu": "Egy anya a háborún át vonszolja szekerét, és megélni próbál belőle. Brecht háborúellenes remekműve a Globe-ban."
+  },
+  "48735": {
+    "cs": "Bohatý strýc zemřel a rodina se pere o závěť. Pucciniho komická opera jako dnešní detektivka.",
+    "en": "A rich uncle is dead and the family is fighting over the will. Puccini’s comic opera as a modern whodunnit.",
+    "de": "Der reiche Onkel ist tot, und die Familie streitet um das Testament. Puccinis komische Oper als moderner Krimi.",
+    "sk": "Bohatý strýko zomrel a rodina sa bije o závet. Pucciniho komická opera ako dnešná detektívka.",
+    "pl": "Bogaty wuj nie żyje, a rodzina walczy o testament. Komiczna opera Pucciniego jako współczesny kryminał.",
+    "hu": "Meghalt a gazdag nagybácsi, a család pedig a végrendeleten marakodik. Puccini vígoperája mai krimiként."
+  },
+  "48740": {
+    "cs": "Čtyři lidé natáčejí film a každý chce být důležitější než ti druzí. Jedovatá komedie ze zákulisí Hollywoodu.",
+    "en": "Four people are making a film and each wants to matter most. A venomous comedy from behind the scenes of Hollywood.",
+    "de": "Vier Menschen drehen einen Film, und jeder will der Wichtigste sein. Eine giftige Komödie hinter den Kulissen Hollywoods.",
+    "sk": "Štyria ľudia nakrúcajú film a každý chce byť dôležitejší než tí druhí. Jedovatá komédia zo zákulisia Hollywoodu.",
+    "pl": "Cztery osoby kręcą film i każda chce być najważniejsza. Jadowita komedia zza kulis Hollywood.",
+    "hu": "Négy ember filmet forgat, és mindegyik a legfontosabb akar lenni. Maró vígjáték Hollywood kulisszái mögül."
+  },
+  "48743": {
+    "cs": "Rodina se po letech sejde u jednoho stolu a pravda bolí. Strhující drama, které znáte i z filmu s Meryl Streep.",
+    "en": "A family meets around one table after years apart, and the truth hurts. The gripping drama also known from the Meryl Streep film.",
+    "de": "Eine Familie trifft sich nach Jahren an einem Tisch, und die Wahrheit schmerzt. Das packende Drama, auch als Film mit Meryl Streep bekannt.",
+    "sk": "Rodina sa po rokoch zíde pri jednom stole a pravda bolí. Strhujúca dráma, ktorú poznáte aj z filmu s Meryl Streep.",
+    "pl": "Rodzina po latach spotyka się przy jednym stole, a prawda boli. Porywający dramat znany też z filmu z Meryl Streep.",
+    "hu": "Egy család évek után egy asztalhoz ül, és az igazság fáj. Lebilincselő dráma, amelyet Meryl Streep filmjéből is ismerhetsz."
+  },
+  "48753": {
+    "cs": "Imitátor Elvise přijde o práci a najde se v dámských šatech. Veselá komedie o odvaze zkusit něco úplně jiného.",
+    "en": "An Elvis impersonator loses his job and finds himself in a dress. A joyful comedy about daring to try something completely different.",
+    "de": "Ein Elvis-Imitator verliert den Job und findet sich im Kleid wieder. Eine fröhliche Komödie über den Mut zu etwas ganz Neuem.",
+    "sk": "Imitátor Elvisa príde o prácu a nájde sa v dámskych šatách. Veselá komédia o odvahe skúsiť niečo úplne iné.",
+    "pl": "Naśladowca Elvisa traci pracę i odnajduje się w sukience. Radosna komedia o odwadze, by spróbować czegoś zupełnie innego.",
+    "hu": "Egy Elvis-imitátor elveszíti az állását, és női ruhában talál magára. Vidám vígjáték arról, hogy merj valami egészen mást."
+  },
+  "48754": {
+    "cs": "Francis vezme dvě práce najednou a ani jeden šéf to nesmí zjistit. Jedna z nejvtipnějších britských komedií posledních let.",
+    "en": "Francis takes two jobs at once and neither boss must find out. One of the funniest British comedies of recent years.",
+    "de": "Francis nimmt zwei Jobs zugleich an, und kein Chef darf es merken. Eine der lustigsten britischen Komödien der letzten Jahre.",
+    "sk": "Francis vezme dve práce naraz a ani jeden šéf to nesmie zistiť. Jedna z najvtipnejších britských komédií posledných rokov.",
+    "pl": "Francis bierze dwie prace naraz i żaden szef nie może się dowiedzieć. Jedna z najzabawniejszych brytyjskich komedii ostatnich lat.",
+    "hu": "Francis két állást vállal egyszerre, és egyik főnöke sem tudhatja meg. Az utóbbi évek egyik legviccesebb brit vígjátéka."
+  },
+  "48756": {
+    "cs": "Muž hladoví v kleci a lidé platí, aby se dívali. Znepokojivá podívaná podle povídky Franze Kafky.",
+    "en": "A man starves in a cage and people pay to watch. An unsettling spectacle after the story by Franz Kafka.",
+    "de": "Ein Mann hungert im Käfig, und die Leute zahlen fürs Zusehen. Ein verstörendes Spektakel nach Franz Kafka.",
+    "sk": "Muž hladuje v klietke a ľudia platia, aby sa pozerali. Znepokojivá podívaná podľa poviedky Franza Kafku.",
+    "pl": "Mężczyzna głoduje w klatce, a ludzie płacą, by patrzeć. Niepokojące widowisko według opowiadania Franza Kafki.",
+    "hu": "Egy férfi éhezik egy ketrecben, az emberek pedig fizetnek, hogy nézhessék. Nyugtalanító előadás Franz Kafka novellája nyomán."
+  },
+  "48765": {
+    "cs": "Sweet Caroline a další hity Neila Diamonda s celým orchestrem. Koncert, na kterém zpívá i publikum.",
+    "en": "Sweet Caroline and more Neil Diamond hits with a full orchestra. A concert where the audience sings too.",
+    "de": "Sweet Caroline und weitere Hits von Neil Diamond mit großem Orchester. Ein Konzert, bei dem auch das Publikum singt.",
+    "sk": "Sweet Caroline a ďalšie hity Neila Diamonda s celým orchestrom. Koncert, na ktorom spieva aj publikum.",
+    "pl": "Sweet Caroline i inne przeboje Neila Diamonda z pełną orkiestrą. Koncert, na którym śpiewa też publiczność.",
+    "hu": "Sweet Caroline és további Neil Diamond-slágerek nagyzenekarral. Koncert, ahol a közönség is énekel."
+  },
+  "48767": {
+    "cs": "Jeden herec umí text, druhý neví vůbec nic. Komedie, kde se nikdy nic nehraje dvakrát stejně.",
+    "en": "One actor knows the script, the other knows nothing. A comedy that never plays out the same way twice.",
+    "de": "Ein Schauspieler kennt den Text, der andere weiß gar nichts. Eine Komödie, die nie zweimal gleich abläuft.",
+    "sk": "Jeden herec vie text, druhý nevie vôbec nič. Komédia, kde sa nikdy nič nehrá dvakrát rovnako.",
+    "pl": "Jeden aktor zna tekst, drugi nie wie nic. Komedia, która nigdy nie przebiega dwa razy tak samo.",
+    "hu": "Az egyik színész ismeri a szöveget, a másik semmit sem tud. Vígjáték, amely soha nem játszódik le kétszer ugyanúgy."
+  },
+  "48787": {
+    "cs": "Mlékař Tovje, pět dcer a tradice, které se mění před očima. Oceňovaná inscenace slavného Šumaře na střeše.",
+    "en": "Tevye the milkman, five daughters and traditions changing before his eyes. An award-winning staging of the beloved musical.",
+    "de": "Milchmann Tevje, fünf Töchter und Traditionen im Wandel. Die preisgekrönte Inszenierung des berühmten Anatevka.",
+    "sk": "Mliekar Tovje, päť dcér a tradície, ktoré sa menia pred očami. Oceňovaná inscenácia slávneho Šumára na streche.",
+    "pl": "Mleczarz Tewje, pięć córek i tradycje, które zmieniają się na jego oczach. Nagradzana inscenizacja Skrzypka na dachu.",
+    "hu": "Tevje, a tejesember, öt lány és a szeme előtt változó hagyományok. A Hegedűs a háztetőn díjnyertes előadása."
+  },
+  "48788": {
+    "cs": "Král a arcibiskup byli přátelé, teď je mezi nimi meč. Drama T. S. Eliota o vraždě Thomase Becketa s Davidem Suchetem.",
+    "en": "King and archbishop were friends; now a sword stands between them. T. S. Eliot’s drama of Thomas Becket with David Suchet.",
+    "de": "König und Erzbischof waren Freunde, nun steht ein Schwert zwischen ihnen. T. S. Eliots Becket-Drama mit David Suchet.",
+    "sk": "Kráľ a arcibiskup boli priatelia, teraz je medzi nimi meč. Dráma T. S. Eliota o vražde Thomasa Becketa s Davidom Suchetom.",
+    "pl": "Król i arcybiskup byli przyjaciółmi, teraz dzieli ich miecz. Dramat T. S. Eliota o Tomaszu Beckecie z Davidem Suchetem.",
+    "hu": "A király és az érsek barátok voltak, most kard áll köztük. T. S. Eliot Becket Tamás-drámája David Suchet-vel."
+  },
+  "48805": {
+    "cs": "Carmen, která se nikomu nepodřídí, a muž, který to neunese. Slavný příběh jako moderní balet.",
+    "en": "Carmen bows to no one, and one man cannot bear it. The famous story as a contemporary ballet.",
+    "de": "Carmen ordnet sich niemandem unter, und ein Mann erträgt es nicht. Die berühmte Geschichte als modernes Ballett.",
+    "sk": "Carmen, ktorá sa nikomu nepodriadi, a muž, ktorý to neunesie. Slávny príbeh ako moderný balet.",
+    "pl": "Carmen, która nikomu się nie podporządkuje, i mężczyzna, który tego nie zniesie. Słynna historia jako współczesny balet.",
+    "hu": "Carmen senkinek sem veti alá magát, és egy férfi ezt nem viseli el. A híres történet modern balettként."
+  },
+  "48822": {
+    "cs": "Alma hledá dceru, která se jednoho dne nevrátila z práce. Hra o zmizelých lidech v Mexiku a naději, která neumírá.",
+    "en": "Alma is searching for the daughter who never came home from work. A play about Mexico’s disappeared and a hope that won’t die.",
+    "de": "Alma sucht ihre Tochter, die nicht von der Arbeit zurückkam. Ein Stück über die Verschwundenen Mexikos und unzerstörbare Hoffnung.",
+    "sk": "Alma hľadá dcéru, ktorá sa jedného dňa nevrátila z práce. Hra o zmiznutých ľuďoch v Mexiku a nádeji, ktorá neumiera.",
+    "pl": "Alma szuka córki, która pewnego dnia nie wróciła z pracy. Sztuka o zaginionych w Meksyku i nadziei, która nie umiera.",
+    "hu": "Alma a lányát keresi, aki egy nap nem jött haza a munkából. Darab a mexikói eltűntekről és a kiolthatatlan reményről."
+  },
+  "48825": {
+    "cs": "Mickey, Vaiana i lvíček Simba na bruslích. Rodinná ledová show v Cardiffu.",
+    "en": "Mickey, Moana and Simba on skates. A family ice show in Cardiff.",
+    "de": "Micky, Vaiana und Simba auf Schlittschuhen. Eine Eisshow für die ganze Familie in Cardiff.",
+    "sk": "Mickey, Vaiana aj levíča Simba na korčuliach. Rodinná ľadová šou v Cardiffe.",
+    "pl": "Myszka Miki, Vaiana i Simba na łyżwach. Rodzinna rewia na lodzie w Cardiff.",
+    "hu": "Mickey, Vaiana és Simba korcsolyán. Családi jégshow Cardiffban."
+  },
+  "48837": {
+    "cs": "Mickey, Vaiana i lvíček Simba na bruslích. Rodinná ledová show v Liverpoolu.",
+    "en": "Mickey, Moana and Simba on skates. A family ice show in Liverpool.",
+    "de": "Micky, Vaiana und Simba auf Schlittschuhen. Eine Eisshow für die ganze Familie in Liverpool.",
+    "sk": "Mickey, Vaiana aj levíča Simba na korčuliach. Rodinná ľadová šou v Liverpoole.",
+    "pl": "Myszka Miki, Vaiana i Simba na łyżwach. Rodzinna rewia na lodzie w Liverpoolu.",
+    "hu": "Mickey, Vaiana és Simba korcsolyán. Családi jégshow Liverpoolban."
+  },
+  "48838": {
+    "cs": "Mickey, Vaiana i lvíček Simba na bruslích. Rodinná ledová show v Leedsu.",
+    "en": "Mickey, Moana and Simba on skates. A family ice show in Leeds.",
+    "de": "Micky, Vaiana und Simba auf Schlittschuhen. Eine Eisshow für die ganze Familie in Leeds.",
+    "sk": "Mickey, Vaiana aj levíča Simba na korčuliach. Rodinná ľadová šou v Leedse.",
+    "pl": "Myszka Miki, Vaiana i Simba na łyżwach. Rodzinna rewia na lodzie w Leeds.",
+    "hu": "Mickey, Vaiana és Simba korcsolyán. Családi jégshow Leedsben."
+  },
+  "48839": {
+    "cs": "Mickey, Vaiana i lvíček Simba na bruslích. Rodinná ledová show v Glasgow.",
+    "en": "Mickey, Moana and Simba on skates. A family ice show in Glasgow.",
+    "de": "Micky, Vaiana und Simba auf Schlittschuhen. Eine Eisshow für die ganze Familie in Glasgow.",
+    "sk": "Mickey, Vaiana aj levíča Simba na korčuliach. Rodinná ľadová šou v Glasgowe.",
+    "pl": "Myszka Miki, Vaiana i Simba na łyżwach. Rodzinna rewia na lodzie w Glasgow.",
+    "hu": "Mickey, Vaiana és Simba korcsolyán. Családi jégshow Glasgow-ban."
+  },
+  "48840": {
+    "cs": "Neslyšící kluk z velšské farmy oklame lékaře a odejde do války. Muzikál o odvaze, zvuku a tichu.",
+    "en": "A deaf boy from a Welsh farm fools the doctors and goes to war. A musical about courage, sound and silence.",
+    "de": "Ein gehörloser Junge von einer walisischen Farm täuscht die Ärzte und zieht in den Krieg. Ein Musical über Mut, Klang und Stille.",
+    "sk": "Nepočujúci chlapec z waleskej farmy oklame lekárov a odíde do vojny. Muzikál o odvahe, zvuku a tichu.",
+    "pl": "Niesłyszący chłopak z walijskiej farmy oszukuje lekarzy i idzie na wojnę. Musical o odwadze, dźwięku i ciszy.",
+    "hu": "Egy siket walesi farmerfiú becsapja az orvosokat, és háborúba megy. Musical bátorságról, hangról és csendről."
+  },
+  "48856": {
+    "cs": "Film Vzhůru do oblak na velkém plátně a k němu živý orchestr. Dojetí i balonky v Royal Albert Hall.",
+    "en": "Pixar’s Up on the big screen with a live orchestra. Tears and balloons at the Royal Albert Hall.",
+    "de": "Pixars „Oben“ auf großer Leinwand mit Live-Orchester. Rührung und Luftballons in der Royal Albert Hall.",
+    "sk": "Pixarovka Up na veľkom plátne a k nej živý orchester. Dojatie aj balóny v Royal Albert Hall.",
+    "pl": "Film Odlot na wielkim ekranie z orkiestrą na żywo. Wzruszenia i balony w Royal Albert Hall.",
+    "hu": "A Pixar Fel! című filmje nagyvásznon, élő zenekarral. Meghatottság és léggömbök a Royal Albert Hallban."
+  },
+  "48862": {
+    "cs": "Vaiana na velkém plátně a písničky s živým orchestrem. Rodinný filmový koncert v Royal Albert Hall.",
+    "en": "Moana on the big screen with songs and score played live. A family film concert at the Royal Albert Hall.",
+    "de": "„Vaiana“ auf großer Leinwand, die Musik live vom Orchester. Ein Filmkonzert für Familien in der Royal Albert Hall.",
+    "sk": "Vaiana na veľkom plátne a pesničky so živým orchestrom. Rodinný filmový koncert v Royal Albert Hall.",
+    "pl": "Vaiana na wielkim ekranie, a muzyka na żywo z orkiestrą. Rodzinny koncert filmowy w Royal Albert Hall.",
+    "hu": "A Vaiana nagyvásznon, a zene élő zenekarral. Családi filmkoncert a Royal Albert Hallban."
+  },
+  "48864": {
+    "cs": "Wallace, Gromit a pomstychtivý tučňák s živým orchestrem. Celovečerní film na plátně v Royal Albert Hall.",
+    "en": "Wallace, Gromit and a vengeful penguin with a live orchestra. The full film on screen at the Royal Albert Hall.",
+    "de": "Wallace, Gromit und ein rachsüchtiger Pinguin mit Live-Orchester. Der ganze Film auf der Leinwand in der Royal Albert Hall.",
+    "sk": "Wallace, Gromit a pomstychtivý tučniak so živým orchestrom. Celovečerný film na plátne v Royal Albert Hall.",
+    "pl": "Wallace, Gromit i mściwy pingwin z orkiestrą na żywo. Cały film na ekranie w Royal Albert Hall.",
+    "hu": "Wallace, Gromit és egy bosszúszomjas pingvin élő zenekarral. A teljes film a vásznon a Royal Albert Hallban."
+  },
+  "48866": {
+    "cs": "Premiérka, video na internetu a dvanáct hodin na záchranu kariéry. Politický thriller, který se odehrává během jedné noci.",
+    "en": "A prime minister, a video online and twelve hours to save a career. A political thriller set over a single night.",
+    "de": "Eine Premierministerin, ein Video im Netz und zwölf Stunden, um die Karriere zu retten. Ein Politthriller in einer Nacht.",
+    "sk": "Premiérka, video na internete a dvanásť hodín na záchranu kariéry. Politický triler, ktorý sa odohráva počas jednej noci.",
+    "pl": "Pani premier, nagranie w sieci i dwanaście godzin na ratowanie kariery. Thriller polityczny rozgrywający się jednej nocy.",
+    "hu": "Egy miniszterelnöknő, egy videó az interneten és tizenkét óra a karrier megmentésére. Politikai thriller egyetlen éjszaka alatt."
+  },
+  "48880": {
+    "cs": "Winnie je po pás v zemi, a přesto má dobrou náladu. Slavná hra Samuela Becketta o optimismu navzdory všemu.",
+    "en": "Winnie is buried up to her waist and still in good spirits. Samuel Beckett’s famous play about optimism against the odds.",
+    "de": "Winnie steckt bis zur Hüfte in der Erde und ist trotzdem guter Dinge. Samuel Becketts berühmtes Stück über Optimismus.",
+    "sk": "Winnie je po pás v zemi, a predsa má dobrú náladu. Slávna hra Samuela Becketta o optimizme navzdory všetkému.",
+    "pl": "Winnie tkwi po pas w ziemi, a mimo to jest w dobrym nastroju. Słynna sztuka Samuela Becketta o optymizmie wbrew wszystkiemu.",
+    "hu": "Winnie derékig a földben ül, mégis jókedvű. Samuel Beckett híres darabja az optimizmusról mindennek ellenére."
+  },
+  "48881": {
+    "cs": "Sedm hostů, zasněžený penzion a mezi nimi vrah. Slavná detektivka Agathy Christie na turné v Northamptonu.",
+    "en": "Seven guests, a snowbound guesthouse and a killer among them. Agatha Christie’s famous mystery on tour in Northampton.",
+    "de": "Sieben Gäste, eine eingeschneite Pension und ein Mörder unter ihnen. Agatha Christies berühmter Krimi auf Tour in Northampton.",
+    "sk": "Sedem hostí, zasnežený penzión a medzi nimi vrah. Slávna detektívka Agathy Christie na turné v Northamptone.",
+    "pl": "Siedmioro gości, zasypany śniegiem pensjonat i morderca wśród nich. Słynny kryminał Agathy Christie na trasie w Northampton.",
+    "hu": "Hét vendég, egy hófödte panzió és köztük egy gyilkos. Agatha Christie híres krimije turnén, Northamptonban."
   }
 }

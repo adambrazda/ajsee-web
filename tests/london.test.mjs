@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import config from '../content/london/config.json' with { type: 'json' };
+import descriptions from '../content/london/descriptions.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { normalizeProduct, ownLink, readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
@@ -139,6 +140,20 @@ test('a show page sells the right show and is indexed only in languages with its
     const plain = new JSDOM(renderShow(shell, catalogue, other, { lang, config: live, hooks, detail })).window.document;
     assert.equal(Boolean(plain.querySelector('meta[name=robots]')), lang !== 'en');
     assert.equal(new JSDOM(renderShow(shell, catalogue, other, { lang, config: live, hooks })).window.document.querySelector('.detail-title').textContent, 'Oh, <b>Mary</b>!');
+  }
+});
+
+test('a show page carries our translation of the description, English the original', () => {
+  const others = TITLE_LANGS.filter(lang => lang !== 'en'), show = catalogue.products[0];
+  assert.deepEqual(Object.keys(hooks).filter(id => !descriptions[id]), []);
+  for (const text of Object.values(descriptions)) for (const lang of others) assert.ok(text[lang].length === 2 && text[lang].every(part => part.length > 15 && !/[<>|]/.test(part)));
+  const detail = { ...normalizeDetail(lion, now.toISOString()), about: ['Original text.'], note: ['Strobe lights.'] };
+  for (const lang of TITLE_LANGS) {
+    const text = (options = {}) => [...new JSDOM(renderShow(shell, catalogue, show, { lang, config, hooks, detail, ...options })).window.document.querySelectorAll('.detail-editorial p')].map(p => p.textContent);
+    const shown = text({ descriptions });
+    assert.equal(shown.includes('Original text.'), lang === 'en');
+    assert.ok(shown.includes('Strobe lights.') && text().includes('Original text.'));
+    if (lang !== 'en') assert.deepEqual(shown.slice(0, 2), descriptions[show.id][lang]);
   }
 });
 

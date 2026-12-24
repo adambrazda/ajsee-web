@@ -26,13 +26,16 @@ export async function buildTitlePages({ now = new Date() } = {}) {
     if (!city.titles.length) throw Error('No title pages for ' + city.slug);
     for (const page of city.titles) await write(titleRoute(city, page.slug), renderTitlePage(shell, city, page, { now }));
     await write(titleRoute(city, LIST_SLUG), renderTitleList(shell, city));
-    // The city page keeps its curated selection and only gains one link.
+    // The city page keeps its curated selection and only changes where its last button leads.
     const file = `dist/akce/${city.slug}/index.html`;
     const dom = new JSDOM(await readFile(file, 'utf8'));
     try {
-      const doc = dom.window.document, main = doc.querySelector('main');
-      if (!main || doc.querySelector('[data-title-list]')) throw Error('Unexpected city page: ' + city.slug);
-      (main.querySelector('.detail-container') || main).insertAdjacentHTML('beforeend', `<p data-title-list><a class="detail-text-link" href="${titleRoute(city, LIST_SLUG)}">Všechny akce v ${city.locative} od A do Z</a></p>`);
+      const doc = dom.window.document, link = doc.querySelectorAll('.city-all-events a[data-landing-catalogue]');
+      if (link.length !== 1 || doc.querySelector('[data-title-list]')) throw Error('Unexpected city page: ' + city.slug);
+      // One exit to the full offer; the list itself links on to the date search.
+      link[0].setAttribute('href', titleRoute(city, LIST_SLUG));
+      link[0].setAttribute('data-title-list', '');
+      link[0].textContent = `Všechny akce v ${city.locative}`;
       await writeFile(file, dom.serialize());
     } finally { dom.window.close(); }
     console.log('[title pages]', JSON.stringify({ city: city.slug, titles: city.titles.length, dates: city.titles.reduce((n, page) => n + page.rows.length, 0) }));

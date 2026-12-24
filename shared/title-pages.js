@@ -31,7 +31,8 @@ export const titleRoute = (city, slug) => '/akce/' + city.slug + '/' + slug + '/
 const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
 // Partner texts carry lost emoji ("? Sobota…") and are sometimes cut mid-sentence.
 export function partnerText(value) {
-  let text = String(value || '').split(/\n+/).map(line => clean(line.replace(/^\s*\?+\s+/, '').replace(/([.!?“"])\s*\?+\s*$/, '$1'))).filter(Boolean).join('\n');
+  // A name on its own line followed by a lowercase continuation is one sentence.
+  let text = String(value || '').replace(/\u200b/g, '').replace(/([^\s.!?:…])[ \t]*\n+[ \t]*(?=\p{Ll})/gu, '$1 ').split(/\n+/).map(line => clean(line.replace(/^\s*\?+\s+/, '').replace(/([.!?“"])\s*\?+\s*$/, '$1'))).filter(Boolean).join('\n');
   if (!/[.!?…“")]$/u.test(text)) {
     const end = Math.max(...['. ', '! ', '? ', '.\n', '!\n', '?\n'].map(mark => text.lastIndexOf(mark)));
     if (end + 1 >= MIN_DESCRIPTION) text = text.slice(0, end + 1);
@@ -39,16 +40,29 @@ export function partnerText(value) {
   return text;
 }
 const description = event => partnerText(typeof event.description === 'string' ? event.description : event.description?.cs);
-// The opening sentence introduces the title; the remainder stays in the body.
+const shouting = text => { const letters = text.match(/\p{L}/gu) || []; return letters.filter(c => c !== c.toLowerCase()).length > letters.length * 0.35; };
+// The first real sentence introduces the title: slogans in capitals, credits,
+// dates and calls to buy are passed over. The remainder stays in the body.
 export function splitLead(text) {
-  const [first, ...rest] = text.split('\n');
-  for (const match of first.matchAll(/[.!?…]["“]?(?=\s+\p{Lu}|$)/gu)) {
-    const end = match.index + match[0].length;
-    if (end < 60) continue;
-    if (end > 280) break;
-    return { lead: first.slice(0, end), paragraphs: [first.slice(end).trim(), ...rest].filter(Boolean) };
+  const lines = text.split('\n');
+  const usable = part => part.length >= 45 && part.length <= 280 && /^["„“]?\p{Lu}/u.test(part) && !shouting(part) && !/^(zakoupením|vstupenky|lineup|scénář|režie)/i.test(part);
+  const result = (index, end) => ({ lead: lines[index].slice(0, end).trim(),
+    paragraphs: [...lines.slice(0, index).filter(line => line.length >= 45 && !shouting(line)), lines[index].slice(end).trim(), ...lines.slice(index + 1)].filter(Boolean) });
+  for (const [index, line] of lines.slice(0, 8).entries()) {
+    let from = 0;
+    for (const match of line.matchAll(/[.!?…]+["“”]?(?=\s+["„“]?\p{Lu}|$)/gu)) {
+      const end = match.index + match[0].length, part = line.slice(from, end).trim();
+      if (usable(part)) {
+        const found = result(index, end);
+        const before = line.slice(0, from).trim();
+        return { lead: part, paragraphs: [...(before ? [before] : []), ...found.paragraphs] };
+      }
+      // A short opening ("Sportovní talk show.") continues; a slogan does not.
+      if (part.length > 280 || shouting(part) || !/^["„“]?\p{Lu}/u.test(part) || part.length >= 45) from = end;
+    }
   }
-  return { lead: '', paragraphs: [first, ...rest] };
+  const index = lines.slice(0, 3).findIndex(line => line.length >= 60 && usable(line));
+  return index < 0 ? { lead: '', paragraphs: lines } : result(index, lines[index].length);
 }
 const dateLabel = date => { const [y, m, d] = date.split('-').map(Number); return `${d}. ${MONTHS[m - 1]} ${y}`; };
 const dayLabel = date => DAYS[new Date(date + 'T12:00:00Z').getUTCDay()];
@@ -78,6 +92,8 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
       const location = resolveEventLocation(event);
       if (location.country !== city.country || !matchesCityIdentity(location.city, city.name)) continue;
       const base = titleSlug(featuredEventTitle(event));
+      // Public dress rehearsals ("GENERÁLNÍ ZK. A3") only repeat the concert itself.
+      if (/^generaln[a-z]*-zk/.test(base)) continue;
       const slug = shared.has(city.slug + '/' + base) ? titleSlug(base + ' ' + location.venueName) : base;
       if (!slug || slug === LIST_SLUG) continue;
       const { date, time } = eventLocalStart(event);
@@ -116,6 +132,9 @@ const STYLE = `<style data-title-pages>
 .title-dates time{display:block;font-weight:700;color:var(--aj-text-strong,#10283f)}.title-dates span{display:block;color:var(--aj-text-secondary,#5b7187);font-size:.9rem}
 .title-page .title-dates .title-buy{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:#173b47;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}.title-buy svg{width:16px;height:16px}.title-buy:focus-visible{outline:3px solid var(--aj-focus,#07c);outline-offset:3px}
 .title-az{columns:2;column-gap:48px;margin:32px 0 48px}.title-az section{break-inside:avoid-column;margin-bottom:24px}.title-az h2{font-size:1.2rem;margin:0 0 4px}.title-az ul{list-style:none;margin:0;padding:0}.title-az li{padding:9px 0;border-bottom:1px solid var(--aj-border-strong,#dde8f2);break-inside:avoid}.title-az a{font-weight:600;color:var(--aj-accent-text,#005fa3)}.title-az span{display:block;color:var(--aj-text-secondary,#5b7187);font-size:.92rem;margin-top:3px}
+.title-find{margin:28px 0 8px}.title-find>label{display:block;font-weight:600;margin-bottom:8px}.title-find input[type=search]{width:100%;max-width:560px;min-height:52px;padding:0 20px;border:1px solid var(--aj-border-strong,#b9cbd8);border-radius:999px;background:var(--detail-surface,#fff);color:inherit;font:inherit}.title-find input[type=search]:focus-visible{outline:3px solid var(--aj-focus,#07c);outline-offset:2px}
+.title-find fieldset{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;border:0;min-width:0}.title-find legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.title-find fieldset label{position:relative;display:inline-flex}.title-find fieldset input{position:absolute;opacity:0;inset:0}.title-find fieldset span{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--aj-border-strong,#b9cbd8);border-radius:999px;cursor:pointer}.title-find fieldset input:checked+span{background:#173b47;border-color:#173b47;color:#fff}.title-find fieldset input:focus-visible+span{outline:3px solid var(--aj-focus,#07c);outline-offset:2px}
+.title-find[hidden],.title-az [hidden],.title-none[hidden]{display:none}.title-none{margin:24px 0}
 /* Small partner pictures keep their size instead of blurring. */
 .title-page .detail-image{object-fit:scale-down}.title-page .title-dates li:last-child{border-bottom:0}.title-page .title-all{margin:18px 0 0}
 @media(max-width:760px){.title-az{columns:1}}</style>`.replace(/\n/g, '');
@@ -185,13 +204,45 @@ const initial = title => {
   const folded = title.normalize('NFKD').replace(/\p{M}/gu, '').toUpperCase().replace(/^[^A-Z0-9]+/, '');
   return /^\d/.test(folded) || !folded ? '0–9' : folded.startsWith('CH') ? 'CH' : folded[0];
 };
+const KINDS = [['concert', 'Koncerty'], ['musical', 'Muzikály'], ['stage', 'Divadlo'], ['sport', 'Sport']];
+const kindOf = page => page.musical ? 'musical' : page.category;
+// Serialised into the page. Without JavaScript the complete list stays usable.
+export function installTitleFind(document) {
+  const form = document.querySelector('[data-title-find]'), list = document.querySelector('[data-title-az]');
+  if (!form || !list) return;
+  const fold = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const rows = [...list.querySelectorAll('li')].map(row => ({ row, text: fold(row.textContent) }));
+  const refresh = () => {
+    const words = fold(form.querySelector('input[type=search]').value).split(/\s+/).filter(Boolean);
+    const kind = form.querySelector('input[type=radio]:checked').value;
+    let shown = 0;
+    for (const { row, text } of rows) {
+      row.hidden = !(words.every(word => text.includes(word)) && (!kind || row.dataset.kind === kind));
+      if (!row.hidden) shown++;
+    }
+    for (const section of list.querySelectorAll('section')) section.hidden = !section.querySelector('li:not([hidden])');
+    document.querySelector('[data-title-none]').hidden = shown > 0;
+  };
+  form.hidden = false;
+  form.addEventListener('input', refresh);
+  form.addEventListener('change', refresh);
+  form.addEventListener('submit', event => event.preventDefault());
+  document.defaultView.addEventListener('pageshow', refresh);
+  refresh();
+}
 export function renderTitleList(shell, city) {
+  const search = e('/events?' + new URLSearchParams({ city: city.name, cityCc: city.country }));
   const canonical = ORIGIN + titleRoute(city, LIST_SLUG), sections = new Map();
   for (const page of city.titles) sections.set(initial(page.title), [...(sections.get(initial(page.title)) || []), page]);
   const order = key => key === '0–9' ? '' : key === 'CH' ? 'H~' : key;
   const body = `${crumbs([['AJSEE', '/'], ['Akce v ' + city.locative, '/akce/' + city.slug + '/'], ['Všechny akce']])}
     <header class="detail-heading"><p class="detail-eyebrow">${e(city.name)}</p><h1 class="detail-title">Všechny akce v ${e(city.locative)} od A do Z</h1><p class="detail-lead">Koncerty, divadlo, muzikály a sport na jednom místě. Vyberte si titul a podívejte se na termíny a vstupenky.</p></header>
-    <div class="title-az">${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li><a href="${titleRoute(city, page.slug)}">${e(page.title)}</a><span>${e([page.rows[0].venue, page.rows.length > 1 ? 'více termínů' : dateLabel(page.rows[0].date)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
+    <form class="title-find" data-title-find hidden role="search"><label for="title-query">Najít akci podle názvu nebo místa</label><input id="title-query" type="search" autocomplete="off" placeholder="Například ${e(city.titles.find(page => page.editorial)?.title || city.titles[0].title)}">
+      <fieldset><legend>Druh akce</legend>${[['', 'Vše'], ...KINDS.filter(([key]) => city.titles.some(page => kindOf(page) === key))].map(([key, label]) => `<label><input type="radio" name="title-kind" value="${key}"${key ? '' : ' checked'}><span>${label}</span></label>`).join('')}</fieldset></form>
+    <p class="title-none" data-title-none role="status" hidden>Nic jsme nenašli. Zkuste jiný název nebo <a href="${search}">celé vyhledávání akcí</a>.</p>
+    <div class="title-az" data-title-az>${[...sections].sort(([a], [b]) => order(a) < order(b) ? -1 : 1).map(([key, pages]) => `<section aria-label="${e(key)}"><h2>${e(key)}</h2><ul>${pages.map(page => `<li data-kind="${kindOf(page)}"><a href="${titleRoute(city, page.slug)}">${e(page.title)}</a><span>${e([page.rows[0].venue, page.rows.length > 1 ? 'více termínů' : dateLabel(page.rows[0].date)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></section>`).join('')}</div>
+    <p>Hledáte podle data? <a class="detail-text-link" href="${search}">Vybrat akce v&nbsp;${e(city.locative)} podle termínu</a></p>
+    <script>(${installTitleFind.toString()})(document);</script>`;
   return document(shell, { title: `Všechny akce v ${city.locative} – abecední přehled | AJSEE`, canonical, body,
     summary: `Abecední přehled koncertů, divadelních představení, muzikálů a sportu v ${city.locative}. Najděte svůj titul, termíny a vstupenky u partnerů AJSEE.` });
 }

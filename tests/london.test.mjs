@@ -5,8 +5,9 @@ import config from '../content/london/config.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { normalizeProduct, ownLink, readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
+import { normalizeDetail, readDetails } from '../shared/london/details.js';
 import { LONDON_COPY } from '../shared/london/copy.js';
-import { installLondon, renderLondon } from '../shared/london/page.js';
+import { installLondon, renderLondon, renderShow, showSlugs } from '../shared/london/page.js';
 import { TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { buildLondon, loadCatalogue } from '../scripts/build-london.mjs';
 
@@ -46,7 +47,7 @@ test('foreign links, images and incomplete products are refused', () => {
 });
 
 test('every ticket link leads to the same show on our white-label site and is measured', () => {
-  const doc = parse().window.document, links = [...doc.querySelectorAll('.ldn-card a,.ldn-pick')];
+  const doc = parse().window.document, links = [...doc.querySelectorAll('.ldn-buy')];
   assert.ok(links.length > shows.length);
   for (const link of links) {
     const url = new URL(link.href), id = link.dataset.eventId.replace('todaytix-', '');
@@ -54,13 +55,14 @@ test('every ticket link leads to the same show on our white-label site and is me
     assert.ok(link.rel.includes('sponsored') && link.dataset.partner === 'todaytix');
   }
   assert.equal(doc.querySelectorAll('[data-ldn-list]>li').length, shows.length);
+  assert.equal(doc.querySelector('.ldn-pick').getAttribute('href'), '/destinace/londyn/show/'.replace('show', showSlugs(catalogue.products).get(302)));
   assert.equal(doc.querySelector('.ldn b'), null);
   assert.deepEqual([...doc.querySelectorAll('.ldn-pick strong')].map(x => x.textContent), ['The Lion King', 'ABBA Voyage', 'London Eye', 'Come Alive!']);
 });
 
 test('visitors can search, filter, sort and show more', () => {
   const dom = parse(), doc = dom.window.document;
-  installLondon(doc, '', 'cs-CZ', '%');
+  installLondon(doc);
   const form = doc.querySelector('form'), shown = () => [...doc.querySelectorAll('[data-ldn-list]>li')].filter(x => !x.hidden).map(x => x.querySelector('h3').textContent);
   const change = () => form.dispatchEvent(new dom.window.Event('input'));
   assert.equal(shown().length, 25);
@@ -90,9 +92,54 @@ test('all languages are complete and an unpublished page stays out of search and
     for (const id of config.highlights) assert.ok(hooks[id][lang]);
     const doc = parse({ lang }).window.document;
     assert.equal(doc.querySelector('.ldn-pick em').textContent, hooks[302][lang]);
-    assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
+    assert.match(parse({ lang, config: { ...config, published: false } }).window.document.querySelector('meta[name=robots]').content, /noindex/);
     const indexed = parse({ lang, config: { ...config, published: true } }).window.document;
     assert.equal(indexed.querySelectorAll('link[hreflang]').length, 7);
   }
   if (!config.published) assert.equal(await buildLondon({ env: { CONTEXT: 'production' }, load: async () => { throw Error('must not load'); } }), null);
+});
+
+const lion = { id: 302, about: '__The King__ of musicals.<br>\n\n' + 'A long and complete sentence about the story and its music. '.repeat(5) + '\n\n- 1 May 2pm\n\n**Dates:**', runTimeAndIntermission: '2hr 30min. Incl. 1 intermission.', ageLabel: 'Ages 6+', closingDate: '2027-09-26',
+  venue: { streetAddress1: '21 Wellington Street', city: 'London', postalCode: 'WC2E 7RQ', nearestPublicTransport: 'Covent Garden' }, heroImage: { file: { url: '//images.ctfassets.net/a/b.jpg', details: { image: { width: 1440, height: 580 } } } } };
+
+test('show details keep plain sentences and exact facts only', () => {
+  const detail = normalizeDetail(lion, now.toISOString());
+  assert.equal(detail.about.length, 2);
+  assert.equal(detail.about[0], 'The King of musicals.');
+  assert.deepEqual([detail.minutes, detail.age, detail.closes, detail.station], [150, 6, '2027-09-26', 'Covent Garden']);
+  assert.equal(detail.address, '21 Wellington Street, London WC2E 7RQ');
+  for (const [text, minutes] of [['90 minutes', 90], ['2 hours', 120], ['2h 15m', 135], ['1hr 5mins', 65], ['TBC', 0], ['', 0]]) assert.equal(normalizeDetail({ runTimeAndIntermission: text }).minutes, minutes, text);
+});
+
+test('details are read gradually, kept between builds and never block the page', async () => {
+  let count = 0;
+  const read = async url => { count++; return new Response(html({ product: { ...lion, id: Number(url.match(/shows\/(\d+)/)[1]) } })); };
+  const options = { now, limit: 10, wait: async () => {}, log: { warn() {} } };
+  const first = await readDetails(catalogue.products, null, { ...options, fetchFn: read });
+  assert.deepEqual([count, Object.keys(first.items).length], [10, 10]);
+  const second = await readDetails(catalogue.products, first, { ...options, fetchFn: read });
+  assert.equal(Object.keys(second.items).length, 20);
+  count = 0;
+  const failed = await readDetails(catalogue.products, second, { ...options, fetchFn: async () => { count++; throw Error('down'); } });
+  assert.deepEqual([count, Object.keys(failed.items).length], [3, 20]);
+});
+
+test('a show page sells the right show and is indexed only in languages with its own text', () => {
+  const live = { ...config, published: true }, detail = normalizeDetail(lion, now.toISOString()), [known, , , , other] = catalogue.products;
+  for (const lang of TITLE_LANGS) {
+    const doc = new JSDOM(renderShow(shell, catalogue, known, { lang, config: live, hooks, detail })).window.document;
+    assert.equal(doc.querySelector('.detail-lead').textContent, hooks[302][lang]);
+    assert.equal(doc.querySelectorAll('link[hreflang]').length, 7);
+    const link = new URL(doc.querySelector('.detail-cta').href);
+    assert.equal(link.origin + link.pathname, 'https://ajsee.tixculture.com/london/shows/302-show-302');
+    assert.equal(doc.querySelectorAll('.detail-affiliate-note').length, 1);
+    const plain = new JSDOM(renderShow(shell, catalogue, other, { lang, config: live, hooks, detail })).window.document;
+    assert.equal(Boolean(plain.querySelector('meta[name=robots]')), lang !== 'en');
+    assert.equal(new JSDOM(renderShow(shell, catalogue, other, { lang, config: live, hooks })).window.document.querySelector('.detail-title').textContent, 'Oh, <b>Mary</b>!');
+  }
+});
+
+test('shows with the same name keep separate addresses', () => {
+  const slugs = showSlugs([{ id: 1, url: 'https://x/shows/1-hamlet' }, { id: 2, url: 'https://x/shows/2-hamlet' }, { id: 3, url: 'https://x/shows/3-evita' }]);
+  assert.deepEqual([...slugs.values()], ['hamlet-1', 'hamlet-2', 'evita']);
 });

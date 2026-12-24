@@ -62,7 +62,7 @@ test('navigation initialization preserves mobile language links on FAQ pages',as
     assert.equal(mobileSwitch.querySelectorAll('.lang-btn').length,6);
     for(const link of mobileSwitch.querySelectorAll('.lang-btn'))assert.equal(link.getAttribute('href'),target(link.dataset.lang));
     assert.equal(mobileSwitch.querySelector('.lang-btn[aria-current="true"]').dataset.lang,lang);
-    assert.equal(doc.querySelector('.main-nav [data-i18n-key="nav-london-musicals"]').getAttribute('href'), londonRoutes[lang]);
+    assert.equal(doc.querySelector('.main-nav [data-i18n-key="nav-london"]').getAttribute('href'), (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/');
     assert.equal(doc.querySelector('.footer-navigation [data-i18n-key="nav-contact"]').getAttribute('href'), lang === 'cs' ? '/#contact' : `/${lang}/#contact`);
 
     const opener = doc.querySelector('.hamburger-btn');

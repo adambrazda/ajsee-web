@@ -202,7 +202,7 @@ function document(shell, { lang, path, title, summary, body, schema = [], image 
 const excerpt = text => text.length > 160 ? text.slice(0, 157).replace(/\s+\S*$/u, '') + '…' : text;
 
 // Tickets carry the original name, so a translated one only accompanies it.
-const translatedName = (page, lang) => { const name = page.texts?.[lang]?.name; return name && titleSlug(name) !== titleSlug(page.title) ? name : ''; };
+const translatedName = (page, lang) => { const name = page.texts?.[lang]?.name; return name && !titleSlug(page.title).startsWith(titleSlug(name)) ? name : ''; };
 
 export function relatedTitles(city, current) {
   // Alphabetical neighbours of the same kind: stable unless the offer changes.

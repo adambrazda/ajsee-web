@@ -1410,6 +1410,10 @@ export async function fetchEvents({ locale = 'cs', filters = {} } = {}) {
   const size = Number.isFinite(+filters.size) ? String(+filters.size) : '12';
 
   const category = filters.category || filters.segment || 'all';
+  // Every result would be left out below, so no request is spent on them.
+  if (!hasGeo && category === 'theatre' && selectedCityCountry === 'GB' && tmCity.toLowerCase() === 'london') {
+    return withEventPageInfo([], { hasMore: false, frontier: null });
+  }
   // FR music inventory was present with wildcard locale in a geographic probe,
   // but absent with fr-fr, en and en-us in city queries. Try the documented
   // wildcard on the existing city/country streams, not a wider radius.

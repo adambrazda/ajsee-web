@@ -847,7 +847,7 @@ export function mapTicketmasterEvent(
 // London theatre and attractions are sold exclusively through our TodayTix site
 // and have their own page, so they never appear again as Ticketmaster events.
 export function isLondonTheatre(event) {
-  return event?.partner === 'ticketmaster' && !['concert', 'sport', 'festival'].includes(event.category) && event.location?.country === 'GB'
+  return event?.partner === 'ticketmaster' && (!['concert', 'sport', 'festival'].includes(event.category) || /\babba voyage\b/i.test(Object.values(event.title || {}).join(' '))) && event.location?.country === 'GB'
     && /^(?:greater )?london$/i.test(String(event.location.actualCity || '').trim());
 }
 

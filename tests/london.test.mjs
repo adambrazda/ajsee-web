@@ -7,6 +7,8 @@ import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { normalizeProduct, ownLink, readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
 import { normalizeDetail, readDetails } from '../shared/london/details.js';
 import { LONDON_COPY } from '../shared/london/copy.js';
+import { readLive, selectLive } from '../shared/london/live.js';
+import { isLondonTheatre, mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
 import { installLondon, renderLondon, renderShow, showSlugs } from '../shared/london/page.js';
 import { TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { buildLondon, loadCatalogue } from '../scripts/build-london.mjs';
@@ -126,6 +128,7 @@ test('details are read gradually, kept between builds and never block the page',
 
 test('a show page sells the right show and is indexed only in languages with its own text', () => {
   const live = { ...config, published: true }, detail = normalizeDetail(lion, now.toISOString()), [known, , , , other] = catalogue.products;
+  assert.ok(Object.values(hooks).every(text => TITLE_LANGS.every(lang => text[lang]?.length > 30)));
   for (const lang of TITLE_LANGS) {
     const doc = new JSDOM(renderShow(shell, catalogue, known, { lang, config: live, hooks, detail })).window.document;
     assert.equal(doc.querySelector('.detail-lead').textContent, hooks[302][lang]);
@@ -139,7 +142,34 @@ test('a show page sells the right show and is indexed only in languages with its
   }
 });
 
+test('a place outside London is not presented as London', () => {
+  const page = address => new JSDOM(renderShow(shell, catalogue, catalogue.products[0], { config, hooks, detail: { ...normalizeDetail(lion, now.toISOString()), address } })).window.document.title;
+  assert.match(page('Castle Hill, Windsor SL4 1NJ'), /^The Lion King – /);
+  assert.match(page('21 Wellington Street, London WC2E 7RQ'), /^The Lion King Londýn – /);
+});
+
 test('shows with the same name keep separate addresses', () => {
   const slugs = showSlugs([{ id: 1, url: 'https://x/shows/1-hamlet' }, { id: 2, url: 'https://x/shows/2-hamlet' }, { id: 3, url: 'https://x/shows/3-evita' }]);
   assert.deepEqual([...slugs.values()], ['hamlet-1', 'hamlet-2', 'evita']);
+});
+
+const ticket = (id, name, segment, extra = {}) => ({ id, name, url: 'https://www.ticketmaster.co.uk/event/' + id, classifications: [{ primary: true, segment: { name: segment } }],
+  dates: { start: { localDate: '2027-02-0' + (extra.day || 1), localTime: '19:30:00', dateTime: `2027-02-0${extra.day || 1}T19:30:00Z` }, status: { code: 'onsale' } }, images: [{ url: 'https://s1.ticketm.net/dam/a/1_RETINA_LANDSCAPE_16_9.jpg', width: 1136, height: 639, ratio: '16_9' }],
+  _embedded: { venues: [{ name: 'The O2', city: { name: extra.city || 'London' }, country: { countryCode: 'GB' } }] } });
+
+test('concerts and sport come from Ticketmaster; London theatre never does', async () => {
+  const raw = [ticket('A', 'Band', 'Music', { day: 3 }), ticket('B', 'Band', 'Music', { day: 2 }), ticket('C', 'Band - VIP Package', 'Music'), ticket('D', 'Hamlet', 'Arts & Theatre'), ticket('E', 'Other', 'Music', { city: 'Leeds' }), ticket('F', 'Singer', 'Music', { day: 4 }), ticket('G', '<i>Trio</i>', 'Music', { day: 5 })];
+  const items = selectLive(raw, 'concert', now);
+  assert.deepEqual(items.map(item => item.id), ['ticketmaster-B', 'ticketmaster-F', 'ticketmaster-G']);
+  assert.equal(isLondonTheatre(mapTicketmasterEvent(raw[3], 'en')), true);
+  assert.equal(isLondonTheatre(mapTicketmasterEvent(raw[0], 'en')), false);
+  assert.equal(isLondonTheatre(mapTicketmasterEvent(ticket('H', 'Hamlet', 'Arts & Theatre', { city: 'Leeds' }), 'en')), false);
+  const env = { CONTEXT: 'production', AJSEE_TM_QUOTA_MODE: 'enforce', TM_API_KEY: 'x' }, quiet = { warn() {} };
+  const live = await readLive({ env, now, log: quiet, fetchGuarded: async url => Response.json({ _embedded: { events: url.searchParams.get('segmentId').endsWith('J') ? raw : [] } }) });
+  assert.equal(live.items.length, 3);
+  assert.equal(await readLive({ env, now, log: quiet, previous: async () => live, fetchGuarded: async () => new Response('', { status: 503 }) }), live);
+  const doc = parse({ live, now }).window.document, cards = [...doc.querySelectorAll('.ldn-live li')];
+  assert.equal(cards.length, 3);
+  assert.ok(cards.every(card => card.querySelector('a').rel.includes('sponsored') && card.querySelector('time')) && !doc.querySelector('.ldn-live i'));
+  assert.equal(parse({ live, now: new Date('2027-01-10') }).window.document.querySelector('.ldn-live'), null);
 });

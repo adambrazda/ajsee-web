@@ -67,7 +67,7 @@ export function eventThumbnail(item){
   // Ticket.cz supplies the same poster 242 and 1200 px wide; high-density
   // screens take the sharp one. The blurred copy reuses the small file.
   return '<div class="city-event-thumbnail">'+(original?'<img src="'+e(original)+'"'+common+' aria-hidden="true" data-city-thumbnail-fill>':'')+
-    '<img src="'+e(original||FALLBACK)+'"'+(large?' srcset="'+e(original+' 242w, '+large+' 1200w')+'" sizes="150px"':'')+common+(original?' data-city-thumbnail-original':'')+'></div>';
+    '<img src="'+e(original||FALLBACK)+'"'+(large?' srcset="'+e(original+' 242w, '+large+' 1200w')+'" sizes="200px"':'')+common+(original?' data-city-thumbnail-original':'')+'></div>';
 }
 // Scope all changes to the new catalogue, leave the existing recommendations,
 // legacy event details and /events search cards untouched.

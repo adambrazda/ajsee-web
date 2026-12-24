@@ -117,16 +117,18 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
   return renderDocument(shell, { lang, path, title: c.title, summary: c.description, body, image: picks[0] ? picture(picks[0].square, 1200, 1200) : '', indexed: TITLE_LANGS, ...(config.published ? {} : { robots: 'noindex, follow' }) });
 }
 
-// Everything known about one show. English carries the seller's own text; other
-// languages are indexed only where AJSEE has written an introduction in them.
+// Everything known about one show. English carries the seller's own text, other
+// languages our translation of it (or the original until one is written); they
+// are indexed only where AJSEE has written an introduction in them.
 export const showLanguages = (product, detail, hooks) => hooks[product.id] ? TITLE_LANGS : detail?.about.join(' ').length >= 200 ? ['en'] : [];
-export function renderShow(shell, catalogue, product, { lang = 'cs', config, hooks = {}, detail = null, slugs = showSlugs(catalogue.products) }) {
+export function renderShow(shell, catalogue, product, { lang = 'cs', config, hooks = {}, descriptions = {}, detail = null, slugs = showSlugs(catalogue.products) }) {
   const c = LONDON_COPY[lang], t = TITLE_COPY[lang], home = londonRoute(config.route, lang), path = code => londonRoute(config.route, code) + slugs.get(product.id) + '/';
   const hook = hooks[product.id]?.[lang] || '', kind = c.one[product.group], place = detail?.address || 'London';
   const lead = hook || (lang === 'en' && product.message ? product.message : [kind, product.venue].filter(Boolean).join(' · '));
   // Trips such as Windsor or a tour stop in Leeds must not claim to be in London.
   const away = Boolean(detail?.address) && !/\bLondon\b/i.test(detail.address);
-  const about = detail?.about.length ? detail.about : product.message ? [product.message] : [];
+  const translated = lang === 'en' ? null : descriptions[product.id]?.[lang];
+  const about = translated || (detail?.about.length ? detail.about : product.message ? [product.message] : []), notes = detail?.note || [];
   const original = lang === 'en' ? '' : ' lang="en"', picture3 = detail?.image;
   const duration = minutes => [Math.floor(minutes / 60) && Math.floor(minutes / 60) + ' h', minutes % 60 && minutes % 60 + ' min'].filter(Boolean).join(' ');
   const date = value => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value + 'T12:00:00Z'));
@@ -142,7 +144,7 @@ export function renderShow(shell, catalogue, product, { lang = 'cs', config, hoo
         <a class="detail-cta" ${attributes(product, 'london_show', lang)}>${e(c.buy)}</a><p class="detail-purchase-note">${e(c.note)}</p>
         <dl class="detail-facts">${fact(c.where, product.venue, [detail && place, detail?.station && c.station(detail.station)].filter(Boolean).join(' · '))}${fact(c.length, detail?.minutes ? duration(detail.minutes) : '')}${fact(c.age, detail?.age ? c.years(detail.age) : '')}${fact(c.closes, detail?.closes ? date(detail.closes) : '')}</dl>
         <p class="detail-affiliate-note">${e(c.affiliate)}</p></aside>
-      ${about.length ? `<section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(c.about)}</h2>${about.map(text => `<p${original}>${e(text)}</p>`).join('')}${(detail?.note || []).map(text => `<p${original}><small>${e(text)}</small></p>`).join('')}<p><small>${e(c.original)}</small></p></section>` : ''}
+      ${about.length ? `<section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(c.about)}</h2>${about.map(text => `<p${translated ? '' : original}>${e(text)}</p>`).join('')}${translated && notes.length ? `<p><small>${e(c.notice)}</small></p>` : ''}${notes.map(text => `<p${original}><small>${e(text)}</small></p>`).join('')}${translated ? '' : `<p><small>${e(c.original)}</small></p>`}</section>` : ''}
     </div>
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(c.related)}</h2><a class="detail-text-link" href="${home}">${e(c.back)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e(item.venue)}</p><a class="detail-text-link" href="${home + slugs.get(item.id)}/" aria-label="${e(c.detail)} · ${e(item.title)}">${e(c.detail)}</a></article>`).join('')}</div></section>` : ''}
     <script>(${installRates.toString()})(document,${JSON.stringify(CURRENCY[lang])},${JSON.stringify(t.locale)},${JSON.stringify(c.approx('%'))},'');</script>`;

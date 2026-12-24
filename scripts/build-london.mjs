@@ -6,13 +6,15 @@ import { JSDOM } from 'jsdom';
 import config from '../content/london/config.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
 import { readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
-import { londonRoute, renderLondon } from '../shared/london/page.js';
+import { readDetails } from '../shared/london/details.js';
+import { londonRoute, renderLondon, renderShow, showLanguages, showSlugs } from '../shared/london/page.js';
 import { SWITCH_TOKEN } from '../shared/title-pages.js';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
 import { finalizeSeoHtml } from './finalize-seo.mjs';
 
-const DATA = '/data/london-catalogue.json';
+const DATA = '/data/london-catalogue.json', DETAILS = '/data/london-details.json';
+const previousDetails = () => fetch('https://ajsee.cz' + DETAILS, { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(response => response.ok ? response.json() : null).catch(() => null);
 export async function loadCatalogue({ now = new Date(), read = readCatalogue, fetchFn = fetch, log = console } = {}) {
   try {
     const catalogue = await read({ now });
@@ -28,9 +30,10 @@ export async function loadCatalogue({ now = new Date(), read = readCatalogue, fe
   }
 }
 
-export async function buildLondon({ now = new Date(), env = process.env, load = loadCatalogue } = {}) {
+export async function buildLondon({ now = new Date(), env = process.env, load = loadCatalogue, details = readDetails, previous = previousDetails } = {}) {
   if (!config.published && env.CONTEXT !== 'deploy-preview') { console.log('[london] not published yet'); return null; }
   const catalogue = await load({ now }), shown = withFreshPrices(catalogue, now);
+  const texts = await details(catalogue.products, await previous(), { now }), slugs = showSlugs(shown.products);
   for (const lang of TITLE_LANGS) {
     const dom = new JSDOM(await readFile(`dist/event-detail-assets/${lang}.txt`, 'utf8'));
     let shell;
@@ -41,10 +44,15 @@ export async function buildLondon({ now = new Date(), env = process.env, load = 
     const directory = 'dist' + londonRoute(config.route, lang);
     await mkdir(directory, { recursive: true });
     await writeFile(directory + 'index.html', renderLondon(shell, shown, { lang, config, hooks }));
+    for (const product of shown.products) {
+      await mkdir(directory + slugs.get(product.id), { recursive: true });
+      await writeFile(directory + slugs.get(product.id) + '/index.html', renderShow(shell, shown, product, { lang, config, hooks, slugs, detail: texts.items[product.id] }));
+    }
   }
   await mkdir('dist/data', { recursive: true });
   await writeFile('dist' + DATA, JSON.stringify(catalogue));
-  console.log('[london]', JSON.stringify({ products: catalogue.products.length, priced: shown.products.filter(p => p.price).length, onSale: shown.products.filter(p => p.save).length, lists: Object.keys(catalogue.lists), banner: Boolean(shown.banner), observedAt: catalogue.observedAt }));
+  await writeFile('dist' + DETAILS, JSON.stringify(texts));
+  console.log('[london]', JSON.stringify({ products: catalogue.products.length, described: Object.keys(texts.items).length, indexed: shown.products.reduce((n, p) => n + showLanguages(p, texts.items[p.id], hooks).length, 0), priced: shown.products.filter(p => p.price).length, onSale: shown.products.filter(p => p.save).length, lists: Object.keys(catalogue.lists), banner: Boolean(shown.banner), observedAt: catalogue.observedAt }));
   return catalogue;
 }
 

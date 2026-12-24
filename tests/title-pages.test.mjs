@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import config from '../content/title-pages.json' with { type: 'json' };
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
-import { GONE_ROUTE, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
+import { GONE_ROUTE, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
 
 const now = new Date('2026-12-23T12:00:00Z');
 const shell = `<!doctype html><html lang="cs"><head>${HEAD_TOKEN}</head><body data-page="event-detail">${BODY_TOKEN}</body></html>`;
@@ -79,4 +79,29 @@ test('partner text loses broken fragments and yields an opening sentence', () =>
   assert.equal(partnerText(full + ' v muzikálu'), full);
   assert.equal(partnerText('? Sobota 26. 12.\nVečer plný hudby.'), 'Sobota 26. 12.\nVečer plný hudby.');
   assert.deepEqual(splitLead(full + ' Druhá věta.'), { lead: full, paragraphs: ['Druhá věta.'] });
+});
+
+test('the opening sentence skips slogans, credits and purchase calls', () => {
+  assert.equal(splitLead('CAMPUS BALL OSTRAVA\nPLES PRO VŠECHNY GENERACE\nVečer, kde si každý najde svůj rytmus – a kde se různé generace potkají na jednom parketu.').lead,
+    'Večer, kde si každý najde svůj rytmus – a kde se různé generace potkají na jednom parketu.');
+  assert.equal(splitLead('Zakoupením vstupenky budete součástí splněného přání!\nZažijte večer, který pomáhá, večer plný hudby různých žánrů.').lead, 'Zažijte večer, který pomáhá, večer plný hudby různých žánrů.');
+  assert.match(splitLead(partnerText('Josefina Dusk\nproměňuje pocity úzkosti a paniky v hravě dystopický, hutný techno pop.')).lead, /^Josefina Dusk proměňuje/);
+  assert.equal(splitLead('Lineup:\n18:00 - Otevření klubu').lead, '');
+});
+
+test('dress rehearsals get no page', () => {
+  assert.equal(select([event('r', 'GENERÁLNÍ ZK. A3: Prokofjev', '2027-01-12')]).titles.length, 0);
+});
+
+test('the list can be searched without accents and filtered by kind', () => {
+  const city = select([event('a', 'Rusalka', '2027-01-12'), event('b', 'Čert', '2027-01-12', { taxonomy: { domains: ['stage'], eventTypes: ['theatre'], genres: ['musical'] } })]);
+  const dom = new JSDOM(renderTitleList(shell, city)), doc = dom.window.document;
+  assert.ok(doc.querySelector('[data-title-find]').hidden);
+  installTitleFind(doc);
+  const visible = () => [...doc.querySelectorAll('.title-az li')].filter(row => !row.hidden).map(row => row.querySelector('a').textContent);
+  const type = value => { doc.querySelector('input[type=search]').value = value; doc.querySelector('form').dispatchEvent(new dom.window.Event('input')); };
+  type('cert'); assert.deepEqual(visible(), ['Čert']);
+  type('xyz'); assert.equal(doc.querySelector('[data-title-none]').hidden, false);
+  type(''); doc.querySelector('input[value=musical]').checked = true; doc.querySelector('form').dispatchEvent(new dom.window.Event('change'));
+  assert.deepEqual(visible(), ['Čert']);
 });

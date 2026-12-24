@@ -4,6 +4,7 @@ import { TITLE_COPY, TITLE_LANGS } from '../title-pages-copy.js';
 import { renderDocument, titleSlug } from '../title-pages.js';
 import MUSICALS from '../london-musicals-routes.json' with { type: 'json' };
 import { LONDON_COPY } from './copy.js';
+import { currentLive } from './live.js';
 
 const CURRENCY = { cs: 'CZK', en: '', de: 'EUR', sk: 'EUR', pl: 'PLN', hu: 'HUF' };
 export const londonRoute = (route, lang) => (lang === 'cs' ? '' : '/' + lang) + route;
@@ -30,10 +31,11 @@ const STYLE = `<style data-london>
 .ldn-tools{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin:18px 0 0}.ldn-tools label{display:inline-flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}.ldn-tools input{width:20px;height:20px;accent-color:#173b47}.ldn-tools select{min-height:44px;padding:0 14px;border:1px solid var(--aj-border-strong,#b9cbd8);border-radius:999px;background:var(--detail-surface,#fff);color:inherit;font:inherit}
 .ldn-more{display:block;margin:0 auto;min-height:52px;padding:0 32px;border:0;border-radius:999px;background:#173b47;color:#fff;font:inherit;font-weight:600;cursor:pointer}.ldn-reset{border:0;background:none;color:var(--aj-accent-text,#005fa3);font:inherit;text-decoration:underline;min-height:44px;cursor:pointer}
 .ldn-card .ldn-buy{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border:1px solid #173b47;border-radius:999px;color:#173b47;font-size:.92rem;font-weight:600}.ldn-card .ldn-buy:hover{background:#173b47;color:#fff}
+.ldn-live{grid-auto-columns:minmax(240px,28%)}.ldn-live .ldn-poster img{aspect-ratio:16/9}.ldn-live .ldn-buy{padding:0 18px}
 .ldn-show .detail-fact{display:block}.title-page.ldn-show .detail-artwork .detail-image-wrap{aspect-ratio:3/2}.title-page.ldn-show .detail-artwork .detail-image{object-fit:cover}.title-page.ldn-show .detail-artwork .is-poster .detail-image{object-fit:contain}
 .ldn .detail-text-link{color:var(--aj-accent-text,#005fa3)}
-@media(max-width:1000px){.ldn-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ldn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ldn-row{grid-auto-columns:minmax(160px,30%)}}
-@media(max-width:600px){.ldn section{margin-bottom:44px}.ldn-sale img{aspect-ratio:1/1}.ldn-picks{gap:12px}.ldn-pick span{padding:12px 12px 16px}.ldn-pick em{display:none}.ldn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.ldn-row{grid-auto-columns:46%;gap:14px}}
+@media(max-width:1000px){.ldn-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ldn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ldn-row{grid-auto-columns:minmax(160px,30%)}.ldn-live{grid-auto-columns:minmax(240px,42%)}}
+@media(max-width:600px){.ldn section{margin-bottom:44px}.ldn-sale img{aspect-ratio:1/1}.ldn-picks{gap:12px}.ldn-pick span{padding:12px 12px 16px}.ldn-pick em{display:none}.ldn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.ldn-row{grid-auto-columns:46%;gap:14px}.ldn-live{grid-auto-columns:74%}}
 @media(prefers-reduced-motion:reduce){.ldn img{transition:none}}</style>`.replace(/\n/g, '');
 
 // Serialised into the page. Without JavaScript the complete offer stays visible.
@@ -48,6 +50,7 @@ export function installRates(document, currency, locale, approx, before) {
   }).catch(() => {});
 }
 export function installLondon(document) {
+  for (const row of document.querySelectorAll('[data-ldn-expires]')) row.hidden = Number(row.dataset.ldnExpires) < Date.now();
   const root = document.querySelector('[data-ldn-list]'), form = document.querySelector('[data-ldn-form]'), more = document.querySelector('[data-ldn-more]');
   if (!root || !form || !more) return;
   const fold = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -83,7 +86,7 @@ export function installLondon(document) {
 
 const attributes = (product, placement, lang) => { const href = ticketLink(product.url, lang); return `href="${e(href)}" target="_blank" rel="${partnerTicketLinkRel(href, 'todaytix')}" data-placement="${placement}" data-partner="todaytix" data-event-id="todaytix-${product.id}" data-event-title="${e(product.title)}" data-event-city="London"`; };
 
-export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {} }) {
+export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}, live = null, now = new Date() }) {
   const c = LONDON_COPY[lang], t = TITLE_COPY[lang], path = code => londonRoute(config.route, code);
   const byId = new Map(catalogue.products.map(product => [product.id, product]));
   const slugs = showSlugs(catalogue.products), open = product => path(lang) + slugs.get(product.id) + '/';
@@ -91,6 +94,9 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
     <h3><a href="${open(product)}">${e(product.title)}</a></h3><p>${e(product.venue)}</p>${tag && hooks[product.id]?.[lang] ? `<p>${e(hooks[product.id][lang])}</p>` : ''}${product.price ? `<p class="ldn-price">${e(c.from('£' + product.price))}<small data-gbp="${product.price}"></small></p>` : ''}<a class="ldn-buy" ${attributes(product, placement, lang)} aria-label="${e(c.tickets)} · ${e(product.title)}"${product.price ? '' : ' style="margin-top:auto"'}>${e(c.tickets)}</a></article></li>`;
   const picks = config.highlights.map(id => byId.get(id)).filter(Boolean);
   const list = key => { const items = (catalogue.lists[key] || []).map(id => byId.get(id)).filter(Boolean).slice(0, 12); return items.length < 3 ? '' : `<section aria-labelledby="ldn-${key}"><h2 id="ldn-${key}">${e(c.lists[key])}</h2><ul class="ldn-row">${items.map(product => card(product, 'london_' + key)).join('')}</ul></section>`; };
+  const events = currentLive(live, now), day = item => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(item.date + 'T12:00:00Z'));
+  const liveList = kind => { const items = events.filter(item => item.kind === kind).slice(0, 12); return items.length < 3 ? '' : `<section aria-labelledby="ldn-${kind}"><h2 id="ldn-${kind}">${e(c.live[kind])}</h2><ul class="ldn-row ldn-live">${items.map(item => `<li data-ldn-expires="${item.expiresAt}"><article class="ldn-card"><div class="ldn-poster"><img src="${e(item.image)}" width="640" height="360" alt="" loading="lazy" decoding="async"></div><h3>${e(item.title)}</h3><p><time datetime="${e(item.date)}">${e(day(item))}</time>${item.time ? ' · ' + e(item.time) : ''}</p><p>${e(item.venue)}</p><a class="ldn-buy" style="margin-top:auto" href="${e(item.href)}" target="_blank" rel="${partnerTicketLinkRel(item.href, 'ticketmaster')}" data-placement="london_${kind}" data-partner="ticketmaster" data-event-id="${e(item.id)}" data-event-title="${e(item.title)}" data-event-city="London" aria-label="${e(c.tickets)} · ${e(item.title)} · ${e(day(item))}">${e(c.tickets)}</a></article></li>`).join('')}</ul></section>`; };
+  const liveSections = liveList('concert') + liveList('sport');
   const kinds = ['musical', 'play', 'opera', 'show', 'attraction'].filter(key => catalogue.products.some(product => product.group === key));
   const banner = catalogue.banner, saleHref = banner && ticketLink(banner.link, lang);
   const body = `${STYLE}<nav class="detail-breadcrumbs" aria-label="${e(t.breadcrumb)}"><a href="${lang === 'cs' ? '/' : '/' + lang + '/'}">AJSEE</a><span aria-hidden="true">›</span><span aria-current="page">${e(c.name)}</span></nav>
@@ -98,6 +104,7 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
     ${picks.length ? `<section aria-labelledby="ldn-picks"><h2 id="ldn-picks">${e(c.pick)}</h2><div class="ldn-picks">${picks.map(product => { const name = config.names[product.id] || product.title; return `<a class="ldn-pick" href="${open(product)}"><img ${sized(product.square, [320, 640], 1)} sizes="(max-width:1000px) 48vw,290px" width="320" height="320" alt="" decoding="async"><span><strong>${e(name)}</strong><em>${e(hooks[product.id]?.[lang] || product.venue)}</em></span></a>`; }).join('')}</div></section>` : ''}
     ${banner ? `<section><a class="ldn-sale" href="${e(saleHref)}" target="_blank" rel="${partnerTicketLinkRel(saleHref, 'todaytix')}" data-placement="london_banner" data-partner="todaytix" data-event-city="London"><picture><source media="(max-width:600px)" srcset="${e(picture(banner.square, 720))}"><img src="${e(picture(banner.wide, 1200))}" width="1200" height="400" alt="${e(c.banner)}" loading="lazy" decoding="async"></picture></a></section>` : ''}
     ${['featured', 'musical', 'play', 'family'].map(list).join('')}
+    ${liveSections ? liveSections + `<p><a class="detail-text-link" href="${lang === 'cs' ? '/events' : '/' + lang + '/events/'}?city=London&amp;cityCc=GB">${e(c.live.all)}</a></p>` : ''}
     <section aria-labelledby="ldn-all"><h2 id="ldn-all">${e(c.all)}</h2>
     <form class="title-find" data-ldn-form hidden role="search"><label for="ldn-q">${e(c.find)}</label><input id="ldn-q" name="q" type="search" autocomplete="off" placeholder="${e(c.example)}">
       <fieldset><legend>${e(c.kind)}</legend>${['', ...kinds].map(key => `<label><input type="radio" name="kind" value="${key}"${key ? '' : ' checked'}><span>${e(c.kinds[key || 'all'])}</span></label>`).join('')}</fieldset>
@@ -105,7 +112,7 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
     <p data-ldn-none role="status" hidden>${e(c.none)}</p>
     <ul class="ldn-grid" data-ldn-list>${catalogue.products.map(product => card(product, 'london_catalogue', ` data-kind="${product.group}"${product.family ? ' data-family="1"' : ''}${product.price ? ` data-price="${product.price}"` : ''}${product.save ? ` data-save="${product.save}"` : ''}`)).join('')}</ul>
     <button class="ldn-more" type="button" data-ldn-more hidden>${e(c.more)}</button></section>
-    <p>${e(c.note)} ${e(c.affiliate)}</p><p><a class="detail-text-link" href="${MUSICALS[lang]}">${e(c.musicals)}</a></p></div>
+    <p>${e(c.note)}${liveSections ? ' ' + e(c.live.note) : ''} ${e(c.affiliate)}</p><p><a class="detail-text-link" href="${MUSICALS[lang]}">${e(c.musicals)}</a></p></div>
     <script>(${installLondon.toString()})(document);(${installRates.toString()})(document,${JSON.stringify(CURRENCY[lang])},${JSON.stringify(t.locale)},${JSON.stringify(c.approx('%'))},' · ');</script>`;
   return renderDocument(shell, { lang, path, title: c.title, summary: c.description, body, image: picks[0] ? picture(picks[0].square, 1200, 1200) : '', indexed: TITLE_LANGS, ...(config.published ? {} : { robots: 'noindex, follow' }) });
 }
@@ -117,6 +124,8 @@ export function renderShow(shell, catalogue, product, { lang = 'cs', config, hoo
   const c = LONDON_COPY[lang], t = TITLE_COPY[lang], home = londonRoute(config.route, lang), path = code => londonRoute(config.route, code) + slugs.get(product.id) + '/';
   const hook = hooks[product.id]?.[lang] || '', kind = c.one[product.group], place = detail?.address || 'London';
   const lead = hook || (lang === 'en' && product.message ? product.message : [kind, product.venue].filter(Boolean).join(' · '));
+  // Trips such as Windsor or a tour stop in Leeds must not claim to be in London.
+  const away = Boolean(detail?.address) && !/\bLondon\b/i.test(detail.address);
   const about = detail?.about.length ? detail.about : product.message ? [product.message] : [];
   const original = lang === 'en' ? '' : ' lang="en"', picture3 = detail?.image;
   const duration = minutes => [Math.floor(minutes / 60) && Math.floor(minutes / 60) + ' h', minutes % 60 && minutes % 60 + ' min'].filter(Boolean).join(' ');
@@ -140,5 +149,5 @@ export function renderShow(shell, catalogue, product, { lang = 'cs', config, hoo
   const summary = (hook ? `${product.title}: ${hook}` : product.message && lang === 'en' ? product.message : `${product.title} · ${kind} · ${[product.venue, 'London'].filter(Boolean).join(', ')}`).slice(0, 300);
   const schema = [{ '@type': 'BreadcrumbList', itemListElement: [['AJSEE', '/' + (lang === 'cs' ? '' : lang + '/')], [c.name, home], [product.title, path(lang)]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: 'https://ajsee.cz' + item })) }];
   const indexed = config.published ? showLanguages(product, detail, hooks) : [];
-  return renderDocument(shell, { lang, path, title: c.showTitle(product.title), summary: summary.length > 160 ? summary.slice(0, 157).replace(/\s+\S*$/u, '') + '…' : summary, body, schema: indexed.includes(lang) ? schema : [], image: picture(picture3 || product.square, 1200), indexed });
+  return renderDocument(shell, { lang, path, title: away ? c.showTitle(product.title).replace(`${product.title} ${c.name}`, () => product.title) : c.showTitle(product.title), summary: summary.length > 160 ? summary.slice(0, 157).replace(/\s+\S*$/u, '') + '…' : summary, body, schema: indexed.includes(lang) ? schema : [], image: picture(picture3 || product.square, 1200), indexed });
 }

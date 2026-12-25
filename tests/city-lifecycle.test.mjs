@@ -86,7 +86,7 @@ test('static publication writes archive HTML but never a misleading 200 file for
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
-import {auditLocalizedRetirements} from '../scripts/build-localized-seo-shadow.mjs';
+import {auditLocalizedRetirements,MAX_OFFER_RETIRED} from '../scripts/build-localized-seo-shadow.mjs';
 test('historical removal audit exercises actual held, archived and gone GET and HEAD with noindex; unknown removal blocks',async()=>{
  const hash='a'.repeat(64),base='https://ajsee.cz/events',priorDeploy='test-deploy-000001';
  const history={version:1,deployId:priorDeploy,publishedAt:stamp,pages:{[base]:{hash,date:null},[url]:{hash,date:null}}};
@@ -104,4 +104,22 @@ test('historical removal audit exercises actual held, archived and gone GET and 
  const unknown='https://ajsee.cz/udalosti/akce-'+'0'.repeat(24)+'/';
  const blocked=await auditLocalizedRetirements({...input,now,history:{...history,pages:{...history.pages,[unknown]:{hash,date:null}}}});
  assert.equal(blocked.status,'blocked');assert.equal(blocked.unresolved,1);assert.deepEqual(blocked.failedChecks,{lifecycle:1});
+});
+
+test('titles that left the offer retire on their own; indexable pages, mass removals and other routes block',async()=>{
+ const hash='a'.repeat(64),origin='https://ajsee.cz',base=origin+'/events',deploy='test-deploy-000001';
+ const routes=['/akce/praha/vanocni-koncert/','/de/akce/ostrava/elisabeth/','/destinace/londyn/six/','/hu/destinace/londyn/six/'];
+ const audit=(removed,{kept=[],readPage=async()=>null}={})=>auditLocalizedRetirements({now,manifest,snapshot:{version:1,records:[]},loadAsset:async()=>shell,readPage,
+  history:{version:1,deployId:deploy,publishedAt:stamp,pages:Object.fromEntries([base,...kept,...removed].map(u=>[u,{hash,date:null}]))},
+  publicationIdentity:{mode:'history',floorDeployId:deploy,storedFloorDeployId:deploy},candidatePages:Object.fromEntries([base,...kept].map(u=>[u,hash]))});
+ const urls=routes.map(route=>origin+route);
+ const gone=await audit(urls);
+ assert.equal(gone.status,'verified');assert.deepEqual(gone.counts,{'offer-retired':4});
+ assert.equal((await audit(urls,{readPage:async()=>'<meta name="robots" content="noindex, follow">'})).status,'verified');
+ const indexable=await audit(urls,{readPage:async()=>'<title>Six</title>'});
+ assert.equal(indexable.unresolved,4);assert.deepEqual(indexable.failedChecks,{notIndexable:4});
+ for(const route of ['/akce/praha/','/destinace/londyn/','/de/destinace/londyn/','/akce/koncerty-praha/','/akce/praha/a/b/','/reviews/six/'])assert.deepEqual((await audit([origin+route])).counts,{'unreviewed-route':1},route);
+ const many=Array.from({length:100},(_,i)=>origin+'/akce/praha/titul-'+i+'/'),cut=Math.round(100*MAX_OFFER_RETIRED);
+ assert.equal((await audit(many.slice(0,cut),{kept:many.slice(cut)})).status,'verified');
+ assert.deepEqual((await audit(many.slice(0,cut+1),{kept:many.slice(cut+1)})).failedChecks,{withinLimit:cut+1});
 });

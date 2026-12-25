@@ -46,6 +46,9 @@
 [functions."register-home-featured-details"]
   included_files = ["dist/event-detail-assets/featured.json"]
 
+[functions."title-translate"]
+  included_files = ["generated/title-translations/jobs.json"]
+
 [functions."ai-event-search"]
   included_files = ["dist/data/event-cities.json"]
 

@@ -34,7 +34,7 @@ const searchRoute = (city, lang) => (lang === 'cs' ? '/events' : prefix(lang) + 
 export const SWITCH_TOKEN = '/__title-page__/';
 // Only fully translated pages may be indexed in another language. A foreign
 // interface around a Czech seller text stays usable, but out of search engines.
-const sourceLanguage = city => city.country === 'SK' ? 'sk' : 'cs';
+export const sourceLanguage = city => city.country === 'SK' ? 'sk' : 'cs';
 export const indexableLanguages = (page, city) => TITLE_LANGS.filter(lang => lang === 'cs' || lang === sourceLanguage(city) || page.texts?.[lang]);
 const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
 // Partner texts carry lost emoji ("? Sobota…") and are sometimes cut mid-sentence.
@@ -224,7 +224,9 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
   // Other languages open with a plain translated line and keep the seller's
   // original description, marked as such, in the body.
   const source = sourceLanguage(city), native = lang === 'cs' || lang === source, sourceAttribute = lang === source ? '' : ` lang="${source}"`;
-  const own = written || (native ? splitLead(page.description, page.title) : { lead: '', paragraphs: page.description.split('\n') });
+  // An automatic translation serves visitors; it does not make a page indexable.
+  const auto = !written && !native && page.auto?.[lang] || '';
+  const own = written || (native || auto ? splitLead(auto || page.description, page.title) : { lead: '', paragraphs: page.description.split('\n') });
   const lead = own.lead || `${kind} ${place}${venues.length === 1 ? ' · ' + venues[0] : ''}`;
   const seller = sellers[page.describedBy];
   const prices = rows.map(row => row.price).filter(Boolean);
@@ -246,7 +248,7 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
         ${venues.length === 1 || spoken?.text ? `<dl class="detail-facts">${venues.length === 1 ? `<div class="detail-fact"><dt>${PLACE}${e(t.where)}</dt><dd>${e(venues[0])}<span>${e(rows[0].street && !rows[0].street.includes(city.name) ? rows[0].street + ', ' + city.name : rows[0].street || city.name)}</span></dd></div>` : ''}${spoken?.text ? `<div class="detail-fact"><dt>${SPEECH}${e(spoken.label)}</dt><dd>${e(spoken.text)}</dd></div>` : ''}</dl>` : ''}
         ${AMAZING_PLACES_EVENT_COUNTRIES.includes(city.country) ? `<div class="detail-stay"><h3>${e(stay.stayTitle)}</h3><p id="stay-note">${e(stay.stayNote)}</p><a class="detail-text-link" href="${e(AMAZING_PLACES_BOOKING_URL)}" target="_blank" rel="sponsored noopener" hreflang="cs" aria-describedby="stay-note" data-placement="event_landing" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(stay.stayLink)}${ARROW}</a></div>` : ''}
         <p class="title-all"><a class="detail-text-link" data-landing-catalogue href="${listHref}">${e(t.allIn(place))}</a></p></aside>
-      <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : t.byOriginal(seller))}</p>`}</section>
+      <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written || auto ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : auto ? t.byAuto(seller) : t.byOriginal(seller))}</p>`}</section>
     </div>
     <script>(${installLandingExpiry.toString()})(document);</script>
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e([translatedName(item, lang), item.rows[0].venue || city.name].filter(Boolean).join(' · '))}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;

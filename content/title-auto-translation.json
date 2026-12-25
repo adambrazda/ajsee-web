@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "enabled": true,
+  "languages": ["en", "de", "pl", "hu", "sk"],
+  "charactersPerRun": 9500
+}

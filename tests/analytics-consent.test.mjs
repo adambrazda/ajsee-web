@@ -440,3 +440,15 @@ test('legacy marketing grant cannot activate the enabled GTM container or click 
     assert.equal(win.dataLayer.filter(c=>c?.event==='ajsee_partner_click_gtm').length,1);
   },{gtmEnabled:true});
 });
+
+test('only ticket links become ticket clicks for the GTM container', async () => {
+  await environment(async (module, win) => {
+    const pending = module.applyConsent(module.writeConsent({ marketing: true }));
+    const open = href => { const link = win.document.createElement('a'); link.href = href; module.trackPartnerOutboundLink(link); };
+    open('https://www.trustedstays.co.uk/book-a-home');
+    open('https://www.smsticket.cz/vstupenky/1');
+    assert.deepEqual(win.dataLayer.filter(c => c?.event === 'ajsee_partner_click_gtm').map(c => c.partner), ['smsticket']);
+    win.document.scripts[0].onload();
+    await pending;
+  }, { gtmEnabled: true });
+});

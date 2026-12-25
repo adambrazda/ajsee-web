@@ -20,15 +20,15 @@ export function localizedSeoPath(raw, lang) {
 }
 function meta(doc,selector,value) { doc.querySelector(selector)?.setAttribute('content',value); }
 
-export function finalizeSeoHtml(html) {
-  const dom=new JSDOM(html),doc=dom.window.document;
+// Return whether the document should be serialized; preserve the original
+// bytes for nonbranded, ineligible input in the string wrapper.
+export function finalizeSeoDocument(doc) {
   const lang=LANGS.includes(doc.documentElement.lang)?doc.documentElement.lang:'cs';
   const canonical=doc.querySelector('link[rel="canonical"]')?.href;
   const branded = !!doc.querySelector('.site-header') || !!canonical?.startsWith(ORIGIN + '/');
   if (branded) { applyBrandHead(doc); applyPageAccessibility(doc,lang); applyBrandSocialImage(doc,lang); }
   if(!canonical||!canonical.startsWith(ORIGIN)||doc.querySelector('meta[name="robots"]')?.content.includes('noindex')) {
-    const output=branded?dom.serialize():html;
-    dom.window.close();return output;
+    return branded;
   }
   // Language alternatives must be discoverable without running the dropdown JS.
   // Use the page's own hreflang mapping, including translated London route names.
@@ -128,7 +128,12 @@ export function finalizeSeoHtml(html) {
     const pathname=href.split(/[?#]/,1)[0];
     if(isFlatCsPage(pathname)&&pathname.endsWith('/'))a.setAttribute('href',buildLocalizedPath(pathname,'cs')+href.slice(pathname.length));
   }
-  const output=dom.serialize();dom.window.close();return output;
+  return true;
+}
+export function finalizeSeoHtml(html) {
+  const dom=new JSDOM(html);
+  try{return finalizeSeoDocument(dom.window.document)?dom.serialize():html;}
+  finally{dom.window.close();}
 }
 async function walk(directory){
   for(const entry of await fs.readdir(directory,{withFileTypes:true})){

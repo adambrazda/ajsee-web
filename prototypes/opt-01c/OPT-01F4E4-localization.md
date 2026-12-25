@@ -1,0 +1,2 @@
+# Daily localization adapter
+Rebuilds protected daily localization artifacts using the existing source verifier, title builder and V2 cache identity rules. The caller must supply a verified previous release and independently prepared source bundle. Tests reuse actual three-provider fixtures. No translator transport. This is an adapter increment, not yet wired into the successful daily coordinator scenario; changed-source coverage remains in existing tests. Semantic restore and full-site parity remain pending. No production changes.

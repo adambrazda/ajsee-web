@@ -1,0 +1,2 @@
+# OPT-01F4E3 – first composition increment
+Connects the actual automatic city planner to the monotonic semantic coordinator and evidence gate. Requires explicit offline source, artifact and trusted evidence adapters. Rejects missing partner feeds and planner artifact mismatch before staging. Tests use synthetic inputs and Map stores; successful full artifact generation, baseline validation, full-site SEO, forward restore of changed protected assets and cloud integration remain pending. No production changes. Do not merge.

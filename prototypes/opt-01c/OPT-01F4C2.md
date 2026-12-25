@@ -1,0 +1,3 @@
+# OPT-01F4C2 – offline translation and affiliate regression
+
+Rebuild localized release from existing V2 migration records using production validators. Verify identical source retains cached text; changed synthetic source rejects stale release and does not reuse obsolete cache key. Assert exact independently specified affiliate CTA for all three partners and six languages. No network, Azure calls or storage writes. Changed-source fixture operates on the validated source-map boundary; full daily feed integration, durable cache preservation and mandatory coordinator gate remain pending. No production activation.

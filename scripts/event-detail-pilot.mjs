@@ -33,7 +33,7 @@ export function validatePilot(events) {
     ids.add(event.id); slugs.add(event.slug);
     if (!PARTNERS[event.partner] || !event.title || !event.introduction || !event.venue?.name || !event.venue?.city || !event.image?.alt) throw new Error(`Incomplete event: ${event.id}`);
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(event.startDate) || !Number.isFinite(Date.parse(event.startDate))) throw new Error('Explicit local datetime and UTC offset required');
-    const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(event.startDate)).replace(' ', 'T');
+    const local = pilotLocalTime.format(new Date(event.startDate)).replace(' ', 'T');
     if (local !== event.startDate.slice(0, 19)) throw new Error('Datetime must match the Europe/Prague offset');
     if (!STATUS[event.status]) throw new Error('Unknown explicit event status');
     if (event.status === 'rescheduled' && !event.previousStartDate) throw new Error('Rescheduled event requires its previous date');
@@ -102,9 +102,25 @@ const icons = {
   location: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'
 };
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
-export const dateText = (iso, lang = 'cs') => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
-const timeText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-const dayText = (iso, lang) => new Intl.DateTimeFormat(localeCode(lang), { timeZone: 'Europe/Prague', weekday: 'long' }).format(new Date(iso)) + (iso.includes('T') ? ' · ' + timeText(iso, lang) : '');
+// Only the six supported locales can enter the cache. Dates and event data never do.
+const pilotLocalTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'medium' });
+const detailFormatters = new Map();
+function detailDates(lang) {
+  const locale = localeCode(lang);
+  if (!detailFormatters.has(locale)) {
+    const timeZone = 'Europe/Prague';
+    detailFormatters.set(locale, {
+      date: new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'long', year: 'numeric' }),
+      time: new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hour12: false }),
+      weekday: new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long' })
+    });
+  }
+  return detailFormatters.get(locale);
+}
+
+export const dateText = (iso, lang = 'cs') => detailDates(lang).date.format(new Date(iso));
+const timeText = (iso, lang) => detailDates(lang).time.format(new Date(iso));
+const dayText = (iso, lang) => detailDates(lang).weekday.format(new Date(iso)) + (iso.includes('T') ? ' · ' + timeText(iso, lang) : '');
 const dateOnlyText = (date, lang) => dateText(date + 'T12:00:00Z', lang);
 
 export function renderEventDetail(event, { now = new Date(), lang = 'cs', includeSkipLink = true, catalog = false, cityBack = '', displayTitle = null } = {}) {

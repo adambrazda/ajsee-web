@@ -6,15 +6,15 @@ export const ORIGIN = 'https://ajsee.cz';
 export const localeCode = lang => ({ cs: 'cs-CZ', en: 'en-GB', de: 'de-DE', sk: 'sk-SK', pl: 'pl-PL', hu: 'hu-HU' })[lang] || 'cs-CZ';
 export const detailPath = (slug, lang = 'cs') => `${lang === 'cs' ? '' : '/' + lang}/udalosti/${slug}/`;
 const pragueDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' });
+const pragueDateTimeFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'medium' });
 export const pragueEventDate = (now = new Date()) => pragueDateFormatter.format(now);
 
 export function localDateTime(value) {
   const raw = String(value || '').trim();
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)?$/.test(raw)) return null;
   const local = raw.slice(0, 19).length === 16 ? raw.slice(0, 16) + ':00' : raw.slice(0, 19);
-  const formatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short', timeStyle: 'medium' });
   const candidates = /(?:Z|[+-]\d\d:\d\d)$/.test(raw) ? [raw] : [local + '+01:00', local + '+02:00'];
-  const matches = candidates.filter(candidate => Number.isFinite(Date.parse(candidate)) && formatter.format(new Date(candidate)).replace(' ', 'T') === local);
+  const matches = candidates.filter(candidate => Number.isFinite(Date.parse(candidate)) && pragueDateTimeFormatter.format(new Date(candidate)).replace(' ', 'T') === local);
   // A local time in a DST gap or fold needs explicit provider evidence.
   return matches.length === 1 ? matches[0] : null;
 }
@@ -41,7 +41,7 @@ export function resolveEvent(event, snapshot, now = new Date()) {
     result.lastVerifiedAt = row.lastVerifiedAt;
     if (row.venue?.name && row.venue?.city && row.venue.country === event.venue.country) result.venue = { ...event.venue, ...row.venue };
     result.price = row.price && Number.isFinite(row.price.minimum) && row.price.minimum > 0 && row.price.currency === 'CZK' && freshTimestamp(row.price.observedAt, now)
-      ? { ...row.price, checkedAt: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' }).format(new Date(row.price.observedAt)) } : null;
+      ? { ...row.price, checkedAt: pragueDateFormatter.format(new Date(row.price.observedAt)) } : null;
   } else {
     result.price = null;
     result.lastVerifiedAt = event.verifiedAt + 'T00:00:00Z';

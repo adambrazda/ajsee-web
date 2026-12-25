@@ -1,0 +1,2 @@
+# OPT-01F4E2
+Reusable isolated SEO and evidence composition for the existing validateLocalized CAS dependency. Independently rebuilt protected assets, exact sitemap/HTML fingerprints and affiliate coverage. Synthetic composition test; existing three-provider renderer tests remain separate. Trusted rebuild and renderer must still be wired to the real daily source pipeline; baseline gate and full-site coverage remain pending. No production changes. Do not merge.

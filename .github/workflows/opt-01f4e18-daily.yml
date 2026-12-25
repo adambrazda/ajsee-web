@@ -1,0 +1,41 @@
+name: OPT-01F4E30 offline daily capacity
+on:
+  pull_request:
+    paths:
+      - 'prototypes/opt-01c/**'
+      - 'scripts/build-indexnow.mjs'
+      - 'scripts/build-localized-city-pages.mjs'
+      - 'scripts/finalize-seo.mjs'
+      - 'scripts/project-localized-city-links.mjs'
+      - '.github/workflows/opt-01f4e18-daily.yml'
+permissions:
+  contents: read
+jobs:
+  capacity:
+    if: github.event.pull_request.number == 383 && github.head_ref == 'opt-01c-atomic-publication-prototype'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {size: 10, days: 1, mode: control, flags: '--max-old-space-size=4096'}
+          - {size: 60, days: 1, mode: control, flags: '--max-old-space-size=4096'}
+          - {size: 60, days: 1, mode: heap-only, flags: '--max-old-space-size=512 --max-semi-space-size=8'}
+          - {size: 60, days: 1, mode: phase-checkpoints, flags: '--max-old-space-size=512 --max-semi-space-size=8 --expose-gc'}
+          - {size: 60, days: 4, mode: isolated-processes, flags: ''}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test prototypes/opt-01c/asset-equality.test.mjs prototypes/opt-01c/isolated-memory-runtime.test.mjs prototypes/opt-01c/ordered-work.test.mjs prototypes/opt-01c/daily-memory-budget.test.mjs prototypes/opt-01c/daily-isolation.test.mjs
+      - if: matrix.mode != 'isolated-processes'
+        run: node ${{ matrix.flags }} prototypes/opt-01c/daily-capacity.integration.mjs ${{ matrix.size }} ${{ matrix.mode }} ${{ matrix.days }}
+      # E22 warm-loop remains runnable directly, but its known failure is not
+      # the acceptance mode for isolated processes.
+      - if: matrix.mode == 'isolated-processes'
+        run: |
+          python3 -B prototypes/opt-01c/daily-lightweight.test.py
+          python3 -B prototypes/opt-01c/daily-lightweight.integration.py

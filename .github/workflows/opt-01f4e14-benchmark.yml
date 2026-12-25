@@ -1,0 +1,27 @@
+name: OPT-01F4E16 isolated verification benchmark
+on:
+  pull_request:
+    paths:
+      - 'prototypes/opt-01c/storage-benchmark*.mjs'
+      - 'prototypes/opt-01c/page-storage*.mjs'
+      - 'prototypes/opt-01c/verification*.mjs'
+      - 'prototypes/opt-01c/chunked.mjs'
+      - 'prototypes/opt-01c/shadow-reader.mjs'
+      - '.github/workflows/opt-01f4e14-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  storage-benchmark:
+    if: github.event.pull_request.number == 383 && github.event.pull_request.head.ref == 'opt-01c-atomic-publication-prototype' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Fresh-process deterministic comparison
+        run: node --input-type=module -e 'import {fixtureHtml} from "./prototypes/opt-01c/storage-benchmark.mjs"; import {verificationBenchmark} from "./prototypes/opt-01c/verification-benchmark.mjs"; console.log("OPT-01F4E16_FIXTURE "+JSON.stringify(verificationBenchmark(fixtureHtml())))'
+      - name: Measure immutable prior Deploy Preview
+        run: node prototypes/opt-01c/storage-benchmark-preview.mjs --verification

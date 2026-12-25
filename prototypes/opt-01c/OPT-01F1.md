@@ -1,0 +1,2 @@
+# OPT-01F1
+Isolated coordinator uses actual dailySlot and identity validators, injected preparation and semantic validation, pinned baseline, staged candidate and CAS. Version 2 marker is experimental; dataReleaseId is the external content hash, not embedded recursively. No production scheduler or provider adapter. Tests use doubles. Remaining: real artifact preparation, freshness evidence, history and translation contracts, complete reader integration, rollback and cloud validation. Do not merge.

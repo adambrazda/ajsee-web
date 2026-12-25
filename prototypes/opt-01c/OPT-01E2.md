@@ -1,0 +1,4 @@
+# Isolated live test
+Only authenticated same-origin POST on preview 383, unpublished deploy, fixed site ID. Uses deploy-specific store only, strong reads, fixed synthetic keys. Run seed then verify then cleanup sequentially, never concurrently or automatically retry. Cleanup deletes four fixed keys only. A second request demonstrates persistence across requests, not necessarily cold instances. Small fixture measures serialized bytes and operations, not full catalog capacity. No production integration, no Azure, no provider calls. Remove test route before production merge. Verify live SDK CAS behavior before any production design decision.
+
+Routing correction: POST /api/opt-01e2 uses literal function config and existing API exclusion from geo middleware. No global routing changes. Verify registered route in deploy metadata before seed.

@@ -28,9 +28,16 @@ import {CITY_DETAIL_SLUG,cityLifecycle} from '../shared/event-details/city-detai
 import {catalogApprovalMap,catalogCurrent} from '../shared/event-details/catalog-publication.js';
 import {ORIGIN,detailPath} from '../shared/event-details/state.js';
 
+// Title pages (/akce/<city>/<title>/) and London shows come and go with the offer.
+// Such a page may leave the sitemap once it is no longer built or carries noindex.
+const OFFER_ROUTE=new RegExp('^/(?:(?:en|de|sk|pl|hu)/)?(?:akce/(?:'+CITIES.map(c=>c.slug).join('|')+')|destinace/londyn)/[a-z0-9][a-z0-9-]*/$');
+// A source outage must not quietly retire a large part of the offer in one night.
+export const MAX_OFFER_RETIRED=0.3;
+const readBuiltPage=path=>readFile('dist'+path+'index.html','utf8').catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+
 // Compare the candidate against the actual, verified previous publication,
 // not merely against the same-build Czech baseline. No network or Blob access.
-export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset,committedPublication=publication,committedPolicy=contentPolicy,localizedHandler=null,localizedContext={}}){
+export async function auditLocalizedRetirements({history,publicationIdentity,candidatePages,snapshot,manifest,now,loadAsset,committedPublication=publication,committedPolicy=contentPolicy,localizedHandler=null,localizedContext={},readPage=readBuiltPage}){
  validateHistory(history);
  if(publicationIdentity?.mode!=='history'||publicationIdentity.floorDeployId!==history.deployId||
     publicationIdentity.storedFloorDeployId!==history.deployId)throw Error('ATE prior publication identity mismatch');
@@ -38,8 +45,15 @@ export async function auditLocalizedRetirements({history,publicationIdentity,can
  const handler=createEventDetailPage({loadAsset,now:()=>now,getStoreFn:()=>{throw Error('ATE audit store forbidden');},publication:committedPublication,policy:committedPolicy});
  const prior=Object.keys(history.pages),next=Object.keys(candidatePages);
  const removed=prior.filter(u=>!Object.hasOwn(candidatePages,u)).sort(),added=next.filter(u=>!Object.hasOwn(history.pages,u)).sort();
+ const offer=url=>url.startsWith(ORIGIN+'/')&&OFFER_ROUTE.test(url.slice(ORIGIN.length));
+ const withinLimit=removed.filter(offer).length<=Math.max(20,prior.filter(offer).length*MAX_OFFER_RETIRED);
  const findings=[];
  for(const url of removed){
+  if(offer(url)){
+   const html=await readPage(url.slice(ORIGIN.length));
+   const checks={withinLimit,notIndexable:html===null||/<meta name="robots" content="noindex\b/i.test(html)};
+   findings.push({url,state:'offer-retired',checks,verified:Object.values(checks).every(Boolean)});continue;
+  }
   const u=new URL(url),foreign=u.origin===ORIGIN&&u.pathname.match(/^\/(en|de|sk|pl|hu)\/udalosti\/(akce-[a-f0-9]{24})\/$/);
   if(foreign){
    const slug=foreign[2],known=records.has(slug)||(snapshot.retiredSlugs||[]).includes(slug);

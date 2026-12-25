@@ -1,3 +1,4 @@
+import { partnerSrcset } from '../shared/partner-image.js';
 import { partnerTicketLinkRel, trackPartnerOutboundLink } from './partner-outbound.js';
 import { renderEventCommerce, ensureEventCommerceStyles, eventInventoryState, eventStockLabel, eventPriceLabels } from './event-commerce.js';
 import { EVENT_TICKET_ARROW } from './event-ticket-ui.js';
@@ -507,6 +508,9 @@ export function renderSharedEventCard({
       resolvedFallbackImage
     );
 
+  const safeSrcset =
+    escapeHtml(partnerSrcset(resolvedImage, [480, 720]));
+
   const safeHref =
     escapeHtml(ticketsHref);
 
@@ -552,14 +556,15 @@ export function renderSharedEventCard({
         data-ajsee-image-surface="${safeImageSurface}"
       >
         <img
-          src="${safeImage}"
+          ${safeSrcset ? `srcset="${safeSrcset}" sizes="(max-width: 760px) 92vw, 380px"
+          ` : ''}src="${safeImage}"
           alt="${titleHtml}"
           class="event-img"
           data-ajsee-image-fit="${safeImageFit}"
           style="object-position: ${safeImagePosition};"
           loading="lazy"
           decoding="async"
-          onerror="this.onerror=null;this.src='${safeFallbackImage}';"
+          onerror="this.onerror=null;${safeSrcset ? `this.removeAttribute('srcset');` : ''}this.src='${safeFallbackImage}';"
         />
         <${detailTag} ${detailAttributes} class="event-image-action js-event-detail" tabindex="-1"
           data-event-id="${safeModalId}" data-result-position="${safeResultPosition}"

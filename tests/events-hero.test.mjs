@@ -23,9 +23,9 @@ test('hero ends directly above the unchanged event search section', () => {
 
 test('London link is an internal landing page with its own accessible content', () => {
   const london = hero.querySelector('.events-hero-london');
-  assert.equal(london.getAttribute('href'), '/londynske-muzikaly/');
+  assert.equal(london.getAttribute('href'), '/destinace/londyn/');
   assert.equal(london.closest('[aria-hidden="true"]'), null);
-  assert.match(london.textContent, /Muzikály v Londýně/);
+  assert.match(london.textContent, /Objevte Londýn/);
   assert.equal(london.querySelector('svg').closest('[aria-hidden="true"]').className, 'events-hero-london-arrow');
 });
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import aliases from '../content/london/aliases.json' with { type: 'json' };
 import config from '../content/london/config.json' with { type: 'json' };
 import descriptions from '../content/london/descriptions.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
@@ -10,6 +11,7 @@ import { normalizeDetail, readDetails } from '../shared/london/details.js';
 import { LONDON_COPY } from '../shared/london/copy.js';
 import { readLive, selectLive } from '../shared/london/live.js';
 import { isLondonTheatre, mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
+import { londonIndex, londonMatches } from '../shared/london/search.js';
 import { installLondon, renderLondon, renderShow, showSlugs } from '../shared/london/page.js';
 import { TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { buildLondon, loadCatalogue } from '../scripts/build-london.mjs';
@@ -189,4 +191,38 @@ test('concerts and sport come from Ticketmaster; London theatre never does', asy
   assert.equal(cards.length, 3);
   assert.ok(cards.every(card => card.querySelector('a').rel.includes('sponsored') && card.querySelector('time')) && !doc.querySelector('.ldn-live i'));
   assert.equal(parse({ live, now: new Date('2027-01-10') }).window.document.querySelector('.ldn-live'), null);
+});
+
+test('the Events search finds London shows by city, wish and local title, and stays silent elsewhere', () => {
+  const products = [['The Lion King', 'musical', 302, 40, true], ['The Mousetrap', 'play', 333, 25, false], ['Mamma Mia!', 'musical', 304, 90, true], ['London Eye Standard Experience', 'attraction', 22807, 30, true], ['ABBA Voyage', 'show', 25118, 20, true]]
+    .map(([title, group, id, price, family]) => ({ id, title, group, price, family, venue: 'Lyceum Theatre', poster: 'https://images.ctfassets.net/a/b.jpg', url: `https://ajsee.tixculture.com/london/shows/${id}-show-${id}` }));
+  const index = londonIndex(products, { lang: 'cs', slugs: showSlugs(products), hooks, aliases, details: { 333: { closes: '2027-01-10' } } });
+  const names = (filters, options) => londonMatches(index, filters, options)?.items.map(item => item.title) ?? null;
+  assert.equal(names({ city: 'Londýn' }).length, 5);
+  assert.deepEqual(names({ city: 'London', category: 'theatre', audience: 'family' }), ['The Lion King', 'Mamma Mia!']);
+  assert.deepEqual(names({ city: 'London', category: 'theatre', keyword: 'musical', searchMode: 'discovery', keywordMatch: 'soft' }).slice(0, 2).sort(), ['Mamma Mia!', 'The Lion King']);
+  assert.deepEqual(names({ city: 'London', keyword: 'Lví král' }), ['The Lion King']);
+  assert.deepEqual(names({ keyword: 'past na mysi' }), ['The Mousetrap']);
+  assert.deepEqual(names({ keyword: 'mamma mia' }), ['Mamma Mia!']);
+  assert.equal(names({ city: 'London', dateFrom: '2027-02-01' }).includes('The Mousetrap'), false);
+  assert.deepEqual(names({ city: 'London', maxPrice: 750, priceCurrency: 'CZK' }, { rates: { EUR: 1, CZK: 25, GBP: 0.85 } }), ['The Mousetrap', 'ABBA Voyage']);
+  assert.deepEqual(names({ city: 'London', maxPrice: 750, priceCurrency: 'CZK' }), []);
+  for (const filters of [{}, { city: 'Praha', keyword: 'mamma mia' }, { keyword: 'lyceum' }, { keyword: 'jazz' }, { placeType: 'nearMe', keyword: 'mamma mia' }, { city: 'London', category: 'sport' }, { city: 'London', keyword: 'zzz' }]) assert.equal(names(filters), null, JSON.stringify(filters));
+});
+
+test('the London row links to our own show pages and stays readable without results', async () => {
+  const dom = new JSDOM('<h2>x</h2><div id="list"></div>'), before = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    const { londonSection } = await import('../src/london-results.js');
+    const item = { slug: 'six', title: 'SIX <b>', venue: 'Vaudeville', price: 30, poster: 'https://images.ctfassets.net/a/b.jpg' };
+    for (const lang of TITLE_LANGS) {
+      const section = londonSection({ items: [item], here: true }, lang, { dates: true }), prefix = lang === 'cs' ? '' : '/' + lang;
+      assert.equal(section.querySelector('li a').getAttribute('href'), prefix + '/destinace/londyn/six/');
+      assert.equal(section.querySelector('strong').textContent, 'SIX <b>');
+      assert.equal(section.querySelector('p a').getAttribute('href'), prefix + '/destinace/londyn/');
+      assert.ok(section.querySelector('h3').textContent && section.querySelector('.events-london-price').textContent.includes('£30'));
+      assert.equal(londonSection({ items: [], here: true }, lang).querySelector('ul'), null);
+    }
+  } finally { globalThis.document = before; dom.window.close(); }
 });

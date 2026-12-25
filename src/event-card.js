@@ -556,7 +556,7 @@ export function renderSharedEventCard({
         data-ajsee-image-surface="${safeImageSurface}"
       >
         <img
-          ${safeSrcset ? `srcset="${safeSrcset}" sizes="(max-width: 760px) 92vw, 380px"
+          ${safeSrcset ? `srcset="${safeSrcset}" sizes="(max-width: 599px) 160px, 385px"
           ` : ''}src="${safeImage}"
           alt="${titleHtml}"
           class="event-img"

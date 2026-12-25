@@ -466,3 +466,11 @@ test(
     );
   }
 );
+
+test('Colosseum photographs load in card size and keep the original as the source', async () => {
+  const { partnerImage, partnerSrcset } = await import('../shared/partner-image.js');
+  const photo = 'https://www.datocms-assets.com/1/photo.jpg';
+  assert.equal(partnerImage(photo, 400), photo + '?fm=webp&fit=max&w=400');
+  for (const other of ['https://www.smsticket.cz/a.jpg', photo + '?w=1', 'https://www.datocms-assets.com.evil.test/a.jpg', '/images/logo-ajsee.png', '']) { assert.equal(partnerImage(other, 400), other); assert.equal(partnerSrcset(other, [480]), ''); }
+  assert.match(partnerSrcset(photo, [480, 720]), /w=480 480w, .*w=720 720w$/);
+});

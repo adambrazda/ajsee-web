@@ -43,6 +43,21 @@ export function createAzureF0Translator({verifyFreeResource,reserveFreeCharacter
       /[<>\u0000-\u001f\u007f]/.test(translated.text)||translated.text.trim()===sourceText.trim())throw Error('Invalid F0 translation response');
    return translated.text.trim();
  },
+ // Paragraphs of several descriptions in one request. The source language is
+ // detected per paragraph: Czech listings also carry English or Slovak texts.
+ async translateTexts({texts,targetLanguage}={}){
+   if(!TRANSLATION_LANGUAGES.includes(targetLanguage)||!Array.isArray(texts)||texts.length<1||texts.length>1000||
+     texts.some(text=>typeof text!=='string'||!text.trim()||/[<>\u0000-\u001f\u007f]/.test(text))||
+     texts.reduce((sum,text)=>sum+text.length,0)>MAX_TRANSLATION_SOURCE)throw Error('Invalid translation input');
+   const response=await execute({targetLanguage,texts});
+   if(!Array.isArray(response)||response.length!==texts.length)throw Error('Invalid F0 translation response');
+   return response.map((item,i)=>{
+     if(item?.detectedLanguage?.language===targetLanguage)return texts[i];
+     const translated=item?.translations?.[0],text=typeof translated?.text==='string'?translated.text.trim():'';
+     if(item?.translations?.length!==1||translated.to!==targetLanguage||!text||text.length>MAX_TRANSLATION_OUTPUT||/[<>\u0000-\u001f\u007f]/.test(text))throw Error('Invalid F0 translation response');
+     return text;
+   });
+ },
  async translateSegments({segments,targetLanguage}={}){
    if(!TRANSLATION_LANGUAGES.includes(targetLanguage)||!Array.isArray(segments)||segments.length<1||segments.length>2||
      segments.some(s=>!TRANSLATION_LANGUAGES.includes(s?.language)||typeof s.text!=='string'||!s.text.trim()||s.text.trim()!==s.text||/[<>\u0000-\u001f\u007f]/.test(s.text))||

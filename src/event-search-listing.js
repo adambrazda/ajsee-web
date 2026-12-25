@@ -25,7 +25,6 @@ function ajseeProviderKeyForVisibleMix(ev = {}) {
     ''
   ).trim().toLowerCase();
 
-  if (raw.includes('seatplan')) return 'seatplan';
   if (raw.includes('ticketmaster')) return 'ticketmaster';
   if (raw.includes('smsticket')) return 'smsticket';
   if (raw.includes('colosseum')) return 'colosseumticket';

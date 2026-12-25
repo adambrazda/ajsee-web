@@ -168,8 +168,7 @@ function modalProviderName(eventData = {}) {
     ticketmaster: 'Ticketmaster',
     smsticket: 'SMS Ticket',
     colosseumticket: 'ColosseumTicket',
-    todaytix: 'TodayTix',
-    seatplan: 'SeatPlan'
+    todaytix: 'TodayTix'
   };
 
   return known[key] || raw;

@@ -2,6 +2,7 @@
 // using Wikimedia's standard hashed file layout; use only the selected files.
 import { createHash } from 'node:crypto';
 import { approvedArtwork,FALLBACK } from './city-partner-content.js';
+import { partnerImage } from '../partner-image.js';
 export const CITY_PHOTOS=Object.freeze({
   "praha": {
     "file": "20190817 Widok na Most Karola i Zamek na Hradczanach z Wieży Staromiejskiej Mostu Karola 2037 5629.jpg",
@@ -61,7 +62,7 @@ export function cityPhotoMarkup(slug,{hero=false,href='',cityName=''}={}){
   return '<figure class="city-photo'+(hero?' city-photo--hero':'')+(full?' city-photo--full':'')+'">'+linked+'<figcaption>Foto: <a href="'+e(u.source)+'" target="_blank" rel="noopener noreferrer">'+e(photo.author)+'</a> · <a href="'+e(u.license)+'" target="_blank" rel="noopener noreferrer">CC '+(photo.licenseType==='by'?'BY':'BY-SA')+' '+e(photo.license)+'</a>'+(full?'':' · výřez')+'</figcaption></figure>';
 }
 export function eventThumbnail(item){
-  const original=approvedArtwork(item.provider,item.artwork);
+  const original=partnerImage(approvedArtwork(item.provider,item.artwork),400);
   const large=original&&item.artworkLarge?approvedArtwork(item.provider,item.artworkLarge):null;
   const common=' alt="" width="160" height="120" loading="lazy" decoding="async" referrerpolicy="no-referrer"';
   // Ticket.cz supplies the same poster 242 and 1200 px wide; high-density

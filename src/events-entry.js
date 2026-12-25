@@ -1,3 +1,4 @@
+import { syncLondonResults } from './london-results.js';
 import { buildLocalizedPath as ajseeBuildLocalizedPath, isTechnicalPath, clearLegacyLanguageQuery } from './utils/localized-path.js';
 import { countryCodeFromInput, firstCountryCodeFromInput, countryLabelForCode } from './event-country.js';
 import {
@@ -4789,78 +4790,8 @@ function resetEventsPager(nextSig = '') {
   eventsPager.loading = false;
 }
 
-
-
-
-
-
-/* AJSEE_SEATPLAN_EVENTS_ENTRY_PRESERVE_ORDER_v1
-   ---------------------------------------------------------
-   eventsApi.js already boosts SeatPlan for explicit GB/London/theatre intent.
-   The events page must not re-sort that boosted order back by date.
-   --------------------------------------------------------- */
-function isSeatPlanEventEntryEvent(ev = {}) {
-  const provider = String(
-    ev?.partner ||
-    ev?.source ||
-    ev?.bookingProvider ||
-    ev?.affiliate?.provider ||
-    ''
-  ).trim().toLowerCase();
-
-  return provider.includes('seatplan');
-}
-
-function hasSeatPlanEventEntryIntent(filters = {}) {
-  const cc = String(
-    filters.cityCountryCode ||
-    filters.cityCc ||
-    filters.countryCode ||
-    filters.country ||
-    ''
-  ).trim().toUpperCase();
-
-  const city = String(filters.city || filters.cityLabel || filters.location || '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-
-  const category = String(filters.category || filters.segment || '')
-    .trim()
-    .toLowerCase();
-
-  const keyword = String(filters.keyword || filters.q || filters.search || '')
-    .trim()
-    .toLowerCase();
-
-  if (cc === 'GB') return true;
-  if (city === 'london' || city === 'londyn') return true;
-
-  return (
-    category === 'theatre' ||
-    category === 'divadlo' ||
-    category === 'musical' ||
-    category === 'musicals' ||
-    keyword.includes('london') ||
-    keyword.includes('londyn') ||
-    keyword.includes('theatre') ||
-    keyword.includes('theater') ||
-    keyword.includes('musical') ||
-    keyword.includes('west end') ||
-    keyword.length >= 3
-  );
-}
-
-function shouldPreserveSeatPlanApiOrder(filters = {}, events = []) {
-  return hasSeatPlanEventEntryIntent(filters) &&
-    Array.isArray(events) &&
-    events.some(isSeatPlanEventEntryEvent);
-}
-
-
 /* AJSEE_PROVIDER_MIX_VISIBLE_WINDOW_v1
-   Keeps SeatPlan boost, but avoids a first page owned by one provider only.
+   Avoids a first page owned by one provider only.
    Applies only on full events pages, only when multiple providers are already loaded.
    Does not fetch anything and does not affect API limits. */
 
@@ -5093,36 +5024,12 @@ function buildApiFilters(filters) {
   );
 }
 
-// London theatre is not in this list; say where to find it.
-const LONDON_NOTE = {
-  cs: 'Muzikály, divadlo a atrakce v Londýně najdete na stránce Londýn', en: 'Find London musicals, theatre and attractions on our London page',
-  de: 'Londoner Musicals, Theater und Attraktionen finden Sie auf unserer London-Seite', sk: 'Muzikály, divadlo a atrakcie v Londýne nájdete na stránke Londýn',
-  pl: 'Londyńskie musicale, teatr i atrakcje znajdziesz na stronie Londyn', hu: 'A londoni musicaleket, színházakat és látnivalókat a London oldalon találod'
-};
-function syncLondonNote(list, locale, filters) {
-  const lang = LONDON_NOTE[locale] ? locale : 'cs';
-  const london = /^(?:london|londyn|londýn)$/i.test(String(filters?.city || '').trim());
-  let note = document.getElementById('eventsLondonNote');
-  if (!london) { note?.remove(); return; }
-  if (!note) {
-    note = document.createElement('p');
-    note.id = 'eventsLondonNote';
-    note.style.cssText = 'margin:0 auto 1.25rem;padding:0 1.25rem;text-align:center;line-height:1.5';
-    const link = document.createElement('a');
-    link.style.cssText = 'font-weight:600;color:#005fa3;text-decoration:underline;text-underline-offset:.2em';
-    note.append(link);
-    list.before(note);
-  }
-  note.firstChild.href = (lang === 'cs' ? '' : '/' + lang) + '/destinace/londyn/';
-  note.firstChild.textContent = LONDON_NOTE[lang];
-}
-
 async function renderEvents(locale = 'cs', filters = currentFilters) {
   _lastSearchResult = null;
   const list = document.getElementById('eventsList');
   if (!list) return;
 
-  syncLondonNote(list, locale, filters);
+  const londonReady = syncLondonResults(list, locale, filters);
   list.setAttribute('aria-live', 'polite');
   setBusy(true);
 
@@ -5170,6 +5077,7 @@ async function renderEvents(locale = 'cs', filters = currentFilters) {
     if (!window.translations) window.translations = await loadTranslations(locale);
 
     let out = [...eventsPager.buffer];
+    const londonCount = await londonReady;
 
     /*
      * Category and audience filtering is already applied by
@@ -5179,8 +5087,8 @@ async function renderEvents(locale = 'cs', filters = currentFilters) {
      * results intentionally retain their original legacy category.
      */
 
-    _lastSearchResult = { filters, count: eventsPager.totalKnown, hasMore: eventsPager.hasMore || eventsPager.incomplete || eventsPager.geographyLimited || isTicketmasterRateLimited() };
-    updateResultsCount(`${eventsPager.totalKnown}${eventsPager.hasMore || eventsPager.incomplete ? '+' : ''}`);
+    _lastSearchResult = { filters, count: eventsPager.totalKnown + londonCount, hasMore: eventsPager.hasMore || eventsPager.incomplete || eventsPager.geographyLimited || isTicketmasterRateLimited() };
+    updateResultsCount(`${eventsPager.totalKnown || londonCount}${eventsPager.hasMore || eventsPager.incomplete ? '+' : ''}`);
 
     const isHp = isHome();
     let toRender = out;
@@ -5194,7 +5102,9 @@ async function renderEvents(locale = 'cs', filters = currentFilters) {
     }
 
     if (!toRender.length) {
-      if (eventsPager.incomplete && !isTicketmasterRateLimited()) renderEventsStateMessage('providerIncomplete');
+      // The London row above already answers this search.
+      if (londonCount) { resetEventsEmptyStateViewTracking(); list.innerHTML = ''; updateEventsPagerControls(); }
+      else if (eventsPager.incomplete && !isTicketmasterRateLimited()) renderEventsStateMessage('providerIncomplete');
       else if (eventsPager.hasMore) renderEventsStateMessage('searchPending');
       else if (isTicketmasterRateLimited()) renderEventsStateMessage('rateLimit');
       else if (eventsPager.geographyLimited) renderEventsStateMessage('geographyLimited');

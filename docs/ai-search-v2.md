@@ -31,9 +31,9 @@ The client allowlists these fields; the server validates types, keys and consist
 
 This is lexical ranking of **retrieved candidates**, not global ranking of all provider inventory. Providers still paginate by date and can cap or partially fail requests. `zero_results` therefore measures the loaded result set, not proof that no matching event exists anywhere. The existing loader does not expose complete per-provider coverage; interpret this metric alongside failures and lower-bound flags.
 
-Unsupported moods, fame, romantic suitability and inferred similarity remain unsupported preferences. This release cannot infer that a show is suitable for a particular person. Time of day and new zero-result recovery actions are outside this iteration. SeatPlan stays disabled. ColosseumTicket is active for the CZ market; because its feed does not provide coordinates, Near Me and city-radius searches intentionally return no ColosseumTicket results.
+Unsupported moods, fame, romantic suitability and inferred similarity remain unsupported preferences. This release cannot infer that a show is suitable for a particular person. Time of day and new zero-result recovery actions are outside this iteration. ColosseumTicket is active for the CZ market; because its feed does not provide coordinates, Near Me and city-radius searches intentionally return no ColosseumTicket results.
 
-London musicals currently use the separate TodayTix white-label site, which is not connected to this search. Zero results for Mamma Mia in London are therefore expected with the current inventory (confirmed by the owner on 2026-10-06).
+London theatre, musicals and attractions come from our TodayTix white-label offer. The Events page shows them in their own row (`src/london-results.js`), ranked by the same scorer: for a chosen city of London, or below the results when a typed title is on there. The row reads `/data/london-search-<lang>.json`, built nightly; shows are matched on titles, their local names, venue, genre and introduction. The counts reported by the search include them.
 
 ### Event availability
 

@@ -1,0 +1,42 @@
+// London shows above (or below) the ordinary results of the Events page.
+.events-london {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 1.5rem auto 2rem;
+  padding-inline: clamp(16px, 4vw, 50px);
+  text-align: left;
+
+  h3 { margin: 0 0 1rem; font-size: clamp(1.15rem, 2.4vw, 1.5rem); }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li a { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
+  li img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; }
+  li strong { margin-top: 4px; line-height: 1.3; }
+  li span { font-size: .9rem; line-height: 1.35; }
+  li a:hover strong { text-decoration: underline; }
+  .events-london-price { font-weight: 600; }
+
+  > p { margin: 1rem 0 0; }
+  > p a { font-weight: 600; color: #005fa3; text-decoration: underline; text-underline-offset: .2em; }
+}
+
+@media (max-width: 900px) {
+  .events-london ul {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    margin-inline: -16px;
+    padding: 0 16px 8px;
+    scroll-padding-inline: 16px;
+  }
+
+  .events-london li { flex: 0 0 138px; scroll-snap-align: start; }
+}

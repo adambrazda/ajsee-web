@@ -54,7 +54,7 @@ export function installLondon(document) {
   const root = document.querySelector('[data-ldn-list]'), form = document.querySelector('[data-ldn-form]'), more = document.querySelector('[data-ldn-more]');
   if (!root || !form || !more) return;
   const fold = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const rows = [...root.children].map((row, order) => ({ row, order, text: fold(row.textContent), name: row.querySelector('h3').textContent, price: Number(row.dataset.price) || Infinity, save: Number(row.dataset.save) || 0 }));
+  const rows = [...root.children].map((row, order) => ({ row, order, text: fold(row.textContent + ' ' + (row.dataset.names || '')), name: row.querySelector('h3').textContent, price: Number(row.dataset.price) || Infinity, save: Number(row.dataset.save) || 0 }));
   const STEP = 25;
   let limit = STEP;
   const value = name => form.elements[name].value, on = name => form.elements[name].checked;
@@ -86,7 +86,7 @@ export function installLondon(document) {
 
 const attributes = (product, placement, lang) => { const href = ticketLink(product.url, lang); return `href="${e(href)}" target="_blank" rel="${partnerTicketLinkRel(href, 'todaytix')}" data-placement="${placement}" data-partner="todaytix" data-event-id="todaytix-${product.id}" data-event-title="${e(product.title)}" data-event-city="London"`; };
 
-export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}, live = null, now = new Date() }) {
+export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}, aliases = {}, live = null, now = new Date() }) {
   const c = LONDON_COPY[lang], t = TITLE_COPY[lang], path = code => londonRoute(config.route, code);
   const byId = new Map(catalogue.products.map(product => [product.id, product]));
   const slugs = showSlugs(catalogue.products), open = product => path(lang) + slugs.get(product.id) + '/';
@@ -110,7 +110,7 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
       <fieldset><legend>${e(c.kind)}</legend>${['', ...kinds].map(key => `<label><input type="radio" name="kind" value="${key}"${key ? '' : ' checked'}><span>${e(c.kinds[key || 'all'])}</span></label>`).join('')}</fieldset>
       <div class="ldn-tools"><label><input type="checkbox" name="family">${e(c.family)}</label><label><input type="checkbox" name="sale">${e(c.sale)}</label><label>${e(c.sort)} <select name="sort">${Object.entries(c.sorts).map(([key, label]) => `<option value="${key}">${e(label)}</option>`).join('')}</select></label><span role="status">${e(c.count)}: <span data-ldn-count>${catalogue.products.length}</span></span><button class="ldn-reset" type="reset">${e(c.reset)}</button></div></form>
     <p data-ldn-none role="status" hidden>${e(c.none)}</p>
-    <ul class="ldn-grid" data-ldn-list>${catalogue.products.map(product => card(product, 'london_catalogue', ` data-kind="${product.group}"${product.family ? ' data-family="1"' : ''}${product.price ? ` data-price="${product.price}"` : ''}${product.save ? ` data-save="${product.save}"` : ''}`)).join('')}</ul>
+    <ul class="ldn-grid" data-ldn-list>${catalogue.products.map(product => card(product, 'london_catalogue', `${aliases[product.id] ? ` data-names="${e(aliases[product.id])}"` : ''} data-kind="${product.group}"${product.family ? ' data-family="1"' : ''}${product.price ? ` data-price="${product.price}"` : ''}${product.save ? ` data-save="${product.save}"` : ''}`)).join('')}</ul>
     <button class="ldn-more" type="button" data-ldn-more hidden>${e(c.more)}</button></section>
     <p>${e(c.note)}${liveSections ? ' ' + e(c.live.note) : ''} ${e(c.affiliate)}</p><p><a class="detail-text-link" href="${MUSICALS[lang]}">${e(c.musicals)}</a></p></div>
     <script>(${installLondon.toString()})(document);(${installRates.toString()})(document,${JSON.stringify(CURRENCY[lang])},${JSON.stringify(t.locale)},${JSON.stringify(c.approx('%'))},' · ');</script>`;

@@ -6,6 +6,9 @@ import MUSICALS from '../london-musicals-routes.json' with { type: 'json' };
 import { LONDON_COPY } from './copy.js';
 import { currentLive } from './live.js';
 
+// The partner's own search; it takes no destination in the address.
+export const STAY_URL = 'https://www.trustedstays.co.uk/book-a-home?utm_source=ajsee&utm_medium=referral&utm_campaign=ajsee_accommodation_launch#search';
+const stayLink = (placement, title = '') => `href="${e(STAY_URL)}" target="_blank" rel="sponsored noopener noreferrer" data-placement="${placement}" data-partner="trustedstays" data-event-city="London"${title ? ` data-event-title="${e(title)}"` : ''}`;
 const CURRENCY = { cs: 'CZK', en: '', de: 'EUR', sk: 'EUR', pl: 'PLN', hu: 'HUF' };
 export const londonRoute = (route, lang) => (lang === 'cs' ? '' : '/' + lang) + route;
 // One stable address per show; equal names are told apart by their number.
@@ -33,8 +36,10 @@ const STYLE = `<style data-london>
 .ldn-card .ldn-buy{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border:1px solid #173b47;border-radius:999px;color:#173b47;font-size:.92rem;font-weight:600}.ldn-card .ldn-buy:hover{background:#173b47;color:#fff}
 .ldn-live{grid-auto-columns:minmax(240px,28%)}.ldn-live .ldn-poster img{aspect-ratio:16/9}.ldn-live .ldn-buy{padding:0 18px}
 .ldn-show .detail-fact{display:block}.title-page.ldn-show .detail-artwork .detail-image-wrap{aspect-ratio:3/2}.title-page.ldn-show .detail-artwork .detail-image{object-fit:cover}.title-page.ldn-show .detail-artwork .is-poster .detail-image{object-fit:contain}
+.ldn .ldn-stay{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px 48px;padding:36px 40px;border-radius:24px;background:#0d2530;color:#fff}.ldn-stay h2{margin:0 0 10px;color:#fff}.ldn-stay p{margin:0;max-width:62ch;line-height:1.6;color:#d6e3ea}.ldn-stay>div:last-child{display:flex;flex-direction:column;align-items:center;gap:20px}.ldn .ldn-stay img{width:170px;background:none}.ldn .ldn-stay a{display:inline-flex;align-items:center;min-height:52px;padding:0 30px;border-radius:999px;background:#fff;color:#0d2530;font-weight:600}.ldn .ldn-stay a:hover{background:#d6eef4}
 .ldn .detail-text-link{color:var(--aj-accent-text,#005fa3)}
 @media(max-width:1000px){.ldn-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ldn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ldn-row{grid-auto-columns:minmax(160px,30%)}.ldn-live{grid-auto-columns:minmax(240px,42%)}}
+@media(max-width:760px){.ldn .ldn-stay{grid-template-columns:1fr;padding:28px 24px}.ldn-stay>div:last-child{align-items:flex-start}}
 @media(max-width:600px){.ldn section{margin-bottom:44px}.ldn-sale img{aspect-ratio:1/1}.ldn-picks{gap:12px}.ldn-pick span{padding:12px 12px 16px}.ldn-pick em{display:none}.ldn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.ldn-row{grid-auto-columns:46%;gap:14px}.ldn-live{grid-auto-columns:74%}}
 @media(prefers-reduced-motion:reduce){.ldn img{transition:none}}</style>`.replace(/\n/g, '');
 
@@ -105,6 +110,7 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
     ${banner ? `<section><a class="ldn-sale" href="${e(saleHref)}" target="_blank" rel="${partnerTicketLinkRel(saleHref, 'todaytix')}" data-placement="london_banner" data-partner="todaytix" data-event-city="London"><picture><source media="(max-width:600px)" srcset="${e(picture(banner.square, 720))}"><img src="${e(picture(banner.wide, 1200))}" width="1200" height="400" alt="${e(c.banner)}" loading="lazy" decoding="async"></picture></a></section>` : ''}
     ${['featured', 'musical', 'play', 'family'].map(list).join('')}
     ${liveSections ? liveSections + `<p><a class="detail-text-link" href="${lang === 'cs' ? '/events' : '/' + lang + '/events/'}?city=London&amp;cityCc=GB">${e(c.live.all)}</a></p>` : ''}
+    <section class="ldn-stay" aria-labelledby="ldn-stay"><div><h2 id="ldn-stay">${e(c.stay.title)}</h2><p>${e(c.stay.text)}</p></div><div><img src="/images/partners/trustedstays/TrustedStays_Reversed_RGB_R.svg" width="170" height="52" alt="TrustedStays" loading="lazy" decoding="async"><a ${stayLink('london_stay')}>${e(c.stay.link)}</a></div></section>
     <section aria-labelledby="ldn-all"><h2 id="ldn-all">${e(c.all)}</h2>
     <form class="title-find" data-ldn-form hidden role="search"><label for="ldn-q">${e(c.find)}</label><input id="ldn-q" name="q" type="search" autocomplete="off" placeholder="${e(c.example)}">
       <fieldset><legend>${e(c.kind)}</legend>${['', ...kinds].map(key => `<label><input type="radio" name="kind" value="${key}"${key ? '' : ' checked'}><span>${e(c.kinds[key || 'all'])}</span></label>`).join('')}</fieldset>
@@ -143,6 +149,7 @@ export function renderShow(shell, catalogue, product, { lang = 'cs', config, hoo
         ${product.price ? `<p class="detail-price">${e(c.from('£' + product.price))}</p><p class="detail-purchase-note"><span data-gbp="${product.price}"></span>${product.save ? ` ${e(c.save(product.save))}` : ''}</p>` : ''}
         <a class="detail-cta" ${attributes(product, 'london_show', lang)}>${e(c.buy)}</a><p class="detail-purchase-note">${e(c.note)}</p>
         <dl class="detail-facts">${fact(c.where, product.venue, [detail && place, detail?.station && c.station(detail.station)].filter(Boolean).join(' · '))}${fact(c.length, detail?.minutes ? duration(detail.minutes) : '')}${fact(c.age, detail?.age ? c.years(detail.age) : '')}${fact(c.closes, detail?.closes ? date(detail.closes) : '')}</dl>
+        ${away ? '' : `<div class="detail-stay"><h3>${e(c.stay.title)}</h3><p>${e(c.stay.text)}</p><a class="detail-text-link" ${stayLink('london_show_stay', product.title)}>${e(c.stay.link)}</a></div>`}
         <p class="detail-affiliate-note">${e(c.affiliate)}</p></aside>
       ${about.length ? `<section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(c.about)}</h2>${about.map(text => `<p${translated ? '' : original}>${e(text)}</p>`).join('')}${translated && notes.length ? `<p><small>${e(c.notice)}</small></p>` : ''}${notes.map(text => `<p${original}><small>${e(text)}</small></p>`).join('')}${translated ? '' : `<p><small>${e(c.original)}</small></p>`}</section>` : ''}
     </div>

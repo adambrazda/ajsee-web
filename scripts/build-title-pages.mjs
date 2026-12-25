@@ -3,6 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
+import autoTranslation from '../content/title-auto-translation.json' with { type: 'json' };
 import settings from '../content/title-pages.json' with { type: 'json' };
 import stages from '../content/title-translations/ostrava-ndm.json' with { type: 'json' };
 import en from '../content/title-translations/ostrava-ndm.en.json' with { type: 'json' };
@@ -16,8 +17,9 @@ import { finalizeSeoHtml } from './finalize-seo.mjs';
 import { CITY_TICKETMASTER_CACHE } from './build-city-publication.mjs';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
+import { attachTranslations, TITLE_TRANSLATION_HANDOFF, TITLE_TRANSLATION_JOBS, translationJobs } from '../shared/translations/title-translations.js';
 import { TITLE_ROUTES_SOURCE } from '../shared/title-routes.js';
-import { goneRoute, indexableLanguages, LIST_SLUG, renderGonePage, repertoire, renderTitleList, renderTitlePage, selectTitlePages, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
+import { goneRoute, indexableLanguages, LIST_SLUG, renderGonePage, repertoire, renderTitleList, renderTitlePage, selectTitlePages, sourceLanguage, SWITCH_TOKEN, titleRoute } from '../shared/title-pages.js';
 
 export const config = { ...settings, repertoires: [repertoire(stages, { en, de, sk, pl, hu })] };
 
@@ -47,6 +49,13 @@ export async function buildTitlePages({ now = new Date() } = {}) {
   if (cached && Math.abs(+now - Date.parse(cached.observedAt)) < 2 * 3600000) events.push(...cached.events);
   else console.warn('[title pages] Ticketmaster city offer unavailable; lists contain local sellers only');
   const cities = selectTitlePages(events, config, { now, categoryOf: cityCategory, deadlineOf: cityBookingDeadline });
+  if (autoTranslation.enabled) {
+    const jobs = translationJobs(cities, { languages: autoTranslation.languages, sourceOf: sourceLanguage, now });
+    await mkdir('generated/title-translations', { recursive: true });
+    await writeFile(TITLE_TRANSLATION_JOBS, JSON.stringify({ version: 1, jobs }));
+    const attached = attachTranslations(cities, await readFile(TITLE_TRANSLATION_HANDOFF, 'utf8').then(JSON.parse).catch(() => null));
+    console.log('[title translations]', JSON.stringify({ texts: jobs.length, characters: jobs.reduce((sum, job) => sum + job.texts.join('').length, 0), attached }));
+  }
   const shells = new Map();
   for (const lang of TITLE_LANGS) {
     const dom = new JSDOM(await readFile(`dist/event-detail-assets/${lang}.txt`, 'utf8'));

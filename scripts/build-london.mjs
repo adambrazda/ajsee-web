@@ -3,6 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
+import aliases from '../content/london/aliases.json' with { type: 'json' };
 import config from '../content/london/config.json' with { type: 'json' };
 import descriptions from '../content/london/descriptions.json' with { type: 'json' };
 import hooks from '../content/london/hooks.json' with { type: 'json' };
@@ -10,6 +11,7 @@ import { readCatalogue, validCatalogue, withFreshPrices } from '../shared/london
 import { readDetails } from '../shared/london/details.js';
 import { readLive } from '../shared/london/live.js';
 import { londonRoute, renderLondon, renderShow, showLanguages, showSlugs } from '../shared/london/page.js';
+import { londonIndex } from '../shared/london/search.js';
 import { SWITCH_TOKEN } from '../shared/title-pages.js';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { addHeaderLanguages } from './build-localized-city-pages.mjs';
@@ -55,13 +57,14 @@ export async function buildLondon({ now = new Date(), env = process.env, load = 
     } finally { dom.window.close(); }
     const directory = 'dist' + londonRoute(config.route, lang);
     await mkdir(directory, { recursive: true });
-    await writeFile(directory + 'index.html', renderLondon(shell, shown, { lang, config, hooks, live, now }));
+    await writeFile(directory + 'index.html', renderLondon(shell, shown, { lang, config, hooks, aliases, live, now }));
     for (const product of shown.products) {
       await mkdir(directory + slugs.get(product.id), { recursive: true });
       await writeFile(directory + slugs.get(product.id) + '/index.html', renderShow(shell, shown, product, { lang, config, hooks, descriptions, slugs, detail: texts.items[product.id] }));
     }
   }
   await mkdir('dist/data', { recursive: true });
+  for (const lang of TITLE_LANGS) await writeFile(`dist/data/london-search-${lang}.json`, JSON.stringify(londonIndex(shown.products, { lang, slugs, hooks, aliases, details: texts.items })));
   await writeFile('dist' + DATA, JSON.stringify(catalogue));
   await writeFile('dist' + DETAILS, JSON.stringify(texts));
   await writeFile('dist' + LIVE, JSON.stringify(live));

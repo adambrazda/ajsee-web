@@ -159,6 +159,17 @@ test('a show page carries our translation of the description, English the origin
   }
 });
 
+test('accommodation in London is offered by TrustedStays, but not with trips elsewhere', () => {
+  for (const lang of TITLE_LANGS) {
+    const link = parse({ lang }).window.document.querySelector('.ldn-stay a');
+    assert.equal(new URL(link.href).hostname, 'www.trustedstays.co.uk');
+    assert.ok(link.rel.includes('sponsored') && link.dataset.partner === 'trustedstays' && LONDON_COPY[lang].stay.text.includes('London'));
+  }
+  const show = address => new JSDOM(renderShow(shell, catalogue, catalogue.products[0], { config, hooks, detail: { ...normalizeDetail(lion, now.toISOString()), address } })).window.document;
+  assert.equal(show('21 Wellington Street, London WC2E 7RQ').querySelectorAll('.detail-stay a').length, 1);
+  assert.equal(show('First Direct Arena, Leeds').querySelector('.detail-stay'), null);
+});
+
 test('a place outside London is not presented as London', () => {
   const page = address => new JSDOM(renderShow(shell, catalogue, catalogue.products[0], { config, hooks, detail: { ...normalizeDetail(lion, now.toISOString()), address } })).window.document.title;
   assert.match(page('Castle Hill, Windsor SL4 1NJ'), /^The Lion King – /);

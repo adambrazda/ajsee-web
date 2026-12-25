@@ -274,7 +274,9 @@ export function trackPartnerOutboundLink(link, options = {}) {
         recordHomeTipMetric(card, 'ticket');
       }
     }
-    if (trackWithGTM && isAffiliate) {
+    // The container turns this event into Meta's TicketClick: stays, vouchers
+    // and the partner roster are not ticket interest.
+    if (trackWithGTM && isAffiliate && payload.product_type === 'tickets') {
       // A distinct event avoids duplicating the direct GA4 hit and gives GTM a
       // deterministic trigger for future consent-gated Google Ads conversions.
       const { event, ...parameters } = payload;

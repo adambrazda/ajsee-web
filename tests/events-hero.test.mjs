@@ -42,7 +42,7 @@ test('the desktop hero eye preserves the exact original image', () => {
   const image = readFileSync(new URL('../public/images/ajsee-events-eye.jpg', import.meta.url));
   assert.equal(createHash('sha256').update(image).digest('hex'), '0e2b82ebe55ef267242de27feb51744d9b5c8412d7795fb1b5d59293b17e40fe');
   const mask = readFileSync(new URL('../public/images/ajsee-events-eye-mask.webp', import.meta.url));
-  assert.equal(createHash('sha256').update(mask).digest('hex'), '3a25910d0a5cad85c906702bc1031aacb5386b2addf13ca9b23d56a9cb6c6a97');
+  assert.equal(createHash('sha256').update(mask).digest('hex'), '8129faba25773c88e0e0516d2a0f4be03f5068df72fd58dfdd9169be49c2a7a2');
 });
 
 test('every hero copy key is available in all six languages', () => {

@@ -120,7 +120,8 @@ export function renderLondon(shell, catalogue, { lang = 'cs', config, hooks = {}
     <button class="ldn-more" type="button" data-ldn-more hidden>${e(c.more)}</button></section>
     <p>${e(c.note)}${liveSections ? ' ' + e(c.live.note) : ''} ${e(c.affiliate)}</p><p><a class="detail-text-link" href="${MUSICALS[lang]}">${e(c.musicals)}</a></p></div>
     <script>(${installLondon.toString()})(document);(${installRates.toString()})(document,${JSON.stringify(CURRENCY[lang])},${JSON.stringify(t.locale)},${JSON.stringify(c.approx('%'))},' · ');</script>`;
-  return renderDocument(shell, { lang, path, title: c.title, summary: c.description, body, image: picks[0] ? picture(picks[0].square, 1200, 1200) : '', indexed: TITLE_LANGS, ...(config.published ? {} : { robots: 'noindex, follow' }) });
+  const schema = [{ '@type': 'ItemList', name: c.title, numberOfItems: catalogue.products.length, itemListElement: catalogue.products.map((product, i) => ({ '@type': 'ListItem', position: i + 1, name: product.title, url: 'https://ajsee.cz' + open(product) })) }];
+  return renderDocument(shell, { lang, path, title: c.title, summary: c.description, body, schema: config.published ? schema : [], image: picks[0] ? picture(picks[0].square, 1200, 1200) : '', indexed: TITLE_LANGS, ...(config.published ? {} : { robots: 'noindex, follow' }) });
 }
 
 // Everything known about one show. English carries the seller's own text, other
@@ -156,7 +157,11 @@ export function renderShow(shell, catalogue, product, { lang = 'cs', config, hoo
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(c.related)}</h2><a class="detail-text-link" href="${home}">${e(c.back)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e(item.venue)}</p><a class="detail-text-link" href="${home + slugs.get(item.id)}/" aria-label="${e(c.detail)} · ${e(item.title)}">${e(c.detail)}</a></article>`).join('')}</div></section>` : ''}
     <script>(${installRates.toString()})(document,${JSON.stringify(CURRENCY[lang])},${JSON.stringify(t.locale)},${JSON.stringify(c.approx('%'))},'');</script>`;
   const summary = (hook ? `${product.title}: ${hook}` : product.message && lang === 'en' ? product.message : `${product.title} · ${kind} · ${[product.venue, 'London'].filter(Boolean).join(', ')}`).slice(0, 300);
-  const schema = [{ '@type': 'BreadcrumbList', itemListElement: [['AJSEE', '/' + (lang === 'cs' ? '' : lang + '/')], [c.name, home], [product.title, path(lang)]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: 'https://ajsee.cz' + item })) }];
+  const url = 'https://ajsee.cz' + path(lang);
+  // No performance dates are published here, so nothing claims to be an Event.
+  const schema = [{ '@type': 'WebPage', '@id': url + '#page', url, name: product.title, description: summary, inLanguage: lang, primaryImageOfPage: picture(picture3 || product.square, 1200),
+    about: { '@type': ['musical', 'play', 'opera'].includes(product.group) ? 'CreativeWork' : 'Thing', name: product.title }, ...(product.venue && detail?.address ? { contentLocation: { '@type': 'Place', name: product.venue, address: detail.address } } : {}) },
+  { '@type': 'BreadcrumbList', itemListElement: [['AJSEE', '/' + (lang === 'cs' ? '' : lang + '/')], [c.name, home], [product.title, path(lang)]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: 'https://ajsee.cz' + item })) }];
   const indexed = config.published ? showLanguages(product, detail, hooks) : [];
   return renderDocument(shell, { lang, path, title: away ? c.showTitle(product.title).replace(`${product.title} ${c.name}`, () => product.title) : c.showTitle(product.title), summary: summary.length > 160 ? summary.slice(0, 157).replace(/\s+\S*$/u, '') + '…' : summary, body, schema: indexed.includes(lang) ? schema : [], image: picture(picture3 || product.square, 1200), indexed });
 }

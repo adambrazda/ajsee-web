@@ -5,6 +5,11 @@ export const SOCIAL_CARD = ORIGIN + '/images/ajsee-social-card.jpg';
 const generic = new Set([ORIGIN + '/images/logo-ajsee.png', '/images/logo-ajsee.png']);
 const alt = {cs:'Logo AJSEE',en:'AJSEE logo',de:'AJSEE-Logo',sk:'Logo AJSEE',pl:'Logo AJSEE',hu:'AJSEE logó'};
 export function applyBrandSocialImage(doc,lang) {
+  const title=doc.head.querySelector('meta[property="og:title"]');
+  // A shared page without any picture of its own gets the AJSEE card.
+  if(title&&!doc.head.querySelector('meta[property^="og:image"],meta[name^="twitter:image"]')){
+    const node=doc.createElement('meta');node.setAttribute('property','og:image');node.content=[...generic][0];title.after(node);
+  }
   const og=[...doc.head.querySelectorAll('meta[property="og:image"]')];
   if(og.length!==1 || !generic.has(og[0].content)) return false;
   const tw=[...doc.head.querySelectorAll('meta[name="twitter:image"]')];

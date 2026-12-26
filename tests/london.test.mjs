@@ -237,3 +237,15 @@ test('the London row links to our own show pages and stays readable without resu
     }
   } finally { globalThis.document = before; dom.window.close(); }
 });
+
+test('structured data describes what the page shows and claims no performance date', () => {
+  const catalogue = { products: [{ id: 1, title: 'Show', venue: 'Lyceum Theatre', group: 'musical', order: 0, poster: 'https://images.ctfassets.net/6pezt69ih962/a/b/c.jpg', square: 'https://images.ctfassets.net/6pezt69ih962/a/b/c.jpg', url: 'https://ajsee.tixculture.com/london/shows/1-show', message: '', price: 20 }], lists: [], banner: null };
+  const live = { ...config, published: true }, detail = { ...normalizeDetail(lion, now.toISOString()) };
+  const data = html => JSON.parse(new JSDOM(html).window.document.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  const graph = data(renderShow(shell, catalogue, catalogue.products[0], { lang: 'cs', config: live, hooks: { 1: { cs: 'Věta.' } }, detail }));
+  assert.deepEqual(graph.map(item => item['@type']), ['WebPage', 'BreadcrumbList']);
+  assert.equal(graph[0].contentLocation.address, detail.address);
+  assert.doesNotMatch(JSON.stringify(graph), /"Event"|startDate|offers/);
+  const [list] = data(renderLondon(shell, catalogue, { lang: 'cs', config: live, hooks: {}, now }));
+  assert.equal(list.itemListElement[0].url, graph[0].url);
+});

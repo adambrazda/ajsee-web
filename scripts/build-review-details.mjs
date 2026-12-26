@@ -3,7 +3,7 @@ import { buildReviewEventSubject } from './review-event-schema.mjs';
 import { readReviewCoverDimensions, coverDimensionsAttributes } from './review-image-dimensions.mjs';
 import { localizeCoverCredit } from './review-cover-credit.mjs';
 import { buildRelatedReadingHtml } from './review-related-reading.mjs';
-import { buildReviewCtaDestination, isFirstPartyReviewDestination } from './review-cta-url.mjs';
+import { buildReviewCtaDestination, buildReviewCtaLinkAttributes } from './review-cta-url.mjs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -967,7 +967,7 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
   const ctaText = translation.ctaText || 'Check tickets';
   const rawTicketUrl = translation.ticketUrl || review.ticketUrl || '';
   const ticketUrl = buildReviewCtaDestination(rawTicketUrl, lang, review.ticketLinkType);
-  const isPartnerCta = !isFirstPartyReviewDestination(rawTicketUrl) && review.ticketLinkType !== 'official';
+  const ctaLinkAttributes = buildReviewCtaLinkAttributes(rawTicketUrl, review.ticketLinkType);
 
   return `
         <article id="blogArticle" class="review-detail" data-static-blog-article="true" data-review-slug="${escapeAttr(review.slug)}" data-review-content-type="${escapeAttr(normalizeReviewContentType(review))}">
@@ -1001,7 +1001,7 @@ function buildReviewArticleHtml(review, translation, lang = DEFAULT_LANG, coverD
 
           ${
             ticketUrl
-              ? `<p class="review-cta"><a class="btn-primary" href="${escapeAttr(ticketUrl)}"${isPartnerCta ? ' target="_blank" rel="noopener sponsored"' : ''}>${escapeHtml(ctaText)}</a></p>`
+              ? `<p class="review-cta"><a class="btn-primary" href="${escapeAttr(ticketUrl)}"${ctaLinkAttributes}>${escapeHtml(ctaText)}</a></p>`
               : ''
           }
         </article>

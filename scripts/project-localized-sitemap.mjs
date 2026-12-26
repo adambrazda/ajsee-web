@@ -1,6 +1,6 @@
 // Shadow of the real sitemap: keep all existing URLs and fields; add only
 // validated localized candidates and reciprocal alternate annotations.
-import {JSDOM} from 'jsdom';
+import {JSDOM} from '../shared/jsdom.js';
 import {ORIGIN,detailPath} from '../shared/event-details/state.js';
 const NS='http://www.sitemaps.org/schemas/sitemap/0.9',XHTML='http://www.w3.org/1999/xhtml';
 export function projectLocalizedSitemap(xml,clusters){

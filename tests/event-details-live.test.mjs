@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
 import COPY from '../content/event-detail-copy.json' with { type: 'json' };
@@ -316,4 +318,9 @@ test('festival SEO title is localized and follows the resolved city/year without
       } finally { dom.window.close(); }
     }
   }
+});
+
+test('the /udalosti/ function loads where require(esm) is off, as on AWS Lambda behind Netlify Functions', () => {
+  const run = spawnSync(process.execPath, ['--no-experimental-require-module', '--input-type=module', '-e', "await import('./netlify/functions/event-detail-page.js');"], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
 });

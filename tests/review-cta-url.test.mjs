@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildReviewCtaDestination, isFirstPartyReviewDestination } from '../scripts/review-cta-url.mjs';
+import { buildReviewCtaDestination, isFirstPartyReviewDestination, buildReviewCtaLinkAttributes } from '../scripts/review-cta-url.mjs';
 
 const routes = {
   cs: '/londynske-muzikaly/',
@@ -52,10 +52,37 @@ test('ColosseumTicket links keep the existing safety redirect', () => {
   assert.equal(target.searchParams.has('a_box'), false);
 });
 
-test('review builder renders AJSEE internal CTAs without sponsored new-window attributes', () => {
+test('review CTA navigation distinguishes internal, official external, and partner links', () => {
+  for (const route of Object.values(routes)) {
+    assert.equal(buildReviewCtaLinkAttributes(route), '');
+    assert.equal(buildReviewCtaLinkAttributes('https://ajsee.cz' + route, 'official'), '');
+  }
+  assert.equal(buildReviewCtaLinkAttributes('https://www.pbs.org/wnet/gperf/kiss-me-kate/', 'official'),
+    ' target="_blank" rel="noopener"');
+  assert.equal(buildReviewCtaLinkAttributes('https://www.novascena.sk/podujatia/muller-zivot-na-2-tahy', 'official'),
+    ' target="_blank" rel="noopener"');
+  assert.equal(buildReviewCtaLinkAttributes('https://ajsee.tixculture.com/show'),
+    ' target="_blank" rel="noopener sponsored"');
+  assert.equal(buildReviewCtaLinkAttributes('https://colosseumticket.sk/sk'),
+    ' target="_blank" rel="noopener sponsored"');
+  assert.equal(buildReviewCtaLinkAttributes(''), '');
+});
+
+test('review builder uses original destination for CTA navigation attributes', () => {
   const source = fs.readFileSync(path.join(process.cwd(), 'scripts', 'build-review-details.mjs'), 'utf8');
-  assert.match(source, /isFirstPartyReviewDestination\(rawTicketUrl\)/);
-  assert.match(source, /isPartnerCta \? ' target="_blank" rel="noopener sponsored"' : ''/);
+  assert.ok(source.includes('buildReviewCtaLinkAttributes(rawTicketUrl, review.ticketLinkType)'));
+  assert.ok(source.includes('href="${escapeAttr(ticketUrl)}"${ctaLinkAttributes}>'));
+});
+
+test('Kiss Me, Kate opens the untracked official PBS link separately in all six languages', () => {
+  const file = path.join(process.cwd(), 'content/reviews/items/kiss-me-kate-cole-porter-shakespeare.json');
+  const article = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const pbs = 'https://www.pbs.org/wnet/gperf/kiss-me-kate/';
+  for (const lang of Object.keys(routes)) {
+    const raw = article.translations[lang].ticketUrl;
+    assert.equal(buildReviewCtaDestination(raw, lang, article.ticketLinkType), pbs);
+    assert.equal(buildReviewCtaLinkAttributes(raw, article.ticketLinkType), ' target="_blank" rel="noopener"');
+  }
 });
 
 test('Mary Poppins draft contains six localized internal CTAs and complete metadata', () => {

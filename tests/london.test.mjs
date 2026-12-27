@@ -249,3 +249,11 @@ test('structured data describes what the page shows and claims no performance da
   const [list] = data(renderLondon(shell, catalogue, { lang: 'cs', config: live, hooks: {}, now }));
   assert.equal(list.itemListElement[0].url, graph[0].url);
 });
+
+test('ticket buttons follow the colour theme', async () => {
+  const { STYLE: titles } = await import('../shared/title-pages.js').catch(() => ({}));
+  const catalogue = { products: [{ id: 1, title: 'Show', venue: 'Lyceum Theatre', group: 'musical', order: 0, poster: 'https://images.ctfassets.net/6pezt69ih962/a/b/c.jpg', square: 'https://images.ctfassets.net/6pezt69ih962/a/b/c.jpg', url: 'https://ajsee.tixculture.com/london/shows/1-show', message: '', price: 20 }], lists: [], banner: null };
+  const html = renderLondon(shell, catalogue, { lang: 'cs', config, hooks: {}, now }) + (titles || '');
+  assert.match(html, /\.ldn-buy\{[^}]*color:var\(--detail-button/);
+  assert.doesNotMatch(html, /(?:background|[;{]color):#173b47/);
+});

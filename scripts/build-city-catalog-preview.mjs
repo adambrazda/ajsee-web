@@ -66,7 +66,7 @@ export function cityCategory(event){
   const t=event.taxonomy||{},types=t.eventTypes||[],domains=t.domains||[],genres=t.genres||[];
   const title=fold(featuredEventTitle(event));
   if(types.some(x=>['workshop','course','tour','fair','conference','exhibition'].includes(x))||
-    /\b(workshop|vyroba|dilna|kurz|generalka|generalni zkouska|parking|parkovani|darkovy poukaz|darcekovy poukaz|voucher|soutez skupin)\b/.test(title))return '';
+    /\b(workshop|vyroba|dilna|kurz|generalka|generalni zk|generalni zkouska|parking|parkovani|darkovy poukaz|darcekovy poukaz|voucher|soutez skupin)\b/.test(title))return '';
   if(domains.includes('sport'))return isSpectatorSport(event)?'sport':'';
   if(types.includes('festival')){
     if(domains.includes('music')||types.includes('concert'))return 'concert';

@@ -21,6 +21,7 @@ test('category policy puts music festivals in concerts, opera and ballet in thea
   assert.equal(cityCategory({title:'Festival',taxonomy:{domains:['music'],eventTypes:['festival']}}),'concert');
   for(const genre of ['opera','ballet','musical','drama'])assert.equal(cityCategory({title:genre,taxonomy:{domains:['stage'],genres:[genre],eventTypes:['theatre']}}),'stage');
   assert.equal(cityCategory({title:'Workshop',taxonomy:{domains:['stage'],eventTypes:['workshop']}}),'');
+  assert.equal(cityCategory({title:'GENERÁLNÍ ZK. A3',taxonomy:{domains:['music'],eventTypes:['concert']}}),'');
 });
 test('exact country and market freshness, suspected duplicates and local EUR are checked',()=>{
   const a=row('a','Bratislava','SK','colosseumticket');a.price={min:25,max:30,currency:'EUR'};

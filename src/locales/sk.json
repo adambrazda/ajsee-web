@@ -376,9 +376,9 @@
   "seo.about.ogTitle": "O nás – príbeh a zakladatelia platformy | AJSEE",
   "seo.about.ogDescription": "AJSEE vzniká ako moderná discovery platforma pre koncerty, festivaly, šport, kultúru a cestovanie za zážitkami.",
   "seo.blog.title": "Blog o koncertoch, festivaloch a cestách za zážitkami | AJSEE",
-  "seo.blog.description": "Čítaj tipy, sprievodcov a recenzie pre koncerty, festivaly, športové podujatia a cestovanie za zážitkami. AJSEE ti pomáha plánovať podujatia prehľadne a bez zbytočných bariér.",
+  "seo.blog.description": "Recenzie muzikálov a koncertov, tipy a praktickí sprievodcovia návštevou divadla, festivalov a športu. Čítajte v blogu AJSEE.",
   "seo.blog.ogTitle": "Blog o koncertoch, festivaloch a cestách za zážitkami | AJSEE",
-  "seo.blog.ogDescription": "Tipy, sprievodcovia a recenzie pre koncerty, festivaly, šport, kultúru a cestovanie za podujatiami. Objavuj zážitky s AJSEE.",
+  "seo.blog.ogDescription": "Recenzie muzikálov a koncertov, tipy a praktickí sprievodcovia návštevou divadla, festivalov a športu. Čítajte v blogu AJSEE.",
   "seo.blogDetail.title": "Článok z blogu | AJSEE",
   "seo.blogDetail.description": "Prečítaj si článok z blogu AJSEE o koncertoch, festivaloch, športových podujatiach, cestovaní a plánovaní zážitkov.",
   "seo.blogDetail.ogTitle": "Článok z blogu | AJSEE",
@@ -431,9 +431,9 @@
     },
     "blog": {
       "title": "Blog o koncertoch, festivaloch a cestách za zážitkami | AJSEE",
-      "description": "Čítaj tipy, sprievodcov a recenzie pre koncerty, festivaly, športové podujatia a cestovanie za zážitkami. AJSEE ti pomáha plánovať podujatia prehľadne a bez zbytočných bariér.",
+      "description": "Recenzie muzikálov a koncertov, tipy a praktickí sprievodcovia návštevou divadla, festivalov a športu. Čítajte v blogu AJSEE.",
       "ogTitle": "Blog o koncertoch, festivaloch a cestách za zážitkami | AJSEE",
-      "ogDescription": "Tipy, sprievodcovia a recenzie pre koncerty, festivaly, šport, kultúru a cestovanie za podujatiami. Objavuj zážitky s AJSEE."
+      "ogDescription": "Recenzie muzikálov a koncertov, tipy a praktickí sprievodcovia návštevou divadla, festivalov a športu. Čítajte v blogu AJSEE."
     },
     "blogDetail": {
       "title": "Článok z blogu | AJSEE",

@@ -60,3 +60,4 @@ public/images/home-cards/
 
 # One-use private build plugin handoff (not bundled or published)
 /generated/ate-cache-handoff/
+public/content/reviews/home.json

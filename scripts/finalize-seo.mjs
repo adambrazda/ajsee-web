@@ -12,6 +12,16 @@ const LANGS = ['cs', 'en', 'de', 'sk', 'pl', 'hu'];
 const LOCALES = {cs:'cs_CZ',en:'en_GB',de:'de_DE',sk:'sk_SK',pl:'pl_PL',hu:'hu_HU'};
 export const SOCIALS = ['https://www.instagram.com/ajseeofficial/','https://www.facebook.com/profile.php?id=61565404319940','https://x.com/ajseeofficial','https://www.linkedin.com/company/ajsee'];
 
+// One description of AJSEE for every page that identifies the organization.
+export const ORGANIZATION_DESCRIPTION = {
+  cs: 'AJSEE pomáhá objevovat koncerty, muzikály, festivaly, divadlo a sportovní akce doma i v zahraničí. Vstupenky a ubytování zajišťují partnerští prodejci.',
+  en: 'AJSEE helps you discover concerts, musicals, festivals, theatre and sporting events at home and abroad. Tickets and accommodation are provided by partner sellers.',
+  de: 'AJSEE hilft dabei, Konzerte, Musicals, Festivals, Theater und Sportveranstaltungen im In- und Ausland zu entdecken. Tickets und Unterkünfte bieten Partner an.',
+  sk: 'AJSEE pomáha objavovať koncerty, muzikály, festivaly, divadlo a športové podujatia doma aj v zahraničí. Vstupenky a ubytovanie zabezpečujú partnerskí predajcovia.',
+  pl: 'AJSEE pomaga odkrywać koncerty, musicale, festiwale, teatr i wydarzenia sportowe w kraju i za granicą. Bilety i noclegi oferują partnerzy.',
+  hu: 'Az AJSEE segít felfedezni a koncerteket, musicaleket, fesztiválokat, színházi előadásokat és sporteseményeket belföldön és külföldön. A jegyeket és a szállást partnerek kínálják.'
+};
+
 export function localizedSeoPath(raw, lang) {
   const url = new URL(raw, ORIGIN);
   if (url.origin !== ORIGIN || isTechnicalPath(url.pathname)) return raw;
@@ -62,8 +72,8 @@ export function finalizeSeoHtml(html) {
   const description=doc.querySelector('meta[name="description"]')?.content||'';
   meta(doc,'meta[property="og:locale"]',LOCALES[lang]);
   meta(doc,'meta[property="og:url"]',canonical);
-  // Keep intentionally shorter social titles, but never the Czech Events fallback.
-  if(new URL(canonical).pathname.match(/\/(?:events)\/?$/)) {
+  // Keep intentionally shorter social titles, but never the Czech Events or Blog fallback.
+  if(new URL(canonical).pathname.match(/\/(?:events|blog)\/?$/)) {
     meta(doc,'meta[property="og:title"]',doc.title);
     meta(doc,'meta[name="twitter:title"]',doc.title);
     meta(doc,'meta[property="og:description"]',description);
@@ -76,7 +86,7 @@ export function finalizeSeoHtml(html) {
     if(Array.isArray(node)){node.forEach(normalize);return;}
     const types=Array.isArray(node['@type'])?node['@type']:[node['@type']];
     if(types.includes('Organization')) {
-      if(node.name==='AJSEE'||node['@id']===ORIGIN+'/#organization')Object.assign(node,{'@id':ORIGIN+'/#organization',name:'AJSEE',legalName:'AJSEE LTD',url:ORIGIN+'/',sameAs:SOCIALS});
+      if(node.name==='AJSEE'||node['@id']===ORIGIN+'/#organization')Object.assign(node,{'@id':ORIGIN+'/#organization',name:'AJSEE',legalName:'AJSEE LTD',url:ORIGIN+'/',description:ORGANIZATION_DESCRIPTION[lang],sameAs:SOCIALS});
       return;
     }
     if(types.includes('WebSite')) {

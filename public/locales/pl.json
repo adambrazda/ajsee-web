@@ -352,9 +352,9 @@
   "seo.about.ogTitle": "O nas – historia i założyciele platformy | AJSEE",
   "seo.about.ogDescription": "AJSEE powstaje jako nowoczesna platforma discovery dla koncertów, festiwali, sportu, kultury i podróży po wyjątkowe przeżycia.",
   "seo.blog.title": "Blog o koncertach, festiwalach i podróżach po przeżycia | AJSEE",
-  "seo.blog.description": "Czytaj wskazówki, przewodniki i recenzje dotyczące koncertów, festiwali, wydarzeń sportowych i podróży po wyjątkowe przeżycia. AJSEE pomaga planować wydarzenia przejrzyście i bez zbędnych barier.",
+  "seo.blog.description": "Recenzje musicali i koncertów, wskazówki oraz praktyczne poradniki dla widzów teatru, festiwali i sportu. Czytaj na blogu AJSEE.",
   "seo.blog.ogTitle": "Blog o koncertach, festiwalach i podróżach po przeżycia | AJSEE",
-  "seo.blog.ogDescription": "Wskazówki, przewodniki i recenzje dotyczące koncertów, festiwali, sportu, kultury i podróży na wydarzenia. Odkrywaj przeżycia z AJSEE.",
+  "seo.blog.ogDescription": "Recenzje musicali i koncertów, wskazówki oraz praktyczne poradniki dla widzów teatru, festiwali i sportu. Czytaj na blogu AJSEE.",
   "seo.blogDetail.title": "Artykuł z bloga | AJSEE",
   "seo.blogDetail.description": "Przeczytaj artykuł z bloga AJSEE o koncertach, festiwalach, wydarzeniach sportowych, podróżach i planowaniu wyjątkowych przeżyć.",
   "seo.blogDetail.ogTitle": "Artykuł z bloga | AJSEE",
@@ -407,9 +407,9 @@
     },
     "blog": {
       "title": "Blog o koncertach, festiwalach i podróżach po przeżycia | AJSEE",
-      "description": "Czytaj wskazówki, przewodniki i recenzje dotyczące koncertów, festiwali, wydarzeń sportowych i podróży po wyjątkowe przeżycia. AJSEE pomaga planować wydarzenia przejrzyście i bez zbędnych barier.",
+      "description": "Recenzje musicali i koncertów, wskazówki oraz praktyczne poradniki dla widzów teatru, festiwali i sportu. Czytaj na blogu AJSEE.",
       "ogTitle": "Blog o koncertach, festiwalach i podróżach po przeżycia | AJSEE",
-      "ogDescription": "Wskazówki, przewodniki i recenzje dotyczące koncertów, festiwali, sportu, kultury i podróży na wydarzenia. Odkrywaj przeżycia z AJSEE."
+      "ogDescription": "Recenzje musicali i koncertów, wskazówki oraz praktyczne poradniki dla widzów teatru, festiwali i sportu. Czytaj na blogu AJSEE."
     },
     "blogDetail": {
       "title": "Artykuł z bloga | AJSEE",

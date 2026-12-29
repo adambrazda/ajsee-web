@@ -60,7 +60,7 @@
     "event-feeds:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test --test-concurrency=1 tests/event-feed.test.mjs tests/event-search-session.test.mjs tests/event-taxonomy-cache.test.mjs tests/event-time-sort.test.mjs tests/provider-request.test.mjs tests/static-provider-recovery.test.mjs tests/daily-refresh.test.mjs tests/daily-refresh-schedule.test.mjs tests/lazy-date-popover.test.mjs tests/date-popover-mobile-compact.test.mjs tests/daily-refresh-heartbeat.test.mjs tests/ticketmaster-api-security.test.mjs tests/ticketmaster-city-budget.test.mjs tests/ticketmaster-quota.test.mjs tests/ticketmaster-shared-cache.test.mjs tests/external-api-rate-limit.test.mjs",
     "phantom-40:images": "node scripts/build-phantom-40-images.mjs",
     "home:images": "node scripts/build-home-images.mjs",
-    "home:images:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/home-images.test.mjs tests/home-hero-photos.test.mjs",
+    "home:images:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/home-images.test.mjs tests/home-hero-photos.test.mjs tests/home-content-requests.test.mjs",
     "comments:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test --test-concurrency=1 tests/article-comments.test.mjs tests/article-comments-admin.test.mjs tests/article-comments-rate-retention.test.mjs",
     "quota-monitor:test": "cross-env AJSEE_TM_QUOTA_MODE=off node --test tests/ticketmaster-quota-monitor.test.mjs tests/upstash-usage-monitor.test.mjs"
   },

@@ -376,9 +376,9 @@
   "seo.about.ogTitle": "O nás – příběh a zakladatelé platformy | AJSEE",
   "seo.about.ogDescription": "AJSEE vzniká jako moderní discovery platforma pro koncerty, festivaly, sport, kulturu a cestování za zážitky.",
   "seo.blog.title": "Blog o koncertech, festivalech a cestách za zážitky | AJSEE",
-  "seo.blog.description": "Čti tipy, průvodce a recenze pro koncerty, festivaly, sportovní události a cestování za zážitky. AJSEE ti pomáhá plánovat akce přehledně a bez bariér.",
+  "seo.blog.description": "Recenze muzikálů a koncertů, tipy a praktičtí průvodci pro návštěvu divadla, festivalů a sportu. Čtěte v blogu AJSEE.",
   "seo.blog.ogTitle": "Blog o koncertech, festivalech a cestách za zážitky | AJSEE",
-  "seo.blog.ogDescription": "Tipy, průvodce a recenze pro koncerty, festivaly, sport, kulturu a cestování za akcemi. Objevuj zážitky s AJSEE.",
+  "seo.blog.ogDescription": "Recenze muzikálů a koncertů, tipy a praktičtí průvodci pro návštěvu divadla, festivalů a sportu. Čtěte v blogu AJSEE.",
   "seo.blogDetail.title": "Článek z blogu | AJSEE",
   "seo.blogDetail.description": "Přečti si článek z blogu AJSEE o koncertech, festivalech, sportovních událostech, cestování a plánování zážitků.",
   "seo.blogDetail.ogTitle": "Článek z blogu | AJSEE",
@@ -431,9 +431,9 @@
     },
     "blog": {
       "title": "Blog o koncertech, festivalech a cestách za zážitky | AJSEE",
-      "description": "Čti tipy, průvodce a recenze pro koncerty, festivaly, sportovní události a cestování za zážitky. AJSEE ti pomáhá plánovat akce přehledně a bez bariér.",
+      "description": "Recenze muzikálů a koncertů, tipy a praktičtí průvodci pro návštěvu divadla, festivalů a sportu. Čtěte v blogu AJSEE.",
       "ogTitle": "Blog o koncertech, festivalech a cestách za zážitky | AJSEE",
-      "ogDescription": "Tipy, průvodce a recenze pro koncerty, festivaly, sport, kulturu a cestování za akcemi. Objevuj zážitky s AJSEE."
+      "ogDescription": "Recenze muzikálů a koncertů, tipy a praktičtí průvodci pro návštěvu divadla, festivalů a sportu. Čtěte v blogu AJSEE."
     },
     "blogDetail": {
       "title": "Článek z blogu | AJSEE",

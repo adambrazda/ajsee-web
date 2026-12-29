@@ -352,9 +352,9 @@
   "seo.about.ogTitle": "Rólunk – történetünk és alapítóink | AJSEE",
   "seo.about.ogDescription": "Az AJSEE modern discovery platformként épül koncertekhez, fesztiválokhoz, sporthoz, kultúrához és élményutazáshoz.",
   "seo.blog.title": "Blog koncertekről, fesztiválokról és élményutazásról | AJSEE",
-  "seo.blog.description": "Olvass tippeket, útmutatókat és beszámolókat koncertekről, fesztiválokról, sporteseményekről és élményutazásról. Az AJSEE segít átláthatóan és felesleges akadályok nélkül tervezni az eseményeket.",
+  "seo.blog.description": "Musical- és koncertkritikák, tippek és gyakorlati útmutatók színházhoz, fesztiválokhoz és sporthoz. Olvassa az AJSEE blogját.",
   "seo.blog.ogTitle": "Blog koncertekről, fesztiválokról és élményutazásról | AJSEE",
-  "seo.blog.ogDescription": "Tippek, útmutatók és beszámolók koncertekről, fesztiválokról, sportról, kultúráról és eseményutazásról. Fedezz fel élményeket az AJSEE-vel.",
+  "seo.blog.ogDescription": "Musical- és koncertkritikák, tippek és gyakorlati útmutatók színházhoz, fesztiválokhoz és sporthoz. Olvassa az AJSEE blogját.",
   "seo.blogDetail.title": "Blogcikk | AJSEE",
   "seo.blogDetail.description": "Olvass AJSEE blogcikket koncertekről, fesztiválokról, sporteseményekről, utazásról és emlékezetes élmények tervezéséről.",
   "seo.blogDetail.ogTitle": "Blogcikk | AJSEE",
@@ -407,9 +407,9 @@
     },
     "blog": {
       "title": "Blog koncertekről, fesztiválokról és élményutazásról | AJSEE",
-      "description": "Olvass tippeket, útmutatókat és beszámolókat koncertekről, fesztiválokról, sporteseményekről és élményutazásról. Az AJSEE segít átláthatóan és felesleges akadályok nélkül tervezni az eseményeket.",
+      "description": "Musical- és koncertkritikák, tippek és gyakorlati útmutatók színházhoz, fesztiválokhoz és sporthoz. Olvassa az AJSEE blogját.",
       "ogTitle": "Blog koncertekről, fesztiválokról és élményutazásról | AJSEE",
-      "ogDescription": "Tippek, útmutatók és beszámolók koncertekről, fesztiválokról, sportról, kultúráról és eseményutazásról. Fedezz fel élményeket az AJSEE-vel."
+      "ogDescription": "Musical- és koncertkritikák, tippek és gyakorlati útmutatók színházhoz, fesztiválokhoz és sporthoz. Olvassa az AJSEE blogját."
     },
     "blogDetail": {
       "title": "Blogcikk | AJSEE",

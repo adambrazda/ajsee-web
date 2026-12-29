@@ -13,6 +13,7 @@ sk:{role:'Autorka AJSEE',bio:'Oya Canli píše pre AJSEE o muzikáloch a divadle
 pl:{role:'Autorka AJSEE',bio:'Oya Canli pisze dla AJSEE o musicalach i teatrze. W swoich tekstach łączy osobiste wrażenia ze spektakli z opowieściami o ich historii, muzyce i twórcach.',articles:'Opublikowane teksty',london:'West End oczami AJSEE',lead:'Osobiste doświadczenia, historie spektakli i inspiracje, które pomogą Ci wybrać.',read:'Przeczytaj artykuł',guide:'Poradnik: teatr na ostatnią chwilę',blog:'Wszystkie artykuły',review:'Artykuł',preview:'Zapowiedź'},
 hu:{role:'Az AJSEE szerzője',bio:'Oya Canli musicalekről és színházról ír az AJSEE számára. Cikkeiben személyes színházi élményeit az előadások történetével, zenéjével és alkotóival kapcsolja össze.',articles:'Megjelent írások',london:'A West End az AJSEE szemével',lead:'Személyes élmények, előadások történetei és ötletek a választáshoz.',read:'Cikk elolvasása',guide:'Útmutató: színház az utolsó pillanatban',blog:'Összes cikk',review:'Cikk',preview:'Előzetes'}
 };
+const TOPICS={"cs": ["muzikál", "divadlo", "West End"], "en": ["musical theatre", "theatre", "West End"], "de": ["Musical", "Theater", "West End"], "sk": ["muzikál", "divadlo", "West End"], "pl": ["musical", "teatr", "West End"], "hu": ["musical", "színház", "West End"]};
 const escapeHtml=value=>String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const prefix=lang=>lang==='cs'?'':'/'+lang;
 const authorPath=lang=>prefix(lang)+'/authors/oya-canli/';
@@ -40,7 +41,7 @@ for(const lang of LANGS){
   const script=doc.createElement('script');script.type='application/ld+json';
   script.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[
     {'@type':'ProfilePage','@id':url+'#page',url,name:title,description:copy.bio,inLanguage:lang,mainEntity:{'@id':ORIGIN+'/authors/oya-canli/#person'}},
-    {'@type':'Person','@id':ORIGIN+'/authors/oya-canli/#person',name:'Oya Canli',url:ORIGIN+'/authors/oya-canli/',description:copy.bio},
+    {'@type':'Person','@id':ORIGIN+'/authors/oya-canli/#person',name:'Oya Canli',url:ORIGIN+'/authors/oya-canli/',description:copy.bio,jobTitle:copy.role,knowsAbout:TOPICS[lang],affiliation:{'@type':'Organization','@id':ORIGIN+'/#organization',name:'AJSEE'}},
     {'@type':'ItemList',itemListElement:authorCards.map((card,index)=>({'@type':'ListItem',position:index+1,name:card.title,url:ORIGIN+card.href}))}
   ]}).replace(/</g,'\\u003c');doc.head.appendChild(script);
   const file=path.join('dist',authorPath(lang),'index.html');await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,dom.serialize());dom.window.close();

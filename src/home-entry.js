@@ -343,13 +343,15 @@ const HOME_LOCALE_URLS = import.meta.glob('./locales/??.json', {
   import: 'default'
 });
 
+// The blog section renders repeatedly; each content file is requested once per visit.
+const HOME_CONTENT_CACHE = new Map();
+
 const JSON_CACHE = new Map();
 const JSON_PROMISE_CACHE = new Map();
 
 const TRANSLATIONS_CACHE = new Map();
 const TRANSLATIONS_PROMISE_CACHE = new Map();
 
-const I18N_PREFETCHED = new Set();
 
 /* ───────── utils ───────── */
 const qs = (s, r = document) => r.querySelector(s);
@@ -1193,14 +1195,18 @@ if (slug) {
     return localizeHomepageHref(rawHref || '/blog/', lang);
   }
 
-  async function fetchJson(url) {
-    const response = await fetch(url, { cache: 'no-store' });
-
-    if (!response.ok) {
-      throw new Error(String(response.status));
+  function fetchJson(url) {
+    let promise = HOME_CONTENT_CACHE.get(url);
+    if (!promise) {
+      promise = fetch(url, { cache: 'no-cache' }).then(response => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      });
+      // A failed request may be retried by the next render.
+      promise.catch(() => HOME_CONTENT_CACHE.delete(url));
+      HOME_CONTENT_CACHE.set(url, promise);
     }
-
-    return response.json();
+    return promise;
   }
 
   async function loadLocalizedMicroguide(slug, targetLang) {
@@ -1234,13 +1240,11 @@ if (slug) {
     return null;
   }
 
-  let homepageReviewsPromise = null;
-
   async function loadHomepageReview(targetLang, offset = 0) {
     try {
-      const payload = await (homepageReviewsPromise ||= fetchJson(
-        '/content/reviews/index.json'
-      ));
+      // The full index remains the fallback for an older or partial deploy.
+      const payload = await fetchJson('/content/reviews/home.json')
+        .catch(() => fetchJson('/content/reviews/index.json'));
 
       const items = Array.isArray(payload)
         ? payload
@@ -1680,29 +1684,6 @@ async function loadTranslations(lang) {
 
   TRANSLATIONS_PROMISE_CACHE.set(cacheKey, promise);
   return promise;
-}
-
-function prefetchTranslations() {
-  const pageKey = getPageKeyForI18n();
-
-  if (I18N_PREFETCHED.has(pageKey)) return;
-  I18N_PREFETCHED.add(pageKey);
-
-  const langsToPrefetch = ['cs', 'en', 'de', 'sk', 'pl', 'hu']
-    .filter(lang => lang !== currentLang);
-
-  const run = () => {
-    langsToPrefetch.forEach(lang => {
-      // Nečekáme na výsledek. Jen tiše nahřejeme cache pro další přepnutí.
-      loadTranslations(lang).catch(() => {});
-    });
-  };
-
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(run, { timeout: 2500 });
-  } else {
-    window.setTimeout(run, 1200);
-  }
 }
 
 function getByPath(obj, path) {
@@ -5793,7 +5774,6 @@ async function bootstrapMain() {
   // Consent UI has its own localized copy; never wait for page dictionaries.
   syncCookieBanner();
   await ensureTranslations(currentLang);
-  prefetchTranslations();
   syncCookieBannerLanguage(currentLang);
 
   renderHomeBlog();
@@ -5826,7 +5806,6 @@ async function bootstrapMain() {
 
     syncLocalizedCityLabelFromCurrentState();
     await ensureTranslations(currentLang);
-    prefetchTranslations();
     syncCookieBannerLanguage(currentLang);
 
     _lastFetchSig = '';

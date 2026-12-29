@@ -188,4 +188,15 @@ items.sort((a, b) => {
 
 writeJson(outputIndex, { items });
 
+// The homepage shows two articles; it must not download the whole index.
+// Same order as loadHomepageReview() in src/home-entry.js.
+const homeItems = items
+  .filter((item) => item.status === 'published' && item.published === true)
+  .sort((a, b) =>
+    Number(b.featured) - Number(a.featured) ||
+    toTimestamp(b.sortDate) - toTimestamp(a.sortDate)
+  )
+  .slice(0, 4);
+writeJson(path.join(outputDir, 'home.json'), { items: homeItems });
+
 console.log(`Reviews index generated (${items.length} items)`);

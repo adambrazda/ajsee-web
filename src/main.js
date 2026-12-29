@@ -119,7 +119,6 @@ const JSON_PROMISE_CACHE = new Map();
 const TRANSLATIONS_CACHE = new Map();
 const TRANSLATIONS_PROMISE_CACHE = new Map();
 
-const I18N_PREFETCHED = new Set();
 
 /* AJSEE language URL helpers: canonical path-prefix URLs, no runtime ?lang links. */
 const AJSEE_CANONICAL_LANGS = ['cs', 'en', 'de', 'sk', 'pl', 'hu'];
@@ -1597,28 +1596,6 @@ async function loadTranslations(lang) {
 
   TRANSLATIONS_PROMISE_CACHE.set(cacheKey, promise);
   return promise;
-}
-
-function prefetchTranslations() {
-  const pageKey = getPageKeyForI18n();
-
-  if (I18N_PREFETCHED.has(pageKey)) return;
-  I18N_PREFETCHED.add(pageKey);
-
-  const langsToPrefetch = ['cs', 'en', 'de', 'sk', 'pl', 'hu']
-    .filter(lang => lang !== currentLang);
-
-  const run = () => {
-    langsToPrefetch.forEach(lang => {
-      loadTranslations(lang).catch(() => {});
-    });
-  };
-
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(run, { timeout: 2500 });
-  } else {
-    window.setTimeout(run, 1200);
-  }
 }
 
 function getByPath(obj, path) {
@@ -4463,7 +4440,6 @@ async function bootstrapMain() {
   // Consent UI has its own localized copy; never wait for page dictionaries.
   syncCookieBanner();
   await ensureTranslations(currentLang);
-  prefetchTranslations();
   syncCookieBannerLanguage(currentLang);
 
   renderHomeBlog();
@@ -4507,7 +4483,6 @@ async function bootstrapMain() {
 
     syncLocalizedCityLabelFromCurrentState();
     await ensureTranslations(currentLang);
-    prefetchTranslations();
     syncCookieBannerLanguage(currentLang);
 
     _lastFetchSig = '';

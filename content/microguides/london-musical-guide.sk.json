@@ -1,0 +1,71 @@
+{
+  "slug": "london-musical-guide",
+  "lang": "sk",
+  "title": "Ako na muzikál v Londýne",
+  "summary": "Ako vybrať vstupenky a miesta, čo si vybaviť pred cestou a ako to chodí v divadle. Praktický sprievodca londýnskymi muzikálmi.",
+  "lead": "Večer na West Ende patrí k tomu najlepšiemu, čo sa dá v Londýne zažiť. Poradíme vám, ako vybrať vstupenky a miesta, čo si vybaviť pred cestou a ako to v divadle chodí.",
+  "author": "Adam Brázda",
+  "readingMinutes": 4,
+  "cover": "/images/microguides/london-musical-guide/cover.webp",
+  "coverAlt": "Trojica herečiek v žiarivých kostýmoch spieva pri záverečnej pesničke muzikálu Mamma Mia! v Londýne",
+  "coverCredit": "Foto: Adam Brázda",
+  "category": "theatre",
+  "status": "published",
+  "updatedAt": "2026-12-31T03:30:00.000Z",
+  "steps": [
+    {
+      "id": "tickets",
+      "nav": "Vstupenky",
+      "heading": "Vstupenky: s výberom neotáľajte",
+      "body": "<ul class=\"mg-list\"><li><strong>Máte vysnívaný muzikál?</strong> Len čo viete, kedy do Londýna pôjdete, nákup vstupeniek neodkladajte. Čím skôr ich kúpite, tým lepšie miesta si vyberiete.</li><li><strong>Ešte nemáte vybraté?</strong> Pozrite si viac muzikálov aj termínov. Cez týždeň býva lacnejšie než cez víkend.</li><li><strong>Zájsť môžete aj popoludní.</strong> Popoludňajšie predstavenia sa začínajú zvyčajne o 14.30 alebo o 15. hodine a večer máte voľný.</li><li><strong>Rozhodujete sa na poslednú chvíľu?</strong> Aj tak máte šancu. Poradíme vám, <a href=\"/sk/microguides/theatre-last-minute/\">ako na last-minute vstupenky</a>.</li></ul>\n<div class=\"mg-callout -warn\"><span class=\"callout-label\">Pozor</span><p><strong>Sviatky a britské školské prázdniny:</strong> Vstupenky v týchto termínoch bývajú drahšie a zľavy na ne často neplatia. Týka sa to najmä Vianoc, Veľkej noci, leta a týždňových prázdnin v polovici februára, na konci mája a na konci októbra.</p></div>\n<p>Oplatí sa priebežne sledovať <a href=\"/sk/destinace/londyn/\">našu ponuku pre Londýn</a>. Pri muzikáloch aj ďalších predstaveniach v nej nájdete aktuálne zľavy a akcie.</p>"
+    },
+    {
+      "id": "seats",
+      "nav": "Miesta",
+      "heading": "Kde sedieť: prvý balkón je stávka na istotu",
+      "body": "<p>Hľadisko londýnskych divadiel máva niekoľko poschodí. Na pláne sály ich nájdete pod anglickými názvami:</p>\n<table class=\"mg-table\"><thead><tr><th scope=\"col\">Na pláne</th><th scope=\"col\">Čo to je</th><th scope=\"col\">Kedy sa hodí</th></tr></thead><tbody><tr><th scope=\"row\" lang=\"en\">Stalls</th><td>Prízemie</td><td>Keď chcete byť čo najbližšie k hercom</td></tr><tr><th scope=\"row\">Dress Circle alebo Royal Circle</th><td>Prvý balkón</td><td>Keď chcete mať celé javisko ako na dlani</td></tr><tr><th scope=\"row\">Upper Circle alebo Grand Circle</th><td>Vyšší balkón</td><td>Keď chcete ušetriť</td></tr><tr><th scope=\"row\" lang=\"en\">Balcony</th><td>Najvyššie poschodie</td><td>Keď rozhoduje cena a výška vám neprekáža</td></tr></tbody></table><figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/auditorium.webp\" srcset=\"/images/microguides/london-musical-guide/auditorium-800.webp 800w, /images/microguides/london-musical-guide/auditorium.webp 1536w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Zaplnené balkóny londýnskeho divadla Lyceum\" width=\"1536\" height=\"863\" loading=\"lazy\" decoding=\"async\"><figcaption>Divadlo Lyceum: dole prvý balkón (Royal Circle), nad ním Grand Circle.</figcaption></figure>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adamov tip</span><p>Najradšej sedím v prvom rade na prízemí pre očný kontakt s hercami. Keď si chcem viac užiť celú scénu, beriem prvé rady na prvom balkóne.</p></div>\n<p>Miesta označené <strong>restricted view</strong> majú obmedzený výhľad. Sú lacnejšie, ale pred nákupom si zistite, čo presne vo výhľade prekáža.</p>\n<p>Podrobnejšie sa výberu miest venujeme v príručke <a href=\"/sk/microguides/seating-map/\">o pláne sály</a>.</p>"
+    },
+    {
+      "id": "before",
+      "nav": "Pred cestou",
+      "heading": "Pred cestou: pas a povolenie ETA",
+      "body": "<p>Do Veľkej Británie potrebujete <strong>cestovný pas a elektronické cestovné povolenie (ETA)</strong>. Povolenie stojí 20 libier na osobu a potrebujú ho aj deti. Platí dva roky, najdlhšie však do konca platnosti pasu.</p>\n<p>Požiadajte oň aspoň pár dní pred odletom, a to v oficiálnej aplikácii UK ETA alebo na <a href=\"https://www.gov.uk/eta\" target=\"_blank\" rel=\"noopener\">webe britskej vlády</a>. Inde zbytočne zaplatíte viac.</p>"
+    },
+    {
+      "id": "day",
+      "nav": "V deň predstavenia",
+      "heading": "V deň predstavenia: buďte tam pol hodiny vopred",
+      "body": "<ul class=\"mg-list\"><li><strong>Večer sa začína zvyčajne o 19.30.</strong> Pri vchode vám pravdepodobne skontrolujú tašku, tak si nechajte časovú rezervu.</li><li><strong>Neskorý príchod sa nevypláca.</strong> Do sály vás pustia až vo vhodnej chvíli a niekedy vôbec.</li><li><strong>Kufor nechajte v hoteli alebo v úschovni.</strong> V šatniach je málo miesta a veľkú batožinu všade neprijmú.</li><li><strong>Majte pri sebe platobnú kartu.</strong> V niektorých divadlách v hotovosti nezaplatíte.</li><li><strong>Vstupenku si stiahnite do telefónu vopred.</strong> A telefón si pred odchodom nabite.</li></ul>"
+    },
+    {
+      "id": "wear",
+      "nav": "Oblečenie",
+      "heading": "Čo na seba: v čom je vám dobre",
+      "body": "<p>V hľadisku uvidíte džínsy aj večerné šaty. Vezmite si so sebou aj sveter, v starších divadlách môže byť chladnejšie.</p>"
+    },
+    {
+      "id": "language",
+      "nav": "Angličtina",
+      "heading": "Angličtina: stavte na príbeh, ktorý poznáte",
+      "body": "<p>Hrá sa po anglicky a slovenské titulky v londýnskych divadlách nečakajte. Ak si angličtinou nie ste istí, vyberte si príbeh, ktorý už poznáte. Alebo si vopred prečítajte, o čom muzikál je, a vypočujte si pesničky.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adamov tip</span><p>Idete do Londýna na muzikál prvýkrát? Odporúčam Mamma Mia! Pozná ju takmer každý a nabije vás energiou, aj keď možno neviete veľmi po anglicky.</p></div>"
+    },
+    {
+      "id": "children",
+      "nav": "S deťmi",
+      "heading": "S deťmi: najprv skontrolujte vek",
+      "body": "<p>Vlastnú vstupenku musí mať aj dieťa a tie najmenšie do sály nepustia. Napríklad na Levieho kráľa nesmú deti do troch rokov a odporúča sa od šiestich. Každý muzikál to má trochu inak, preto si pravidlá pozrite ešte pred nákupom.</p>"
+    },
+    {
+      "id": "show",
+      "nav": "Predstavenie",
+      "heading": "Počas predstavenia a po ňom",
+      "body": "<p>Väčšina muzikálov trvá aj s prestávkou dve až tri hodiny. Prestávka býva jedna a trvá 15 až 20 minút.</p>\n<p>Nápoje na prestávku si v mnohých divadlách môžete objednať vopred a vyhnúť sa radu.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adamov tip</span><p>Rád si priamo v divadle dám dobré víno a na prestávku si ho predobjednám, ušetrí to čas. A keď som bol v Londýne na muzikáli prvýkrát, veľmi milo ma prekvapilo, aký dokonalý tam majú zvuk.</p></div>\n<figure class=\"mg-photo -small\"><img src=\"/images/microguides/london-musical-guide/founders.webp\" srcset=\"/images/microguides/london-musical-guide/founders-800.webp 800w, /images/microguides/london-musical-guide/founders.webp 1298w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Jan Oujezdský a Adam Brázda v tričkách AJSEE v hľadisku londýnskeho divadla\" width=\"1298\" height=\"1294\" loading=\"lazy\" decoding=\"async\"><figcaption>So spoluzakladateľom Janom Oujezdským chvíľu pred začiatkom Mamma Mia!</figcaption></figure>\n<p>Počas predstavenia sa nesmie fotiť ani nakrúcať. Väčšinou sa to dá až pri ďakovačke, prípadne pri záverečnej pesničke po nej. Riaďte sa však pokynmi v divadle.</p>\n<figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/lion-king.webp\" srcset=\"/images/microguides/london-musical-guide/lion-king-800.webp 800w, /images/microguides/london-musical-guide/lion-king.webp 929w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pumbaa, Timon a ďalšie postavy Levieho kráľa pri ďakovačke na londýnskom javisku\" width=\"929\" height=\"655\" loading=\"lazy\" decoding=\"async\"><figcaption>Ďakovačka Levieho kráľa v Londýne. Tu sa už fotiť smie.</figcaption></figure>\n<p>Väčšinu divadiel nájdete kúsok od staníc metra Leicester Square, Piccadilly Circus a Covent Garden. Cestovné zaplatíte bezkontaktnou kartou alebo telefónom priamo pri turnikete. V piatok a v sobotu jazdí metro aj v noci, a to na linkách Victoria, Jubilee, Central, Northern a Piccadilly.</p>"
+    },
+    {
+      "id": "checklist",
+      "nav": "Skôr než vyrazíte",
+      "heading": "Skôr než vyrazíte",
+      "body": "<ul class=\"mg-list\"><li>Pas a schválené povolenie ETA</li><li>Vstupenka v telefóne</li><li>Adresa divadla a najbližšia stanica metra</li><li>Platobná karta</li><li>Len malá taška</li></ul>"
+    }
+  ]
+}

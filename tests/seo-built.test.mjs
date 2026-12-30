@@ -7,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { AI_SEARCH_COPY } from '../src/ai-search/copy.js';
 import sharp from 'sharp';
 import { ensureSharedEventFiltersMarkup } from '../src/event-filters.js';
-import { MICROGUIDE_LABELS } from '../src/microguide-copy.js';
+import { MICROGUIDE_LABELS, MICROGUIDE_RELATED } from '../src/microguide-copy.js';
 import { BLOG_UI } from '../src/blog-ui.js';
 import { finalizeSeoHtml, localizedSeoPath, SOCIALS } from '../scripts/finalize-seo.mjs';
 import { buildStaticMain } from '../scripts/build-mg.mjs';
@@ -376,6 +376,13 @@ for(const lang of LANGS){
       const data=JSON.parse(fs.readFileSync('content/microguides/'+guide.slug+'.'+lang+'.json','utf8'));
       dom=load(prefix(lang)+'microguides/'+guide.slug+'/index.html');doc=dom.window.document;
       assert.equal(clean(doc.querySelector('main h1').textContent),clean(data.title));
+      assert.equal(doc.body.dataset.page,'microguides',guide.slug+': language menu must open the translated page');
+      assert.equal(new URL(doc.querySelector('.site-header .logo-link').getAttribute('href'),'https://ajsee.cz').pathname,lang==='cs'?'/':'/'+lang+'/',guide.slug+': logo');
+      assert.ok(doc.querySelectorAll('.site-header .main-nav li a').length>=5,guide.slug+': main menu');
+      const guideLinks=new Set([...doc.querySelectorAll('main a[href]')].map(a=>new URL(a.getAttribute('href'),ORIGIN).pathname));
+      assert.ok(MICROGUIDE_RELATED[guide.slug]?.length>=3,guide.slug+': related guides');
+      for(const slug of MICROGUIDE_RELATED[guide.slug])assert.ok(guideLinks.has('/'+prefix(lang)+'microguides/'+slug+'/'),guide.slug+' -> '+slug);
+      assert.match(doc.querySelector('.site-header .lang-btn[data-lang="de"]').getAttribute('href'),new RegExp('^/de/microguides/'+guide.slug));
       const expected = new JSDOM(buildStaticMain(data,lang,guide.slug));
       // The guide itself must remain exactly equal to its localized source.
       // Compare a clone without the independently generated navigation section;
@@ -396,7 +403,7 @@ for(const lang of LANGS){
       assert.ok(clean(doc.querySelector('main').textContent).includes(MICROGUIDE_LABELS[lang].backToBlog));
       const cta=doc.querySelector('.mg-footer-cta a');
       const londonRoutes={cs:'/londynske-muzikaly/',en:'/en/london-musicals/',de:'/de/london-musicals/',sk:'/sk/londynske-muzikaly/',pl:'/pl/londynskie-musicale/',hu:'/hu/londoni-musicalek/'};
-      const expectedCta=guide.slug==='theatre-last-minute'?londonRoutes[lang]:(lang==='cs'?'/events':'/'+lang+'/events/');
+      const expectedCta=['theatre-last-minute','london-musical-guide'].includes(guide.slug)?londonRoutes[lang]:(lang==='cs'?'/events':'/'+lang+'/events/');
       assert.equal(cta.getAttribute('href'),expectedCta,guide.slug+': the next step must open the relevant live offer');
       assert.ok(clean(cta.textContent).length>0);
       assert.equal(doc.querySelectorAll('main a[href*="coming-soon"]').length,0,guide.slug);

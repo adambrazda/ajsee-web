@@ -1,0 +1,71 @@
+{
+  "slug": "london-musical-guide",
+  "lang": "hu",
+  "title": "Musical Londonban: így készülj fel",
+  "summary": "Hogyan válassz jegyet és helyet, mit intézz el utazás előtt, és mire számíts a színházban? Gyakorlati útmutató a londoni musicalekhez.",
+  "lead": "Egy este a West Enden az egyik legjobb dolog, amit Londonban átélhetsz. Megmutatjuk, hogyan válassz jegyet és helyet, mit intézz el utazás előtt, és mire számíts a színházban.",
+  "author": "Adam Brázda",
+  "readingMinutes": 4,
+  "cover": "/images/microguides/london-musical-guide/cover.webp",
+  "coverAlt": "Három színésznő ragyogó jelmezben énekli a Mamma Mia! záródalát Londonban",
+  "coverCredit": "Fotó: Adam Brázda",
+  "category": "theatre",
+  "status": "published",
+  "updatedAt": "2026-12-31T03:30:00.000Z",
+  "steps": [
+    {
+      "id": "tickets",
+      "nav": "Jegyek",
+      "heading": "Jegyek: ne várj túl sokáig",
+      "body": "<ul class=\"mg-list\"><li><strong>Van egy musical, amelyről régóta álmodsz?</strong> Amint tudod, mikor utazol, ne halogasd a jegyvásárlást. Minél korábban veszed meg a jegyet, annál jobb helyek közül választhatsz.</li><li><strong>Még nem döntöttél?</strong> Nézz meg több musicalt és időpontot. Hétköznap általában olcsóbb, mint hétvégén.</li><li><strong>Délután is mehetsz.</strong> A délutáni előadások általában 14.30-kor vagy 15 órakor kezdődnek, így az estéd szabad marad.</li><li><strong>Az utolsó pillanatban döntesz?</strong> Még így is van esélyed. Nézd meg, <a href=\"/hu/microguides/theatre-last-minute/\">hogyan juthatsz last minute jegyhez</a>.</li></ul>\n<div class=\"mg-callout -warn\"><span class=\"callout-label\">Figyelem</span><p><strong>Ünnepek és brit iskolai szünetek:</strong> Ilyenkor a jegyek gyakran drágábbak, és a kedvezmények sokszor nem érvényesek. Ez főleg a karácsonyra, a húsvétra, a nyárra, valamint a február közepi, május végi és október végi egyhetes szünetekre igaz.</p></div>\n<p>Érdemes rendszeresen megnézni <a href=\"/hu/destinace/londyn/\">londoni kínálatunkat</a>, ahol a musicalek és más előadások aktuális kedvezményeit is megtalálod.</p>"
+    },
+    {
+      "id": "seats",
+      "nav": "Helyek",
+      "heading": "Hová ülj? Az első emelet biztos választás",
+      "body": "<p>A londoni színházak nézőtere általában több szintes. Az ülésrenden angolul így szerepelnek:</p>\n<table class=\"mg-table\"><thead><tr><th scope=\"col\">Az ülésrenden</th><th scope=\"col\">Mi ez?</th><th scope=\"col\">Mikor jó választás?</th></tr></thead><tbody><tr><th scope=\"row\" lang=\"en\">Stalls</th><td>Földszint</td><td>Ha a lehető legközelebb ülnél a színészekhez</td></tr><tr><th scope=\"row\">Dress Circle vagy Royal Circle</th><td>Első emeleti erkély</td><td>Ha az egész színpadot látni szeretnéd</td></tr><tr><th scope=\"row\">Upper Circle vagy Grand Circle</th><td>Magasabb erkély</td><td>Ha spórolnál</td></tr><tr><th scope=\"row\" lang=\"en\">Balcony</th><td>Legfelső szint</td><td>Ha az ár a fontos, és nem zavar a magasság</td></tr></tbody></table><figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/auditorium.webp\" srcset=\"/images/microguides/london-musical-guide/auditorium-800.webp 800w, /images/microguides/london-musical-guide/auditorium.webp 1536w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"A londoni Lyceum Színház zsúfolt erkélyei\" width=\"1536\" height=\"863\" loading=\"lazy\" decoding=\"async\"><figcaption>A Lyceum Színház: lent az első emeleti erkély (Royal Circle), felette a Grand Circle.</figcaption></figure>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam tippje</span><p>Legszívesebben a földszint első sorában ülök, mert ott szemkontaktusba kerülök a színészekkel. Ha inkább az egész színpadképet élvezném, az első emeleti erkély első soraiba veszek jegyet.</p></div>\n<p>A <strong>restricted view</strong> jelzésű helyekről korlátozott a kilátás. Olcsóbbak, de vásárlás előtt nézd meg, pontosan mi takarja a színpadot.</p>\n<p>A helyválasztásról bővebben <a href=\"/hu/microguides/seating-map/\">az ülésrendről szóló útmutatónkban</a> olvashatsz.</p>"
+    },
+    {
+      "id": "before",
+      "nav": "Utazás előtt",
+      "heading": "Utazás előtt: útlevél és ETA",
+      "body": "<p>Az Egyesült Királyságba <strong>útlevél és elektronikus utazási engedély (ETA)</strong> kell. Az engedély személyenként 20 fontba kerül, és a gyerekeknek is szükségük van rá. Két évig érvényes, de legfeljebb az útlevél lejártáig.</p>\n<p>Legalább néhány nappal indulás előtt igényeld a hivatalos UK ETA alkalmazásban vagy a <a href=\"https://www.gov.uk/eta\" target=\"_blank\" rel=\"noopener\">brit kormány honlapján</a>. Máshol feleslegesen fizetnél többet.</p>"
+    },
+    {
+      "id": "day",
+      "nav": "Az előadás napján",
+      "heading": "Az előadás napján: érkezz fél órával korábban",
+      "body": "<ul class=\"mg-list\"><li><strong>Az esti előadások általában 19.30-kor kezdődnek.</strong> A bejáratnál valószínűleg átnézik a táskádat, ezért hagyj rá időt.</li><li><strong>Ne késs el.</strong> Kezdés után csak alkalmas pillanatban engednek be, és van, hogy egyáltalán nem.</li><li><strong>A bőröndöt hagyd a szállodában vagy csomagmegőrzőben.</strong> A ruhatárakban kevés a hely, és nagy csomagot nem mindenhol vesznek át.</li><li><strong>Legyen nálad bankkártya.</strong> Néhány színházban nem lehet készpénzzel fizetni.</li><li><strong>A jegyet töltsd le előre a telefonodra.</strong> És indulás előtt töltsd fel a telefont is.</li></ul>"
+    },
+    {
+      "id": "wear",
+      "nav": "Öltözék",
+      "heading": "Mit vegyél fel? Amiben jól érzed magad",
+      "body": "<p>A nézőtéren farmert és estélyi ruhát is látsz majd. Vigyél magaddal pulóvert is, mert a régebbi színházakban hűvösebb lehet.</p>"
+    },
+    {
+      "id": "language",
+      "nav": "Angol nyelv",
+      "heading": "Angol nyelv: válassz ismerős történetet",
+      "body": "<p>Az előadások angolul mennek, magyar feliratra ne számíts. Ha nem vagy biztos az angoltudásodban, válassz olyan történetet, amelyet már ismersz. Vagy olvasd el előre, miről szól a musical, és hallgasd meg a dalokat.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam tippje</span><p>Először mész musicalre Londonba? A Mamma Mia!-t ajánlom. Szinte mindenki ismeri, és akkor is feltölt energiával, ha nem tudsz túl jól angolul.</p></div>"
+    },
+    {
+      "id": "children",
+      "nav": "Gyerekekkel",
+      "heading": "Gyerekekkel: előbb nézd meg a korhatárt",
+      "body": "<p>A gyereknek is saját jegy kell, a legkisebbeket pedig nem engedik be. Az oroszlánkirályra például három év alatt nem lehet bemenni, és hatéves kortól ajánlják. Minden musicalnél kicsit mások a szabályok, ezért még vásárlás előtt nézd meg őket.</p>"
+    },
+    {
+      "id": "show",
+      "nav": "Az előadás",
+      "heading": "Az előadás alatt és után",
+      "body": "<p>A legtöbb musical szünettel együtt két-három óráig tart. Általában egy szünet van, amely 15–20 perces.</p>\n<p>Sok színházban előre megrendelheted a szünetre az italt, így nem kell sorban állnod.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam tippje</span><p>Szívesen megiszom egy pohár jó bort a színházban, és a szünetre előre megrendelem, mert ezzel időt spórolok. Amikor pedig először láttam musicalt Londonban, nagyon kellemesen meglepett, milyen tökéletes a hangzás.</p></div>\n<figure class=\"mg-photo -small\"><img src=\"/images/microguides/london-musical-guide/founders.webp\" srcset=\"/images/microguides/london-musical-guide/founders-800.webp 800w, /images/microguides/london-musical-guide/founders.webp 1298w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Jan Oujezdský és Adam Brázda AJSEE pólóban egy londoni színház nézőterén\" width=\"1298\" height=\"1294\" loading=\"lazy\" decoding=\"async\"><figcaption>Jan Oujezdský társalapítóval, nem sokkal a Mamma Mia! kezdete előtt.</figcaption></figure>\n<p>Előadás közben tilos fényképezni és filmezni. Általában csak a tapsrendnél szabad, esetleg az utána következő záró dalnál. Mindig tartsd be a színház szabályait.</p>\n<figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/lion-king.webp\" srcset=\"/images/microguides/london-musical-guide/lion-king-800.webp 800w, /images/microguides/london-musical-guide/lion-king.webp 929w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pumbaa, Timon és Az oroszlánkirály más szereplői a tapsrendnél a londoni színpadon\" width=\"929\" height=\"655\" loading=\"lazy\" decoding=\"async\"><figcaption>Az oroszlánkirály tapsrendje Londonban. Ilyenkor már szabad fényképezni.</figcaption></figure>\n<p>A legtöbb színház közel van a Leicester Square, a Piccadilly Circus és a Covent Garden metróállomáshoz. A viteldíjat a beléptetőkapunál, érintésmentes kártyával vagy telefonnal fizetheted ki. Pénteken és szombaton éjszaka is jár a metró a Victoria, a Jubilee, a Central, a Northern és a Piccadilly vonalon.</p>"
+    },
+    {
+      "id": "checklist",
+      "nav": "Ellenőrzőlista",
+      "heading": "Mielőtt elindulsz",
+      "body": "<ul class=\"mg-list\"><li>Útlevél és jóváhagyott ETA</li><li>Jegy a telefonodon</li><li>A színház címe és a legközelebbi metróállomás</li><li>Bankkártya</li><li>Csak egy kis táska</li></ul>"
+    }
+  ]
+}

@@ -89,7 +89,7 @@
   --------------------------------------------- */
   .mg-progress {
     position: sticky;
-    top: clamp(76px, 8vw, 96px);         /* posuneme panel níž, aby nerušil */
+    top: var(--header-offset, 96px);     /* pod hlavním menu */
     z-index: 5;
     align-self: start;
     max-width: var(--mg-max);
@@ -181,7 +181,8 @@
 .mg .mg-section {
   padding: 1.25rem 0 1.5rem;
   border-top: 1px solid rgba(0,0,0,.055);
-  scroll-margin-top: clamp(120px, 12vh, 160px); /* víc místa pod sticky panelem */
+  scroll-margin-top: calc(var(--header-offset, 96px) + 100px); /* menu + sticky panel */
+  @media (max-width: 900px) { scroll-margin-top: calc(var(--header-offset, 96px) + 12px); }
   &:first-of-type { border-top: none; }
 
   h2 {
@@ -983,4 +984,67 @@
     background: #55b9ff;
     border-color: #55b9ff;
   }
+}
+
+
+/* ---------------------------------------------
+   Guide lead, byline, photo credit and seat table
+--------------------------------------------- */
+.mg .mg-hero .mg-lead { margin: .5rem 0 .75rem; font-size: 1.1rem; line-height: 1.6; color: #334b69; }
+.mg .mg-meta .mg-author::before { content: "·"; margin: 0 .45rem; }
+.mg .mg-hero .mg-hero-media { align-self: start; }
+.mg .mg-section .mg-photo {
+  max-width: 680px;
+  margin: 1rem 0 1.25rem;
+  &.-small { max-width: 440px; }
+  img { display: block; width: 100%; height: auto; border-radius: .75rem; }
+  figcaption { margin-top: .4rem; font-size: .88rem; line-height: 1.5; color: #526b84; }
+}
+.mg .mg-section .mg-list { list-style: disc; }
+.mg .mg-hero-media figcaption { padding: .4rem .75rem; font-size: .8rem; color: #526b84; }
+.mg .mg-section .mg-table {
+  width: 100%;
+  margin: .5rem 0 1.1rem;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.5;
+
+  th, td { padding: .65rem .75rem; border-bottom: 1px solid rgba(20,66,105,.16); text-align: left; vertical-align: top; color: #334b69; }
+  th { font-weight: 700; color: #184469; }
+  thead th { font-size: .88rem; }
+
+  @media (max-width: 600px) {
+    font-size: .92rem;
+    th, td { padding: .55rem .4rem; }
+    th:first-child, td:first-child { padding-left: 0; }
+  }
+}
+/* Overview of all guides */
+.mg .mg-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 1.5rem;
+
+  .mg-card-link { display: block; color: inherit; text-decoration: none; }
+  .mg-card-media { margin: 0 0 .75rem; }
+  .mg-card-media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; }
+  h2 { margin: .15rem 0 .4rem; font-size: 1.2rem; line-height: 1.3; }
+  p { margin: 0 0 .5rem; line-height: 1.55; }
+  .mg-card-cta { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .mg-card-link:focus-visible { outline: 3px solid #279c9f; outline-offset: 4px; border-radius: .75rem; }
+}
+@media (max-width: 600px) {
+  .mg .mg-callout { flex-direction: column; gap: .3rem; }
+}
+@media (prefers-color-scheme: dark) {
+  body[data-page="microguides"] .mg .mg-hero .mg-lead,
+  body[data-page="microguides"] .mg .mg-hero-media figcaption,
+  body[data-page="microguides"] .mg .mg-section .mg-photo figcaption,
+  body[data-page="microguides"] .mg .mg-section .mg-table td { color: var(--aj-text-secondary); }
+  body[data-page="microguides"] .mg .mg-section .mg-table th { color: var(--aj-text-strong); }
+  /* The share icons are black SVGs and disappeared on the dark buttons. */
+  body[data-page="microguides"] .mg-share .mg-share__btn { color: #e8f1f8; }
+  body[data-page="microguides"] .mg-share .mg-share__btn svg { fill: currentColor; }
+  body[data-page="microguides"] .mg .mg-section .mg-table th,
+  body[data-page="microguides"] .mg .mg-section .mg-table td { border-bottom-color: var(--aj-border); }
 }

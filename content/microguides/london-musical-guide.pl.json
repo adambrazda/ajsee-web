@@ -1,0 +1,71 @@
+{
+  "slug": "london-musical-guide",
+  "lang": "pl",
+  "title": "Musical w Londynie: jak się przygotować",
+  "summary": "Jak wybrać bilety i miejsca, co załatwić przed wyjazdem i czego spodziewać się w teatrze. Praktyczny przewodnik po londyńskich musicalach.",
+  "lead": "Wieczór na West Endzie to jedna z najlepszych rzeczy, jakie można przeżyć w Londynie. Podpowiadamy, jak wybrać bilety i miejsca, co załatwić przed wyjazdem i czego spodziewać się w teatrze.",
+  "author": "Adam Brázda",
+  "readingMinutes": 4,
+  "cover": "/images/microguides/london-musical-guide/cover.webp",
+  "coverAlt": "Trzy aktorki w lśniących kostiumach śpiewają finałową piosenkę musicalu Mamma Mia! w Londynie",
+  "coverCredit": "Zdjęcie: Adam Brázda",
+  "category": "theatre",
+  "status": "published",
+  "updatedAt": "2026-12-31T03:30:00.000Z",
+  "steps": [
+    {
+      "id": "tickets",
+      "nav": "Bilety",
+      "heading": "Bilety: nie zwlekaj z wyborem",
+      "body": "<ul class=\"mg-list\"><li><strong>Masz wymarzony musical?</strong> Gdy tylko znasz termin wyjazdu, nie odkładaj zakupu biletów. Im wcześniej je kupisz, tym lepsze miejsca wybierzesz.</li><li><strong>Jeszcze się wahasz?</strong> Porównaj kilka musicali i terminów. W tygodniu jest zwykle taniej niż w weekend.</li><li><strong>Możesz pójść też po południu.</strong> Popołudniowe spektakle zaczynają się zwykle o 14.30 lub 15.00, a wieczór masz wolny.</li><li><strong>Decydujesz się w ostatniej chwili?</strong> Nadal masz szansę. Sprawdź, <a href=\"/pl/microguides/theatre-last-minute/\">jak zdobyć bilety last minute</a>.</li></ul>\n<div class=\"mg-callout -warn\"><span class=\"callout-label\">Uwaga</span><p><strong>Święta i brytyjskie ferie szkolne:</strong> W tych terminach bilety bywają droższe, a zniżki często nie obowiązują. Dotyczy to przede wszystkim Bożego Narodzenia, Wielkanocy, lata oraz tygodniowych ferii w połowie lutego, pod koniec maja i pod koniec października.</p></div>\n<p>Warto regularnie zaglądać do <a href=\"/pl/destinace/londyn/\">naszej oferty dla Londynu</a>. Znajdziesz tam aktualne zniżki na musicale i inne spektakle.</p>"
+    },
+    {
+      "id": "seats",
+      "nav": "Miejsca",
+      "heading": "Gdzie usiąść: pierwszy balkon to pewny wybór",
+      "body": "<p>Widownia w londyńskich teatrach ma zwykle kilka poziomów. Na planie sali znajdziesz je pod angielskimi nazwami:</p>\n<table class=\"mg-table\"><thead><tr><th scope=\"col\">Na planie</th><th scope=\"col\">Co to jest</th><th scope=\"col\">Kiedy warto</th></tr></thead><tbody><tr><th scope=\"row\" lang=\"en\">Stalls</th><td>Parter</td><td>Gdy chcesz być jak najbliżej aktorów</td></tr><tr><th scope=\"row\">Dress Circle lub Royal Circle</th><td>Pierwszy balkon</td><td>Gdy chcesz widzieć całą scenę jak na dłoni</td></tr><tr><th scope=\"row\">Upper Circle lub Grand Circle</th><td>Wyższy balkon</td><td>Gdy chcesz zaoszczędzić</td></tr><tr><th scope=\"row\" lang=\"en\">Balcony</th><td>Najwyższy poziom</td><td>Gdy liczy się cena, a wysokość ci nie przeszkadza</td></tr></tbody></table><figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/auditorium.webp\" srcset=\"/images/microguides/london-musical-guide/auditorium-800.webp 800w, /images/microguides/london-musical-guide/auditorium.webp 1536w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pełne balkony londyńskiego teatru Lyceum\" width=\"1536\" height=\"863\" loading=\"lazy\" decoding=\"async\"><figcaption>Teatr Lyceum: niżej pierwszy balkon (Royal Circle), nad nim Grand Circle.</figcaption></figure>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam radzi</span><p>Najbardziej lubię siedzieć w pierwszym rzędzie na parterze, bo mam kontakt wzrokowy z aktorami. Gdy chcę nacieszyć się całą sceną, wybieram pierwsze rzędy na pierwszym balkonie.</p></div>\n<p>Miejsca oznaczone jako <strong>restricted view</strong> mają ograniczoną widoczność. Są tańsze, ale przed zakupem sprawdź, co dokładnie zasłania widok.</p>\n<p>Więcej o wyborze miejsc piszemy w <a href=\"/pl/microguides/seating-map/\">poradniku o planie sali</a>.</p>"
+    },
+    {
+      "id": "before",
+      "nav": "Przed wyjazdem",
+      "heading": "Przed wyjazdem: paszport i zezwolenie ETA",
+      "body": "<p>Do Wielkiej Brytanii potrzebujesz <strong>paszportu i elektronicznego zezwolenia na podróż (ETA)</strong>. Zezwolenie kosztuje 20 funtów od osoby i muszą je mieć także dzieci. Jest ważne dwa lata, ale nie dłużej niż paszport.</p>\n<p>Złóż wniosek co najmniej kilka dni przed wylotem w oficjalnej aplikacji UK ETA lub na <a href=\"https://www.gov.uk/eta\" target=\"_blank\" rel=\"noopener\">stronie brytyjskiego rządu</a>. Gdzie indziej niepotrzebnie zapłacisz więcej.</p>"
+    },
+    {
+      "id": "day",
+      "nav": "W dniu spektaklu",
+      "heading": "W dniu spektaklu: bądź na miejscu pół godziny wcześniej",
+      "body": "<ul class=\"mg-list\"><li><strong>Wieczorne spektakle zaczynają się zwykle o 19.30.</strong> Przy wejściu ktoś prawdopodobnie sprawdzi twoją torbę, więc zostaw sobie zapas czasu.</li><li><strong>Lepiej się nie spóźnić.</strong> Na salę wpuszczą cię dopiero w odpowiednim momencie, a czasem wcale.</li><li><strong>Walizkę zostaw w hotelu lub w przechowalni.</strong> W szatniach jest mało miejsca i nie wszędzie przyjmują duży bagaż.</li><li><strong>Weź ze sobą kartę płatniczą.</strong> W niektórych teatrach nie zapłacisz gotówką.</li><li><strong>Pobierz bilet na telefon z wyprzedzeniem.</strong> I naładuj telefon przed wyjściem.</li></ul>"
+    },
+    {
+      "id": "wear",
+      "nav": "Ubranie",
+      "heading": "W co się ubrać? W to, w czym czujesz się dobrze",
+      "body": "<p>Na widowni zobaczysz zarówno dżinsy, jak i wieczorowe suknie. Weź też sweter, bo w starszych teatrach bywa chłodniej.</p>"
+    },
+    {
+      "id": "language",
+      "nav": "Angielski",
+      "heading": "Angielski: postaw na historię, którą znasz",
+      "body": "<p>Gra się po angielsku i raczej nie licz na polskie napisy. Jeśli nie czujesz się pewnie w tym języku, wybierz historię, którą już znasz. Możesz też wcześniej przeczytać, o czym jest musical, i posłuchać piosenek.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam radzi</span><p>Jedziesz na musical do Londynu pierwszy raz? Polecam Mamma Mia! Zna ją prawie każdy, a energią zaraża nawet wtedy, gdy słabo znasz angielski.</p></div>"
+    },
+    {
+      "id": "children",
+      "nav": "Z dziećmi",
+      "heading": "Z dziećmi: najpierw sprawdź wiek",
+      "body": "<p>Dziecko też musi mieć własny bilet, a najmłodsze nie wejdą na salę. Na przykład na „Króla Lwa” nie wpuszcza się dzieci poniżej trzech lat, a spektakl jest polecany od szóstego roku życia. Każdy musical ma trochę inne zasady, więc sprawdź je jeszcze przed zakupem.</p>"
+    },
+    {
+      "id": "show",
+      "nav": "Spektakl",
+      "heading": "Podczas spektaklu i po nim",
+      "body": "<p>Większość musicali trwa razem z przerwą od dwóch do trzech godzin. Przerwa jest zwykle jedna i trwa 15–20 minut.</p>\n<p>W wielu teatrach napoje na przerwę można zamówić wcześniej i ominąć kolejkę.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam radzi</span><p>Lubię wypić w teatrze dobre wino, a na przerwę zamawiam je z wyprzedzeniem, bo to oszczędza czas. A gdy pierwszy raz byłem na musicalu w Londynie, bardzo miło zaskoczyło mnie, jak doskonałe mają tam nagłośnienie.</p></div>\n<figure class=\"mg-photo -small\"><img src=\"/images/microguides/london-musical-guide/founders.webp\" srcset=\"/images/microguides/london-musical-guide/founders-800.webp 800w, /images/microguides/london-musical-guide/founders.webp 1298w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Jan Oujezdský i Adam Brázda w koszulkach AJSEE na widowni londyńskiego teatru\" width=\"1298\" height=\"1294\" loading=\"lazy\" decoding=\"async\"><figcaption>Ze współzałożycielem Janem Oujezdskim tuż przed Mamma Mia!</figcaption></figure>\n<p>Podczas spektaklu nie wolno robić zdjęć ani nagrywać. Zwykle można to robić dopiero przy ukłonach, ewentualnie przy ostatniej piosence po nich. Zawsze stosuj się jednak do zasad teatru.</p>\n<figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/lion-king.webp\" srcset=\"/images/microguides/london-musical-guide/lion-king-800.webp 800w, /images/microguides/london-musical-guide/lion-king.webp 929w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pumba, Timon i inne postacie z „Króla Lwa” podczas ukłonów na londyńskiej scenie\" width=\"929\" height=\"655\" loading=\"lazy\" decoding=\"async\"><figcaption>Ukłony po „Królu Lwie” w Londynie. Teraz można robić zdjęcia.</figcaption></figure>\n<p>Większość teatrów znajduje się blisko stacji metra Leicester Square, Piccadilly Circus i Covent Garden. Za przejazd zapłacisz przy bramce kartą zbliżeniową lub telefonem. W piątki i soboty metro jeździ także w nocy, na liniach Victoria, Jubilee, Central, Northern i Piccadilly.</p>"
+    },
+    {
+      "id": "checklist",
+      "nav": "Lista",
+      "heading": "Zanim wyruszysz",
+      "body": "<ul class=\"mg-list\"><li>Paszport i zatwierdzone zezwolenie ETA</li><li>Bilet w telefonie</li><li>Adres teatru i najbliższa stacja metra</li><li>Karta płatnicza</li><li>Tylko mała torba</li></ul>"
+    }
+  ]
+}

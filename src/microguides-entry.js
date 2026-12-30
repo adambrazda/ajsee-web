@@ -19,6 +19,7 @@ import {
   syncCookieBannerLanguage
 } from './utils/cookie-banner.js';
 
+import { initNav } from './nav-core.js';
 import { initLangDropdown } from './utils/lang-dropdown.js';
 import { ensureRuntimeStyles, updateHeaderOffset } from './runtime-style.js';
 
@@ -92,6 +93,12 @@ async function bootMicroguidesEntry() {
   updateHeaderOffset();
 
   try {
+    initNav({ lang: currentLang });
+  } catch {
+    // The header links also work without the mobile menu script.
+  }
+
+  try {
     initCookieBanner({ lang: currentLang, source: 'microguides-entry' });
   } catch {
     // noop
@@ -118,7 +125,7 @@ async function bootMicroguidesEntry() {
   try {
     initLangDropdown();
   } catch {
-    // Na microguides aktuálně není header/lang dropdown, takže případná absence nevadí.
+    // noop
   }
 
   window.addEventListener('resize', updateHeaderOffset, { passive: true });

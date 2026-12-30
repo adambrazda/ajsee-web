@@ -1,6 +1,8 @@
 // /src/mg-related.js
 // AJSEE – related micro-guides renderer
 
+import { MICROGUIDE_RELATED } from './microguide-copy.js';
+
 export async function renderRelatedMicroguides({ slug, language, container, max = 3 }) {
   if (!container) return;
 
@@ -22,9 +24,17 @@ export async function renderRelatedMicroguides({ slug, language, container, max 
 
   const index = await loadIndex();
 
+  // Topic first; the remaining guides only fill free places.
+  const topics = MICROGUIDE_RELATED[slug] || [];
+  const rank = (candidate) => {
+    const position = topics.indexOf(candidate);
+    return position < 0 ? topics.length : position;
+  };
+
   const candidates = index
     .filter((item) => item && (!item.status || item.status === 'published'))
     .filter((item) => item.slug && item.slug !== slug)
+    .sort((a, b) => rank(a.slug) - rank(b.slug))
     .slice(0, 24);
 
   async function loadLocalized(candidateSlug) {
@@ -79,7 +89,7 @@ export async function renderRelatedMicroguides({ slug, language, container, max 
   grid.className = 'mg-related__grid';
 
   const withLang = (candidateSlug) =>
-  `/microguides/${encodeURIComponent(candidateSlug)}?lang=${encodeURIComponent(lang)}`;
+  `${lang === 'cs' ? '' : '/' + lang}/microguides/${encodeURIComponent(candidateSlug)}/`;
 
   chosen.forEach((card) => {
     const link = document.createElement('a');

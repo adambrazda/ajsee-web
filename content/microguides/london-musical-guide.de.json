@@ -1,0 +1,71 @@
+{
+  "slug": "london-musical-guide",
+  "lang": "de",
+  "title": "Musical in London: So wird der Abend perfekt",
+  "summary": "Tickets und Plätze auswählen, die Reise vorbereiten und wissen, was Sie im Theater erwartet: der praktische Ratgeber für Musicals in London.",
+  "lead": "Ein Abend im West End gehört zum Schönsten, was man in London erleben kann. Wir zeigen Ihnen, wie Sie Tickets und Plätze auswählen, was vor der Reise zu erledigen ist und was Sie im Theater erwartet.",
+  "author": "Adam Brázda",
+  "readingMinutes": 4,
+  "cover": "/images/microguides/london-musical-guide/cover.webp",
+  "coverAlt": "Drei Darstellerinnen in leuchtenden Kostümen singen den Schlusssong von Mamma Mia! in London",
+  "coverCredit": "Foto: Adam Brázda",
+  "category": "theatre",
+  "status": "published",
+  "updatedAt": "2026-12-31T03:30:00.000Z",
+  "steps": [
+    {
+      "id": "tickets",
+      "nav": "Tickets",
+      "heading": "Tickets: nicht zu lange warten",
+      "body": "<ul class=\"mg-list\"><li><strong>Haben Sie ein Wunschmusical?</strong> Kaufen Sie die Tickets, sobald Ihre Reisedaten feststehen. Je früher Sie buchen, desto größer ist die Auswahl an guten Plätzen.</li><li><strong>Noch unentschlossen?</strong> Vergleichen Sie mehrere Musicals und Termine. Unter der Woche ist es meist günstiger als am Wochenende.</li><li><strong>Auch nachmittags wird gespielt.</strong> Die Vorstellungen beginnen meist um 14.30 oder 15 Uhr, und der Abend bleibt frei.</li><li><strong>Sie entscheiden sich spontan?</strong> Auch dann haben Sie noch Chancen. So kommen Sie an <a href=\"/de/microguides/theatre-last-minute/\">Last-Minute-Tickets</a>.</li></ul>\n<div class=\"mg-callout -warn\"><span class=\"callout-label\">Achtung</span><p><strong>Feiertage und britische Schulferien:</strong> In diesen Zeiten sind Tickets oft teurer, und Rabatte gelten häufig nicht. Das betrifft vor allem Weihnachten, Ostern, den Sommer und die einwöchigen Ferien Mitte Februar, Ende Mai und Ende Oktober.</p></div>\n<p>Ein regelmäßiger Blick in <a href=\"/de/destinace/londyn/\">unser London-Angebot</a> lohnt sich. Dort finden Sie aktuelle Rabatte für Musicals und andere Vorstellungen.</p>"
+    },
+    {
+      "id": "seats",
+      "nav": "Plätze",
+      "heading": "Wo sitzen? Mit dem ersten Rang liegen Sie richtig",
+      "body": "<p>Londoner Theater haben meist mehrere Ränge. Das bedeuten die englischen Bezeichnungen auf dem Saalplan:</p>\n<table class=\"mg-table\"><thead><tr><th scope=\"col\">Im Saalplan</th><th scope=\"col\">Was es ist</th><th scope=\"col\">Wann es passt</th></tr></thead><tbody><tr><th scope=\"row\" lang=\"en\">Stalls</th><td>Parkett</td><td>Wenn Sie den Darstellern ganz nah sein möchten</td></tr><tr><th scope=\"row\">Dress Circle oder Royal Circle</th><td>Erster Rang</td><td>Wenn Sie die ganze Bühne im Blick haben möchten</td></tr><tr><th scope=\"row\">Upper Circle oder Grand Circle</th><td>Höherer Rang</td><td>Wenn Sie sparen möchten</td></tr><tr><th scope=\"row\" lang=\"en\">Balcony</th><td>Oberster Rang</td><td>Wenn der Preis zählt und Ihnen die Höhe nichts ausmacht</td></tr></tbody></table><figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/auditorium.webp\" srcset=\"/images/microguides/london-musical-guide/auditorium-800.webp 800w, /images/microguides/london-musical-guide/auditorium.webp 1536w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Voll besetzte Ränge im Lyceum Theatre in London\" width=\"1536\" height=\"863\" loading=\"lazy\" decoding=\"async\"><figcaption>Lyceum Theatre: unten der erste Rang (Royal Circle), darüber der Grand Circle.</figcaption></figure>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adams Tipp</span><p>Am liebsten sitze ich in der ersten Reihe im Parkett, wegen des Blickkontakts mit den Darstellern. Wenn ich die ganze Bühne genießen will, nehme ich die ersten Reihen im ersten Rang.</p></div>\n<p>Plätze mit dem Hinweis <strong>restricted view</strong> haben eingeschränkte Sicht. Sie sind günstiger, aber klären Sie vor dem Kauf, was genau die Sicht versperrt.</p>\n<p>Mehr zur Platzwahl lesen Sie in unserem <a href=\"/de/microguides/seating-map/\">Ratgeber zum Saalplan</a>.</p>"
+    },
+    {
+      "id": "before",
+      "nav": "Vor der Reise",
+      "heading": "Vor der Reise: Reisepass und ETA",
+      "body": "<p>Für Großbritannien brauchen Sie einen <strong>Reisepass und eine elektronische Reisegenehmigung (ETA)</strong>. Sie kostet 20 Pfund pro Person, auch Kinder brauchen eine. Sie gilt zwei Jahre, längstens aber bis zum Ablauf des Reisepasses.</p>\n<p>Beantragen Sie die ETA mindestens ein paar Tage vor dem Abflug, und zwar in der offiziellen App „UK ETA“ oder auf der <a href=\"https://www.gov.uk/eta\" target=\"_blank\" rel=\"noopener\">Website der britischen Regierung</a>. Andere Anbieter verlangen mehr.</p>"
+    },
+    {
+      "id": "day",
+      "nav": "Am Tag",
+      "heading": "Am Tag der Vorstellung: eine halbe Stunde früher da sein",
+      "body": "<ul class=\"mg-list\"><li><strong>Abends geht es meist um 19.30 Uhr los.</strong> Am Eingang wird wahrscheinlich Ihre Tasche kontrolliert, planen Sie also etwas Zeit ein.</li><li><strong>Kommen Sie nicht zu spät.</strong> Nach Beginn werden Sie erst in einem passenden Moment eingelassen, manchmal auch gar nicht mehr.</li><li><strong>Lassen Sie den Koffer im Hotel oder in der Gepäckaufbewahrung.</strong> Die Garderoben sind klein, und nicht überall wird großes Gepäck angenommen.</li><li><strong>Nehmen Sie eine Bankkarte mit.</strong> In manchen Theatern können Sie nicht bar bezahlen.</li><li><strong>Laden Sie das Ticket vorher aufs Handy.</strong> Und laden Sie den Akku auf, bevor Sie losgehen.</li></ul>"
+    },
+    {
+      "id": "wear",
+      "nav": "Kleidung",
+      "heading": "Was anziehen? Worin Sie sich wohlfühlen",
+      "body": "<p>Im Saal sehen Sie Jeans ebenso wie Abendkleider. Nehmen Sie auch einen Pullover mit, in älteren Theatern kann es etwas kühler sein.</p>"
+    },
+    {
+      "id": "language",
+      "nav": "Englisch",
+      "heading": "Englisch: am besten eine Geschichte, die Sie kennen",
+      "body": "<p>Gespielt wird auf Englisch, mit deutschen Übertiteln sollten Sie nicht rechnen. Wenn Sie sich im Englischen nicht sicher fühlen, wählen Sie eine Geschichte, die Sie schon kennen. Oder lesen Sie vorher die Handlung nach und hören Sie sich die Songs an.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adams Tipp</span><p>Ihr erstes Musical in London? Ich empfehle Mamma Mia! Das kennt fast jeder, und es steckt voller Energie, auch wenn Sie nicht so gut Englisch können.</p></div>"
+    },
+    {
+      "id": "children",
+      "nav": "Mit Kindern",
+      "heading": "Mit Kindern: zuerst das Mindestalter prüfen",
+      "body": "<p>Auch Kinder brauchen ein eigenes Ticket, und die Kleinsten dürfen nicht in den Saal. Bei „Der König der Löwen“ haben zum Beispiel Kinder unter drei Jahren keinen Zutritt, empfohlen wird das Musical ab sechs. Jedes Musical hat eigene Regeln, schauen Sie also vor dem Kauf nach.</p>"
+    },
+    {
+      "id": "show",
+      "nav": "Vorstellung",
+      "heading": "Während der Vorstellung und danach",
+      "body": "<p>Die meisten Musicals dauern mit Pause zwei bis drei Stunden. Meist gibt es eine Pause von 15 bis 20 Minuten.</p>\n<p>In vielen Theatern können Sie die Getränke für die Pause vorbestellen und sparen sich das Anstehen.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adams Tipp</span><p>Ich trinke im Theater gern ein gutes Glas Wein und bestelle es für die Pause vor, das spart Zeit. Und als ich zum ersten Mal ein Musical in London gesehen habe, hat mich der perfekte Klang richtig begeistert.</p></div>\n<figure class=\"mg-photo -small\"><img src=\"/images/microguides/london-musical-guide/founders.webp\" srcset=\"/images/microguides/london-musical-guide/founders-800.webp 800w, /images/microguides/london-musical-guide/founders.webp 1298w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Jan Oujezdský und Adam Brázda in AJSEE-T-Shirts im Saal eines Londoner Theaters\" width=\"1298\" height=\"1294\" loading=\"lazy\" decoding=\"async\"><figcaption>Mit Mitgründer Jan Oujezdský kurz vor Mamma Mia!</figcaption></figure>\n<p>Während der Vorstellung darf man weder fotografieren noch filmen. Meist ist das erst beim Schlussapplaus erlaubt oder beim letzten Song danach. Halten Sie sich aber immer an die Hinweise im Theater.</p>\n<figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/lion-king.webp\" srcset=\"/images/microguides/london-musical-guide/lion-king-800.webp 800w, /images/microguides/london-musical-guide/lion-king.webp 929w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pumbaa, Timon und weitere Figuren aus „Der König der Löwen“ beim Schlussapplaus in London\" width=\"929\" height=\"655\" loading=\"lazy\" decoding=\"async\"><figcaption>Schlussapplaus bei „Der König der Löwen“ in London. Jetzt darf man fotografieren.</figcaption></figure>\n<p>Die meisten Theater liegen nur wenige Schritte von den U-Bahn-Stationen Leicester Square, Piccadilly Circus und Covent Garden entfernt. Die Fahrt bezahlen Sie direkt an der Sperre mit kontaktloser Karte oder Handy. Freitags und samstags fährt die U-Bahn auch nachts, und zwar auf den Linien Victoria, Jubilee, Central, Northern und Piccadilly.</p>"
+    },
+    {
+      "id": "checklist",
+      "nav": "Checkliste",
+      "heading": "Bevor Sie losfahren",
+      "body": "<ul class=\"mg-list\"><li>Reisepass und genehmigte ETA</li><li>Ticket auf dem Handy</li><li>Adresse des Theaters und nächste U-Bahn-Station</li><li>Bankkarte</li><li>Nur eine kleine Tasche</li></ul>"
+    }
+  ]
+}

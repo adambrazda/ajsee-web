@@ -189,6 +189,24 @@ function initMobileMenu() {
   });
 }
 
+// Some static pages only have the native details element. Close it like a menu.
+function initLanguageMenuDismiss() {
+  const openMenus = () => qsa('.site-header details.lang-dropdown[open]');
+  document.addEventListener('click', event => {
+    openMenus().forEach(menu => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    openMenus().forEach(menu => {
+      const focusInside = menu.contains(document.activeElement);
+      menu.open = false;
+      if (focusInside) qs('summary', menu)?.focus({ preventScroll: true });
+    });
+  });
+}
+
 function bindLanguageChanges() {
   document.addEventListener('click', event => {
     const lang = normalizeLang(event.target?.closest?.('.lang-btn[data-lang]')?.dataset.lang);
@@ -224,6 +242,7 @@ export function initNav({ lang = null } = {}) {
   updateMenuLinksWithLang(normalizeLang(lang) || detectLang(document.documentElement.lang));
   activateNavLink();
   initMobileMenu();
+  initLanguageMenuDismiss();
   bindLanguageChanges();
 }
 

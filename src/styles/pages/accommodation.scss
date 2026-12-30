@@ -35,7 +35,7 @@
   background: var(--ac-bg); color: var(--ac-heading); font-family: 'Inter', sans-serif;
   overflow-x: clip;
   @media (prefers-color-scheme: dark) { @include stay-dark; }
-  @media (min-width: 951px) and (max-width: 1120px) {
+  @media (min-width: 1101px) and (max-width: 1120px) {
     .header-inner { grid-template-columns: auto minmax(0,1fr) auto; column-gap: 16px; }
     .main-nav a { font-size: .875rem; padding-inline: 8px; }
     .main-nav ul { gap: 4px; }

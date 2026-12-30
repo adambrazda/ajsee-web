@@ -89,7 +89,7 @@
   --------------------------------------------- */
   .mg-progress {
     position: sticky;
-    top: clamp(76px, 8vw, 96px);         /* posuneme panel níž, aby nerušil */
+    top: var(--header-offset, 96px);     /* pod hlavním menu */
     z-index: 5;
     align-self: start;
     max-width: var(--mg-max);
@@ -181,7 +181,8 @@
 .mg .mg-section {
   padding: 1.25rem 0 1.5rem;
   border-top: 1px solid rgba(0,0,0,.055);
-  scroll-margin-top: clamp(120px, 12vh, 160px); /* víc místa pod sticky panelem */
+  scroll-margin-top: calc(var(--header-offset, 96px) + 100px); /* menu + sticky panel */
+  @media (max-width: 900px) { scroll-margin-top: calc(var(--header-offset, 96px) + 12px); }
   &:first-of-type { border-top: none; }
 
   h2 {
@@ -1017,6 +1018,20 @@
     th, td { padding: .55rem .4rem; }
     th:first-child, td:first-child { padding-left: 0; }
   }
+}
+/* Overview of all guides */
+.mg .mg-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 1.5rem;
+
+  .mg-card-link { display: block; color: inherit; text-decoration: none; }
+  .mg-card-media { margin: 0 0 .75rem; }
+  .mg-card-media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .75rem; }
+  h2 { margin: .15rem 0 .4rem; font-size: 1.2rem; line-height: 1.3; }
+  p { margin: 0 0 .5rem; line-height: 1.55; }
+  .mg-card-cta { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .mg-card-link:focus-visible { outline: 3px solid #279c9f; outline-offset: 4px; border-radius: .75rem; }
 }
 @media (max-width: 600px) {
   .mg .mg-callout { flex-direction: column; gap: .3rem; }

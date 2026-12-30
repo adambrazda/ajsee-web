@@ -175,6 +175,9 @@ async function loadMicroguidesIndex() {
       return (item?.status || 'published') === 'published' && item?.slug;
     });
 
+    // Newest first, like the prerendered list.
+    publishedItems.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+
     const localizedItems = await Promise.all(
       publishedItems.map(async (item) => {
         const slug = String(item.slug || '').trim();

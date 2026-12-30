@@ -376,6 +376,9 @@ for(const lang of LANGS){
       const data=JSON.parse(fs.readFileSync('content/microguides/'+guide.slug+'.'+lang+'.json','utf8'));
       dom=load(prefix(lang)+'microguides/'+guide.slug+'/index.html');doc=dom.window.document;
       assert.equal(clean(doc.querySelector('main h1').textContent),clean(data.title));
+      assert.equal(new URL(doc.querySelector('.site-header .logo-link').getAttribute('href'),'https://ajsee.cz').pathname,lang==='cs'?'/':'/'+lang+'/',guide.slug+': logo');
+      assert.ok(doc.querySelectorAll('.site-header .main-nav li a').length>=5,guide.slug+': main menu');
+      assert.match(doc.querySelector('.site-header .lang-btn[data-lang="de"]').getAttribute('href'),new RegExp('^/de/microguides/'+guide.slug));
       const expected = new JSDOM(buildStaticMain(data,lang,guide.slug));
       // The guide itself must remain exactly equal to its localized source.
       // Compare a clone without the independently generated navigation section;

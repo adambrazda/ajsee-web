@@ -417,20 +417,29 @@ for (const stylesheet of ['partials/header.scss', 'pages/accommodation.scss']) {
   });
 }
 
-test('London mobile language switcher follows navigation rather than filling the remaining drawer height', async () => {
-  const css = (await compileAsync(fileURLToPath(new URL('../src/styles/pages/london-musicals/_header.scss', import.meta.url)))).css;
-  const mobile = mobileDrawerDeclarations(css, '.page-london-musicals-todaytix .mobile-switcher');
-  assert.equal(mobile.display, 'block');
-  assert.equal(mobile.width, '100%');
-  assert.equal(mobile['margin-top'], '16px');
-  assert.equal(mobile['padding-top'], '16px');
-  assert.equal(mobile['border-top'], '1px solid var(--border-muted)');
-  assert.equal(mobile['flex-shrink'], '0');
-  const root = postcss.parse(css);
-  let desktopHidden = false;
-  root.walkRules('.page-london-musicals-todaytix .mobile-switcher', rule => {
-    if (rule.selector !== '.page-london-musicals-todaytix .mobile-switcher' || rule.parent.type !== 'root') return;
-    rule.walkDecls('display', declaration => { desktopHidden = declaration.value === 'none'; });
+for (const [stylesheet, scope] of [['pages/london-musicals/_header.scss', '.page-london-musicals-todaytix '], ['partials/header.scss', '']]) {
+  test(`${stylesheet}: the language menu stays next to the hamburger and the drawer ends with social links`, async () => {
+    const css = (await compileAsync(fileURLToPath(new URL('../src/styles/' + stylesheet, import.meta.url)))).css;
+    const root = postcss.parse(css);
+    const values = (selector, property, media) => {
+      const found = [];
+      root.walkRules(rule => {
+        if (!rule.selectors.includes(selector)) return;
+        if (media ? rule.parent.params !== media : rule.parent.type !== 'root') return;
+        rule.walkDecls(property, declaration => found.push(declaration.value));
+      });
+      return found.at(-1);
+    };
+    const mobile = '(max-width: 1100px)';
+    const switcher = scope ? scope + '.desktop-switcher' : '.language-switcher.desktop-switcher';
+    assert.equal(values(switcher, 'grid-column', mobile), '3');
+    assert.notEqual(values(switcher, 'display', mobile), 'none');
+    assert.equal(values(scope + '.hamburger-btn', 'grid-column', mobile), '4');
+    assert.equal(values(scope ? scope + '.mobile-switcher' : '.language-switcher.mobile-switcher', 'display'), 'none');
+    assert.equal(values(scope + '.nav-social', 'display'), 'none');
+    const social = scope ? scope + '.main-nav .nav-social' : '.site-header .main-nav .nav-social';
+    assert.equal(values(social, 'display', mobile), 'flex');
+    assert.equal(values(social, 'margin-top', mobile), 'auto');
+    for (const code of ['CZ', 'EN', 'DE', 'SK', 'PL', 'HU']) assert.ok(css.includes(`content: "${code}"`), code);
   });
-  assert.equal(desktopHidden, true);
-});
+}

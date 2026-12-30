@@ -66,9 +66,10 @@
     grid-template-columns: minmax(136px, 1fr) auto minmax(136px, 1fr);
   }
 
-  /* mobile: logo | spacer | hamburger (nav je fixed, desktop switcher hidden) */
+  /* mobile + tablet: logo | spacer | language | hamburger (nav is fixed) */
   @media (max-width: 1100px){
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
+    column-gap: 0.5rem;
   }
 }
 
@@ -239,23 +240,15 @@
 
   &.desktop-switcher{
     justify-self: end;
-    @media (max-width: 1100px){ display: none; }
-  }
-
-  &.mobile-switcher{
-    display: none;
-
     @media (max-width: 1100px){
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      padding: 1.2rem 1rem 2rem;
-      gap: 1rem;
-      width: 100%;
-      background: transparent;
-      border-top: 1px solid rgba(36,190,217,0.40);
+      grid-column: 3;
+      grid-row: 1;
     }
   }
+
+  /* The header switcher is visible at every width. The copy in the drawer
+     stays in the markup for language discovery only. */
+  &.mobile-switcher{ display: none; }
 }
 
 .lang-dropdown{
@@ -448,7 +441,8 @@
 /* ✅ hamburger should be on the RIGHT on mobile */
 @media (max-width: 1100px){
   .hamburger-btn{
-    grid-column: 3;
+    grid-column: 4;
+    grid-row: 1;
     justify-self: end;
     margin-left: 0;
   }
@@ -601,28 +595,83 @@
     z-index: 3000;
   }
 
-  .language-switcher.mobile-switcher{
+  /* compact switcher: flag + two-letter code, full names in the list */
+  .site-header .desktop-switcher summary.lang-current{
+    height: 44px;
+    gap: 7px;
+    padding: 0 11px;
+    box-shadow: var(--glass-inset);
+  }
+
+  /* Home and Events also mark the label with .lang-current; reset that copy. */
+  .site-header .desktop-switcher .lang-current .lang-current-label{
+    display: inline-block;
+    height: auto;
+    max-width: none;
+    padding: 0;
+    font-size: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .site-header .desktop-switcher .lang-current .lang-current-label::after{
+    content: "CZ";
+    display: inline;
+    line-height: 1;
+    font-size: 0.95rem;
+    letter-spacing: .02em;
+  }
+  html[lang^="en"] .site-header .desktop-switcher .lang-current .lang-current-label::after{ content: "EN"; }
+  html[lang^="de"] .site-header .desktop-switcher .lang-current .lang-current-label::after{ content: "DE"; }
+  html[lang^="sk"] .site-header .desktop-switcher .lang-current .lang-current-label::after{ content: "SK"; }
+  html[lang^="pl"] .site-header .desktop-switcher .lang-current .lang-current-label::after{ content: "PL"; }
+  html[lang^="hu"] .site-header .desktop-switcher .lang-current .lang-current-label::after{ content: "HU"; }
+
+  /* the open drawer covers the header */
+  body.nav-open .site-header .desktop-switcher{ visibility: hidden; }
+
+  .site-header .desktop-switcher .lang-btn{ min-height: 44px; }
+  .site-header .desktop-switcher .lang-menu{
+    background: #fff;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+  }
+}
+
+/* social profiles at the end of the mobile menu */
+.nav-social{ display: none; }
+
+@media (max-width: 1100px){
+  .site-header .main-nav .nav-social{
+    display: flex;
     flex-shrink: 0;
-    .lang-btn{ min-height: 44px; }
-  }
-
-  /* mobile: dropdown panel as block under trigger */
-  .language-switcher.mobile-switcher .lang-dropdown{
-    width: 100%;
-    max-width: 320px;
-  }
-
-  .language-switcher.mobile-switcher .lang-dropdown .lang-current{
-    width: 100%;
     justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 1.1rem;
   }
 
-  .language-switcher.mobile-switcher .lang-dropdown .lang-menu{
-    position: static;
-    width: 100%;
-    min-width: 0;
-    margin-top: .6rem;
+  .site-header .main-nav .nav-social a{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border: 1px solid var(--glass-border);
+    border-radius: 50%;
+    background: rgba(255,255,255,0.28);
+    color: var(--nav-text);
+
+    &:hover{ background: rgba(255,255,255,0.5); }
+    &:focus-visible{
+      outline: 2px solid var(--nav-accent);
+      outline-offset: 3px;
+    }
   }
+
+  .site-header .main-nav .nav-social-icon{ width: 24px; height: 24px; }
 }
 
 /* forced colors */
@@ -687,50 +736,19 @@
     color: #72c5ff;
   }
 
-  .site-header .language-switcher.mobile-switcher .lang-current {
-    color: var(--aj-text-strong);
-    background: rgba(255, 255, 255, 0.055);
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow:
-      0 12px 28px rgba(0, 0, 0, 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-current:hover,
-  .site-header .language-switcher.mobile-switcher .lang-current:focus-visible {
-    color: #fff;
-    background: var(--aj-surface-hover);
-    border-color: rgba(85, 185, 255, 0.42);
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-current:focus-visible {
-    outline: 2px solid var(--aj-focus);
-    outline-offset: 3px;
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-current-label {
-    color: inherit;
-    opacity: 1;
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-caret {
-    color: #72c5ff;
-    opacity: 1;
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-dropdown[open] .lang-current {
-    color: #fff;
-    background: var(--aj-surface-hover);
-    border-color: rgba(85, 185, 255, 0.42);
-  }
-
-  .site-header .language-switcher.mobile-switcher .lang-menu {
+  .site-header .desktop-switcher .lang-menu {
     color: var(--aj-text);
     background: var(--aj-surface-elevated);
     border-color: var(--aj-border);
-    box-shadow:
-      0 22px 48px rgba(0, 0, 0, 0.38),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.38);
+  }
+
+  .site-header .main-nav .nav-social a {
+    color: var(--aj-text);
+    background: rgba(255, 255, 255, 0.07);
+    border-color: var(--aj-border);
+
+    &:hover { background: var(--aj-surface-hover); }
   }
 
   .site-header .lang-btn {

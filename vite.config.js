@@ -188,6 +188,16 @@ function devHtmlRewriteAssetsPlugin() {
   };
 }
 
+// The mobile menu ends with the same profiles as the footer, from one source.
+function addMenuSocialLinks(html) {
+  const footer = readFileSync(resolve(__dirname, 'templates/site-footer.html'), 'utf8');
+  const links = footer.match(/<ul class="footer-social">([\s\S]*?)<\/ul>/)?.[1].match(/<a [\s\S]*?<\/a>/g);
+  if (!links?.length) throw new Error('Missing social links in the footer template');
+  const block = '<div class="nav-social">' + links.join('').replaceAll('footer-social-icon', 'nav-social-icon') + '</div>';
+  return html.replace(/(<nav class="main-nav"[\s\S]*?)(\s*<\/nav>)/, (match, menu, end) =>
+    menu.includes('class="nav-social"') ? match : menu + '\n' + block + end);
+}
+
 function siteNavigationPlugin() {
   return {
     name: 'ajsee-site-navigation',
@@ -198,7 +208,7 @@ function siteNavigationPlugin() {
           ? menu.replace('data-i18n-key="' + currentKey + '"', '$& aria-current="page"')
           : menu;
       });
-      return renderSiteFooter(page);
+      return renderSiteFooter(addMenuSocialLinks(page));
     },
   };
 }

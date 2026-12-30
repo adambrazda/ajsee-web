@@ -40,19 +40,22 @@
       }
     }
 
-    .desktop-switcher {
-      flex: 0 0 auto;
+    // Up to 1100px the header shows the compact switcher from header.scss.
+    @media (min-width: 1101px) {
+      .desktop-switcher {
+        flex: 0 0 auto;
 
-      .lang-current {
-        min-width: 116px;
-        padding-inline: 0.7rem;
-      }
+        .lang-current {
+          min-width: 116px;
+          padding-inline: 0.7rem;
+        }
 
-      .lang-current-label {
-        max-width: 70px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        .lang-current-label {
+          max-width: 70px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
     }
   }
@@ -67,17 +70,6 @@
 
     .logo {
       width: 62px;
-    }
-
-     .desktop-switcher {
-      .lang-current {
-        min-width: 104px;
-        padding-inline: 0.58rem;
-      }
-
-      .lang-current-label {
-        max-width: 58px;
-      }
     }
   }
 }

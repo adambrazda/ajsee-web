@@ -252,8 +252,10 @@ async function goToLang(lang, options = {}) {
     return;
   }
 
+  // These articles are separate static pages for every language. Changing only
+  // the dictionary would translate the menu and leave the text behind.
   const isStaticReviewDetail =
-    document.body?.dataset.page === 'review-detail' ||
+    ['review-detail', 'microguides'].includes(document.body?.dataset.page) ||
     Boolean(document.querySelector('[data-review-slug]'));
 
   if (isStaticReviewDetail) {

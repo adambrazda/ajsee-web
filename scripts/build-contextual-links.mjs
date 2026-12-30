@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { fileURLToPath } from 'node:url';
+import { MICROGUIDE_RELATED as guideTopics } from '../src/microguide-copy.js';
 import london from '../shared/london-musicals-routes.json' with { type: 'json' };
 import landings from '../content/event-landing-pages.json' with { type: 'json' };
 
@@ -26,15 +27,6 @@ const baseRoute = route => route.replace(/^\/(?:en|de|sk|pl|hu)(?=\/|$)/,'').rep
 const safe = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const londonRead = ['10-west-end-musicals-worth-travelling-to-london-for','why-west-end-changed-how-i-experience-live-theatre'];
 const jcs = 'jesus-christ-superstar-ostrava-2026-12-13';
-const guideTopics = {
-  'fees-refund': ['when-to-buy','seating-map','theatre-last-minute'],
-  'when-to-buy': ['fees-refund','theatre-last-minute','seating-map'],
-  'seating-map': ['fees-refund','when-to-buy','theatre-last-minute'],
-  'theatre-last-minute': ['london-musical-guide','fees-refund','seating-map','when-to-buy'],
-  'london-musical-guide': ['theatre-last-minute','seating-map','when-to-buy'],
-  'stadium-entry': ['fees-refund','when-to-buy'],
-  'set-times-merch': ['fees-refund','when-to-buy']
-};
 import { appendEventContextualLinks, contextualStyle as style } from '../shared/event-details/contextual.js';
 import pilot from '../content/event-detail-pilot.json' with { type: 'json' };
 import { resolveEvent } from '../shared/event-details/state.js';
@@ -58,7 +50,7 @@ export async function buildContextualLinks(directory = 'dist') {
   const landingTitles=new Map(landings.map(x=>['/akce/'+x.slug+'/',x.title]));
   const sourceRoutes = [...allowed].filter(route=>{
     const b=baseRoute(route);
-    return b==='/'||b==='/events'||/^\/reviews\/[^/]+$/.test(b)||/^\/microguides\/[^/]+$/.test(b)||landingTitles.has(route);
+    return b==='/'||b==='/events'||b==='/destinace/londyn'||/^\/reviews\/[^/]+$/.test(b)||/^\/microguides\/[^/]+$/.test(b)||landingTitles.has(route);
   });
   const titleFor=(route,lang)=>{
     const c=COPY[lang];
@@ -79,13 +71,14 @@ export async function buildContextualLinks(directory = 'dist') {
     const topicLandings = type => lang==='cs'?landings.filter(x=>x.category===type).map(x=>'/akce/'+x.slug+'/'):[];
     if(b==='/')return [g('fees-refund'),g('stadium-entry'),g('set-times-merch'),london[lang],...localLandings,rr(londonRead[0])];
     if(b==='/events')return [g('fees-refund'),g('when-to-buy'),g('stadium-entry'),g('set-times-merch'),london[lang],rr(londonRead[0])];
+    if(b==='/destinace/londyn')return [g('london-musical-guide'),g('seating-map'),g('theatre-last-minute'),...londonRead.map(rr)];
     if(b.startsWith('/reviews/')){
       const item=reviews.get(slug); if(!item)return [];
       const isLondon=item.city==='London'||slug==='mary-poppins-from-film-to-west-end-stage';
       const peers=[...reviews.values()].filter(x=>x.slug!==slug&&item.city&&x.city===item.city&&x.category===item.category).map(x=>x.slug);
       // Stable reciprocal city clusters; no fabricated relationship or translated event titles.
       const related=[...(item.relatedSlugs||[]),...peers].filter((x,i,a)=>a.indexOf(x)===i).slice(0,2);
-      return [g('seating-map'),g('theatre-last-minute'),...(isLondon?[london[lang]]:[]),...(slug==='jesus-christ-superstar-london-2026'?[event(lang,jcs)]:[]),c,...related.map(rr)];
+      return [...(isLondon?[g('london-musical-guide')]:[]),g('seating-map'),g('theatre-last-minute'),...(isLondon?[london[lang]]:[]),...(slug==='jesus-christ-superstar-london-2026'?[event(lang,jcs)]:[]),c,...related.map(rr)];
     }
     if(b.startsWith('/microguides/')){
       const related=guideTopics[slug]||[];

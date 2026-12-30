@@ -160,3 +160,14 @@ export function microguideAuthorEntity(data) {
     ? { '@type': 'Person', name: author, url: 'https://ajsee.cz/about' }
     : { '@type': 'Organization', name: 'AJSEE', url: 'https://ajsee.cz/' };
 }
+
+// The most relevant guides to read next. Used by the static links and the cards.
+export const MICROGUIDE_RELATED = {
+  'london-musical-guide': ['theatre-last-minute', 'seating-map', 'when-to-buy'],
+  'theatre-last-minute': ['london-musical-guide', 'seating-map', 'when-to-buy', 'fees-refund'],
+  'seating-map': ['london-musical-guide', 'when-to-buy', 'fees-refund', 'theatre-last-minute'],
+  'when-to-buy': ['fees-refund', 'theatre-last-minute', 'seating-map', 'london-musical-guide'],
+  'fees-refund': ['when-to-buy', 'seating-map', 'theatre-last-minute', 'stadium-entry'],
+  'stadium-entry': ['set-times-merch', 'fees-refund', 'when-to-buy'],
+  'set-times-merch': ['stadium-entry', 'fees-refund', 'when-to-buy']
+};

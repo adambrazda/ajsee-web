@@ -1,4 +1,4 @@
-﻿import { MICROGUIDE_LABELS, getMicroguideCta } from './microguide-copy.js';
+﻿import { MICROGUIDE_LABELS, getMicroguideCta, microguideAuthorEntity, microguideByline } from './microguide-copy.js';
 import { renderSharePanel } from './mg-share.js';
 import { renderRelatedMicroguides } from './mg-related.js';
 import { initializeArticleComments } from './article-comments.js';
@@ -513,11 +513,7 @@ function renderMicroguideStructuredData(data, langCode, slug) {
         articleBody: articleBody || undefined,
         datePublished: data.publishedAt || undefined,
         dateModified: data.updatedAt || data.publishedAt || undefined,
-        author: {
-          '@type': 'Organization',
-          name: 'AJSEE',
-          url: `${SITE_ORIGIN}/`
-        },
+        author: microguideAuthorEntity(data),
         publisher: {
           '@type': 'Organization',
           name: 'AJSEE',
@@ -942,6 +938,7 @@ async function renderDetail(root, slug) {
           ? `<img src="${escapeHtml(data.cover)}" alt="${escapeHtml(data.coverAlt || '')}" width="1280" height="720" loading="eager" decoding="async">`
           : ''
       }
+      ${data.coverCredit ? `<figcaption>${escapeHtml(data.coverCredit)}</figcaption>` : ''}
     </figure>
   `;
 
@@ -958,8 +955,9 @@ async function renderDetail(root, slug) {
         <div class="mg-hero-text">
           <p class="mg-kicker">${escapeHtml(label('breadcrumb'))}</p>
           <h1 class="mg-title" itemprop="headline">${escapeHtml(data.title || resolvedSlug)}</h1>
+          ${data.lead ? `<p class="mg-lead">${escapeHtml(data.lead)}</p>` : ''}
           <p class="mg-meta">
-            <span>${Number(data.readingMinutes || 5)} ${escapeHtml(label('readTime'))}</span>
+            <span>${Number(data.readingMinutes || 5)} ${escapeHtml(label('readTime'))}</span>${data.author ? `<span class="mg-author">${escapeHtml(microguideByline(data, lang))}</span>` : ''}
           </p>
           <div class="mg-actions"></div>
         </div>
@@ -973,7 +971,7 @@ async function renderDetail(root, slug) {
               <ol>
                 ${steps.map((step) => `
                   <li>
-                    <a href="#${escapeHtml(step.id)}">${escapeHtml(step.heading || '')}</a>
+                    <a href="#${escapeHtml(step.id)}">${escapeHtml(step.nav || step.heading || '')}</a>
                   </li>
                 `).join('')}
               </ol>

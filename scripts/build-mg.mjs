@@ -1,7 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
-import { MICROGUIDE_LABELS, getMicroguideCta } from '../src/microguide-copy.js';
+import { MICROGUIDE_LABELS, getMicroguideCta, microguideAuthorEntity, microguideByline } from '../src/microguide-copy.js';
 
 const ROOT = process.cwd();
 
@@ -397,8 +397,8 @@ function contentToHtml(value = '') {
 function buildArticleBody(data) {
   const parts = [];
 
-  if (data?.summary) {
-    parts.push(stripHtml(data.summary));
+  if (data?.lead || data?.summary) {
+    parts.push(stripHtml(data.lead || data.summary));
   }
 
   if (Array.isArray(data?.steps)) {
@@ -451,11 +451,7 @@ function buildJsonLd(data, langCode, slug, ts = 0) {
         articleBody: buildArticleBody(data) || undefined,
         datePublished,
         dateModified,
-        author: {
-          '@type': 'Organization',
-          name: 'AJSEE',
-          url: `${SITE_ORIGIN}/`
-        },
+        author: microguideAuthorEntity(data),
         publisher: {
           '@type': 'Organization',
           name: 'AJSEE',
@@ -593,7 +589,7 @@ function buildStaticMain(data, langCode, slug) {
 
   const progressItems = steps
     .map((step) => `
-          <li><a href="#${escapeAttr(step.id || '')}">${escapeHtml(step.heading || '')}</a></li>`)
+          <li><a href="#${escapeAttr(step.id || '')}">${escapeHtml(step.nav || step.heading || '')}</a></li>`)
     .join('');
 
   const sectionItems = steps
@@ -629,12 +625,14 @@ function buildStaticMain(data, langCode, slug) {
         <div class="mg-hero-text">
           <p class="mg-kicker">${escapeHtml(labels.breadcrumb)}</p>
           <h1 class="mg-title" itemprop="headline">${escapeHtml(data.title || slug)}</h1>
-          <p class="mg-meta"><span>${readingMinutes} ${escapeHtml(labels.readTime)}</span></p>
+          ${data.lead ? `<p class="mg-lead">${escapeHtml(data.lead)}</p>` : ''}
+          <p class="mg-meta"><span>${readingMinutes} ${escapeHtml(labels.readTime)}</span>${data.author ? `<span class="mg-author">${escapeHtml(microguideByline(data, currentLang))}</span>` : ''}</p>
           <div class="mg-actions"></div>
         </div>
 
         <figure class="mg-hero-media">
           ${data.cover ? `<img src="${escapeAttr(data.cover)}" alt="${escapeAttr(data.coverAlt || '')}" width="1280" height="720" loading="eager" decoding="async">` : ''}
+          ${data.coverCredit ? `<figcaption>${escapeHtml(data.coverCredit)}</figcaption>` : ''}
         </figure>
       </header>
 

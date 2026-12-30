@@ -30,7 +30,8 @@ const guideTopics = {
   'fees-refund': ['when-to-buy','seating-map','theatre-last-minute'],
   'when-to-buy': ['fees-refund','theatre-last-minute','seating-map'],
   'seating-map': ['fees-refund','when-to-buy','theatre-last-minute'],
-  'theatre-last-minute': ['fees-refund','seating-map','when-to-buy'],
+  'theatre-last-minute': ['london-musical-guide','fees-refund','seating-map','when-to-buy'],
+  'london-musical-guide': ['theatre-last-minute','seating-map','when-to-buy'],
   'stadium-entry': ['fees-refund','when-to-buy'],
   'set-times-merch': ['fees-refund','when-to-buy']
 };

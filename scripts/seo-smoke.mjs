@@ -28,6 +28,7 @@ const microguideSlugs = [
   'set-times-merch',
   'stadium-entry',
   'theatre-last-minute',
+  'london-musical-guide',
   'when-to-buy',
 ];
 

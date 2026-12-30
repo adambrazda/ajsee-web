@@ -984,3 +984,52 @@
     border-color: #55b9ff;
   }
 }
+
+
+/* ---------------------------------------------
+   Guide lead, byline, photo credit and seat table
+--------------------------------------------- */
+.mg .mg-hero .mg-lead { margin: .5rem 0 .75rem; font-size: 1.1rem; line-height: 1.6; color: #334b69; }
+.mg .mg-meta .mg-author::before { content: "·"; margin: 0 .45rem; }
+.mg .mg-hero .mg-hero-media { align-self: start; }
+.mg .mg-section .mg-photo {
+  max-width: 680px;
+  margin: 1rem 0 1.25rem;
+  &.-small { max-width: 440px; }
+  img { display: block; width: 100%; height: auto; border-radius: .75rem; }
+  figcaption { margin-top: .4rem; font-size: .88rem; line-height: 1.5; color: #526b84; }
+}
+.mg .mg-section .mg-list { list-style: disc; }
+.mg .mg-hero-media figcaption { padding: .4rem .75rem; font-size: .8rem; color: #526b84; }
+.mg .mg-section .mg-table {
+  width: 100%;
+  margin: .5rem 0 1.1rem;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.5;
+
+  th, td { padding: .65rem .75rem; border-bottom: 1px solid rgba(20,66,105,.16); text-align: left; vertical-align: top; color: #334b69; }
+  th { font-weight: 700; color: #184469; }
+  thead th { font-size: .88rem; }
+
+  @media (max-width: 600px) {
+    font-size: .92rem;
+    th, td { padding: .55rem .4rem; }
+    th:first-child, td:first-child { padding-left: 0; }
+  }
+}
+@media (max-width: 600px) {
+  .mg .mg-callout { flex-direction: column; gap: .3rem; }
+}
+@media (prefers-color-scheme: dark) {
+  body[data-page="microguides"] .mg .mg-hero .mg-lead,
+  body[data-page="microguides"] .mg .mg-hero-media figcaption,
+  body[data-page="microguides"] .mg .mg-section .mg-photo figcaption,
+  body[data-page="microguides"] .mg .mg-section .mg-table td { color: var(--aj-text-secondary); }
+  body[data-page="microguides"] .mg .mg-section .mg-table th { color: var(--aj-text-strong); }
+  /* The share icons are black SVGs and disappeared on the dark buttons. */
+  body[data-page="microguides"] .mg-share .mg-share__btn { color: #e8f1f8; }
+  body[data-page="microguides"] .mg-share .mg-share__btn svg { fill: currentColor; }
+  body[data-page="microguides"] .mg .mg-section .mg-table th,
+  body[data-page="microguides"] .mg .mg-section .mg-table td { border-bottom-color: var(--aj-border); }
+}

@@ -11,7 +11,7 @@ export const MICROGUIDE_LABELS = {
     noGuides: 'Zatím tu nejsou žádné publikované mikroprůvodce.',
     readTime: 'min čtení',
     openGuide: 'Otevřít průvodce',
-    nextStep: 'Kam vyrazíš příště?',
+    nextStep: 'Kam vyrazíte příště?',
     browseEvents: 'Prohlédnout události',
     browseLondon: 'Prohlédnout muzikály v Londýně',
     prev: 'Předchozí',
@@ -71,7 +71,7 @@ export const MICROGUIDE_LABELS = {
     noGuides: 'Zatiaľ tu nie sú žiadne publikované mikropríručky.',
     readTime: 'min čítania',
     openGuide: 'Otvoriť príručku',
-    nextStep: 'Kam vyrazíš nabudúce?',
+    nextStep: 'Kam vyrazíte nabudúce?',
     browseEvents: 'Pozrieť podujatia',
     browseLondon: 'Pozrieť muzikály v Londýne',
     prev: 'Predchádzajúce',
@@ -135,11 +135,28 @@ const LONDON_MUSICAL_ROUTES = {
 export function getMicroguideCta(slug, lang = 'cs') {
   const language = Object.hasOwn(MICROGUIDE_LABELS, lang) ? lang : 'cs';
   const copy = MICROGUIDE_LABELS[language];
-  if (slug === 'theatre-last-minute') {
+  if (slug === 'theatre-last-minute' || slug === 'london-musical-guide') {
     return { href: LONDON_MUSICAL_ROUTES[language], text: copy.browseLondon };
   }
   return {
     href: (language === 'cs' ? '' : '/' + language) + '/events/',
     text: copy.browseEvents
   };
+}
+
+const AUTHOR_LABELS = { cs: 'Autor', en: 'By', de: 'Von', sk: 'Autor', pl: 'Autor', hu: 'Szerző' };
+
+// Guides without a named author stay attributed to AJSEE.
+export function microguideByline(data, lang = 'cs') {
+  const author = String(data?.author || '').trim();
+  if (!author) return '';
+  const label = AUTHOR_LABELS[lang] || AUTHOR_LABELS.cs;
+  return label + (['en', 'de'].includes(lang) ? ' ' : ': ') + author;
+}
+
+export function microguideAuthorEntity(data) {
+  const author = String(data?.author || '').trim();
+  return author
+    ? { '@type': 'Person', name: author, url: 'https://ajsee.cz/about' }
+    : { '@type': 'Organization', name: 'AJSEE', url: 'https://ajsee.cz/' };
 }

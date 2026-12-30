@@ -396,7 +396,7 @@ for(const lang of LANGS){
       assert.ok(clean(doc.querySelector('main').textContent).includes(MICROGUIDE_LABELS[lang].backToBlog));
       const cta=doc.querySelector('.mg-footer-cta a');
       const londonRoutes={cs:'/londynske-muzikaly/',en:'/en/london-musicals/',de:'/de/london-musicals/',sk:'/sk/londynske-muzikaly/',pl:'/pl/londynskie-musicale/',hu:'/hu/londoni-musicalek/'};
-      const expectedCta=guide.slug==='theatre-last-minute'?londonRoutes[lang]:(lang==='cs'?'/events':'/'+lang+'/events/');
+      const expectedCta=['theatre-last-minute','london-musical-guide'].includes(guide.slug)?londonRoutes[lang]:(lang==='cs'?'/events':'/'+lang+'/events/');
       assert.equal(cta.getAttribute('href'),expectedCta,guide.slug+': the next step must open the relevant live offer');
       assert.ok(clean(cta.textContent).length>0);
       assert.equal(doc.querySelectorAll('main a[href*="coming-soon"]').length,0,guide.slug);

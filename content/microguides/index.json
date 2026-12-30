@@ -59,6 +59,16 @@
       "cover": "/uploads/cover-06.jpg",
       "title": "Kdy koupit: dynamické ceny a nejlepší časová okna",
       "summary": "Jak načasovat nákup vstupenek, porozumět poptávkové křivce a využít dynamické ceny ve svůj prospěch."
+    },
+    {
+      "language": "cs",
+      "status": "published",
+      "category": "theatre",
+      "slug": "london-musical-guide",
+      "publishedAt": "2026-12-31T03:30:00.000Z",
+      "cover": "/images/microguides/london-musical-guide/cover.webp",
+      "title": "Jak na muzikál v Londýně",
+      "summary": "Jak vybrat vstupenky a místa, co si zařídit před cestou a jak to chodí v divadle. Praktický průvodce londýnskými muzikály."
     }
   ]
 }

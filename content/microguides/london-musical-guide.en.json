@@ -1,0 +1,71 @@
+{
+  "slug": "london-musical-guide",
+  "lang": "en",
+  "title": "How to see a musical in London",
+  "summary": "How to choose tickets and seats, what to sort out before you travel and what to expect at the theatre. A practical guide to London musicals.",
+  "lead": "An evening in the West End is one of the best things London has to offer. Here is how to pick your tickets and seats, what to sort out before you travel and what to expect at the theatre.",
+  "author": "Adam Brázda",
+  "readingMinutes": 4,
+  "cover": "/images/microguides/london-musical-guide/cover.webp",
+  "coverAlt": "Three performers in bright costumes singing the final number of Mamma Mia! in London",
+  "coverCredit": "Photo: Adam Brázda",
+  "category": "theatre",
+  "status": "published",
+  "updatedAt": "2026-12-31T03:30:00.000Z",
+  "steps": [
+    {
+      "id": "tickets",
+      "nav": "Tickets",
+      "heading": "Tickets: don’t leave it too late",
+      "body": "<ul class=\"mg-list\"><li><strong>Is there a musical you have always wanted to see?</strong> Buy your tickets as soon as you know your travel dates. The earlier you book, the better the choice of seats.</li><li><strong>Still deciding?</strong> Compare a few shows and dates. Weekdays are usually cheaper than weekends.</li><li><strong>You can go in the afternoon too.</strong> Matinees usually start at 2.30pm or 3pm and leave your evening free.</li><li><strong>Leaving it to the last minute?</strong> You still have a chance. See our guide to <a href=\"/en/microguides/theatre-last-minute/\">last-minute theatre tickets</a>.</li></ul>\n<div class=\"mg-callout -warn\"><span class=\"callout-label\">Good to know</span><p><strong>Holidays and British school breaks:</strong> Tickets tend to cost more at these times and discounts often don’t apply. Watch out for Christmas, Easter, the summer and the week-long breaks in mid-February, late May and late October.</p></div>\n<p>It pays to keep an eye on <a href=\"/en/destinace/londyn/\">our London listings</a>, where you will find current offers on musicals and other shows.</p>"
+    },
+    {
+      "id": "seats",
+      "nav": "Seats",
+      "heading": "Where to sit: you can’t go wrong with the dress circle",
+      "body": "<p>London theatres usually have several levels. This is what the names on the seating plan mean:</p>\n<table class=\"mg-table\"><thead><tr><th scope=\"col\">On the plan</th><th scope=\"col\">What it is</th><th scope=\"col\">Good for</th></tr></thead><tbody><tr><th scope=\"row\" lang=\"en\">Stalls</th><td>Ground floor</td><td>Being as close to the actors as possible</td></tr><tr><th scope=\"row\">Dress Circle or Royal Circle</th><td>First balcony</td><td>Seeing the whole stage at a glance</td></tr><tr><th scope=\"row\">Upper Circle or Grand Circle</th><td>Higher balcony</td><td>Saving money</td></tr><tr><th scope=\"row\" lang=\"en\">Balcony</th><td>Top level</td><td>Getting the lowest price, if you don’t mind heights</td></tr></tbody></table><figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/auditorium.webp\" srcset=\"/images/microguides/london-musical-guide/auditorium-800.webp 800w, /images/microguides/london-musical-guide/auditorium.webp 1536w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"The packed balconies of the Lyceum Theatre in London\" width=\"1536\" height=\"863\" loading=\"lazy\" decoding=\"async\"><figcaption>The Lyceum Theatre: the first balcony (Royal Circle) below, the Grand Circle above.</figcaption></figure>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam’s tip</span><p>My favourite seat is in the front row of the stalls, because of the eye contact with the actors. When I want to take in the whole stage, I go for the first few rows of the dress circle.</p></div>\n<p>Seats marked <strong>restricted view</strong> are cheaper, but something blocks part of the stage. Find out exactly what before you buy.</p>\n<p>For more on choosing seats, read <a href=\"/en/microguides/seating-map/\">our guide to seating maps</a>.</p>"
+    },
+    {
+      "id": "before",
+      "nav": "Before you go",
+      "heading": "Before you go: passport and ETA",
+      "body": "<p>Most visitors who don’t need a visa, including EU citizens, need a <strong>passport and an Electronic Travel Authorisation (ETA)</strong> to enter the UK. It costs £20 per person and children need one too. It is valid for two years, or until your passport expires if that comes sooner.</p>\n<p>Apply at least a few days before you fly, using the official UK ETA app or the <a href=\"https://www.gov.uk/eta\" target=\"_blank\" rel=\"noopener\">UK government website</a>. Other websites charge more.</p>"
+    },
+    {
+      "id": "day",
+      "nav": "On the day",
+      "heading": "On the day: be there half an hour early",
+      "body": "<ul class=\"mg-list\"><li><strong>Evening shows usually start at 7.30pm.</strong> Expect a bag check at the door and allow some extra time.</li><li><strong>Don’t be late.</strong> You may have to wait for a suitable moment to be let in, and sometimes you won’t be let in at all.</li><li><strong>Leave your suitcase at the hotel or in left luggage.</strong> Cloakrooms are small and not every theatre accepts large bags.</li><li><strong>Bring a bank card.</strong> Some theatres don’t take cash.</li><li><strong>Download your ticket in advance.</strong> And charge your phone before you set off.</li></ul>"
+    },
+    {
+      "id": "wear",
+      "nav": "What to wear",
+      "heading": "What to wear: whatever you feel good in",
+      "body": "<p>You will see everything from jeans to evening dresses. Bring a jumper too, as older theatres can be a little chilly.</p>"
+    },
+    {
+      "id": "language",
+      "nav": "English",
+      "heading": "Not sure of your English? Pick a story you know",
+      "body": "<p>Shows are performed in English, usually without subtitles. If you are not confident in the language, choose a story you already know. Or read the plot and listen to the songs before you go.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam’s tip</span><p>Is this your first musical in London? I recommend Mamma Mia! Almost everyone knows it, and it will fill you with energy even if your English isn’t great.</p></div>"
+    },
+    {
+      "id": "children",
+      "nav": "With children",
+      "heading": "With children: check the age limit first",
+      "body": "<p>Children need their own ticket and the youngest ones are not admitted. The Lion King, for example, doesn’t admit under-threes and is recommended from the age of six. Every show has its own rules, so check them before you buy.</p>"
+    },
+    {
+      "id": "show",
+      "nav": "The show",
+      "heading": "During the show and afterwards",
+      "body": "<p>Most musicals last two to three hours, including the interval. There is usually one, lasting 15 to 20 minutes.</p>\n<p>Many theatres let you order your interval drinks in advance, so you can skip the queue.</p>\n<div class=\"mg-callout -tip\"><span class=\"callout-label\">Adam’s tip</span><p>I like to have a good glass of wine at the theatre, and I pre-order one for the interval to save time. And the first time I saw a musical in London, I was delighted by how perfect the sound was.</p></div>\n<figure class=\"mg-photo -small\"><img src=\"/images/microguides/london-musical-guide/founders.webp\" srcset=\"/images/microguides/london-musical-guide/founders-800.webp 800w, /images/microguides/london-musical-guide/founders.webp 1298w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Jan Oujezdský and Adam Brázda in AJSEE T-shirts in the auditorium of a London theatre\" width=\"1298\" height=\"1294\" loading=\"lazy\" decoding=\"async\"><figcaption>With my co-founder Jan Oujezdský, just before Mamma Mia!</figcaption></figure>\n<p>Photos and filming are not allowed during the performance. It is usually fine only at the curtain call, or during the final song after it. Always follow the theatre’s instructions, though.</p>\n<figure class=\"mg-photo\"><img src=\"/images/microguides/london-musical-guide/lion-king.webp\" srcset=\"/images/microguides/london-musical-guide/lion-king-800.webp 800w, /images/microguides/london-musical-guide/lion-king.webp 929w\" sizes=\"(max-width: 700px) 100vw, 680px\" alt=\"Pumbaa, Timon and other characters from The Lion King at the curtain call in London\" width=\"929\" height=\"655\" loading=\"lazy\" decoding=\"async\"><figcaption>The curtain call at The Lion King in London. This is when photos are fine.</figcaption></figure>\n<p>Most theatres are a short walk from Leicester Square, Piccadilly Circus or Covent Garden Tube stations. Just tap a contactless card or your phone at the gate. On Friday and Saturday nights, the Tube also runs through the night on the Victoria, Jubilee, Central, Northern and Piccadilly lines.</p>"
+    },
+    {
+      "id": "checklist",
+      "nav": "Checklist",
+      "heading": "Before you set off",
+      "body": "<ul class=\"mg-list\"><li>Passport and approved ETA</li><li>Ticket on your phone</li><li>Theatre address and nearest Tube station</li><li>Bank card</li><li>Just a small bag</li></ul>"
+    }
+  ]
+}

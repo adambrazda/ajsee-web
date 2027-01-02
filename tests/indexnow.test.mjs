@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createIndexNow } from '../netlify/functions/indexnow-sync.js';
-import { fingerprint } from '../scripts/build-indexnow.mjs';
+import { fingerprint, readFingerprint } from '../scripts/build-indexnow.mjs';
 import { ORIGIN, KEY, KEY_URL, ENDPOINT, changedUrls, validatePages } from '../shared/indexnow.js';
 
 const a=ORIGIN+'/events', b=ORIGIN+'/en/events/', c=ORIGIN+'/blog';
@@ -173,4 +173,12 @@ test('accepted log distinguishes submitted additions, changed hashes and removal
   assert.deepEqual(f.calls.at(-1),[a,b,c].sort());
   assert.equal((await f.run(null,ctx)).status,'unchanged');
   assert.equal(f.calls.length,2);
+});
+
+test('a remembered fingerprint equals a fresh one and never covers changed HTML or another address',()=>{
+  const first=fingerprint(html(),a);
+  assert.equal(fingerprint(html(),a),first);
+  assert.equal(readFingerprint(html(),a),first);
+  assert.notEqual(fingerprint(html('Changed'),a),first);
+  assert.throws(()=>fingerprint(html(),b));
 });

@@ -20,6 +20,7 @@ import { withProviderDateRange } from '../provider-event-dates.js';
 import { fetchProviderJson, fetchUpcomingProviderFeed } from '../provider-request.js';
 import { withColosseumGeography } from '../../shared/geo/colosseum-geography.js';
 import { eventCoordinates, distanceKm } from '../../shared/geo/coordinates.js';
+import { officialTitles } from '../event-official-title.js';
 import { withEventPageInfo } from '../event-pagination.js';
 import { COLOSSEUMTICKET_MARKETS } from '../../shared/colosseumticket.js';
 
@@ -533,6 +534,7 @@ export function withColosseumTicketTaxonomy(
 
   return {
     ...event,
+    title: officialTitles(event.title),
 
     category:
       deriveLegacyCategory(

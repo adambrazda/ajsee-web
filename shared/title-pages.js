@@ -4,6 +4,7 @@ import { matchesCityIdentity } from './city/canonical.js';
 import { ORIGIN } from './event-details/state.js';
 import { BODY_TOKEN, HEAD_TOKEN } from './event-details/page.js';
 import { installLandingExpiry } from './event-landing-expiry.js';
+import { officialTitle } from '../src/event-official-title.js';
 import { eventInventoryState, eventStock } from '../src/event-commerce.js';
 import { eventLocalStart } from '../src/event-date-time.js';
 import { eventDateBounds, eventStartInstant } from '../src/event-calendar.js';
@@ -197,7 +198,7 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
         // A date-only event stays listed through its whole local day.
         expiresAt: Math.min(deadlineOf(event), time ? eventStartInstant(event) : eventStartInstant({ date, time: '23:59', timezone: eventDateBounds(event).timezone }))
       };
-      const group = groups.get(slug) || { slug, base, title: clean(featuredEventTitle(event)), category: categoryOf(event), rows: [], sources: [] };
+      const group = groups.get(slug) || { slug, base, title: officialTitle(clean(featuredEventTitle(event))), category: categoryOf(event), rows: [], sources: [] };
       group.musical ||= Boolean(event.taxonomy?.genres?.includes('musical'));
       group.rows.push(row);
       // Ticketmaster notes are ticketing terms, often in English: not a description.

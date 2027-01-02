@@ -293,3 +293,9 @@ test('old free seats disappear from a page left without a nightly build', () => 
   assert.equal(doc.querySelectorAll('[data-stock-note]').length, 0);
   assert.ok(doc.querySelector('b'));
 });
+
+test('the official name of a show is displayed and its address stays', () => {
+  const page = select([event('a', 'MAMMA MIA', '2027-01-12'), event('b', 'Mamma Mia!', '2027-01-13')]).titles;
+  assert.deepEqual(page.map(t => [t.slug, t.title, t.rows.length]), [['mamma-mia', 'Mamma Mia!', 2]]);
+  assert.equal(select([event('c', 'Mamma Mia revival', '2027-01-12')]).titles[0].title, 'Mamma Mia revival');
+});

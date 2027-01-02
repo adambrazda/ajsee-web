@@ -104,6 +104,55 @@ function ownTexts(config, city, group) {
   return { texts, spoken: performance ? Object.fromEntries(TITLE_LANGS.map(lang => [lang, { label: house.texts[lang].performance.label, text: house.texts[lang].performance[performance] }])) : {} };
 }
 
+// The same show on tour. Names often end with the town ("Crazy Show - Plzeň"),
+// and one name can be different productions, so equal names alone are not enough:
+// the seller must list one event, or both texts must tell the same story.
+export function tourName(title, city) {
+  const town = titleSlug(city), parts = clean(title).split(/\s+[–—|-]\s+|\s*\|\s*/).filter(part => titleSlug(part) !== town);
+  const name = titleSlug(parts.join(' '));
+  return town && name.endsWith('-' + town) ? name.slice(0, -town.length - 1) : name;
+}
+const storyWords = text => new Set(titleSlugWords(text).filter(word => word.length >= 5));
+const titleSlugWords = text => String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/);
+export function sameShow(a, b) {
+  if (a.partner === b.partner && a.show && a.show === b.show) return true;
+  if (a.name !== b.name || a.text.length < MIN_DESCRIPTION || b.text.length < MIN_DESCRIPTION) return false;
+  a.words ||= storyWords(a.text); b.words ||= storyWords(b.text);
+  const [small, large] = a.words.size < b.words.size ? [a.words, b.words] : [b.words, a.words];
+  return small.size >= 6 && [...small].filter(word => large.has(word)).length >= small.size * 0.6;
+}
+const ELSEWHERE_LIMIT = 8;
+function addElsewhere(cities, eligible, deadlineOf) {
+  const shows = new Map(), own = new Map(), byId = new Map();
+  for (const city of cities) for (const title of city.titles) for (const row of title.rows) own.set(row.id, { city, title });
+  for (const event of eligible) {
+    // Ticketmaster describes ticketing terms, never the show.
+    if (event.partner === 'ticketmaster') continue;
+    const location = resolveEventLocation(event), name = tourName(featuredEventTitle(event), location.actualCity);
+    if (!name || !location.actualCity || !['CZ', 'SK'].includes(location.country)) continue;
+    const { date, time } = eventLocalStart(event);
+    const stop = { id: event.id, name, town: titleSlug(location.actualCity), city: clean(location.actualCity), venue: clean(location.venueName), partner: event.partner, show: event.partner === 'colosseumticket' ? String(event.providerEventId || '') : '', text: description(event),
+      date, time: time ? time.slice(0, 5) : '', href: homeFeaturedTicketsHref(event), startsAt: time ? new Date(eventStartInstant(event)).toISOString() : date,
+      expiresAt: Math.min(deadlineOf(event), time ? eventStartInstant(event) : eventStartInstant({ date, time: '23:59', timezone: eventDateBounds(event).timezone })) };
+    byId.set(event.id, stop);
+    for (const key of new Set([name, stop.show && 'show:' + stop.show].filter(Boolean))) (shows.get(key) || shows.set(key, []).get(key)).push(stop);
+  }
+  for (const city of cities) for (const title of city.titles) {
+    const stops = title.rows.map(row => byId.get(row.id)).filter(Boolean), towns = new Set(stops.map(stop => stop.town));
+    const found = new Map();
+    for (const other of new Set(stops.flatMap(stop => [...(shows.get(stop.name) || []), ...(stop.show ? shows.get('show:' + stop.show) || [] : [])]))) {
+      if (towns.has(other.town) || matchesCityIdentity(other.city, city.name) || !stops.some(stop => sameShow(stop, other))) continue;
+      const known = found.get(other.town);
+      if (!known || other.startsAt < known.startsAt) found.set(other.town, other);
+    }
+    title.elsewhere = [...found.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id)).slice(0, ELSEWHERE_LIMIT)
+      .map(({ id, city: name, venue, partner, date, time, href, startsAt, expiresAt }) => {
+        const target = own.get(id);
+        return { id, city: name, venue, partner, date, time, href, startsAt, expiresAt, ...(target ? { citySlug: target.city.slug, slug: target.title.slug } : {}) };
+      });
+  }
+}
+
 export function selectTitlePages(events, config, { now = new Date(), categoryOf = () => 'stage', deadlineOf = () => Infinity } = {}) {
   // Colosseum omits the country of some venues; its market feed supplies it.
   const located = events.map(event => event.partner === 'colosseumticket' && event.sourceMarket && !resolveEventLocation(event).country
@@ -123,7 +172,7 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
     if (seen.some(use => use.id !== id && use.text !== description(event) && (use.partner === event.partner ? use.venue !== location.venueName : !sameVenue(use.venue, location.venueName)))) shared.add(key);
     seen.push({ id, partner: event.partner, venue: location.venueName, text: description(event) });
   }
-  return config.cities.filter(city => city.enabled).map(city => {
+  const cities = config.cities.filter(city => city.enabled).map(city => {
     const groups = new Map();
     for (const event of eligible) {
       const location = resolveEventLocation(event);
@@ -168,6 +217,8 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
     }
     return { ...city, titles, listed, aliases: [...aliases] };
   });
+  addElsewhere(cities, eligible, deadlineOf);
+  return cities;
 }
 
 const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -187,7 +238,8 @@ const STYLE = `<style data-title-pages>
 .title-find[hidden],.title-az [hidden],.title-none[hidden]{display:none}.title-none{margin:24px 0}
 /* The artwork stays complete and is never enlarged; its own blurred colours fill the frame. */
 .title-page .detail-image-wrap{position:relative;border:0}.title-page .detail-image{position:relative;object-fit:scale-down}.title-page .title-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(24px) brightness(.75);transform:scale(1.2)}.title-page .title-dates li:last-child{border-bottom:0}.title-page .title-all{margin:18px 0 0}
-@media(max-width:760px){.title-az{columns:1}}</style>`.replace(/\n/g, '');
+.title-elsewhere .title-dates{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin:0}.title-elsewhere strong{display:block;color:var(--aj-text-strong,#10283f)}.title-elsewhere time{display:inline;font-weight:inherit;color:inherit}.title-elsewhere .title-buy{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--detail-button,#173b47);color:var(--detail-button-text,#fff);font-weight:600;text-decoration:none;white-space:nowrap}
+@media(max-width:760px){.title-az{columns:1}.title-elsewhere .title-dates{grid-template-columns:1fr}}</style>`.replace(/\n/g, '');
 
 export function renderDocument(shell, { lang, path, title, summary, body, schema = [], image = '', indexed = ['cs'], robots = indexed.includes(lang) ? '' : 'noindex, follow' }) {
   if (!shell.includes(HEAD_TOKEN) || !shell.includes(BODY_TOKEN)) throw Error('Missing event page shell');
@@ -251,6 +303,7 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
       <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written || auto ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : auto ? t.byAuto(seller) : t.byOriginal(seller))}</p>`}</section>
     </div>
     <script>(${installLandingExpiry.toString()})(document);</script>
+    ${elsewhereSection(page, lang, now)}
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e([translatedName(item, lang), item.rows[0].venue || city.name].filter(Boolean).join(' · '))}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;
   const title = t.pageTitle(named, t.city[city.slug]);
   const summary = excerpt(written?.lead || (native ? `${page.title} ${place}: ${page.description.replace(/\n/g, ' ')}` : `${page.title} · ${lead}`));
@@ -262,6 +315,29 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
   })), { '@type': 'BreadcrumbList', itemListElement: [['AJSEE', ORIGIN + prefix(lang) + '/'], [t.cityEvents(place), ORIGIN + cityHref], [page.title, canonical]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }];
   const indexed = indexableLanguages(page, city);
   return renderDocument(shell, { lang, path, title, summary, body, schema: indexed.includes(lang) ? schema : [], image: page.image, indexed });
+}
+
+// Serialised into the page: a page kept open or cached never offers a past date.
+export function installElsewhereExpiry(document) {
+  const section = document.querySelector('[data-title-elsewhere]');
+  if (!section) return;
+  const refresh = () => {
+    for (const row of section.querySelectorAll('[data-expires]')) if (!(Number(row.dataset.expires) > Date.now())) row.remove();
+    section.hidden = !section.querySelector('[data-expires]');
+  };
+  document.defaultView.addEventListener('pageshow', refresh);
+  refresh();
+}
+function elsewhereSection(page, lang, now) {
+  const t = TITLE_COPY[lang], stops = (page.elsewhere || []).filter(stop => stop.expiresAt > +now);
+  if (!stops.length) return '';
+  return `<section class="detail-related title-elsewhere" data-title-elsewhere aria-labelledby="elsewhere-title"><div class="detail-related-heading"><h2 id="elsewhere-title">${e(t.elsewhere)}</h2></div><ul class="title-dates">${stops.map(stop => {
+    const city = t.city[stop.citySlug] || stop.city, when = dateLabel(stop.date, lang);
+    const link = stop.slug
+      ? `<a class="title-buy" href="${titleRoute({ slug: stop.citySlug }, stop.slug, lang)}" aria-label="${e(t.tickets)} · ${e(page.title)} · ${e(city)}">${e(t.tickets)}</a>`
+      : `<a class="title-buy" href="${e(stop.href)}" target="_blank" rel="${partnerTicketLinkRel(stop.href, stop.partner)}" aria-label="${e(t.tickets)} · ${e(page.title)} · ${e(city)} · ${when} · ${e(sellers[stop.partner])}" data-placement="event_landing" data-partner="${e(stop.partner)}" data-event-id="${e(stop.id)}" data-event-title="${e(page.title)}" data-event-city="${e(stop.city)}">${e(t.tickets)}${ARROW}</a>`;
+    return `<li data-expires="${stop.expiresAt}"><div><strong>${e(city)}</strong><span><time datetime="${e(stop.startsAt)}">${when}</time>${stop.time ? ' · ' + e(stop.time) : ''}${stop.venue ? ' · ' + e(stop.venue) : ''}</span></div>${link}</li>`;
+  }).join('')}</ul></section><script>(${installElsewhereExpiry.toString()})(document);</script>`;
 }
 
 const initial = title => {

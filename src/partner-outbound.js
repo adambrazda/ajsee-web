@@ -165,7 +165,8 @@ export function partnerTicketLinkRel(href, partner) {
 }
 
 // Analytics needs the product path, never free-text search, coordinates,
-// fragments or arbitrary query parameters. The real anchor is never changed.
+// fragments or arbitrary query parameters. Only the Ticket.cz channel is
+// ever added to the real anchor.
 const analyticsUrl = url => url ? url.origin + url.pathname : '';
 
 export function buildPartnerOutboundPayload(link, {
@@ -296,6 +297,20 @@ export function trackPartnerOutboundLink(link, options = {}) {
   }
 }
 
+// Ticket.cz reports a commission without the event. Its "channel" parameter
+// names the event whose link was opened: never the visitor, so it needs no
+// consent and nothing is stored. Everything else in the link stays as it was.
+export function nameSmsticketChannel(link) {
+  const url = parseUrl(link?.getAttribute?.('href'), 'https://ajsee.cz');
+  if (!url || url.protocol !== 'https:' || !/^(?:www\.)?smsticket\.cz$/.test(url.hostname) ||
+    !url.searchParams.get('a_box') || url.searchParams.has('a_cha')) return false;
+  const slug = url.pathname.match(/^\/vstupenky\/(\d+[a-z0-9-]*)\/?$/i)?.[1].toLowerCase();
+  if (!slug) return false;
+  const channel = slug.length > 50 ? slug.slice(0, 51).replace(/-[^-]*$/, '').slice(0, 50) : slug;
+  link.setAttribute('href', url.href.replace(url.hash, '') + '&a_cha=' + channel.replace(/-+$/, '') + url.hash);
+  return true;
+}
+
 export function initPartnerOutboundTracking(doc = globalThis.document) {
   if (!doc || boundDocuments.has(doc)) return;
   boundDocuments.add(doc);
@@ -307,9 +322,13 @@ export function initPartnerOutboundTracking(doc = globalThis.document) {
   }
   const onActivation = activation => {
     const link = activation.target?.closest?.('a[href]');
-    if (link) trackPartnerOutboundLink(link, { activation });
+    if (!link) return;
+    nameSmsticketChannel(link);
+    trackPartnerOutboundLink(link, { activation });
   };
   // Delegation covers dynamically rendered results and translated/replaced CTAs.
   doc.addEventListener('click', onActivation, true);
   doc.addEventListener('auxclick', onActivation, true);
+  // "Open in a new tab" from the context menu uses the link as it is then.
+  doc.addEventListener('contextmenu', event => nameSmsticketChannel(event.target?.closest?.('a[href]')), true);
 }

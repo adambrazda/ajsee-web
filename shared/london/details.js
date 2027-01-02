@@ -3,6 +3,9 @@
 import { pageData, SOURCE } from './catalogue.js';
 
 export const DETAILS_PER_BUILD = 160;
+// Shows read together also expire together. Known ones are therefore renewed in
+// small nightly parts, and a slow seller can never use up the build time.
+export const REFRESH_PER_BUILD = 40, DETAILS_TIME = 90000;
 const FRESH = 7 * 86400000, KEEP = 60 * 86400000;
 const day = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
 const line = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -28,7 +31,7 @@ export function normalizeDetail(product, observedAt) {
     address: [venue.streetAddress1, [venue.city, venue.postalCode].map(line).filter(Boolean).join(' ')].map(line).filter(Boolean).join(', '), station: line(venue.nearestPublicTransport) };
 }
 
-export async function readDetails(products, previous, { fetchFn = fetch, now = new Date(), limit = DETAILS_PER_BUILD, wait = ms => new Promise(done => setTimeout(done, ms)), log = console } = {}) {
+export async function readDetails(products, previous, { fetchFn = fetch, now = new Date(), limit = DETAILS_PER_BUILD, refresh = REFRESH_PER_BUILD, clock = Date.now, wait = ms => new Promise(done => setTimeout(done, ms)), log = console } = {}) {
   const items = {}, age = id => +now - Date.parse(items[id]?.observedAt || 0);
   for (const { id } of products) {
     const old = previous?.version === 1 && previous.items?.[id];
@@ -36,9 +39,10 @@ export async function readDetails(products, previous, { fetchFn = fetch, now = n
   }
   // Missing ones first, in the order of the offer; then the oldest.
   const due = products.filter(({ id }) => age(id) > FRESH).sort((a, b) => Number(Boolean(items[a.id])) - Number(Boolean(items[b.id])) || age(b.id) - age(a.id) || a.order - b.order);
+  const missing = due.filter(({ id }) => !items[id]), known = due.filter(({ id }) => items[id]).slice(0, refresh), started = clock();
   let failures = 0;
-  for (const { id, url } of due.slice(0, limit)) {
-    if (failures >= 3) break;
+  for (const { id, url } of [...missing, ...known].slice(0, limit)) {
+    if (failures >= 3 || clock() - started > DETAILS_TIME) break;
     try {
       await wait(250);
       const response = await fetchFn(url, { headers: { Accept: 'text/html', 'User-Agent': 'AJSEE-site-build/1.0 (+https://ajsee.cz)' }, signal: AbortSignal.timeout(15000) });

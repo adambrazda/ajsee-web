@@ -7,7 +7,7 @@ import descriptions from '../content/london/descriptions.json' with { type: 'jso
 import hooks from '../content/london/hooks.json' with { type: 'json' };
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { normalizeProduct, ownLink, readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
-import { normalizeDetail, readDetails } from '../shared/london/details.js';
+import { normalizeDetail, readDetails, REFRESH_PER_BUILD } from '../shared/london/details.js';
 import { LONDON_COPY } from '../shared/london/copy.js';
 import { readLive, selectLive } from '../shared/london/live.js';
 import { isLondonTheatre, mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
@@ -127,6 +127,20 @@ test('details are read gradually, kept between builds and never block the page',
   count = 0;
   const failed = await readDetails(catalogue.products, second, { ...options, fetchFn: async () => { count++; throw Error('down'); } });
   assert.deepEqual([count, Object.keys(failed.items).length], [3, 20]);
+});
+
+test('shows read together are renewed in small parts within a fixed time', async () => {
+  const products = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, order: i, url: 'https://example.com/shows/' + (i + 1) }));
+  const old = { version: 1, items: Object.fromEntries(products.slice(0, 95).map(({ id }) => [id, { observedAt: new Date(+now - 8 * 86400000).toISOString(), about: [] }])) };
+  const seen = [], read = async url => { const id = Number(url.match(/(\d+)$/)[1]); seen.push(id); return new Response(html({ product: { ...lion, id } })); };
+  const options = { now, wait: async () => {}, log: { warn() {} }, fetchFn: read };
+  const next = await readDetails(products, old, options);
+  assert.deepEqual([seen.length, seen.slice(0, 5), Object.keys(next.items).length], [45, [96, 97, 98, 99, 100], 100]);
+  // The whole offer is renewed within a week.
+  assert.ok(REFRESH_PER_BUILD * 7 > 235);
+  seen.length = 0; let time = 0;
+  const slow = await readDetails(products, old, { ...options, clock: () => (time += 20000) });
+  assert.deepEqual([seen.length, Object.keys(slow.items).length], [4, 99]);
 });
 
 test('a show page sells the right show and is indexed only in languages with its own text', () => {

@@ -8,6 +8,15 @@ const LIMIT = 24, FRESH = 3 * 86400000;
 const EXTRA = /\b(?:parking|car park|coach|shuttle|vip|hospitality|package|premium|upgrade|fast[\s-]?track|add[\s-]?on|lounge|dining|suite|box office test|camping|tour of|stadium tour|membership|season ticket)\b/i;
 const line = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 
+// Some UK sport is sold on other platforms, where our commission does not apply.
+export function onTicketmasterUk(href) {
+  try {
+    let url = new URL(href, 'https://ajsee.cz');
+    for (const key of ['to', 'u']) if (url.searchParams.get(key)) url = new URL(url.searchParams.get(key));
+    return /(?:^|\.)(?:ticketmaster\.co|ticketweb)\.uk$/.test(url.hostname);
+  } catch { return false; }
+}
+
 export function selectLive(raw, kind, now = new Date()) {
   const items = [];
   for (const source of raw) {
@@ -18,7 +27,7 @@ export function selectLive(raw, kind, now = new Date()) {
     const expiresAt = Date.parse(source.dates?.start?.dateTime || day.startLocalDate + 'T18:00:00Z');
     // The same tour on more nights is one card with its nearest date.
     const name = line(source._embedded.attractions?.[0]?.name || source.name).toLowerCase(), image = String(event.image || '');
-    if (!(expiresAt > +now) || !/^https:\/\/s1\.ticketm\.net\//.test(image) || !event.url || event.url === '#') continue;
+    if (!(expiresAt > +now) || !/^https:\/\/s1\.ticketm\.net\//.test(image) || !onTicketmasterUk(event.url)) continue;
     const item = { id: event.id, name, title: line(source.name), kind, date: day.startLocalDate, time: day.timeTBA || day.noSpecificTime ? '' : line(day.startLocalTime).slice(0, 5), venue: line(venue.name), image, href: event.url, expiresAt };
     const known = items.findIndex(other => other.name === name);
     if (known < 0) items.push(item); else if (item.expiresAt < items[known].expiresAt) items[known] = item;
@@ -28,7 +37,7 @@ export function selectLive(raw, kind, now = new Date()) {
 
 export function currentLive(live, now = new Date()) {
   if (live?.version !== 1 || !Array.isArray(live.items) || !(+now - Date.parse(live.observedAt) < FRESH)) return [];
-  return live.items.filter(item => item.expiresAt > +now + 3600000);
+  return live.items.filter(item => item.expiresAt > +now + 3600000 && onTicketmasterUk(item.href));
 }
 
 export async function readLive({ env = process.env, now = new Date(), fetchGuarded = fetchTicketmasterGuarded, previous = async () => null, log = console } = {}) {

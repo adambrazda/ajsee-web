@@ -9,7 +9,7 @@ import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
 import { normalizeProduct, ownLink, readCatalogue, validCatalogue, withFreshPrices } from '../shared/london/catalogue.js';
 import { normalizeDetail, readDetails, REFRESH_PER_BUILD } from '../shared/london/details.js';
 import { LONDON_COPY } from '../shared/london/copy.js';
-import { readLive, selectLive } from '../shared/london/live.js';
+import { onTicketmasterUk, readLive, selectLive } from '../shared/london/live.js';
 import { isLondonTheatre, mapTicketmasterEvent } from '../src/adapters/ticketmaster.js';
 import { londonIndex, londonMatches } from '../shared/london/search.js';
 import { installLondon, renderLondon, renderShow, showSlugs } from '../shared/london/page.js';
@@ -216,6 +216,11 @@ test('concerts and sport come from Ticketmaster; London theatre never does', asy
   assert.equal(cards.length, 3);
   assert.ok(cards.every(card => card.querySelector('a').rel.includes('sponsored') && card.querySelector('time')) && !doc.querySelector('.ldn-live i'));
   assert.equal(parse({ live, now: new Date('2027-01-10') }).window.document.querySelector('.ldn-live'), null);
+});
+
+test('London concerts and sport lead only to shops where our commission applies', () => {
+  const link = target => '/.netlify/functions/tmOutbound?cc=GB&to=' + encodeURIComponent('https://ticketmaster.evyy.net/c/1/2/3?utm_medium=affiliate&u=' + encodeURIComponent(target));
+  for (const [href, own] of [[link('https://www.ticketmaster.co.uk/a/event/1'), true], [link('https://www.eticketing.co.uk/saracens/1'), false], [link('https://www.universe.com/events/a'), false], ['https://www.ticketmaster.co.uk.example.com/', false], ['#', false]]) assert.equal(onTicketmasterUk(href), own, href);
 });
 
 test('the Events search finds London shows by city, wish and local title, and stays silent elsewhere', () => {

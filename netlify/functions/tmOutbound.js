@@ -22,6 +22,8 @@
 //   ale typicky nemá Impact market wrapper.
 // ---------------------------------------------------------
 
+import { isAutomatedVisitor } from '../../shared/automated-visitor.js';
+
 const AJSEE_IMPACT_ID = '7218577';
 const AJSEE_SHARED_ID = 'ajsee_web_events';
 const AJSEE_PARTNER_PROPERTY_ID = '8292139';
@@ -269,8 +271,15 @@ function isUniverseHost(hostname = '') {
   return host === 'universe.com' || host.endsWith('.universe.com');
 }
 
+// Ticketmaster's own platforms for clubs and tournaments. Its feed sends us
+// there for some UK sport; without an Impact mapping they stay direct.
+function isTicketmasterSportHost(hostname = '') {
+  const host = normalizeHost(hostname);
+  return ['eticketing.co.uk', 'tmtickets.co.uk'].some((name) => host === name || host.endsWith(`.${name}`));
+}
+
 function isAllowedDestinationHost(hostname = '') {
-  return isTicketmasterDestinationHost(hostname) || isUniverseHost(hostname);
+  return isTicketmasterDestinationHost(hostname) || isUniverseHost(hostname) || isTicketmasterSportHost(hostname);
 }
 
 function getMarketConfig(destinationUrl = '') {
@@ -963,7 +972,12 @@ export const handler = async (event) => {
   }
 
   if (IMPACT_TRACKING_MODE === 'standard') {
-    const result = standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry);
+    const standard = standardBrowserDestination(rawUrl, cleanDestinationUrl, expectedCountry);
+    // Robots get the same event without the affiliate link, so that reports
+    // count people only.
+    const result = isAutomatedVisitor(event.headers) && isImpactTicketmasterHost(new URL(standard.url).hostname)
+      ? { url: cleanDestinationUrl, reason: 'automated_visitor' }
+      : standard;
     const metadata = { reason: result.reason, expectedCountry, eventId: cleanEventId(q.eid || q.eventId || '') };
     if (result.reason.includes('direct') || result.reason === 'unsafe_destination') {
       console.warn('[tmOutbound] Standard browser route without affiliate tracking:', metadata);

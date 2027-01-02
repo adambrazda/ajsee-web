@@ -663,3 +663,37 @@ test('legacy shortlink normalization, unknown slugs and unsupported methods reta
     globalThis.fetch = priorFetch;
   }
 });
+
+test('robots reach the same event without an affiliate link and people keep it', async () => {
+  const { isAutomatedVisitor } = await import('../shared/automated-visitor.js');
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36';
+  const safari = version => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Mobile/15E148 Safari/604.1`;
+  const click = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate' };
+  for (const [headers, robot] of [
+    [{ 'user-agent': chrome, ...click }, false], [{ 'User-Agent': chrome, 'Sec-Fetch-Site': 'none' }, false],
+    [{ 'user-agent': chrome }, true], [{ 'user-agent': chrome, ...click, 'sec-purpose': 'prefetch' }, true],
+    [{ 'user-agent': safari('15.6') }, false], [{ 'user-agent': safari('27.2') }, true], [{ 'user-agent': safari('27.2'), ...click }, false],
+    [{ 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS]' }, false],
+    [{ 'user-agent': 'Mozilla/5.0 (Linux; Android 13; CUBOT X70) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36', ...click }, false],
+    [{ 'user-agent': chrome + ' (compatible; meta-externalagent/1.1)', ...click }, true], [{ 'user-agent': 'Mozilla/5.0 (compatible; ExaSearchBot/1.0)' }, true],
+    [{ 'user-agent': '' }, true], [undefined, false]
+  ]) assert.equal(isAutomatedVisitor(headers), robot, JSON.stringify(headers));
+  const { handler } = await import(moduleUrl.href + '?visitors');
+  const log = console.info; console.info = () => {};
+  try {
+    const location = async headers => (await handler({ ...event, headers })).headers.Location;
+    assert.equal(new URL(await location({ 'user-agent': chrome, ...click })).hostname, 'ticketmaster.evyy.net');
+    assert.equal(await location({ 'user-agent': chrome }), target);
+  } finally { console.info = log; }
+});
+
+test('UK sport sold on Ticketmaster club platforms opens the event, not the home page', async () => {
+  const { handler } = await import(moduleUrl.href + '?sport'), log = console.warn; console.warn = () => {};
+  try {
+    const location = async to => (await handler({ httpMethod: 'GET', queryStringParameters: { to, cc: 'GB' } })).headers.Location;
+    const club = 'https://www.eticketing.co.uk/saracens/EDP/Event/Index/561';
+    assert.equal(await location('https://ticketmaster.evyy.net/c/7218577/2038758/24023?u=' + encodeURIComponent(club + '?utm_source=Ticketmaster') + '&utm_medium=affiliate'), club);
+    assert.equal(await location('https://eurohockey27.tmtickets.co.uk/EDP/Event/Index/10'), 'https://eurohockey27.tmtickets.co.uk/EDP/Event/Index/10');
+    for (const bad of ['https://eticketing.co.uk.example.com/', 'https://noteticketing.co.uk/']) assert.equal(await location(bad), 'https://www.ticketmaster.co.uk/');
+  } finally { console.warn = log; }
+});

@@ -71,7 +71,10 @@ clickout is not a confirmed order or commission.
 ## Commercial invariants
 
 - Ticketmaster retains its existing server `tmOutbound` / Impact route.
-- ColosseumTicket and SMS Ticket keep the exact original `a_box` links.
+- ColosseumTicket and SMS Ticket keep the exact original `a_box` links. When an
+  SMS Ticket link is opened, `a_cha` (the AffilBox channel, format confirmed by the
+  partner link generator on 2 January 2027) is added with the event slug, so a
+  commission e-mail shows which event was opened. It never identifies a visitor.
 - TodayTix keeps `ajsee.tixculture.com`, including the specific show URL.
 - TrustedStays keeps the existing referral URL and campaign parameters.
 - Amazing Places uses campaign `9` for bookings and campaign `3` for vouchers.

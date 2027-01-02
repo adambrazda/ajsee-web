@@ -274,3 +274,27 @@ test('official Nova Scena ticket links retain analytics without counting as affi
     dom.window.close();
   }
 });
+
+test('a Ticket.cz link names the opened event as its channel and keeps the affiliate code', async () => {
+  const { JSDOM } = await import('jsdom');
+  const { initPartnerOutboundTracking: init, nameSmsticketChannel } = await import('../src/partner-outbound.js');
+  const sms = 'https://www.smsticket.cz/vstupenky/';
+  const dom = new JSDOM(`<body><a id="a" href="${sms}79335-hvezdne-muzikaly-spolecenske-centrum-bystrc-brno?a_box=x1"><b>Vstupenky</b></a>
+    <a id="b" href="${sms}7-koncert?a_box=x1&amp;a_cha=own">b</a><a id="c" href="https://www.smsticket.cz.example.com/vstupenky/7-koncert?a_box=x1">c</a>
+    <a id="d" href="https://colosseumticket.cz/cs/akce/7?a_box=x1">d</a><a id="e" href="${sms}7-koncert">e</a><a id="f" href="${sms}8?a_box=x1#termin">f</a></body>`, { url: 'https://ajsee.cz/akce/brno/' });
+  const doc = dom.window.document, href = id => doc.getElementById(id).getAttribute('href');
+  const untouched = ['b', 'c', 'd', 'e'].map(href);
+  init(doc);
+  doc.addEventListener('click', event => event.preventDefault());
+  for (const id of ['b', 'c', 'd', 'e']) doc.getElementById(id).click();
+  assert.deepEqual(['b', 'c', 'd', 'e'].map(href), untouched);
+  const named = sms + '79335-hvezdne-muzikaly-spolecenske-centrum-bystrc-brno?a_box=x1&a_cha=79335-hvezdne-muzikaly';
+  for (let i = 0; i < 2; i++) { doc.querySelector('b').click(); assert.equal(href('a'), named); }
+  doc.getElementById('f').dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true }));
+  assert.equal(href('f'), sms + '8?a_box=x1&a_cha=8#termin');
+  assert.equal(nameSmsticketChannel(null), false);
+  // No consent was given: nothing is measured or stored.
+  assert.equal(dom.window.dataLayer, undefined);
+  assert.equal(dom.window.localStorage.length, 0);
+  dom.window.close();
+});

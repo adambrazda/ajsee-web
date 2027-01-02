@@ -75,7 +75,8 @@ for (const event of events) {
     assert.equal(commands[0][2].page_type, 'event-detail');
     assert.equal(commands[0][2].page_language, 'cs');
     assert.equal(commands[0][2].product_type, 'tickets');
-    assert.equal(link.getAttribute('href'), event.tickets);
+    // Ticket.cz also learns which event was opened; the rest never changes.
+    assert.equal(link.getAttribute('href').replace(/&a_cha=\d[a-z0-9-]*$/, event.partner === 'smsticket' ? '' : '$&'), event.tickets);
     dom.window.close();
   });
 }

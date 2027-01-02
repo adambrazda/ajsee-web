@@ -218,3 +218,42 @@ test('a namesake outside the theatre keeps the text of its seller', () => {
   assert.match(doc.querySelector('meta[name=robots]').content, /noindex/);
   assert.equal(doc.querySelector('.detail-editorial p').lang, 'cs');
 });
+
+test('a show on tour names its other towns in every language and keeps different productions apart', async () => {
+  const { TITLE_COPY: copy } = await import('../shared/title-pages-copy.js');
+  const at = (id, title, town, date, extra = {}) => event(id, title, date, { location: { city: town, country: 'CZ' }, venue: { name: 'Sál ' + id }, ...extra });
+  const story = { cs: 'Loupežník Lotrando putuje za princeznou Zubejdou a cestou potkává drvoštěpa, doktora a sultána v pohádkovém muzikálu.' };
+  const other = { cs: 'Úplně jiná inscenace souboru z Kladna vypráví detektivní příběh ztraceného náhrdelníku a podezřelého komorníka.' };
+  const events = [at('p', 'Lotrando - Plzeň', 'Plzeň', '2027-06-24', { description: story }), at('k', 'Lotrando - Kuks', 'Kuks', '2027-06-20', { description: story }), at('k2', 'Lotrando - Kuks', 'Kuks', '2027-06-21', { description: story }),
+    at('b', 'Lotrando | Brno', 'Brno', '2027-07-01', { description: story }), at('x', 'Lotrando', 'Kladno', '2027-05-01', { description: other }),
+    at('q', 'Hamlet', 'Plzeň', '2027-06-24', { providerEventId: 'same' }), at('r', 'Hamlet', 'Lednice', '2027-06-25', { providerEventId: 'same', description: { cs: 'Krátké' } })];
+  const city = select(events, now, 'plzen'), page = city.titles.find(title => title.base.startsWith('lotrando')), hamlet = city.titles.find(title => title.slug === 'hamlet');
+  assert.deepEqual(page.elsewhere.map(stop => [stop.city, stop.date, stop.slug]), [['Kuks', '2027-06-20', undefined], ['Brno', '2027-07-01', 'lotrando-brno']]);
+  assert.deepEqual(hamlet.elsewhere.map(stop => stop.city), ['Lednice']);
+  for (const lang of TITLE_LANGS) {
+    const doc = parse(renderTitlePage(shell, city, page, { now, lang })), section = doc.querySelector('[data-title-elsewhere]');
+    assert.equal(section.querySelector('h2').textContent, copy[lang].elsewhere);
+    const [seller, own] = section.querySelectorAll('a');
+    assert.ok(seller.rel.includes('sponsored') && seller.dataset.eventCity === 'Kuks' && seller.href.includes('a_box=test'));
+    assert.equal(own.getAttribute('href'), (lang === 'cs' ? '' : '/' + lang) + '/akce/brno/lotrando-brno/');
+    assert.equal(section.querySelectorAll('strong')[1].textContent, copy[lang].city.brno);
+    // Other towns are an offer of their own, never dates of this page.
+    assert.equal(doc.querySelectorAll('[data-landing-grid] li').length, 1);
+  }
+  assert.equal(new Set(TITLE_LANGS.map(lang => copy[lang].elsewhere)).size, 6);
+  const graph = JSON.parse(parse(renderTitlePage(shell, city, page, { now })).querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  assert.equal(graph.filter(item => item['@type'] === 'Event').length, 1);
+  const late = parse(renderTitlePage(shell, city, page, { now: new Date('2027-06-22T12:00:00Z') }));
+  assert.deepEqual([...late.querySelectorAll('[data-title-elsewhere] strong')].map(node => node.textContent), ['Brno']);
+  assert.equal(parse(renderTitlePage(shell, city, { ...page, elsewhere: [] }, { now })).querySelector('[data-title-elsewhere]'), null);
+});
+
+test('a passed date in another town disappears from an open page', async () => {
+  const { installElsewhereExpiry } = await import('../shared/title-pages.js');
+  const { document } = new JSDOM(`<section data-title-elsewhere><ul><li data-expires="1">a</li><li data-expires="${Date.now() + 9e6}">b</li></ul></section>`).window;
+  installElsewhereExpiry(document);
+  assert.equal(document.querySelectorAll('li').length, 1);
+  document.querySelector('li').dataset.expires = '1';
+  installElsewhereExpiry(document);
+  assert.equal(document.querySelector('section').hidden, true);
+});

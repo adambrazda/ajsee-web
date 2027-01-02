@@ -12,7 +12,7 @@ export const TITLE_COPY = {
     dates: 'Nejbližší termíny', single: 'Termín a vstupenky', tickets: 'Vstupenky', more: s => `Další termíny u ${s}`, from: x => `Od ${x}`,
     buy: s => `Vstupenky koupíte přímo u prodejce ${s}.`, and: ' a ', affiliate: 'Při nákupu přes náš odkaz může AJSEE získat provizi.', where: 'Kde',
     about: 'O akci', by: s => `Popis poskytl prodejce ${s}.`, byAuto: s => `Popis poskytl prodejce ${s}, přeloženo automaticky.`, byOriginal: s => `Popis v původním jazyce poskytl prodejce ${s}.`, material: s => `Propagační materiál poskytl ${s}.`, visual: t => `Propagační vizuál: ${t}`,
-    past: p => `Akce už proběhla. Podívejte se, co se ${p} chystá dál.`, elsewhere: 'Také v dalších městech', related: p => `Další akce ${p}`, open: 'Termíny a vstupenky',
+    past: p => `Akce už proběhla. Podívejte se, co se ${p} chystá dál.`, elsewhere: 'Také v dalších městech', stock: { plentiful: 'Dostatek míst', limited: 'Omezený počet míst', last: 'Poslední místa', sold_out: 'Vyprodáno' }, stockAt: (s, x) => `Volná místa podle ${s}, stav k ${x}. Během dne se mohou změnit.`, allSold: 'Teď je vyprodáno. Místa se někdy do prodeje vracejí.', verify: s => `Ověřit u ${s}`, related: p => `Další akce ${p}`, open: 'Termíny a vstupenky',
     pageTitle: (t, c) => `${t} ${c} – termíny a vstupenky | AJSEE`,
     listTitle: p => `Všechny akce ${p} – abecední přehled | AJSEE`, listHeading: p => `Všechny akce ${p} od A do Z`,
     listLead: 'Koncerty, divadlo, muzikály a sport na jednom místě. Vyberte si titul a podívejte se na termíny a vstupenky.',
@@ -32,7 +32,7 @@ export const TITLE_COPY = {
     dates: 'Upcoming dates', single: 'Date and tickets', tickets: 'Tickets', more: s => `More dates at ${s}`, from: x => `From ${x}`,
     buy: s => `Buy your tickets directly from ${s}.`, and: ' and ', affiliate: 'AJSEE may earn a commission when you buy through our link.', where: 'Where',
     about: 'About the event', by: s => `Description provided by ${s}.`, byAuto: s => `Description provided by ${s}, translated automatically.`, byOriginal: s => `Description provided by ${s} in the original language.`, material: s => `Promotional material provided by ${s}.`, visual: t => `Promotional artwork: ${t}`,
-    past: p => `This event has already taken place. See what else is coming up ${p}.`, elsewhere: 'Also in other cities', related: p => `More events ${p}`, open: 'Dates and tickets',
+    past: p => `This event has already taken place. See what else is coming up ${p}.`, elsewhere: 'Also in other cities', stock: { plentiful: 'Good availability', limited: 'Limited availability', last: 'Last few seats', sold_out: 'Sold out' }, stockAt: (s, x) => `Availability according to ${s} as of ${x}. It may change during the day.`, allSold: 'Currently sold out. Seats sometimes return to sale.', verify: s => `Check with ${s}`, related: p => `More events ${p}`, open: 'Dates and tickets',
     pageTitle: (t, c) => `${t} ${c} – dates and tickets | AJSEE`,
     listTitle: p => `All events ${p} from A to Z | AJSEE`, listHeading: p => `All events ${p} from A to Z`,
     listLead: 'Concerts, theatre, musicals and sport in one place. Choose a title to see its dates and tickets.',
@@ -52,7 +52,7 @@ export const TITLE_COPY = {
     dates: 'Nächste Termine', single: 'Termin und Tickets', tickets: 'Tickets', more: s => `Weitere Termine bei ${s}`, from: x => `Ab ${x}`,
     buy: s => `Tickets kaufen Sie direkt bei ${s}.`, and: ' und ', affiliate: 'Bei einem Kauf über unseren Link kann AJSEE eine Provision erhalten.', where: 'Wo',
     about: 'Über die Veranstaltung', by: s => `Beschreibung von ${s}.`, byAuto: s => `Beschreibung von ${s}, automatisch übersetzt.`, byOriginal: s => `Beschreibung von ${s} in der Originalsprache.`, material: s => `Werbematerial bereitgestellt von ${s}.`, visual: t => `Werbemotiv: ${t}`,
-    past: p => `Diese Veranstaltung hat bereits stattgefunden. Entdecken Sie, was ${p} als Nächstes ansteht.`, elsewhere: 'Auch in anderen Städten', related: p => `Weitere Veranstaltungen ${p}`, open: 'Termine und Tickets',
+    past: p => `Diese Veranstaltung hat bereits stattgefunden. Entdecken Sie, was ${p} als Nächstes ansteht.`, elsewhere: 'Auch in anderen Städten', stock: { plentiful: 'Viele freie Plätze', limited: 'Begrenzte Plätze', last: 'Letzte Plätze', sold_out: 'Ausverkauft' }, stockAt: (s, x) => `Freie Plätze laut ${s}, Stand ${x}. Sie können sich im Laufe des Tages ändern.`, allSold: 'Derzeit ausverkauft. Manchmal kommen Plätze wieder in den Verkauf.', verify: s => `Bei ${s} prüfen`, related: p => `Weitere Veranstaltungen ${p}`, open: 'Termine und Tickets',
     pageTitle: (t, c) => `${t} ${c} – Termine und Tickets | AJSEE`,
     listTitle: p => `Alle Veranstaltungen ${p} von A bis Z | AJSEE`, listHeading: p => `Alle Veranstaltungen ${p} von A bis Z`,
     listLead: 'Konzerte, Theater, Musicals und Sport an einem Ort. Wählen Sie einen Titel und sehen Sie Termine und Tickets.',
@@ -72,7 +72,7 @@ export const TITLE_COPY = {
     dates: 'Najbližšie termíny', single: 'Termín a vstupenky', tickets: 'Vstupenky', more: s => `Ďalšie termíny u predajcu ${s}`, from: x => `Od ${x}`,
     buy: s => `Vstupenky kúpite priamo u predajcu ${s}.`, and: ' a ', affiliate: 'Pri nákupe cez náš odkaz môže AJSEE získať províziu.', where: 'Kde',
     about: 'O podujatí', by: s => `Popis poskytol predajca ${s}.`, byAuto: s => `Popis poskytol predajca ${s}, preložené automaticky.`, byOriginal: s => `Popis v pôvodnom jazyku poskytol predajca ${s}.`, material: s => `Propagačný materiál poskytol ${s}.`, visual: t => `Propagačný vizuál: ${t}`,
-    past: p => `Podujatie sa už uskutočnilo. Pozrite si, čo sa ${p} chystá ďalej.`, elsewhere: 'Aj v ďalších mestách', related: p => `Ďalšie podujatia ${p}`, open: 'Termíny a vstupenky',
+    past: p => `Podujatie sa už uskutočnilo. Pozrite si, čo sa ${p} chystá ďalej.`, elsewhere: 'Aj v ďalších mestách', stock: { plentiful: 'Dostatok miest', limited: 'Obmedzený počet miest', last: 'Posledné miesta', sold_out: 'Vypredané' }, stockAt: (s, x) => `Voľné miesta podľa ${s}, stav k ${x}. Počas dňa sa môžu zmeniť.`, allSold: 'Teraz je vypredané. Miesta sa niekedy vracajú do predaja.', verify: s => `Overiť u ${s}`, related: p => `Ďalšie podujatia ${p}`, open: 'Termíny a vstupenky',
     pageTitle: (t, c) => `${t} ${c} – termíny a vstupenky | AJSEE`,
     listTitle: p => `Všetky podujatia ${p} – abecedný prehľad | AJSEE`, listHeading: p => `Všetky podujatia ${p} od A po Z`,
     listLead: 'Koncerty, divadlo, muzikály a šport na jednom mieste. Vyberte si titul a pozrite si termíny a vstupenky.',
@@ -92,7 +92,7 @@ export const TITLE_COPY = {
     dates: 'Najbliższe terminy', single: 'Termin i bilety', tickets: 'Bilety', more: s => `Więcej terminów w ${s}`, from: x => `Od ${x}`,
     buy: s => `Bilety kupisz bezpośrednio u sprzedawcy ${s}.`, and: ' i ', affiliate: 'AJSEE może otrzymać prowizję za zakup dokonany przez nasz link.', where: 'Gdzie',
     about: 'O wydarzeniu', by: s => `Opis udostępnił sprzedawca ${s}.`, byAuto: s => `Opis udostępnił sprzedawca ${s}, przetłumaczono automatycznie.`, byOriginal: s => `Opis w oryginalnym języku udostępnił sprzedawca ${s}.`, material: s => `Materiał promocyjny udostępnił ${s}.`, visual: t => `Grafika promocyjna: ${t}`,
-    past: p => `To wydarzenie już się odbyło. Zobacz, co jeszcze czeka ${p}.`, elsewhere: 'Także w innych miastach', related: p => `Inne wydarzenia ${p}`, open: 'Terminy i bilety',
+    past: p => `To wydarzenie już się odbyło. Zobacz, co jeszcze czeka ${p}.`, elsewhere: 'Także w innych miastach', stock: { plentiful: 'Dużo wolnych miejsc', limited: 'Ograniczona liczba miejsc', last: 'Ostatnie miejsca', sold_out: 'Wyprzedane' }, stockAt: (s, x) => `Wolne miejsca według ${s}, stan na ${x}. W ciągu dnia mogą się zmienić.`, allSold: 'Obecnie wyprzedane. Miejsca czasem wracają do sprzedaży.', verify: s => `Sprawdź w ${s}`, related: p => `Inne wydarzenia ${p}`, open: 'Terminy i bilety',
     pageTitle: (t, c) => `${t} ${c} – terminy i bilety | AJSEE`,
     listTitle: p => `Wszystkie wydarzenia ${p} od A do Z | AJSEE`, listHeading: p => `Wszystkie wydarzenia ${p} od A do Z`,
     listLead: 'Koncerty, teatr, musicale i sport w jednym miejscu. Wybierz tytuł i sprawdź terminy oraz bilety.',
@@ -112,7 +112,7 @@ export const TITLE_COPY = {
     dates: 'Legközelebbi időpontok', single: 'Időpont és jegyek', tickets: 'Jegyek', more: s => `További időpontok: ${s}`, from: x => `Jegyek már ${x}-tól`,
     buy: s => `A jegyeket közvetlenül a jegyértékesítőnél vásárolhatod meg: ${s}.`, and: ' és ', affiliate: 'Az AJSEE jutalékot kaphat, ha a linkünkön keresztül vásárolsz.', where: 'Hol',
     about: 'Az eseményről', by: s => `A leírás forrása: ${s}.`, byAuto: s => `A leírás forrása: ${s}, automatikus fordítás.`, byOriginal: s => `Az eredeti nyelvű leírás forrása: ${s}.`, material: s => `A promóciós anyag forrása: ${s}.`, visual: t => `Promóciós kép: ${t}`,
-    past: p => `Ez az esemény már lezajlott. Nézd meg, mi várható még ${p}.`, elsewhere: 'Más városokban is látható', related: p => `További események ${p}`, open: 'Időpontok és jegyek',
+    past: p => `Ez az esemény már lezajlott. Nézd meg, mi várható még ${p}.`, elsewhere: 'Más városokban is látható', stock: { plentiful: 'Sok szabad hely', limited: 'Kevesebb szabad hely', last: 'Utolsó helyek', sold_out: 'Elfogyott' }, stockAt: (s, x) => `Szabad helyek a ${s} szerint, ${x} állapot. Napközben változhatnak.`, allSold: 'Jelenleg minden jegy elfogyott. Néha visszakerülnek helyek az értékesítésbe.', verify: s => `Ellenőrzés: ${s}`, related: p => `További események ${p}`, open: 'Időpontok és jegyek',
     pageTitle: (t, c) => `${t} ${c} – időpontok és jegyek | AJSEE`,
     listTitle: p => `Összes esemény ${p} A-tól Z-ig | AJSEE`, listHeading: p => `Összes esemény ${p} A-tól Z-ig`,
     listLead: 'Koncertek, színház, musicalek és sport egy helyen. Válassz egy címet, és nézd meg az időpontokat és a jegyeket.',
@@ -123,3 +123,5 @@ export const TITLE_COPY = {
     goneLead: 'Már lezajlott, vagy még nincs meghirdetve további időpont. Nézd meg, mi következik.', catalogue: 'Teljes eseménykatalógus'
   }
 };
+// Moment of the seller's figures, in the local time of the events.
+export const stockTime = (value, lang) => new Date(value).toLocaleString(TITLE_COPY[lang].locale, { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });

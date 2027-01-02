@@ -212,3 +212,13 @@ test('event headings contain only the title; translated subtitles remain visible
     dom.window.close();
   }
 });
+
+test('a sold-out occurrence says so instead of offering tickets; older figures are ignored', () => {
+  const event = { ...pilot.events.find(item => item.partner === 'colosseumticket'), startDate: '2027-02-10T19:00:00+01:00', status: 'scheduled', price: null };
+  const at = new Date('2027-01-05T12:00:00Z'), stock = status => ({ ...event, stock: { status, observedAt: '2027-01-05T03:40:00Z' } });
+  const sold = renderEventDetail(stock('sold_out'), { now: at });
+  assert.match(sold, /data-stock="sold_out">Vyprodáno</);
+  assert.match(sold, /detail-cta--check/);
+  assert.match(renderEventDetail(stock('last'), { now: at }), /Poslední místa/);
+  assert.doesNotMatch(renderEventDetail(stock('sold_out'), { now: new Date('2027-01-07T12:00:00Z') }), /Vyprodáno/);
+});

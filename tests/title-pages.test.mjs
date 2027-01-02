@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { TITLE_COPY, TITLE_LANGS } from '../shared/title-pages-copy.js';
 import { BODY_TOKEN, HEAD_TOKEN } from '../shared/event-details/page.js';
+import { readFingerprint } from '../scripts/build-indexnow.mjs';
 import { config, withAliases } from '../scripts/build-title-pages.mjs';
-import { GONE_ROUTE, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
+import { GONE_ROUTE, installStockExpiry, installTitleFind, partnerText, renderGonePage, renderTitleList, renderTitlePage, selectTitlePages, splitLead, titleSlug } from '../shared/title-pages.js';
 
 const now = new Date('2026-12-23T12:00:00Z');
 const shell = `<!doctype html><html lang="cs"><head>${HEAD_TOKEN}</head><body data-page="event-detail">${BODY_TOKEN}</body></html>`;
@@ -256,4 +257,45 @@ test('a passed date in another town disappears from an open page', async () => {
   document.querySelector('li').dataset.expires = '1';
   installElsewhereExpiry(document);
   assert.equal(document.querySelector('section').hidden, true);
+});
+
+test('free seats are shown as words; a sold-out date has no purchase link and the page survives', () => {
+  const seat = (id, date, seats) => event(id, 'Mamma Mia', date, { seats, seatsObservedAt: '2026-12-23T03:40:00Z', sourceMeta: { seatsStatus: 'available' }, price: { min: 100 + seats, max: 900, currency: 'CZK' } });
+  const city = select([seat('a', '2027-01-12', 0), seat('b', '2027-01-13', 7), seat('c', '2027-01-14', 30), seat('d', '2027-01-15', 90)]);
+  for (const lang of TITLE_LANGS) {
+    const t = TITLE_COPY[lang], doc = parse(renderTitlePage(shell, city, city.titles[0], { lang, now }));
+    assert.deepEqual([...doc.querySelectorAll('.title-stock')].map(x => x.textContent), [t.stock.last, t.stock.limited, t.stock.plentiful]);
+    assert.equal(doc.querySelector('.title-dates li').textContent.includes(t.stock.sold_out), true);
+    assert.equal(doc.querySelector('.title-dates li:first-child a'), null);
+    assert.equal(doc.querySelectorAll('.title-buy').length, 3);
+    assert.match(doc.querySelector('.detail-price').textContent, /107/);
+    assert.match(doc.querySelector('[data-stock-at]').textContent, /4[:.]40/);
+    assert.match(doc.querySelector('script[type="application/ld+json"]').textContent, /SoldOut/);
+  }
+  const sold = select([seat('a', '2027-01-12', 0)]), doc = parse(renderTitlePage(shell, sold, sold.titles[0], { now }));
+  assert.equal(sold.titles[0].slug, 'mamma-mia');
+  assert.equal(doc.querySelectorAll('.title-buy').length, 0);
+  assert.ok(doc.querySelector('.title-all-sold'));
+  assert.match(doc.querySelector('.detail-ticket a').textContent, /Ověřit u Colosseum/);
+  assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://ajsee.cz/akce/ostrava/mamma-mia/');
+});
+
+test('the nightly change of free seats is no new content for search engines', () => {
+  const page = seats => { const city = select([event('a', 'Mamma Mia', '2027-01-12', { seats, seatsObservedAt: '2026-12-23T0' + (seats % 9) + ':40:00Z', sourceMeta: { seatsStatus: 'available' } })]);
+    return readFingerprint(renderTitlePage(shell, city, city.titles[0], { now }), 'https://ajsee.cz/akce/ostrava/mamma-mia/'); };
+  assert.equal(page(90), page(5));
+  assert.notEqual(page(90), page(0));
+});
+
+test('old free seats disappear from a page left without a nightly build', () => {
+  const at = new Date(Date.now() - 27 * 3600000).toISOString(), doc = parse(`<p data-stock-note data-stock-at="${Date.parse(at)}">x</p><span data-stock-note>y</span><b>z</b>`);
+  installStockExpiry(doc);
+  assert.equal(doc.querySelectorAll('[data-stock-note]').length, 0);
+  assert.ok(doc.querySelector('b'));
+});
+
+test('the official name of a show is displayed and its address stays', () => {
+  const page = select([event('a', 'MAMMA MIA', '2027-01-12'), event('b', 'Mamma Mia!', '2027-01-13')]).titles;
+  assert.deepEqual(page.map(t => [t.slug, t.title, t.rows.length]), [['mamma-mia', 'Mamma Mia!', 2]]);
+  assert.equal(select([event('c', 'Mamma Mia revival', '2027-01-12')]).titles[0].title, 'Mamma Mia revival');
 });

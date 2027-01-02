@@ -51,7 +51,7 @@ test('verified inventory statuses produce distinct tones and seller-scoped sold-
  for(const [status,tone] of [['plentiful','green'],['limited','orange'],['last','red'],['sold_out','neutral'],['available','neutral'],['unavailable','neutral']]){
   assert.equal(eventInventoryState(inv({status,remaining:null}),now).tone,tone);
  }
- assert.match(renderEventCommerce(inv({status:'sold_out',remaining:0}),'cs',{now}),/Vyprodáno u prodejce/);
+ assert.match(renderEventCommerce(inv({status:'sold_out',remaining:0}),'cs',{now}),/>Vyprodáno</);
 });
 test('missing, stale, future, wrong-seller and contradictory inventory evidence never renders availability',()=>{
  for(const changes of [{observedAt:''},{observedAt:'2026-10-06T17:00:00Z'},{observedAt:'2026-10-06T19:00:00Z'},{source:'other'},{scope:'venue'},{status:'sold_out',remaining:5},{status:'last',remaining:0}]){
@@ -115,8 +115,8 @@ test('one seller badge sits next to the price above the purchase link',()=>{
  assert.equal(doc.querySelector('.event-image-frame > .event-partner-badge'),null);
  assert.equal(doc.querySelector('.event-card-footer .event-commerce-row').firstElementChild,badges[0]);
  assert.equal(doc.querySelector('.event-commerce-row > .event-commerce') !== null,true);
- assert.equal(doc.querySelector('.event-stock-label').textContent,'Omezená dostupnost');
- assert.match(doc.querySelector('.event-stock summary').title,/Omezená dostupnost/);
+ assert.equal(doc.querySelector('.event-stock-label').textContent,'Omezený počet míst');
+ assert.match(doc.querySelector('.event-stock summary').title,/Omezený počet míst/);
  dom.window.close();
 });
 
@@ -164,14 +164,21 @@ test('cards and detail retain price without a placeholder semaphore before inven
  dom.window.close();
 });
 
-test('verified seller sell-out disables only purchase while leaving event details accessible',()=>{
+test('verified seller sell-out removes only the purchase link while leaving event details accessible',()=>{
  const event=inv({status:'sold_out',remaining:0,observedAt:new Date().toISOString()});
  const dom=new JSDOM(renderSharedEventCard({event,ticketsHref:'https://example.com/tickets',ticketLabelHtml:'Vstupenky'}));
  const ticket=dom.window.document.querySelector('.btn-event.ticket');
- assert.equal(ticket.getAttribute('aria-disabled'),'true');
- assert.equal(ticket.hasAttribute('href'),false);
- assert.equal(ticket.textContent.trim(),'Vstupenky');
- assert.match(dom.window.document.querySelector('.event-sold-badge').textContent,/u prodejce/);
+ assert.equal(ticket,null);
+ assert.match(dom.window.document.querySelector('.event-sold-badge').textContent,/Vyprodáno/);
  assert.equal(dom.window.document.querySelectorAll('.js-event-detail').length,2);
  dom.window.close();
+});
+
+test('nightly free seats of ColosseumTicket give the approved levels and expire after a missed night',()=>{
+ const seen='2026-10-06T03:40:00Z', row=(seats,more={})=>({partner:'colosseumticket',seats,seatsObservedAt:seen,...more});
+ for(const [seats,status] of [[0,'sold_out'],[1,'last'],[10,'last'],[11,'limited'],[50,'limited'],[51,'plentiful']]) assert.equal(eventInventoryState(row(seats),now).status,status);
+ assert.equal(eventInventoryState(row(5),Date.parse(seen)+27*3600000).status,'unknown');
+ for(const bad of [row(null),row(-1),row(5,{partner:'smsticket'}),row(0,{seatsObservedAt:undefined}),row(0,{ticketOptions:[{provider:'smsticket'},{provider:'colosseumticket'}]})]) assert.equal(eventInventoryState(bad,now).status,'unknown');
+ // The exact number is out of date during the day and stays off the page.
+ assert.doesNotMatch(renderEventCommerce(row(7),'cs',{detail:true,now}),/class="event-stock-count"/);
 });

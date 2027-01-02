@@ -1,3 +1,5 @@
+import { eventStock } from '../../src/event-commerce.js';
+
 // Exact occurrence IDs own the detail. Missing data never changes its identity
 // or means cancellation. Prices have a shorter lifetime than the event itself.
 export const PRICE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -39,6 +41,7 @@ export function resolveEvent(event, snapshot, now = new Date()) {
     result.status = row.status;
     result.previousStartDate = row.previousStartDate || undefined;
     result.lastVerifiedAt = row.lastVerifiedAt;
+    result.stock = row.stock;
     if (row.venue?.name && row.venue?.city && row.venue.country === event.venue.country) result.venue = { ...event.venue, ...row.venue };
     result.price = row.price && Number.isFinite(row.price.minimum) && row.price.minimum > 0 && row.price.currency === 'CZK' && freshTimestamp(row.price.observedAt, now)
       ? { ...row.price, checkedAt: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', dateStyle: 'short' }).format(new Date(row.price.observedAt)) } : null;
@@ -103,5 +106,6 @@ export function advanceOccurrence(event, previous, record, observedAt) {
       ...(venue.city ? { city: String(venue.city).slice(0, 150) } : {}),
       ...(venue.address?.street ? { street: String(venue.address.street).slice(0, 250) } : {}) },
     price: !explicitStatus && amounts.length ? { minimum: Math.min(...amounts), currency: 'CZK', observedAt } : null,
+    ...(!explicitStatus && eventStock(record, observedAt) ? { stock: eventStock(record, observedAt) } : {}),
     lastVerifiedAt: observedAt, sourceState: 'ok' };
 }

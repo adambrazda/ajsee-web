@@ -18,7 +18,7 @@ export function compactHomeFeaturedEvent(event) {
   // Commercial links, dates, image framing and currency data stay intact.
   for (const key of ['id', 'partner', 'providerEventId', 'sourceId', 'sourceName', 'title', 'date', 'datetime', 'time', 'dateAvailability',
     'location', 'venue', 'image', 'imageAsset', 'imagePresentation', 'tickets', 'url', 'priceFrom', 'currency',
-    'price', 'priceOptions', 'priceRanges', 'saleStatus', 'category', 'homeFeatured']) {
+    'price', 'priceOptions', 'priceRanges', 'saleStatus', 'seats', 'seatsObservedAt', 'category', 'homeFeatured']) {
     if (event[key] !== undefined) result[key] = event[key];
   }
   if (event.taxonomy) {

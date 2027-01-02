@@ -1,5 +1,6 @@
 import { eventStartInstant, eventDateBounds, calendarDay } from './event-calendar.js';
 import { eventLocalStart } from './event-date-time.js';
+import { eventInventoryState } from './event-commerce.js';
 import { isSpectatorSport, isSocialBall } from './taxonomy/spectator-sport.js';
 
 export const HOME_FEATURED_CARD_LIMIT = 6;
@@ -89,7 +90,8 @@ export function homeFeaturedScore(event, config = {}, now = new Date()) {
 }
 
 export function selectHomeFeaturedEvents(events = [], config = {}, { now = new Date(), limit = HOME_FEATURED_CARD_LIMIT } = {}) {
-  const candidates = events.filter(event => isHomeFeaturedEligible(event, { ...config, now }));
+  // A sold-out date is no recommendation, although its own page stays useful.
+  const candidates = events.filter(event => isHomeFeaturedEligible(event, { ...config, now }) && eventInventoryState(event, +new Date(now)).status !== 'sold_out');
   candidates.sort((a, b) => homeFeaturedScore(b, config, now) - homeFeaturedScore(a, config, now) || eventStartInstant(a) - eventStartInstant(b) || String(a.id).localeCompare(String(b.id)));
   const selected = [], seen = new Set();
   let foreign = 0;
@@ -118,7 +120,7 @@ export function selectHomeFeaturedEvents(events = [], config = {}, { now = new D
 }
 
 export function buildHomeFeaturedPool(events, config = {}, { now = new Date(), limit = HOME_FEATURED_POOL_LIMIT } = {}) {
-  const eligible = events.filter(event => isHomeFeaturedEligible(event, { ...config, now }));
+  const eligible = events.filter(event => isHomeFeaturedEligible(event, { ...config, now }) && eventInventoryState(event, +new Date(now)).status !== 'sold_out');
   const pool = [], ids = new Set(), titleCounts = new Map();
   const add = event => {
     const key = featuredEventKey(event);

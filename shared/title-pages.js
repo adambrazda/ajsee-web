@@ -4,7 +4,8 @@ import { matchesCityIdentity } from './city/canonical.js';
 import { ORIGIN } from './event-details/state.js';
 import { BODY_TOKEN, HEAD_TOKEN } from './event-details/page.js';
 import { installLandingExpiry } from './event-landing-expiry.js';
-import { eventInventoryState } from '../src/event-commerce.js';
+import { officialTitle } from '../src/event-official-title.js';
+import { eventInventoryState, eventStock } from '../src/event-commerce.js';
 import { eventLocalStart } from '../src/event-date-time.js';
 import { eventDateBounds, eventStartInstant } from '../src/event-calendar.js';
 import { resolveEventLocation } from '../src/event-location.js';
@@ -13,7 +14,7 @@ import { featuredEventTitle, isHomeFeaturedEligible } from '../src/home-featured
 import { homeFeaturedTicketsHref } from '../src/home-featured.js';
 import { partnerTicketLinkRel } from '../src/partner-outbound.js';
 import { AMAZING_PLACES_BOOKING_URL, AMAZING_PLACES_EVENT_COUNTRIES } from './amazing-places.js';
-import { TITLE_COPY, TITLE_LANGS } from './title-pages-copy.js';
+import { TITLE_COPY, TITLE_LANGS, stockTime } from './title-pages-copy.js';
 import STAY from '../content/event-detail-copy.json' with { type: 'json' };
 import { escapeHtml as e, PARTNERS } from '../scripts/event-detail-pilot.mjs';
 
@@ -121,17 +122,24 @@ export function sameShow(a, b) {
   const [small, large] = a.words.size < b.words.size ? [a.words, b.words] : [b.words, a.words];
   return small.size >= 6 && [...small].filter(word => large.has(word)).length >= small.size * 0.6;
 }
+// Free seats of a date, where the seller publishes them. A sold-out date stays on
+// the page, so that the visitor sees it instead of finding out at the seller.
+const stockOf = (event, now) => {
+  const stock = eventStock(event, now);
+  return stock ? { stock: stock.status, stockAt: stock.observedAt } : {};
+};
 const ELSEWHERE_LIMIT = 8;
-function addElsewhere(cities, eligible, deadlineOf) {
+function addElsewhere(cities, eligible, deadlineOf, now) {
   const shows = new Map(), own = new Map(), byId = new Map();
   for (const city of cities) for (const title of city.titles) for (const row of title.rows) own.set(row.id, { city, title });
   for (const event of eligible) {
     // Ticketmaster describes ticketing terms, never the show.
     if (event.partner === 'ticketmaster') continue;
+    const soldOut = stockOf(event, now).stock === 'sold_out';
     const location = resolveEventLocation(event), name = tourName(featuredEventTitle(event), location.actualCity);
     if (!name || !location.actualCity || !['CZ', 'SK'].includes(location.country)) continue;
     const { date, time } = eventLocalStart(event);
-    const stop = { id: event.id, name, town: titleSlug(location.actualCity), city: clean(location.actualCity), venue: clean(location.venueName), partner: event.partner, show: event.partner === 'colosseumticket' ? String(event.providerEventId || '') : '', text: description(event),
+    const stop = { id: event.id, soldOut, name, town: titleSlug(location.actualCity), city: clean(location.actualCity), venue: clean(location.venueName), partner: event.partner, show: event.partner === 'colosseumticket' ? String(event.providerEventId || '') : '', text: description(event),
       date, time: time ? time.slice(0, 5) : '', href: homeFeaturedTicketsHref(event), startsAt: time ? new Date(eventStartInstant(event)).toISOString() : date,
       expiresAt: Math.min(deadlineOf(event), time ? eventStartInstant(event) : eventStartInstant({ date, time: '23:59', timezone: eventDateBounds(event).timezone })) };
     byId.set(event.id, stop);
@@ -141,7 +149,7 @@ function addElsewhere(cities, eligible, deadlineOf) {
     const stops = title.rows.map(row => byId.get(row.id)).filter(Boolean), towns = new Set(stops.map(stop => stop.town));
     const found = new Map();
     for (const other of new Set(stops.flatMap(stop => [...(shows.get(stop.name) || []), ...(stop.show ? shows.get('show:' + stop.show) || [] : [])]))) {
-      if (towns.has(other.town) || matchesCityIdentity(other.city, city.name) || !stops.some(stop => sameShow(stop, other))) continue;
+      if (other.soldOut || towns.has(other.town) || matchesCityIdentity(other.city, city.name) || !stops.some(stop => sameShow(stop, other))) continue;
       const known = found.get(other.town);
       if (!known || other.startsAt < known.startsAt) found.set(other.town, other);
     }
@@ -159,7 +167,7 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
     ? { ...event, location: { ...event.location, country: event.sourceMarket } } : event);
   const eligible = mergeExactCrossProviderOccurrences(located.filter(event =>
     isHomeFeaturedEligible(event, { now, leadHours: 0, horizonDays: HORIZON_DAYS, allowSlovakColosseum: true }) && categoryOf(event) &&
-    !SOLD.has(String(event.saleStatus || '').toLowerCase()) && !['sold_out', 'unavailable'].includes(eventInventoryState(event, +now).status) && deadlineOf(event) > +now));
+    !SOLD.has(String(event.saleStatus || '').toLowerCase()) && !['sold_out', 'unavailable'].includes(eventInventoryState({ ...event, seats: undefined }, +now).status) && deadlineOf(event) > +now));
   // One name can be several productions (Hamlet at two theatres) or a generic
   // "Vánoční koncert". Different events with different texts at different venues
   // are separate titles, told apart by the venue.
@@ -186,11 +194,11 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
       const row = {
         id: event.id, date, time: time ? time.slice(0, 5) : '', partner: event.partner,
         href: homeFeaturedTicketsHref(event), price: price(event), venue: clean(location.venueName), street: clean(event.venue?.address?.street || event.address),
-        startsAt: time ? new Date(eventStartInstant(event)).toISOString() : date,
+        ...stockOf(event, now), startsAt: time ? new Date(eventStartInstant(event)).toISOString() : date,
         // A date-only event stays listed through its whole local day.
         expiresAt: Math.min(deadlineOf(event), time ? eventStartInstant(event) : eventStartInstant({ date, time: '23:59', timezone: eventDateBounds(event).timezone }))
       };
-      const group = groups.get(slug) || { slug, base, title: clean(featuredEventTitle(event)), category: categoryOf(event), rows: [], sources: [] };
+      const group = groups.get(slug) || { slug, base, title: officialTitle(clean(featuredEventTitle(event))), category: categoryOf(event), rows: [], sources: [] };
       group.musical ||= Boolean(event.taxonomy?.genres?.includes('musical'));
       group.rows.push(row);
       // Ticketmaster notes are ticketing terms, often in English: not a description.
@@ -217,7 +225,7 @@ export function selectTitlePages(events, config, { now = new Date(), categoryOf 
     }
     return { ...city, titles, listed, aliases: [...aliases] };
   });
-  addElsewhere(cities, eligible, deadlineOf);
+  addElsewhere(cities, eligible, deadlineOf, now);
   return cities;
 }
 
@@ -238,6 +246,7 @@ const STYLE = `<style data-title-pages>
 .title-find[hidden],.title-az [hidden],.title-none[hidden]{display:none}.title-none{margin:24px 0}
 /* The artwork stays complete and is never enlarged; its own blurred colours fill the frame. */
 .title-page .detail-image-wrap{position:relative;border:0}.title-page .detail-image{position:relative;object-fit:scale-down}.title-page .title-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(24px) brightness(.75);transform:scale(1.2)}.title-page .title-dates li:last-child{border-bottom:0}.title-page .title-all{margin:18px 0 0}
+.title-page .title-dates .title-stock{display:flex;align-items:center;gap:7px;margin-top:3px}.title-stock::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#1f8a50}.title-stock[data-stock=limited]::before{background:#d98200}.title-stock[data-stock=last]::before{background:#d43c47}.title-stock[data-stock=last]{font-weight:600}.title-sold{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--aj-text-secondary,#5b7187);font-weight:600;white-space:nowrap}.title-all-sold{margin:0 0 8px;font-weight:600}
 .title-elsewhere .title-dates{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin:0}.title-elsewhere strong{display:block;color:var(--aj-text-strong,#10283f)}.title-elsewhere time{display:inline;font-weight:inherit;color:inherit}.title-elsewhere .title-buy{display:inline-flex;flex:none;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--detail-button,#173b47);color:var(--detail-button-text,#fff);font-weight:600;text-decoration:none;white-space:nowrap}
 @media(max-width:760px){.title-az{columns:1}.title-elsewhere .title-dates{grid-template-columns:1fr}}</style>`.replace(/\n/g, '');
 
@@ -281,11 +290,14 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
   const own = written || (native || auto ? splitLead(auto || page.description, page.title) : { lead: '', paragraphs: page.description.split('\n') });
   const lead = own.lead || `${kind} ${place}${venues.length === 1 ? ' · ' + venues[0] : ''}`;
   const seller = sellers[page.describedBy];
-  const prices = rows.map(row => row.price).filter(Boolean);
+  const open = rows.filter(row => row.stock !== 'sold_out'), stocked = rows.find(row => row.stock);
+  const prices = open.map(row => row.price).filter(Boolean);
   const single = rows.length === 1, severalSellers = new Set(rows.map(row => row.partner)).size > 1;
   const last = rows.at(-1);
-  const list = rows.map(row => `<li data-landing-expires="${row.expiresAt}"><div><time datetime="${e(row.startsAt)}">${dateLabel(row.date, lang)}</time><span>${dayLabel(row.date, lang)}${row.time ? ' · ' + e(row.time) : ''}${venues.length > 1 && row.venue ? ' · ' + e(row.venue) : ''}${severalSellers ? ' · ' + e(sellers[row.partner]) : ''}</span></div>
-      <a class="title-buy" href="${e(row.href)}" target="_blank" rel="${partnerTicketLinkRel(row.href, row.partner)}" aria-label="${e(t.tickets)} · ${e(page.title)} · ${dateLabel(row.date, lang)} · ${e(sellers[row.partner])}" data-placement="event_landing" data-partner="${e(row.partner)}" data-event-id="${e(row.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.tickets)}${ARROW}</a></li>`).join('');
+  const list = rows.map(row => `<li data-landing-expires="${row.expiresAt}"><div><time datetime="${e(row.startsAt)}">${dateLabel(row.date, lang)}</time><span>${dayLabel(row.date, lang)}${row.time ? ' · ' + e(row.time) : ''}${venues.length > 1 && row.venue ? ' · ' + e(row.venue) : ''}${severalSellers ? ' · ' + e(sellers[row.partner]) : ''}</span>${row.stock && row.stock !== 'sold_out' ? `<span class="title-stock" data-stock-note data-stock="${row.stock}">${e(t.stock[row.stock])}</span>` : ''}</div>
+      ${row.stock === 'sold_out' ? `<strong class="title-sold">${e(t.stock.sold_out)}</strong></li>` : `<a class="title-buy" href="${e(row.href)}" target="_blank" rel="${partnerTicketLinkRel(row.href, row.partner)}" aria-label="${e(t.tickets)} · ${e(page.title)} · ${dateLabel(row.date, lang)} · ${e(sellers[row.partner])}" data-placement="event_landing" data-partner="${e(row.partner)}" data-event-id="${e(row.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.tickets)}${ARROW}</a></li>`}`).join('');
+  const allSold = open.length ? '' : `<p class="title-all-sold">${e(t.allSold)}</p>`;
+  const verify = () => `<p><a class="detail-text-link" href="${e(rows[0].href)}" target="_blank" rel="${partnerTicketLinkRel(rows[0].href, rows[0].partner)}" data-placement="event_landing" data-partner="${e(rows[0].partner)}" data-event-id="${e(rows[0].id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.verify(sellers[rows[0].partner]))}${ARROW}</a></p>`;
   // The Colosseum export lists at most five upcoming dates of a title.
   const more = rows.filter(row => row.partner === 'colosseumticket').length >= 5 && last.partner === 'colosseumticket' ? `<p><a class="detail-text-link" href="${e(last.href)}" target="_blank" rel="${partnerTicketLinkRel(last.href, last.partner)}" data-placement="event_landing" data-partner="colosseumticket" data-event-id="${e(last.id)}" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(t.more(sellers.colosseumticket))}${ARROW}</a></p>` : '';
   const names = [...new Set(rows.map(row => sellers[row.partner]))].join(t.and);
@@ -296,13 +308,13 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
       <figure class="detail-artwork"><div class="detail-image-wrap"><img class="title-fill" src="${e(page.image)}" alt="" aria-hidden="true" decoding="async"><img class="detail-image" src="${e(page.image)}" alt="${e(t.visual(page.title))}" decoding="async" loading="eager" fetchpriority="high"></div><figcaption>${e(t.material(seller))}</figcaption></figure>
       <aside class="detail-panel" data-landing-upcoming data-landing-empty-message="${e(t.past(place))}" aria-labelledby="dates-title"><h2 id="dates-title">${e(single ? t.single : t.dates)}</h2>
         <ul class="title-dates" data-landing-grid>${list}</ul>
-        <div class="detail-ticket" data-landing-note>${prices.length ? `<p class="detail-price">${e(t.from(money(prices.reduce((low, next) => next.value < low.value ? next : low), lang)))}</p>` : ''}${more}<p class="detail-purchase-note">${e(t.buy(names))}</p><p class="detail-affiliate-note">${e(t.affiliate)}</p></div>
+        <div class="detail-ticket" data-landing-note>${prices.length ? `<p class="detail-price">${e(t.from(money(prices.reduce((low, next) => next.value < low.value ? next : low), lang)))}</p>` : ''}${allSold}${more || (open.length ? '' : verify())}${open.length ? `<p class="detail-purchase-note">${e(t.buy(names))}</p>` : ''}${stocked ? `<p class="detail-purchase-note" data-stock-note data-stock-at="${Date.parse(stocked.stockAt)}">${e(t.stockAt(sellers[stocked.partner], stockTime(stocked.stockAt, lang)))}</p>` : ''}<p class="detail-affiliate-note">${e(t.affiliate)}</p></div>
         ${venues.length === 1 || spoken?.text ? `<dl class="detail-facts">${venues.length === 1 ? `<div class="detail-fact"><dt>${PLACE}${e(t.where)}</dt><dd>${e(venues[0])}<span>${e(rows[0].street && !rows[0].street.includes(city.name) ? rows[0].street + ', ' + city.name : rows[0].street || city.name)}</span></dd></div>` : ''}${spoken?.text ? `<div class="detail-fact"><dt>${SPEECH}${e(spoken.label)}</dt><dd>${e(spoken.text)}</dd></div>` : ''}</dl>` : ''}
         ${AMAZING_PLACES_EVENT_COUNTRIES.includes(city.country) ? `<div class="detail-stay"><h3>${e(stay.stayTitle)}</h3><p id="stay-note">${e(stay.stayNote)}</p><a class="detail-text-link" href="${e(AMAZING_PLACES_BOOKING_URL)}" target="_blank" rel="sponsored noopener" hreflang="cs" aria-describedby="stay-note" data-placement="event_landing" data-event-title="${e(page.title)}" data-event-city="${e(city.name)}">${e(stay.stayLink)}${ARROW}</a></div>` : ''}
         <p class="title-all"><a class="detail-text-link" data-landing-catalogue href="${listHref}">${e(t.allIn(place))}</a></p></aside>
       <section class="detail-editorial" aria-labelledby="about-title"><h2 id="about-title">${e(t.about)}</h2>${(own.paragraphs.length ? own.paragraphs : [own.lead]).map(text => `<p${written || auto ? '' : sourceAttribute}>${e(text)}</p>`).join('')}${written ? '' : `<p class="detail-price-note">${e(lang === source ? t.by(seller) : auto ? t.byAuto(seller) : t.byOriginal(seller))}</p>`}</section>
     </div>
-    <script>(${installLandingExpiry.toString()})(document);</script>
+    <script>(${installLandingExpiry.toString()})(document);${stocked ? `(${installStockExpiry.toString()})(document);` : ''}</script>
     ${elsewhereSection(page, lang, now)}
     ${related.length ? `<section class="detail-related" aria-labelledby="related-title"><div class="detail-related-heading"><h2 id="related-title">${e(t.related(place))}</h2><a class="detail-text-link" href="${listHref}">${e(t.all)}</a></div><div class="detail-related-grid">${related.map(item => `<article class="detail-related-card"><h3>${e(item.title)}</h3><p>${e([translatedName(item, lang), item.rows[0].venue || city.name].filter(Boolean).join(' · '))}</p><a class="detail-text-link" href="${titleRoute(city, item.slug, lang)}" aria-label="${e(t.open)} · ${e(item.title)}">${e(t.open)}</a></article>`).join('')}</div></section>` : ''}`;
   const title = t.pageTitle(named, t.city[city.slug]);
@@ -311,12 +323,17 @@ export function renderTitlePage(shell, city, page, { now = new Date(), lang = 'c
     '@type': 'Event', '@id': canonical + '#' + encodeURIComponent(row.id), name: page.title, ...(name ? { alternateName: name } : {}), startDate: row.startsAt, url: canonical, image: [page.image],
     description: written?.lead || page.description.replace(/\n/g, ' '), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: row.venue || city.name, address: { '@type': 'PostalAddress', addressLocality: city.name, addressCountry: city.country, ...(row.street ? { streetAddress: row.street } : {}) } },
-    ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price.value, priceCurrency: row.price.currency } } : {})
+    ...(row.price ? { offers: { '@type': 'Offer', url: new URL(row.href, ORIGIN).href, price: row.price.value, priceCurrency: row.price.currency, ...(row.stock === 'sold_out' ? { availability: 'https://schema.org/SoldOut' } : {}) } } : {})
   })), { '@type': 'BreadcrumbList', itemListElement: [['AJSEE', ORIGIN + prefix(lang) + '/'], [t.cityEvents(place), ORIGIN + cityHref], [page.title, canonical]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }];
   const indexed = indexableLanguages(page, city);
   return renderDocument(shell, { lang, path, title, summary, body, schema: indexed.includes(lang) ? schema : [], image: page.image, indexed });
 }
 
+// Serialised into the page: after a missed nightly build old figures disappear.
+export function installStockExpiry(document) {
+  const note = document.querySelector('[data-stock-at]');
+  if (note && !(Date.now() - Number(note.dataset.stockAt) < 26 * 3600000)) for (const node of document.querySelectorAll('[data-stock-note]')) node.remove();
+}
 // Serialised into the page: a page kept open or cached never offers a past date.
 export function installElsewhereExpiry(document) {
   const section = document.querySelector('[data-title-elsewhere]');

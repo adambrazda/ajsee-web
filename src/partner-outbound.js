@@ -306,7 +306,7 @@ export function nameSmsticketChannel(link) {
     !url.searchParams.get('a_box') || url.searchParams.has('a_cha')) return false;
   const slug = url.pathname.match(/^\/vstupenky\/(\d+[a-z0-9-]*)\/?$/i)?.[1].toLowerCase();
   if (!slug) return false;
-  const channel = slug.length > 50 ? slug.slice(0, 51).replace(/-[^-]*$/, '').slice(0, 50) : slug;
+  const channel = slug.length > 30 ? slug.slice(0, 31).replace(/-[^-]*$/, '').slice(0, 30) : slug;
   link.setAttribute('href', url.href.replace(url.hash, '') + '&a_cha=' + channel.replace(/-+$/, '') + url.hash);
   return true;
 }

@@ -288,7 +288,7 @@ test('a Ticket.cz link names the opened event as its channel and keeps the affil
   doc.addEventListener('click', event => event.preventDefault());
   for (const id of ['b', 'c', 'd', 'e']) doc.getElementById(id).click();
   assert.deepEqual(['b', 'c', 'd', 'e'].map(href), untouched);
-  const named = sms + '79335-hvezdne-muzikaly-spolecenske-centrum-bystrc-brno?a_box=x1&a_cha=79335-hvezdne-muzikaly-spolecenske-centrum-bystrc';
+  const named = sms + '79335-hvezdne-muzikaly-spolecenske-centrum-bystrc-brno?a_box=x1&a_cha=79335-hvezdne-muzikaly';
   for (let i = 0; i < 2; i++) { doc.querySelector('b').click(); assert.equal(href('a'), named); }
   doc.getElementById('f').dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true }));
   assert.equal(href('f'), sms + '8?a_box=x1&a_cha=8#termin');

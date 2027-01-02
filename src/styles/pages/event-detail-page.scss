@@ -90,6 +90,12 @@ body:is([data-page="event-detail"], [data-page="event-landing"]) {
   .detail-price--unknown { font-size: .97rem; font-weight: 500; line-height: 1.65; }
   .detail-price-note { color: var(--detail-text); font-size: .72rem; line-height: 1.7; margin-top: 5px; }
   .detail-cta { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin-top: 19px; padding: 14px 16px; border-radius: 12px; background: var(--detail-button); color: var(--detail-button-text); font-size: .875rem; font-weight: 600; line-height: 1.5; text-align: center; transition: background 150ms ease,box-shadow 150ms ease; }
+  .detail-stock { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .95rem; font-weight: 600; }
+  .detail-stock::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #1f8a50; }
+  .detail-stock[data-stock="limited"]::before { background: #d98200; }
+  .detail-stock[data-stock="last"]::before { background: #d43c47; }
+  .detail-stock[data-stock="sold_out"]::before { background: #8796a3; }
+  .detail-cta.detail-cta--check, .detail-cta.detail-cta--check:hover { justify-content: flex-start; min-height: 44px; margin-top: 8px; padding: 0; background: none; color: inherit; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
   .detail-cta svg { width: 18px; height: 18px; flex-shrink: 0; }
   .detail-cta:hover { background: var(--detail-button-hover); color: var(--detail-button-text); box-shadow: 0 5px 18px rgba(20,48,62,.12); }
   .detail-purchase-note { margin-top: 13px; color: var(--detail-text); font-size: .76rem; line-height: 1.8; }

@@ -1233,11 +1233,13 @@ test('seller sell-out cannot navigate or record a purchase, and a subsequent eve
   await openEventModal(createEvent({ticketInventory:{source:'smsticket',scope:'seller',observedAt:new Date().toISOString(),status:'sold_out',remaining:0}}),'cs');
   const ticket=getPrimaryTicketLink();
   assert.equal(ticket.getAttribute('aria-disabled'),'true');
+  assert.equal(ticket.hidden,true);
   assert.equal(ticket.hasAttribute('href'),false);
   const before=window.dataLayer?.length || 0;
   clickWithoutNavigation(ticket);
   assert.equal(window.dataLayer?.length || 0,before);
   await openEventModal(createEvent(),'en');
+  assert.equal(ticket.hidden,false);
   assert.equal(ticket.getAttribute('aria-disabled'),null);
   assert.equal(ticket.textContent,'Tickets');
   assert.match(ticket.href,/smsticket/);

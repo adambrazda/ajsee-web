@@ -38,7 +38,8 @@ export function readFingerprint(html, url) {
     // Ignore bundles, styles, runtime state, whitespace, and build IDs.
     // Keep headings, visible copy, destinations, images and structured data.
     const copy = main.cloneNode(true);
-    copy.querySelectorAll('script,style,template,noscript,[hidden]').forEach(node => node.remove());
+    // Free seats change every night and are no new content either.
+    copy.querySelectorAll('script,style,template,noscript,[hidden],[data-stock-note]').forEach(node => node.remove());
     const links = [...copy.querySelectorAll('a[href]')].map(a => [a.getAttribute('href'), clean(a.textContent)]);
     const images = [...copy.querySelectorAll('img')].map(img => [img.getAttribute('src'), img.getAttribute('alt')]);
     const headings = [...copy.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(node => [node.tagName,clean(node.textContent)]);

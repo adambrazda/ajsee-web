@@ -1,20 +1,20 @@
 import { parsePriceAmount } from './event-price.js';
 
 const TEXT = {
-  cs: { from:'Od {price}', priceUnknown:'Cena u prodejce', priceNote:'Orientační cena od prodejce. Konečnou cenu včetně případných poplatků ověřte před nákupem.', unknown:'Ověřit dostupnost', unknownNote:'Prodejce nám neposkytuje aktuální počet volných vstupenek. Dostupnost ověřte u něj.', plentiful:'Dostatek volných míst', limited:'Omezená dostupnost', last:'Poslední volná místa', sold_out:'Vyprodáno u prodejce', available:'Vstupenky dostupné', unavailable:'Momentálně nedostupné', offsale:'Prodej není otevřen', canceled:'Akce zrušena', postponed:'Akce odložena', remaining:'Zbývá přibližně {count} vstupenek u prodejce.', checked:'Aktualizováno: {time}', stockNote:'Stav platí pro nabídku tohoto prodejce. Dostupnost se může změnit.', saleNote:'Stav prodeje nepotvrzuje počet volných míst ani vyprodání.' },
-  sk: { from:'Od {price}', priceUnknown:'Cena u predajcu', priceNote:'Orientačná cena od predajcu. Konečnú cenu vrátane prípadných poplatkov overte pred nákupom.', unknown:'Overiť dostupnosť', unknownNote:'Predajca nám neposkytuje aktuálny počet voľných vstupeniek. Dostupnosť overte u neho.', plentiful:'Dostatok voľných miest', limited:'Obmedzená dostupnosť', last:'Posledné voľné miesta', sold_out:'Vypredané u predajcu', available:'Vstupenky dostupné', unavailable:'Momentálne nedostupné', offsale:'Predaj nie je otvorený', canceled:'Podujatie zrušené', postponed:'Podujatie odložené', remaining:'Zostáva približne {count} vstupeniek u predajcu.', checked:'Aktualizované: {time}', stockNote:'Stav platí pre ponuku tohto predajcu. Dostupnosť sa môže zmeniť.', saleNote:'Stav predaja nepotvrdzuje počet voľných miest ani vypredanie.' },
-  en: { from:'From {price}', priceUnknown:'Price at seller', priceNote:'Indicative seller price. Check the final price, including any fees, before purchase.', unknown:'Check availability', unknownNote:'The seller does not provide us with a current remaining ticket count. Check availability with them.', plentiful:'Plenty of tickets available', limited:'Limited availability', last:'Last few tickets', sold_out:'Sold out at this seller', available:'Tickets available', unavailable:'Currently unavailable', offsale:'Sale not open', canceled:'Event cancelled', postponed:'Event postponed', remaining:'Approximately {count} tickets remaining at this seller.', checked:'Updated: {time}', stockNote:'This status applies to this seller’s inventory. Availability may change.', saleNote:'Sale status does not confirm remaining ticket numbers or a sell-out.' },
-  de: { from:'Ab {price}', priceUnknown:'Preis beim Anbieter', priceNote:'Unverbindliche Preisangabe des Anbieters. Prüfe den Endpreis einschließlich möglicher Gebühren vor dem Kauf.', unknown:'Verfügbarkeit prüfen', unknownNote:'Der Anbieter liefert uns keine aktuelle Anzahl verbleibender Tickets. Prüfe die Verfügbarkeit direkt beim Anbieter.', plentiful:'Viele Tickets verfügbar', limited:'Begrenzte Verfügbarkeit', last:'Letzte Tickets', sold_out:'Bei diesem Anbieter ausverkauft', available:'Tickets verfügbar', unavailable:'Derzeit nicht verfügbar', offsale:'Verkauf nicht geöffnet', canceled:'Veranstaltung abgesagt', postponed:'Veranstaltung verschoben', remaining:'Etwa {count} Tickets bei diesem Anbieter übrig.', checked:'Aktualisiert: {time}', stockNote:'Dieser Status gilt für das Angebot dieses Anbieters. Die Verfügbarkeit kann sich ändern.', saleNote:'Der Verkaufsstatus bestätigt weder die Anzahl freier Plätze noch einen Ausverkauf.' },
-  pl: { from:'Od {price}', priceUnknown:'Cena u sprzedawcy', priceNote:'Orientacyjna cena sprzedawcy. Przed zakupem sprawdź cenę końcową wraz z ewentualnymi opłatami.', unknown:'Sprawdź dostępność', unknownNote:'Sprzedawca nie udostępnia nam aktualnej liczby pozostałych biletów. Sprawdź dostępność bezpośrednio u niego.', plentiful:'Dużo wolnych miejsc', limited:'Ograniczona dostępność', last:'Ostatnie wolne miejsca', sold_out:'Wyprzedane u sprzedawcy', available:'Bilety dostępne', unavailable:'Obecnie niedostępne', offsale:'Sprzedaż nie jest otwarta', canceled:'Wydarzenie odwołane', postponed:'Wydarzenie przełożone', remaining:'U sprzedawcy pozostało około {count} biletów.', checked:'Aktualizacja: {time}', stockNote:'Status dotyczy oferty tego sprzedawcy. Dostępność może się zmienić.', saleNote:'Status sprzedaży nie potwierdza liczby wolnych miejsc ani wyprzedania biletów.' },
-  hu: { from:'{price}-tól', priceUnknown:'Ár a jegyértékesítőnél', priceNote:'A jegyértékesítő tájékoztató ára. Vásárlás előtt ellenőrizd a végső árat az esetleges díjakkal együtt.', unknown:'Elérhetőség ellenőrzése', unknownNote:'A jegyértékesítő nem ad aktuális adatot a fennmaradó jegyek számáról. Ellenőrizd az elérhetőséget nála.', plentiful:'Sok szabad hely', limited:'Korlátozott elérhetőség', last:'Utolsó szabad helyek', sold_out:'Elfogyott ennél az értékesítőnél', available:'Jegyek elérhetők', unavailable:'Jelenleg nem elérhető', offsale:'Az értékesítés nem elérhető', canceled:'Az eseményt törölték', postponed:'Az eseményt elhalasztották', remaining:'Körülbelül {count} jegy maradt ennél az értékesítőnél.', checked:'Frissítve: {time}', stockNote:'Az állapot ennek az értékesítőnek a kínálatára vonatkozik. Az elérhetőség változhat.', saleNote:'Az értékesítés állapota nem igazolja a szabad helyek számát vagy a jegyek elfogyását.' }
+  cs: { from:'Od {price}', priceUnknown:'Cena u prodejce', priceNote:'Orientační cena od prodejce. Konečnou cenu včetně případných poplatků ověřte před nákupem.', unknown:'Ověřit dostupnost', unknownNote:'Prodejce nám neposkytuje aktuální počet volných vstupenek. Dostupnost ověřte u něj.', plentiful:'Dostatek míst', limited:'Omezený počet míst', last:'Poslední místa', sold_out:'Vyprodáno', available:'Vstupenky dostupné', unavailable:'Momentálně nedostupné', offsale:'Prodej není otevřen', canceled:'Akce zrušena', postponed:'Akce odložena', remaining:'Zbývá přibližně {count} vstupenek u prodejce.', checked:'Aktualizováno: {time}', stockNote:'Stav platí pro nabídku tohoto prodejce. Dostupnost se může změnit.', saleNote:'Stav prodeje nepotvrzuje počet volných míst ani vyprodání.' },
+  sk: { from:'Od {price}', priceUnknown:'Cena u predajcu', priceNote:'Orientačná cena od predajcu. Konečnú cenu vrátane prípadných poplatkov overte pred nákupom.', unknown:'Overiť dostupnosť', unknownNote:'Predajca nám neposkytuje aktuálny počet voľných vstupeniek. Dostupnosť overte u neho.', plentiful:'Dostatok miest', limited:'Obmedzený počet miest', last:'Posledné miesta', sold_out:'Vypredané', available:'Vstupenky dostupné', unavailable:'Momentálne nedostupné', offsale:'Predaj nie je otvorený', canceled:'Podujatie zrušené', postponed:'Podujatie odložené', remaining:'Zostáva približne {count} vstupeniek u predajcu.', checked:'Aktualizované: {time}', stockNote:'Stav platí pre ponuku tohto predajcu. Dostupnosť sa môže zmeniť.', saleNote:'Stav predaja nepotvrdzuje počet voľných miest ani vypredanie.' },
+  en: { from:'From {price}', priceUnknown:'Price at seller', priceNote:'Indicative seller price. Check the final price, including any fees, before purchase.', unknown:'Check availability', unknownNote:'The seller does not provide us with a current remaining ticket count. Check availability with them.', plentiful:'Good availability', limited:'Limited availability', last:'Last few seats', sold_out:'Sold out', available:'Tickets available', unavailable:'Currently unavailable', offsale:'Sale not open', canceled:'Event cancelled', postponed:'Event postponed', remaining:'Approximately {count} tickets remaining at this seller.', checked:'Updated: {time}', stockNote:'This status applies to this seller’s inventory. Availability may change.', saleNote:'Sale status does not confirm remaining ticket numbers or a sell-out.' },
+  de: { from:'Ab {price}', priceUnknown:'Preis beim Anbieter', priceNote:'Unverbindliche Preisangabe des Anbieters. Prüfe den Endpreis einschließlich möglicher Gebühren vor dem Kauf.', unknown:'Verfügbarkeit prüfen', unknownNote:'Der Anbieter liefert uns keine aktuelle Anzahl verbleibender Tickets. Prüfe die Verfügbarkeit direkt beim Anbieter.', plentiful:'Viele freie Plätze', limited:'Begrenzte Plätze', last:'Letzte Plätze', sold_out:'Ausverkauft', available:'Tickets verfügbar', unavailable:'Derzeit nicht verfügbar', offsale:'Verkauf nicht geöffnet', canceled:'Veranstaltung abgesagt', postponed:'Veranstaltung verschoben', remaining:'Etwa {count} Tickets bei diesem Anbieter übrig.', checked:'Aktualisiert: {time}', stockNote:'Dieser Status gilt für das Angebot dieses Anbieters. Die Verfügbarkeit kann sich ändern.', saleNote:'Der Verkaufsstatus bestätigt weder die Anzahl freier Plätze noch einen Ausverkauf.' },
+  pl: { from:'Od {price}', priceUnknown:'Cena u sprzedawcy', priceNote:'Orientacyjna cena sprzedawcy. Przed zakupem sprawdź cenę końcową wraz z ewentualnymi opłatami.', unknown:'Sprawdź dostępność', unknownNote:'Sprzedawca nie udostępnia nam aktualnej liczby pozostałych biletów. Sprawdź dostępność bezpośrednio u niego.', plentiful:'Dużo wolnych miejsc', limited:'Ograniczona liczba miejsc', last:'Ostatnie miejsca', sold_out:'Wyprzedane', available:'Bilety dostępne', unavailable:'Obecnie niedostępne', offsale:'Sprzedaż nie jest otwarta', canceled:'Wydarzenie odwołane', postponed:'Wydarzenie przełożone', remaining:'U sprzedawcy pozostało około {count} biletów.', checked:'Aktualizacja: {time}', stockNote:'Status dotyczy oferty tego sprzedawcy. Dostępność może się zmienić.', saleNote:'Status sprzedaży nie potwierdza liczby wolnych miejsc ani wyprzedania biletów.' },
+  hu: { from:'{price}-tól', priceUnknown:'Ár a jegyértékesítőnél', priceNote:'A jegyértékesítő tájékoztató ára. Vásárlás előtt ellenőrizd a végső árat az esetleges díjakkal együtt.', unknown:'Elérhetőség ellenőrzése', unknownNote:'A jegyértékesítő nem ad aktuális adatot a fennmaradó jegyek számáról. Ellenőrizd az elérhetőséget nála.', plentiful:'Sok szabad hely', limited:'Kevesebb szabad hely', last:'Utolsó helyek', sold_out:'Elfogyott', available:'Jegyek elérhetők', unavailable:'Jelenleg nem elérhető', offsale:'Az értékesítés nem elérhető', canceled:'Az eseményt törölték', postponed:'Az eseményt elhalasztották', remaining:'Körülbelül {count} jegy maradt ennél az értékesítőnél.', checked:'Frissítve: {time}', stockNote:'Az állapot ennek az értékesítőnek a kínálatára vonatkozik. Az elérhetőség változhat.', saleNote:'Az értékesítés állapota nem igazolja a szabad helyek számát vagy a jegyek elfogyását.' }
 };
 const language = locale => String(locale || 'cs').toLowerCase().split(/[-_]/)[0];
 const words = locale => TEXT[language(locale)] || TEXT.en;
 const COMPACT_STOCK = {
-  cs: { unknown:'Ověřit', plentiful:'Dostatek míst', limited:'Omezeně', last:'Poslední místa', sold_out:'Vyprodáno' },
-  sk: { unknown:'Overiť', plentiful:'Dostatok miest', limited:'Obmedzene', last:'Posledné miesta', sold_out:'Vypredané' },
-  en: { unknown:'Check', plentiful:'Plenty available', limited:'Limited', last:'Last tickets', sold_out:'Sold out' },
-  de: { unknown:'Prüfen', plentiful:'Viele Tickets', limited:'Begrenzt', last:'Letzte Tickets', sold_out:'Ausverkauft' },
+  cs: { unknown:'Ověřit', plentiful:'Dostatek míst', limited:'Omezený počet', last:'Poslední místa', sold_out:'Vyprodáno' },
+  sk: { unknown:'Overiť', plentiful:'Dostatok miest', limited:'Obmedzený počet', last:'Posledné miesta', sold_out:'Vypredané' },
+  en: { unknown:'Check', plentiful:'Good availability', limited:'Limited seats', last:'Last seats', sold_out:'Sold out' },
+  de: { unknown:'Prüfen', plentiful:'Viele Plätze', limited:'Begrenzt', last:'Letzte Plätze', sold_out:'Ausverkauft' },
   pl: { unknown:'Sprawdź', plentiful:'Wolne miejsca', limited:'Ograniczone', last:'Ostatnie miejsca', sold_out:'Wyprzedane' },
   hu: { unknown:'Ellenőrzés', plentiful:'Sok szabad hely', limited:'Korlátozott', last:'Utolsó helyek', sold_out:'Elfogyott' }
 };
@@ -81,18 +81,33 @@ export function eventPriceLabels(event = {}, locale = 'cs', { compact = false } 
   });
 }
 
-// Reserved contract for an authorized inventory integration. Discovery sale status
-// and the public SMS Ticket feed are NOT inventory evidence. No current adapter
-// populates ticketInventory. Missing or stale evidence must stay neutral.
+// ColosseumTicket publishes the number of free seats of every date; zero is sold
+// out (checked against the seller on 2 January 2027). It is read once a night, so
+// the evidence lasts until shortly after the next nightly build.
+export const STOCK_LIMITS = { last: 10, limited: 50 };
+const NIGHTLY = 26 * 60 * 60 * 1000;
+export const seatStock = seats => seats === 0 ? 'sold_out' : seats <= STOCK_LIMITS.last ? 'last' : seats <= STOCK_LIMITS.limited ? 'limited' : 'plentiful';
+function colosseumInventory(event) {
+  if (event.partner !== 'colosseumticket' || !Number.isInteger(event.seats) || event.seats < 0) return null;
+  // Another seller may still have tickets for a merged date.
+  if (new Set((event.ticketOptions || []).map(option => option?.provider).filter(Boolean)).size > 1) return null;
+  // No exact count: it would be out of date during the day.
+  return { source: event.partner, scope: 'seller', observedAt: event.seatsObservedAt, status: seatStock(event.seats) };
+}
+
+// Contract for an authorized inventory integration. Discovery sale status and the
+// public SMS Ticket feed are NOT inventory evidence. Missing or stale evidence must
+// stay neutral.
 export function eventInventoryState(event = {}, now = Date.now()) {
   const sale = String(event.saleStatus || '');
   // Ticketmaster "offsale" is a channel sale-state flag, not reliable
   // evidence that the event has no tickets or that sale has not opened.
   // Keep it neutral/hidden until we have seller-authoritative inventory.
   if (['canceled','postponed'].includes(sale)) return {status:sale,tone:'neutral'};
-  const inv = event.ticketInventory;
+  const nightly = event.ticketInventory ? null : colosseumInventory(event);
+  const inv = event.ticketInventory || nightly;
   const age = Number(now) - Date.parse(inv?.observedAt || '');
-  const valid = typeof inv?.source === 'string' && inv.source.length > 0 && inv.source === event.partner && inv?.scope === 'seller' && Number.isFinite(age) && age >= 0 && age <= 15 * 60 * 1000;
+  const valid = typeof inv?.source === 'string' && inv.source.length > 0 && inv.source === event.partner && inv?.scope === 'seller' && Number.isFinite(age) && age >= 0 && age <= (nightly ? NIGHTLY : 15 * 60 * 1000);
   const allowed = ['plentiful','limited','last','sold_out','available','unavailable'];
   if (!valid || !allowed.includes(inv.status)) return {status:'unknown',tone:'neutral'};
   const count = Number.isInteger(inv.remaining) && inv.remaining >= 0 ? inv.remaining : null;
@@ -100,6 +115,16 @@ export function eventInventoryState(event = {}, now = Date.now()) {
   if ((count === 0 && ['plentiful','limited','last','available'].includes(inv.status)) || (count > 0 && ['sold_out','unavailable'].includes(inv.status))) return {status:'unknown',tone:'neutral'};
   return {status:inv.status,tone:({plentiful:'green',limited:'orange',last:'red'})[inv.status] || 'neutral',remaining:count,observedAt:inv.observedAt};
 }
+
+// Same evidence in the stored event details, which keep no seat number.
+export const eventStock = (event, now = Date.now()) => {
+  const { status, observedAt } = eventInventoryState({ ...event, ticketInventory: undefined }, +new Date(now));
+  return observedAt ? { status, observedAt } : null;
+};
+export const currentStock = (stock, now = Date.now()) => {
+  const age = +new Date(now) - Date.parse(stock?.observedAt || '');
+  return age >= 0 && age <= NIGHTLY && ['plentiful', 'limited', 'last', 'sold_out'].includes(stock.status) ? stock : null;
+};
 
 export function renderEventCommerce(event = {}, locale = 'cs', {detail = false, now = Date.now(), compact = false} = {}) {
   const t = words(locale), prices = eventPriceLabels(event,locale,{compact}), stock = eventInventoryState(event,now);

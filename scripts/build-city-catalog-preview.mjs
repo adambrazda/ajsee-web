@@ -10,7 +10,7 @@ import { exactCrossProviderOccurrenceKey } from '../src/event-cross-provider-mer
 import { resolveEventLocation } from '../src/event-location.js';
 import { eventDateBounds,validCalendarDay } from '../src/event-calendar.js';
 import { eventLocalStart } from '../src/event-date-time.js';
-import { eventPriceRanges,eventInventoryState } from '../src/event-commerce.js';
+import { eventPriceRanges,eventInventoryState,eventStock } from '../src/event-commerce.js';
 import { freshTimestamp,localDateTime,ORIGIN,pragueEventDate } from '../shared/event-details/state.js';
 import { reviewCityDetails,cityDetailSlug } from '../shared/event-details/city-detail-publication.js';
 import { catalogSlug } from '../shared/event-details/catalog-cohort.js';
@@ -151,7 +151,8 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
     const sale=String(row.saleStatus||'').toLowerCase();
     if(['offsale','soldout','sold-out','sold_out','unavailable'].includes(sale)){reject(city,row.partner,'saleStatus');continue;}
     const bookingDeadline=cityBookingDeadline(row);
-    const stock=eventInventoryState(row,+now);
+    // A nightly sold-out date keeps its address and can return; it is only not picked below.
+    const stock=eventInventoryState({...row,seats:undefined},+now);
     if(bookingDeadline<=+now||['sold_out','unavailable'].includes(stock.status)){reject(city,row.partner,'confirmedSaleUnavailable');continue;}
     if(!isHomeFeaturedEligible(event,{now,leadHours:0,horizonDays:180,allowSlovakColosseum:country==='SK'})){reject(city,row.partner,'eventOrAffiliateEligibility');continue;}
     const category=cityCategory(event),title=featuredEventTitle(event);
@@ -171,6 +172,7 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
       street:typeof row.venue?.address?.street==='string'?row.venue.address.street:'',
       artwork:approvedArtwork(row.partner,row.image),...(row.partner==='smsticket'&&row.imageOriginal?{artworkLarge:row.imageOriginal}:{}),category,date,time:time||'',startDate,endDate,observedAt,expiresAt:Math.min(deadline,bookingDeadline,Date.parse(observedAt)+86400000),
       tickets:row.tickets||row.url,price:range?{minimum:range.min,currency,observedAt,checkedAt:pragueEventDate(new Date(observedAt))}:null,
+      ...(eventStock(row,now)?{stock:eventStock(row,now)}:{}),
       exact:country+'|'+exact,production:fold(title)});
   }
   const groups=new Map();
@@ -191,7 +193,8 @@ export function selectCityCatalog(feeds,{now=new Date(),includeInventory=false}=
   try{return CITIES.map(city=>{
     const candidates=unique.filter(x=>x.city===city.slug).sort(chronological);
     const today=pragueEventDate(now),future=candidates.filter(x=>x.date>today);
-    const {selected,eligibleInWindow,curation}=curateCityItems(future,today,qualityFor);
+    const onSale=future.filter(x=>eventInventoryState(sourceRows.get(x.id),+now).status!=='sold_out');
+    const {selected,eligibleInWindow,curation}=curateCityItems(onSale,today,qualityFor);
     const sources=Object.fromEntries(PROVIDERS.map(p=>[p,observation(feeds[p],p,city.country,now,city.slug)]));
     return {...city,sources,ticketmasterCoverage:feeds.ticketmaster?.coverage?.[city.slug]||null,byProvider:Object.fromEntries(PROVIDERS.map(p=>[p,selected.filter(x=>x.provider===p).length])),eligible:candidates.length,eligibleFromTomorrow:future.length,eligibleInWindow,curation,eligibleByProvider:Object.fromEntries(PROVIDERS.map(p=>[p,candidates.filter(x=>x.provider===p).length])),eligibleByProviderCategory:Object.fromEntries(PROVIDERS.map(p=>[p,Object.fromEntries(Object.keys(TARGETS).map(k=>[k,candidates.filter(x=>x.provider===p&&x.category===k).length]))])),rejectedByProvider:rejected[city.slug]||{},duplicateHolds:possibleDuplicates.filter(x=>x.city===city.slug).length,
       counts:Object.fromEntries(Object.keys(TARGETS).map(k=>[k,selected.filter(x=>x.category===k).length])),items:selected,...(includeInventory?{inventory:candidates}:{})};

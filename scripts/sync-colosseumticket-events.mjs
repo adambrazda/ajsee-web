@@ -2378,7 +2378,9 @@ export async function runColosseumSync() {
       });
       const payload = { source: 'colosseumticket', market,
         sourceUrl: source.mode === 'remote' ? definition.feedUrl : '', generatedAt: startedAt,
-        count: normalized.events.length, stats: normalized.stats, events: normalized.events };
+        // Free seats are true only for the moment of reading; a kept older
+        // snapshot keeps its own time and therefore stops being shown.
+        count: normalized.events.length, stats: normalized.stats, events: normalized.events.map(event => event.seats === null || event.sourceMeta.seatsStatus !== 'available' ? event : { ...event, seatsObservedAt: startedAt }) };
       const sanity = assertColosseumPayloadSanity(payload, existing, {
         allowLargeDrop,
         minimumOccurrences: market === 'CZ' ? COLOSSEUMTICKET_MIN_OCCURRENCES : 10,

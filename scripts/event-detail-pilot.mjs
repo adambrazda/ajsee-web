@@ -1,3 +1,5 @@
+import { currentStock } from '../src/event-commerce.js';
+import { TITLE_COPY, stockTime } from '../shared/title-pages-copy.js';
 import COPY from '../content/event-detail-copy.json' with { type: 'json' };
 import { detailPath, localeCode, freshTimestamp, pragueEventDate } from '../shared/event-details/state.js';
 import { AMAZING_PLACES_BOOKING_URL, AMAZING_PLACES_EVENT_COUNTRIES } from '../shared/amazing-places.js';
@@ -89,7 +91,8 @@ export function buildEventSchema(event, { lang = 'cs', publicPage = false, now =
   // Frozen review data is not an up-to-date offer. No invented endDate,
   // InStock, free entry or seller-as-organizer in the public schema.
   if (publicPage && ['scheduled', 'rescheduled'].includes(eventState(event, now)) && event.price?.minimum > 0 && freshTimestamp(event.price.observedAt, now)) {
-    schema.offers = { '@type': 'Offer', url: new URL(event.tickets, ORIGIN).href, price: event.price.minimum, priceCurrency: event.price.currency };
+    schema.offers = { '@type': 'Offer', url: new URL(event.tickets, ORIGIN).href, price: event.price.minimum, priceCurrency: event.price.currency,
+      ...(currentStock(event.stock, now)?.status === 'sold_out' ? { availability: 'https://schema.org/SoldOut' } : {}) };
   }
   return schema;
 }
@@ -118,6 +121,7 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
   const showAccommodation = purchasable && AMAZING_PLACES_EVENT_COUNTRIES.includes(event.venue.country);
   const stateCopy = ['past', 'cancelled', 'postponed'].includes(state) ? t(state) : state === 'rescheduled' ? t('rescheduled', { date: dateText(event.previousStartDate, lang) }) : '';
   const price = event.price ? t('from', { price: new Intl.NumberFormat(localeCode(lang), { style: 'currency', currency: event.price.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(event.price.minimum) }) : t('unknownPrice');
+  const stock = currentStock(event.stock, now), sold = stock?.status === 'sold_out', seats = TITLE_COPY[lang] || TITLE_COPY.cs;
   const termNote = event.termNote ? t('termNote', { date: dateText(event.startDate, lang), time: timeText(event.startDate, lang) }) : '';
   const dateLabel = [event.startDate, event.endDate].filter(Boolean).map(date => dateText(date, lang)).join(' – ');
   const placeExtra = [event.venue.street, event.venue.city !== event.venue.name ? event.venue.city : ''].filter(Boolean).join(', ');
@@ -137,9 +141,10 @@ export function renderEventDetail(event, { now = new Date(), lang = 'cs', includ
       <aside class="detail-panel" aria-labelledby="ticket-heading"><h2 id="ticket-heading">${text(t(purchasable ? 'plan' : 'facts'))}</h2>
         <dl class="detail-facts"><div class="detail-fact"><dt>${icon('calendar')}${text(t('when'))}</dt><dd><time datetime="${e(event.startDate)}">${text(dateLabel)}${event.endDate ? '' : `<span>${text(dayText(event.startDate, lang))}</span>`}</time></dd></div>
           <div class="detail-fact"><dt>${icon('location')}${text(t('where'))}</dt><dd>${text(event.venue.name)}${placeExtra ? `<span>${text(placeExtra)}</span>` : ''}</dd></div></dl>
-        <div class="detail-ticket">${purchasable ? `<p class="detail-price${event.price ? '' : ' detail-price--unknown'}">${text(price)}</p>${event.price ? `<p class="detail-price-note">${text(t('priceChecked', { date: dateOnlyText(event.price.checkedAt, lang) }))}</p>` : ''}
-          <a class="detail-cta" href="${e(event.tickets)}" target="_blank" rel="sponsored noopener noreferrer" data-placement="event_detail" data-partner="${e(event.partner)}" data-event-id="${e(event.id)}" data-event-title="${e(event.title)}" data-event-city="${e(event.venue.city)}"><span>${text(t('tickets', { partner }))}</span>${icon('external')}</a>
-          <p class="detail-purchase-note">${text(t('purchaseNote', { partner }))}</p>${termNote ? `<p class="detail-term-note">${text(termNote)}</p>` : ''}
+        <div class="detail-ticket">${purchasable ? `<p class="detail-price${event.price ? '' : ' detail-price--unknown'}">${text(price)}</p>${event.price ? `<p class="detail-price-note">${text(t('priceChecked', { date: dateOnlyText(event.price.checkedAt, lang) }))}</p>` : ''}${stock ? `
+          <p class="detail-stock" data-stock="${stock.status}"${sold ? '' : ' data-stock-note'}>${text(seats.stock[stock.status])}</p>` : ''}
+          <a class="detail-cta${sold ? ' detail-cta--check' : ''}" href="${e(event.tickets)}" target="_blank" rel="sponsored noopener noreferrer" data-placement="event_detail" data-partner="${e(event.partner)}" data-event-id="${e(event.id)}" data-event-title="${e(event.title)}" data-event-city="${e(event.venue.city)}"><span>${text(sold ? seats.verify(partner) : t('tickets', { partner }))}</span>${icon('external')}</a>
+          ${sold ? '' : `<p class="detail-purchase-note">${text(t('purchaseNote', { partner }))}</p>`}${stock ? `<p class="detail-purchase-note" data-stock-note>${text(seats.stockAt(partner, stockTime(stock.observedAt, lang)))}</p>` : ''}${termNote ? `<p class="detail-term-note">${text(termNote)}</p>` : ''}
           <p class="detail-affiliate-note">${text(t('affiliateNote'))}</p>` : `<a class="detail-text-link" href="${eventsHref}">${text(t('explore'))}${icon('arrow')}</a>`}</div>
         ${showAccommodation ? `<div class="detail-stay">
           <h3>${text(t('stayTitle'))}</h3>

@@ -7,7 +7,7 @@ export function historyFingerprint(html, url) {
   if (!/\/(?:udalosti)\//.test(new URL(url).pathname)) return fingerprint(html, url);
   const dom = new JSDOM(html, { url });
   try {
-    dom.window.document.querySelectorAll('main .detail-price-note').forEach(node => node.remove());
+    dom.window.document.querySelectorAll('main .detail-price-note,main [data-stock-note]').forEach(node => node.remove());
     return fingerprint(dom.serialize(), url);
   } finally { dom.window.close(); }
 }

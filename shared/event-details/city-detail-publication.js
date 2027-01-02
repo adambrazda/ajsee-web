@@ -74,7 +74,7 @@ export function buildCityDetailRecords(manifest,cities,now,{partnerContentById=n
     record.state='current';
     record.event={id:x.id,slug:record.slug,featured:true,title:b.title,category:b.category,startDate:b.startDate,...(b.endDate?{endDate:b.endDate}:{}),
       partner:x.provider,tickets:x.tickets,venue:{name:b.venue,city:b.city,country:b.country,street:x.street},
-      image:a.partnerContent?contentImage(x.provider,a.partnerContent,b.title):{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},...(a.partnerContent?{partnerContent:a.partnerContent}:{}),descriptions:{cs:a.description},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price};
+      image:a.partnerContent?contentImage(x.provider,a.partnerContent,b.title):{url:ORIGIN+'/images/fallbacks/concert0.jpg',alt:''},...(a.partnerContent?{partnerContent:a.partnerContent}:{}),descriptions:{cs:a.description},status:'scheduled',lastVerifiedAt:x.observedAt,price:x.price,...(x.stock?{stock:x.stock}:{})};
     if(!cityDetailCurrent(record,a,now))throw Error('Unsafe current city detail');
     return record;
   });

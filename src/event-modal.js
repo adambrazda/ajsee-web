@@ -1613,6 +1613,7 @@ export async function openEventModal(eventData, locale = 'cs', opts = {}) {
       if (eventInventoryState(eventData).status === 'sold_out') {
         ticketEl.removeAttribute('href');
         ticketEl.setAttribute('aria-disabled', 'true');
+        ticketEl.hidden = true;
         ticketEl.setAttribute('tabindex', '-1');
       }
     } else {

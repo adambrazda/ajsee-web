@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { homeFeaturedBucket, isHomeFeaturedTicketUrl, selectHomeFeaturedEvents, featuredEventTitle } from '../../src/home-featured-selection.js';
 import { eventLocalStart } from '../../src/event-date-time.js';
 import { eventDateBounds } from '../../src/event-calendar.js';
-import { eventPriceRanges } from '../../src/event-commerce.js';
+import { eventPriceRanges, eventStock } from '../../src/event-commerce.js';
 import { resolveEventLocation } from '../../src/event-location.js';
 import { EVENT_DETAIL_ROUTES } from '../../src/event-detail-routes.js';
 import { LANGUAGES, ORIGIN, localDateTime, pragueEventDate } from './state.js';
@@ -66,7 +66,7 @@ function featuredPage(event, snapshot) {
     image: { url: publicImage(event.image), fit: event.imagePresentation?.fit, alt: title },
     descriptions: descriptionByLanguage(event, countryCode),
     status: ({ canceled: 'cancelled', cancelled: 'cancelled', postponed: 'postponed' })[event.saleStatus] || 'scheduled',
-    price: observedPrice(event, observedAt, countryCode), lastVerifiedAt: snapshot.generatedAt
+    price: observedPrice(event, observedAt, countryCode), ...(eventStock(event, snapshot.generatedAt) ? { stock: eventStock(event, snapshot.generatedAt) } : {}), lastVerifiedAt: snapshot.generatedAt
   };
 }
 

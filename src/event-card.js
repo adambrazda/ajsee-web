@@ -587,10 +587,10 @@ export function renderSharedEventCard({
             ${resolvedProviderBadge}
             ${renderEventCommerce(event, locale, { compact: Boolean(safeFeaturedCopy) })}
           </div>
-          <div class="event-buttons-group">
+          ${soldOut ? '' : `<div class="event-buttons-group">
 
           <a
-            ${soldOut ? 'aria-disabled="true" tabindex="-1"' : `href="${safeHref}"`}
+            href="${safeHref}"
             class="btn-event ticket js-partner-click"
             target="_blank"
             rel="${partnerTicketLinkRel(ticketsHref, resolvedProvider)}"
@@ -605,7 +605,7 @@ export function renderSharedEventCard({
           >
             <span>${ticketLabelHtml}</span>${EVENT_TICKET_ARROW}
           </a>
-          </div>
+          </div>`}
         </div>
       </div>
     </article>
@@ -871,6 +871,7 @@ export function ensureSharedEventGridStyles(
       margin: 0 0 0 auto;
       text-align: end;
     }
+    #eventsList .event-card:not([data-home-tip-design]) .event-commerce-row > .event-commerce:has(.event-stock) { flex: 1 1 100%; margin-inline: 0; text-align: start; }
 
     body:is([data-page="home"], [data-page="events"]) #eventsList .event-buttons-group {
       display: grid;
